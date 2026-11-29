@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Curso Completo de Fraseo (Phrasing) — Guía y Práctica 100% Offline</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --ink: #1e293b;
+      --muted: #64748b;
+      --primary: #1e3c72;
+      --primary-2: #2a5298;
+      --accent: #b58900;
+      --accent-soft: #fef9e7;
+      --border: #dbe3ee;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --radius: 12px;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Cantarell, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-2));
+      color: #fff;
+      padding: 20px 24px;
+      box-shadow: 0 4px 14px rgba(30, 60, 114, 0.25);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      letter-spacing: 0.2px;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.88rem;
+      opacity: 0.9;
+    }
+
+    .progress-box {
+      background: rgba(255, 255, 255, 0.14);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .progress-bar {
+      width: 120px;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #facc15;
+      transition: width 0.25s ease;
+    }
+
+    .app-shell {
+      max-width: 1280px;
+      margin: 22px auto;
+      padding: 0 18px 48px;
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    nav.sidebar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      position: sticky;
+      top: 92px;
+    }
+
+    @media (max-width: 920px) {
+      nav.sidebar {
+        position: static;
+      }
+    }
+
+    .nav-group-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      font-weight: 700;
+      margin: 12px 8px 6px;
+    }
+
+    .nav-group-title:first-child {
+      margin-top: 2px;
+    }
+
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 0.9rem;
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: all 0.15s ease;
+      margin-bottom: 4px;
+    }
+
+    .nav-btn:hover {
+      background: var(--surface-alt);
+      border-color: var(--border);
+    }
+
+    .nav-btn.active {
+      background: #eef4ff;
+      border-color: var(--primary-2);
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .check-badge {
+      font-size: 0.75rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #475569;
+      flex-shrink: 0;
+    }
+
+    .check-badge.done {
+      background: var(--success-bg);
+      color: var(--success);
+      font-weight: 700;
+    }
+
+    main.content-area {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 26px 28px;
+      box-shadow: var(--shadow);
+      min-height: 520px;
+    }
+
+    @media (max-width: 600px) {
+      main.content-area {
+        padding: 18px 16px;
+      }
+    }
+
+    .module-panel {
+      display: none;
+    }
+
+    .module-panel.active {
+      display: block;
+    }
+
+    .module-header {
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+    }
+
+    .module-tag {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: #856404;
+      border: 1px solid #f5d77f;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    .module-header h2 {
+      margin: 4px 0 6px;
+      font-size: 1.55rem;
+      color: var(--primary);
+    }
+
+    .callout {
+      background: var(--surface-alt);
+      border-left: 4px solid var(--primary-2);
+      padding: 14px 16px;
+      border-radius: 0 8px 8px 0;
+      margin: 16px 0;
+    }
+
+    .callout.warn {
+      background: var(--accent-soft);
+      border-left-color: var(--accent);
+    }
+
+    .callout.rule {
+      background: #eff6ff;
+      border-left-color: #1d4ed8;
+    }
+
+    .callout strong {
+      color: var(--primary);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin: 16px 0;
+    }
+
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      background: var(--surface-alt);
+    }
+
+    .card h4 {
+      margin: 0 0 6px;
+      color: var(--primary);
+      font-size: 1rem;
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: #334155;
+    }
+
+    .svg-box {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin: 18px 0;
+      overflow-x: auto;
+    }
+
+    .svg-caption {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 8px;
+      text-align: center;
+    }
+
+    .phrase-demo {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 16px 18px;
+      border-radius: 10px;
+      margin: 16px 0;
+      font-size: 0.92rem;
+      overflow-x: auto;
+    }
+
+    .phrase-line {
+      padding: 3px 0;
+      white-space: nowrap;
+    }
+
+    .rel-tag {
+      color: #facc15;
+      font-weight: 700;
+      margin-left: 8px;
+    }
+
+    .arrow-sym {
+      color: #38bdf8;
+      font-weight: 700;
+      margin-right: 6px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 9px 11px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #eef4ff;
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    tr:nth-child(even) td {
+      background: #fafbfd;
+    }
+
+    .quiz-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      background: var(--surface-alt);
+    }
+
+    .quiz-verse {
+      font-weight: 600;
+      margin-bottom: 10px;
+      color: #0f172a;
+    }
+
+    .caps {
+      background: #fef08a;
+      color: #854d0e;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-weight: 800;
+    }
+
+    .quiz-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    select, input[type="text"], textarea {
+      font-family: inherit;
+      font-size: 0.9rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 7px 10px;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    .btn {
+      background: var(--primary-2);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn:hover {
+      background: var(--primary);
+    }
+
+    .btn.secondary {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+
+    .btn.secondary:hover {
+      background: #cbd5e1;
+    }
+
+    .btn.success {
+      background: var(--success);
+    }
+
+    .feedback {
+      margin-top: 8px;
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    .feedback.ok {
+      color: var(--success);
+    }
+
+    .feedback.err {
+      color: var(--danger);
+    }
+
+    .lab-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0;
+      padding: 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .lab-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-bottom: 1px dashed var(--border);
+      background: #fff;
+    }
+
+    .lab-line-text {
+      font-weight: 500;
+      flex: 1 1 280px;
+    }
+
+    .lab-line-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .footer-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      gap: 12px;
+    }
+
+    .local-img-note {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <h1>Curso de Fraseo (Phrasing) — Español</h1>
+        <p>De cero a dominar las 5 Pasadas (DIALS) • 100% Funcional Sin Internet</p>
+      </div>
+      <div class="progress-box">
+        <span id="progress-text">Progreso: 0 / 7 módulos</span>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <nav class="sidebar" aria-label="Módulos del curso">
+      <div class="nav-group-title">Ruta de Aprendizaje</div>
+      <button class="nav-btn active" data-panel="m0">
+        <span>0. Empezar desde Cero</span>
+        <span class="check-badge" id="badge-m0">Pend.</span>
+      </button>
+      <button class="nav-btn" data-panel="m1">
+        <span>1. Pase 1: Dividir (Divide)</span>
+        <span class="check-badge" id="badge-m1">Pend.</span>
+      </button>
+      <button class="nav-btn" data-panel="m2">
+        <span>2. Pase 2: Sangrar (Indent)</span>
+        <span class="check-badge" id="badge-m2">Pend.</span>
+      </button>
+      <button class="nav-btn" data-panel="m3">
+        <span>3. Pase 3: Flechas (Arrows)</span>
+        <span class="check-badge" id="badge-m3">Pend.</span>
+      </button>
+      <button class="nav-btn" data-panel="m4">
+        <span>4. Pase 4: Etiquetar (Label)</span>
+        <span class="check-badge" id="badge-m4">Pend.</span>
+      </button>
+      <button class="nav-btn" data-panel="m5">
+        <span>5. Pase 5: Saborear y 2 Ts</span>
+        <span class="check-badge" id="badge-m5">Pend.</span>
+      </button>
+
+      <div class="nav-group-title">Práctica y Respaldo</div>
+      <button class="nav-btn" data-panel="lab">
+        <span>6. Laboratorio Interactivo</span>
+        <span class="check-badge" id="badge-lab">Lab</span>
+      </button>
+    </nav>
+
+    <main class="content-area">
+      <!-- MÓDULO 0 -->
+      <section class="module-panel active" id="m0">
+        <div class="module-header">
+          <span class="module-tag">Módulo 0 • Fundamentos</span>
+          <h2>¿Qué es el Fraseo (Phrasing) y cómo empezar desde cero?</h2>
+          <p>No necesitas saber griego, hebreo ni técnicas previas para comenzar a frasear con precisión.</p>
+        </div>
+
+        <div class="callout rule">
+          <strong>Definición esencial:</strong> El <em>Fraseo</em> es una herramienta gramatical para desglosar un pasaje bíblico en sus unidades conceptuales más pequeñas (frases), mostrando cómo se conectan y apoyan entre sí <strong>sin alterar el orden original de las palabras</strong>.
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h4>¿En qué se diferencia de Arcing / Bracketing?</h4>
+            <p><em>Arcing</em> y <em>Bracketing</em> trabajan con unidades mayores (proposiciones) y se enfocan en relaciones lógicas. El <em>Fraseo</em> trabaja en la frase y prioriza la estructura gramatical.</p>
+          </div>
+          <div class="card">
+            <h4>¿En qué se diferencia del diagramado palabra por palabra?</h4>
+            <p>El diagramado tradicional baja hasta cada palabra y suele reordenarla. El <em>Fraseo</em> conserva el orden del texto y trabaja con grupos de palabras con sentido propio.</p>
+          </div>
+        </div>
+
+        <div class="svg-box">
+          <svg viewBox="0 0 760 150" width="100%" role="img" aria-label="Jerarquía de unidades textuales de mayor a menor">
+            <rect x="15" y="38" width="125" height="64" rx="8" fill="#1e3c72" />
+            <text x="77" y="66" fill="#fff" font-size="13" font-weight="bold" text-anchor="middle">LIBRO</text>
+            <text x="77" y="85" fill="#cbd5e1" font-size="11" text-anchor="middle">Unidad mayor</text>
+
+            <polygon points="148,70 164,62 164,78" fill="#64748b" transform="rotate(180 156 70)" />
+
+            <rect x="172" y="38" width="125" height="64" rx="8" fill="#2563eb" />
+            <text x="234" y="66" fill="#fff" font-size="13" font-weight="bold" text-anchor="middle">PÁRRAFO</text>
+            <text x="234" y="85" fill="#dbeafe" font-size="11" text-anchor="middle">Bloque de ideas</text>
+
+            <polygon points="305,70 321,62 321,78" fill="#64748b" transform="rotate(180 313 70)" />
+
+            <rect x="329" y="38" width="125" height="64" rx="8" fill="#0284c7" />
+            <text x="391" y="66" fill="#fff" font-size="13" font-weight="bold" text-anchor="middle">ORACIÓN</text>
+            <text x="391" y="85" fill="#e0f2fe" font-size="11" text-anchor="middle">Simple o compuesta</text>
+
+            <polygon points="462,70 478,62 478,78" fill="#64748b" transform="rotate(180 470 70)" />
+
+            <rect x="486" y="38" width="125" height="64" rx="8" fill="#0d9488" />
+            <text x="548" y="66" fill="#fff" font-size="13" font-weight="bold" text-anchor="middle">PROPOSICIÓN</text>
+            <text x="548" y="85" fill="#ccfbf1" font-size="11" text-anchor="middle">Afirmación verbal</text>
+
+            <polygon points="619,70 635,62 635,78" fill="#64748b" transform="rotate(180 627 70)" />
+
+            <rect x="643" y="38" width="102" height="64" rx="8" fill="#b45309" />
+            <text x="694" y="66" fill="#fff" font-size="13" font-weight="bold" text-anchor="middle">FRASE</text>
+            <text x="694" y="85" fill="#fef3c7" font-size="11" text-anchor="middle">Unidad base aquí</text>
+          </svg>
+          <div class="svg-caption">Diagrama vectorial offline: Jerarquía del texto bíblico de mayor a menor; el Fraseo opera en la <strong>Frase</strong>.</div>
+        </div>
+
+        <h3>Las 5 Pasadas del Fraseo (Acrónimo DIALS)</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Pase</th>
+              <th>Nombre (EN / ES)</th>
+              <th>Acción principal</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1.º</strong></td>
+              <td><strong>D</strong>ivide — <em>Dividir</em></td>
+              <td>Separar el texto en frases y extraer frases incrustadas para no partir sujeto-verbo ni verbo-objeto directo.</td>
+            </tr>
+            <tr>
+              <td><strong>2.º</strong></td>
+              <td><strong>I</strong>ndent — <em>Sangrar</em></td>
+              <td>Dejar la frase principal a la izquierda y mover a la derecha las frases subordinadas o modificadoras.</td>
+            </tr>
+            <tr>
+              <td><strong>3.º</strong></td>
+              <td><strong>A</strong>rrows — <em>Flechas</em></td>
+              <td>Trazar flechas desde la frase modificadora/dependiente hacia la frase o palabra que modifica o apoya.</td>
+            </tr>
+            <tr>
+              <td><strong>4.º</strong></td>
+              <td><strong>L</strong>abel — <em>Etiquetar</em></td>
+              <td>Identificar y rotular la relación gramatical/lógica entre frases (p. ej., propósito, medio, manera, causa, genitivo).</td>
+            </tr>
+            <tr>
+              <td><strong>5.º</strong></td>
+              <td><strong>S</strong>avor — <em>Saborear</em></td>
+              <td>Meditar en el significado del texto y aplicarlo a la mente, el corazón y las manos.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>Cómo delimitar un pasaje antes de frasear (5 pautas)</h3>
+        <ol>
+          <li><strong>No sigas automáticamente capítulos y versículos:</strong> Las divisiones de versículos y capítulos no son inspiradas y no siempre reflejan el flujo del autor.</li>
+          <li><strong>Ten en cuenta los libros originalmente unitarios:</strong> Algunos libros divididos en dos partes en traducciones modernas formaban un solo rollo/libro en el original (p. ej., 1–2 Samuel, 1–2 Reyes, 1–2 Crónicas, Esdras-Nehemías).</li>
+          <li><strong>Busca marcadores de inicio y cierre:</strong> Conjunciones como <em>pero</em> o <em>por tanto</em>, cambios de tema, personajes o escenas, estribillos poéticos o exhortaciones.</li>
+          <li><strong>Trata cada unidad literaria como un todo:</strong> Lee cada frase o párrafo dentro de su episodio, poema o argumento epistolar completo.</li>
+          <li><strong>Contrasta con traducciones y ediciones críticas:</strong> Revisa cómo marcan los párrafos las buenas traducciones y textos originales; si decides iniciar o cerrar distinto, justifícalo.</li>
+        </ol>
+
+        <div class="local-img-note">
+          Referencia de imagen local opcional (si tienes la descarga en disco): <code>../../../s3.amazonaws.com/cdn.gospelpaths.com/tenants/5/1768254592452-phrasingscreenshotL.1.jpeg</code>
+        </div>
+
+        <div style="margin-top: 16px;">
+          <button class="btn success" onclick="markDone('m0')">Marcar Módulo 0 como completado</button>
+        </div>
+
+        <div class="footer-nav">
+          <span></span>
+          <button class="btn" onclick="goPanel('m1')">Siguiente: Pase 1 — Dividir →</button>
+        </div>
+      </section>
+
+      <!-- MÓDULO 1 -->
+      <section class="module-panel" id="m1">
+        <div class="module-header">
+          <span class="module-tag">Módulo 1 • Primera Pasada (Divide)</span>
+          <h2>Dividir en Frases, Extraer Incrustaciones y los 9 Tipos de Frases</h2>
+          <p>Aprende dónde cortar una línea y qué partes deben permanecer unidas.</p>
+        </div>
+
+        <div class="callout rule">
+          <strong>Regla de oro del Primer Pase:</strong> Mantén <strong>siempre juntos sujeto y verbo</strong>, así como <strong>verbo y objeto directo</strong>, en la misma línea. Si aparece una frase en medio de ellos, <strong>extráela</strong> a su propia línea.
+        </div>
+
+        <div class="phrase-demo" aria-label="Ejemplo de extracción en Juan 3:16">
+          <div class="phrase-line">porque de tal manera amó Dios al mundo,</div>
+          <div class="phrase-line">que dio a su Hijo unigénito,</div>
+          <div class="phrase-line">para que todo aquel que cree</div>
+          <div class="phrase-line">&nbsp;&nbsp;&nbsp;&nbsp;en él <span class="rel-tag">[← extraída de en medio de «cree» y «no se pierda»]</span></div>
+          <div class="phrase-line">no se pierda,</div>
+          <div class="phrase-line">mas tenga vida eterna.</div>
+        </div>
+
+        <h3>Los 9 Tipos de Frases</h3>
+        <p>Identificar el tipo de frase durante el Primer Pase te ayuda a eliminar usos imposibles en el Cuarto Pase y a tratar correctamente las frases relativas y genitivas.</p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Tipo de Frase (EN / ES)</th>
+              <th>Cómo reconocerla</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>1</td><td><strong>Conjunction phrase</strong> — <em>Frase de conjunción</em></td><td>Inicia con una conjunción (subordinante o coordinante) que introduce una cláusula o conexión.</td></tr>
+            <tr><td>2</td><td><strong>Participle phrase</strong> — <em>Frase de participio</em></td><td>Centrada en un participio (p. ej., <em>glorificando a Dios</em>, <em>estando delante de él</em>).</td></tr>
+            <tr><td>3</td><td><strong>Infinitive phrase</strong> — <em>Frase de infinitivo</em></td><td>Contiene un infinitivo (p. ej., <em>para hacer guerra</em>, <em>para ofrecerse</em>).</td></tr>
+            <tr><td>4</td><td><strong>Prepositional phrase</strong> — <em>Frase preposicional</em></td><td>Comienza con una preposición y su objeto (p. ej., <em>en fidelidad</em>, <em>para ti</em>).</td></tr>
+            <tr><td>5</td><td><strong>Appositional phrase</strong> — <em>Frase apositiva</em></td><td>Renombra o explica a un sustantivo o pronombre contiguo (p. ej., <em>el Señor tu Dios</em>).</td></tr>
+            <tr><td>6</td><td><strong>Relative phrase</strong> — <em>Frase relativa</em></td><td>Inicia con un pronombre relativo (<em>quien, quienes, que, el cual, cuyo</em>, etc.).</td></tr>
+            <tr><td>7</td><td><strong>Substantival phrase</strong> — <em>Frase sustantival</em></td><td>Funciona como un sustantivo (sujeto, objeto o complemento, p. ej., <em>qué hacer</em>).</td></tr>
+            <tr><td>8</td><td><strong>Genitive phrase</strong> — <em>Frase genitiva</em></td><td>Expresa posesión, origen, relación o cualidad ligada a un sustantivo (en inglés suele ir con <em>of</em> o <em>’s</em>; en español suele ir con <em>de</em>).</td></tr>
+            <tr><td>9</td><td><strong>Unmarked phrase</strong> — <em>Frase no marcada</em></td><td>Cláusula o unidad sin marcador introductorio explícito de los anteriores.</td></tr>
+          </tbody>
+        </table>
+
+        <h3>Ejercicio Práctico: Identifica el Tipo de Frase</h3>
+        <p>Selecciona el tipo de frase correspondiente a la sección resaltada en cada versículo y verifica tu respuesta al instante.</p>
+        <div id="quiz-m1"></div>
+
+        <div style="margin-top: 16px;">
+          <button class="btn success" onclick="markDone('m1')">Marcar Módulo 1 como completado</button>
+        </div>
+
+        <div class="footer-nav">
+          <button class="btn secondary" onclick="goPanel('m0')">← Anterior: Módulo 0</button>
+          <button class="btn" onclick="goPanel('m2')">Siguiente: Pase 2 — Sangrar →</button>
+        </div>
+      </section>
+
+      <!-- MÓDULO 2 -->
+      <section class="module-panel" id="m2">
+        <div class="module-header">
+          <span class="module-tag">Módulo 2 • Segunda Pasada (Indent)</span>
+          <h2>Sangría Estructural, Frases Genitivas y Listas</h2>
+          <p>Haz visible qué frase es principal y cuáles dependen o modifican a otras.</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h4>Frase principal (<em>Main phrase</em>)</h4>
+            <p>Va al margen izquierdo. Puede sostenerse como oración independiente (salvo saludos o despedidas epistolares, o citas breves/respuestas).</p>
+          </div>
+          <div class="card">
+            <h4>Frase subordinada (<em>Subordinate phrase</em>)</h4>
+            <p>Apoya, califica o modifica a otra frase (llamada <strong>frase ancla</strong> / <em>anchor</em>). Se sangra un nivel a la derecha respecto a su ancla.</p>
+          </div>
+          <div class="card">
+            <h4>Frases paralelas / coordinadas (<em>Coordinate</em>)</h4>
+            <p>Elementos de igual rango gramatical o función paralela se alinean al mismo nivel de sangría.</p>
+          </div>
+          <div class="card">
+            <h4>Regla especial de Frases Genitivas</h4>
+            <p>Una frase genitiva se sangra a la derecha <strong>de su sustantivo cabeza</strong> (el sustantivo al que modifica), no necesariamente desde el margen izquierdo de toda la oración.</p>
+          </div>
+        </div>
+
+        <div class="callout warn">
+          <strong>Todo sobre las Listas (p. ej., Marcos 11:15):</strong> Cuando hay dos o más elementos coordinados dentro de una misma función (un sujeto con varios verbos, un verbo con varios objetos o una preposición con varios objetos), el <strong>primer elemento se sangra dentro de su propia frase</strong> y los demás elementos coordinados se alinean verticalmente debajo de él. En el Tercer Pase <strong>no se ponen flechas entre miembros de una lista</strong>.
+        </div>
+
+        <div class="phrase-demo" aria-label="Ejemplo de sangría y lista">
+          <div class="phrase-line">Y entraron en Jerusalén;</div>
+          <div class="phrase-line">&nbsp;&nbsp;&nbsp;&nbsp;y entrando en el templo,</div>
+          <div class="phrase-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;comenzó a echar fuera</div>
+          <div class="phrase-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;a los que vendían <span class="rel-tag">[lista: inicio sangrado]</span></div>
+          <div class="phrase-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;y a los que compraban en el templo; <span class="rel-tag">[lista: alineado]</span></div>
+        </div>
+
+        <div style="margin-top: 16px;">
+          <button class="btn success" onclick="markDone('m2')">Marcar Módulo 2 como completado</button>
+        </div>
+
+        <div class="footer-nav">
+          <button class="btn secondary" onclick="goPanel('m1')">← Anterior: Pase 1</button>
+          <button class="btn" onclick="goPanel('m3')">Siguiente: Pase 3 — Flechas →</button>
+        </div>
+      </section>
+
+      <!-- MÓDULO 3 -->
+      <section class="module-panel" id="m3">
+        <div class="module-header">
+          <span class="module-tag">Módulo 3 • Tercera Pasada (Arrows)</span>
+          <h2>Conectar Frases con Flechas</h2>
+          <p>Traza con precisión hacia dónde apunta la modificación o dependencia de cada frase.</p>
+        </div>
+
+        <div class="callout rule">
+          <strong>Dirección de la flecha:</strong> La flecha apunta desde la frase o elemento dependiente/modificador <strong>hacia la frase ancla o cabeza</strong> que modifica o sostiene.
+        </div>
+
+        <div class="svg-box">
+          <svg viewBox="0 0 720 155" width="100%" role="img" aria-label="Esquema de conexión con flechas entre frase ancla y frase subordinada">
+            <rect x="30" y="22" width="310" height="44" rx="8" fill="#eef4ff" stroke="#2563eb" stroke-width="2" />
+            <text x="185" y="49" fill="#1e3c72" font-size="14" font-weight="bold" text-anchor="middle">Frase Ancla (ej. «haced discípulos»)</text>
+
+            <rect x="220" y="92" width="360" height="44" rx="8" fill="#fef9e7" stroke="#b58900" stroke-width="2" />
+            <text x="400" y="119" fill="#854d04" font-size="13" font-weight="bold" text-anchor="middle">Frase Subordinada (ej. «bautizándolos...»)</text>
+
+            <path d="M 220 92 L 185 68" stroke="#dc2626" stroke-width="2.5" fill="none" />
+            <polygon points="185,66 179,76 193,74" fill="#dc2626" />
+            <text x="112" y="86" fill="#dc2626" font-size="12" font-weight="bold">Modifica / Apoya →</text>
+          </svg>
+          <div class="svg-caption">Recuerda: no dibujes flechas entre elementos paralelos de una misma lista ni para frases relativas sin relación de apoyo distinta.</div>
+        </div>
+
+        <ul>
+          <li><strong>Frases relativas:</strong> Identifica el antecedente o referente al que apunta el pronombre relativo mediante la prueba de sustitución (reemplazar el relativo por su posible referente para comprobar si tiene sentido gramatical y contextual).</li>
+          <li><strong>Frases genitivas:</strong> Conecta la frase genitiva directamente con el sustantivo que califica o especifica.</li>
+          <li><strong>Evita flechas innecesarias:</strong> Si una frase forma parte de una lista coordinada, trátala como miembro paralelo y no como subordinada de otro ítem de la lista.</li>
+        </ul>
+
+        <div style="margin-top: 16px;">
+          <button class="btn success" onclick="markDone('m3')">Marcar Módulo 3 como completado</button>
+        </div>
+
+        <div class="footer-nav">
+          <button class="btn secondary" onclick="goPanel('m2')">← Anterior: Pase 2</button>
+          <button class="btn" onclick="goPanel('m4')">Siguiente: Pase 4 — Etiquetar →</button>
+        </div>
+      </section>
+
+      <!-- MÓDULO 4 -->
+      <section class="module-panel" id="m4">
+        <div class="module-header">
+          <span class="module-tag">Módulo 4 • Cuarta Pasada (Label)</span>
+          <h2>Etiquetar las Relaciones entre Frases</h2>
+          <p>Ponle nombre exacto a la función que cumple cada frase subordinada o genitiva.</p>
+        </div>
+
+        <p>En el Cuarto Pase defines cómo se relaciona la frase subordinada con su ancla. Entre las categorías fundamentales de apoyo se encuentran:</p>
+
+        <div class="grid-2">
+          <div class="card">
+            <h4>Fundamento / Razón (<em>Ground</em>)</h4>
+            <p>Indica el argumento, prueba o razón que justifica o explica la frase ancla.</p>
+          </div>
+          <div class="card">
+            <h4>Manera (<em>Manner</em>)</h4>
+            <p>Indica el modo o la forma en que se lleva a cabo la acción de la frase ancla.</p>
+          </div>
+          <div class="card">
+            <h4>Resultado (<em>Result</em>)</h4>
+            <p>Indica la consecuencia o efecto real que se deriva de la frase ancla.</p>
+          </div>
+          <div class="card">
+            <h4>Medio (<em>Means</em>)</h4>
+            <p>Indica el instrumento o recurso por medio del cual se realiza la frase ancla.</p>
+          </div>
+          <div class="card">
+            <h4>Propósito (<em>Purpose</em>)</h4>
+            <p>Indica la meta o resultado intencional buscado mediante la frase ancla.</p>
+          </div>
+          <div class="card">
+            <h4>Reiteración (<em>Restatement</em>)</h4>
+            <p>Reformula o aclara la misma idea con otras palabras para enfatizarla o precisarla.</p>
+          </div>
+        </div>
+
+        <div class="callout">
+          <strong>Consejo práctico para no confundir Propósito y Resultado:</strong> Pregúntate si la frase expresa <em>la intención buscada</em> (<strong>Propósito</strong>, a menudo con <em>para que</em> o <em>a fin de</em>) o <em>el desenlace que ocurre</em> (<strong>Resultado</strong>).
+        </div>
+
+        <div style="margin-top: 16px;">
+          <button class="btn success" onclick="markDone('m4')">Marcar Módulo 4 como completado</button>
+        </div>
+
+        <div class="footer-nav">
+          <button class="btn secondary" onclick="goPanel('m3')">← Anterior: Pase 3</button>
+          <button class="btn" onclick="goPanel('m5')">Siguiente: Pase 5 y 2 Tesalonicenses →</button>
+        </div>
+      </section>
+
+      <!-- MÓDULO 5 -->
+      <section class="module-panel" id="m5">
+        <div class="module-header">
+          <span class="module-tag">Módulo 5 • Quinta Pasada (Savor) y 2 Tesalonicenses</span>
+          <h2>Saborear el Texto y Aplicar a 2 Tesalonicenses 1:1–4</h2>
+          <p>El análisis gramatical no es un fin en sí mismo: busca llevarnos a conocer, amar y obedecer a Cristo.</p>
+        </div>
+
+        <div class="callout rule">
+          <strong>Quinta Pasada — Saborear (<em>Savor</em>):</strong> Después de dividir, sangrar, conectar y etiquetar, detente a saborear la verdad del texto en tres dimensiones:
+          <strong>Cabeza</strong> (lo que comprendes sobre Dios y su verdad), <strong>Corazón</strong> (el gozo, asombro o arrepentimiento que produce) y <strong>Manos</strong> (la obediencia concreta que demanda).
+        </div>
+
+        <h3>Contexto de 2 Tesalonicenses</h3>
+        <p>Pablo escribe 2 Tesalonicenses (alrededor del 50–51 d. C., en estrecha relación con Hechos 17:1–9 y 1 Tesalonicenses) para animar y corregir a una iglesia perseguida, guiándola a mirar <strong>arriba</strong> hacia la gracia de Dios y <strong>adelante</strong> hacia su gloria.</p>
+
+        <h3>Práctica de referencia: 2 Tesalonicenses 1:1–4</h3>
+        <div class="phrase-demo" aria-label="Esquema de fraseo de 2 Tesalonicenses 1:1-4">
+          <div class="phrase-line">Pablo, y Silvano, y Timoteo, <span class="rel-tag">[remitentes / aposición]</span></div>
+          <div class="phrase-line">&nbsp;&nbsp;&nbsp;&nbsp;a la iglesia de los tesalonicenses</div>
+          <div class="phrase-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;en Dios nuestro Padre y en el Señor Jesucristo:</div>
+          <div class="phrase-line">Gracia a vosotros y paz</div>
+          <div class="phrase-line">&nbsp;&nbsp;&nbsp;&nbsp;de Dios nuestro Padre y del Señor Jesucristo.</div>
+          <div class="phrase-line">Debemos siempre dar gracias a Dios por vosotros, hermanos, <span class="rel-tag">[frase principal]</span></div>
+          <div class="phrase-line">&nbsp;&nbsp;&nbsp;&nbsp;como es digno, <span class="rel-tag">[subordinada]</span></div>
+          <div class="phrase-line">&nbsp;&nbsp;&nbsp;&nbsp;porque vuestra fe crece sobremanera, <span class="rel-tag">[motivo / razón]</span></div>
+          <div class="phrase-line">&nbsp;&nbsp;&nbsp;&nbsp;y el amor de cada uno de todos vosotros abunda para con los demás;</div>
+          <div class="phrase-line">tanto que nosotros mismos nos gloriamos de vosotros en las iglesias de Dios, <span class="rel-tag">[resultado]</span></div>
+          <div class="phrase-line">&nbsp;&nbsp;&nbsp;&nbsp;por vuestra paciencia y fe en todas vuestras persecuciones y tribulaciones que soportáis.</div>
+        </div>
+
+        <div style="margin-top: 16px;">
+          <button class="btn success" onclick="markDone('m5')">Marcar Módulo 5 como completado</button>
+        </div>
+
+        <div class="footer-nav">
+          <button class="btn secondary" onclick="goPanel('m4')">← Anterior: Pase 4</button>
+          <button class="btn" onclick="goPanel('lab')">Ir al Laboratorio Interactivo →</button>
+        </div>
+      </section>
+
+      <!-- LABORATORIO INTERACTIVO OFFLINE -->
+      <section class="module-panel" id="lab">
+        <div class="module-header">
+          <span class="module-tag">Laboratorio 100% Offline</span>
+          <h2>Taller Práctico de Fraseo (Dividir, Sangrar y Etiquetar)</h2>
+          <p>Carga un pasaje o pega tu propio texto. Todo se guarda en tu navegador (<code>localStorage</code>) y puedes exportar o importar tu trabajo en JSON.</p>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <button class="btn secondary" onclick="loadSample('2thes1')">Cargar 2 Tesalonicenses 1:1–4</button>
+          <button class="btn secondary" onclick="loadSample('2cor5_21')">Cargar 2 Corintios 5:21</button>
+          <button class="btn secondary" onclick="loadSample('ps1')">Cargar Salmo 1:1–2</button>
+          <button class="btn secondary" onclick="toggleCustomInput()">Pegar texto propio</button>
+        </div>
+
+        <div id="custom-input-box" style="display:none; margin-bottom:14px; background:var(--surface-alt); padding:12px; border-radius:10px; border:1px solid var(--border);">
+          <label for="custom-text-area" style="display:block; font-weight:600; margin-bottom:6px;">Pega o escribe un pasaje en español:</label>
+          <textarea id="custom-text-area" rows="4" style="width:100%; margin-bottom:8px;" placeholder="Escribe aquí el pasaje que quieres frasear..."></textarea>
+          <button class="btn" onclick="applyCustomText()">Convertir en líneas editables</button>
+        </div>
+
+        <div class="lab-toolbar">
+          <button class="btn" onclick="addNewLine()">+ Nueva línea</button>
+          <button class="btn secondary" onclick="exportSession()">Exportar JSON</button>
+          <label class="btn secondary" style="margin:0;">
+            Importar JSON
+            <input type="file" id="import-json-file" accept=".json,application/json" style="display:none;" onchange="importSession(event)" />
+          </label>
+          <button class="btn secondary" onclick="resetLab()">Reiniciar pasaje</button>
+        </div>
+
+        <div id="lab-status" style="font-size:0.84rem; color:var(--muted); margin-bottom:8px;"></div>
+        <div id="lab-lines" style="border:1px solid var(--border); border-radius:10px; overflow:hidden;"></div>
+
+        <div class="footer-nav">
+          <button class="btn secondary" onclick="goPanel('m5')">← Anterior: Módulo 5</button>
+          <button class="btn" onclick="goPanel('m0')">Volver al Módulo 0</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'phrasing_course_offline_es_v1';
+
+    const SAMPLES = {
+      '2thes1': {
+        title: '2 Tesalonicenses 1:1–4',
+        lines: [
+          { text: 'Pablo, y Silvano, y Timoteo,', indent: 0, type: 'Appositional', label: 'Remitentes' },
+          { text: 'a la iglesia de los tesalonicenses', indent: 1, type: 'Prepositional', label: 'Destinatarios' },
+          { text: 'en Dios nuestro Padre y en el Señor Jesucristo:', indent: 2, type: 'Prepositional', label: 'Ubicación espiritual' },
+          { text: 'Gracia a vosotros y paz', indent: 0, type: 'Unmarked', label: 'Saludo' },
+          { text: 'de Dios nuestro Padre y del Señor Jesucristo.', indent: 1, type: 'Prepositional', label: 'Fuente' },
+          { text: 'Debemos siempre dar gracias a Dios por vosotros, hermanos,', indent: 0, type: 'Unmarked', label: 'Frase principal' },
+          { text: 'como es digno,', indent: 1, type: 'Conjunction', label: 'Manera' },
+          { text: 'porque vuestra fe crece sobremanera,', indent: 1, type: 'Conjunction', label: 'Ground (Razón)' },
+          { text: 'y el amor de cada uno de todos vosotros abunda para con los demás;', indent: 1, type: 'Conjunction', label: 'Ground (Razón)' },
+          { text: 'tanto que nosotros mismos nos gloriamos de vosotros en las iglesias de Dios,', indent: 0, type: 'Conjunction', label: 'Result (Resultado)' },
+          { text: 'por vuestra paciencia y fe en todas vuestras persecuciones y tribulaciones que soportáis.', indent: 1, type: 'Prepositional', label: 'Means / Ground' }
+        ]
+      },
+      '2cor5_21': {
+        title: '2 Corintios 5:21',
+        lines: [
+          { text: 'Al que no conoció pecado,', indent: 1, type: 'Relative', label: 'Antecedente: Cristo' },
+          { text: 'por nosotros', indent: 1, type: 'Prepositional', label: 'Propósito / Beneficio' },
+          { text: 'lo hizo pecado,', indent: 0, type: 'Unmarked', label: 'Frase principal' },
+          { text: 'para que nosotros fuésemos hechos justicia de Dios', indent: 1, type: 'Conjunction', label: 'Purpose (Propósito)' },
+          { text: 'en él.', indent: 2, type: 'Prepositional', label: 'Esfera / Unión' }
+        ]
+      },
+      'ps1': {
+        title: 'Salmo 1:1–2',
+        lines: [
+          { text: 'Bienaventurado el varón', indent: 0, type: 'Unmarked', label: 'Frase principal' },
+          { text: 'que no anduvo en consejo de malos,', indent: 1, type: 'Relative', label: 'Característica 1' },
+          { text: 'ni estuvo en camino de pecadores,', indent: 1, type: 'Conjunction', label: 'Característica 2' },
+          { text: 'ni en silla de escarnecedores se ha sentado;', indent: 1, type: 'Conjunction', label: 'Característica 3' },
+          { text: 'sino que en la ley de Jehová está su delicia,', indent: 1, type: 'Conjunction', label: 'Contraste positivo' },
+          { text: 'y en su ley medita de día y de noche.', indent: 1, type: 'Conjunction', label: 'Práctica continua' }
+        ]
+      }
+    };
+
+    const QUIZ_DATA = [
+      {
+        verse: '“Y te regocijarás delante de Jehová <span class="caps">TU DIOS</span>, tú, tus hijos y tus hijas…” (Dt 12:12)',
+        answer: 'Appositional',
+        explain: '«Tu Dios» identifica o explica al sustantivo contiguo «Jehová» (frase apositiva).'
+      },
+      {
+        verse: '“Por la injuria a tu hermano Jacob <span class="caps">TE CUBRIRÁ VERGÜENZA</span>, y serás cortado para siempre.” (Abd 10)',
+        answer: 'Unmarked',
+        explain: 'Cláusula con verbo conjugado sin partícula o preposición introductoria especial en el segmento marcado (frase no marcada).'
+      },
+      {
+        verse: '“…una herencia incorruptible, incontaminada e inmarcesible, reservada en los cielos <span class="caps">PARA VOSOTROS</span>.” (1 P 1:4)',
+        answer: 'Prepositional',
+        explain: 'Inicia con la preposición «para» y su pronombre objeto «vosotros» (frase preposicional).'
+      },
+      {
+        verse: '“Porque Jehová había ordenado que el buen consejo de Ahitofel se frustrara, <span class="caps">PARA QUE JEHOVÁ HICIERA VENIR EL MAL</span> sobre Absalón.” (2 S 17:14)',
+        answer: 'Conjunction',
+        explain: 'Introduce una cláusula subordinada encabezada por conjunción de propósito («para que» en español / «so that» en inglés).'
+      },
+      {
+        verse: '“Y al instante vio, y le seguía, <span class="caps">GLORIFICANDO A DIOS</span>…” (Lc 18:43)',
+        answer: 'Participle',
+        explain: 'Se articula en torno a un participio («glorificando» / participle phrase).'
+      },
+      {
+        verse: '“He aquí, pues, el bien que yo he visto: que es bueno y agradable comer y beber, y gozar uno del bien de todo su trabajo en que se afana debajo del sol los días <span class="caps">DE SU VIDA</span>…” (Ec 5:18)',
+        answer: 'Genitive',
+        explain: 'Especifica la pertenencia/relación de «los días» respecto a «su vida» (frase genitiva).'
+      },
+      {
+        verse: '“Yo estaré con tu boca y con la suya, y os enseñaré <span class="caps">LO QUE HAYÁIS DE HACER</span>.” (Éx 4:15)',
+        answer: 'Substantival',
+        explain: 'Funciona como objeto directo nominal de «enseñaré» (frase sustantival).'
+      },
+      {
+        verse: '“…<span class="caps">PORQUE DE OTRA MANERA LE HUBIERA SIDO NECESARIO PADECER MUCHAS VECES</span> desde el principio del mundo…” (Heb 9:26)',
+        answer: 'Conjunction',
+        explain: 'Introduce una razón/argumento mediante conjunción («porque» / «for then» en el texto base del curso).'
+      },
+      {
+        verse: '“Y habló el ángel y mandó a los <span class="caps">QUE ESTABAN DELANTE DE ÉL</span>, diciendo: Quitadle esas vestiduras viles.” (Zac 3:4)',
+        answer: 'Relative',
+        explain: 'Identifica a «los» mediante una cláusula relativa («los que estaban delante de él» / «those who were standing...» en el curso).'
+      },
+      {
+        verse: '“Y te desposaré conmigo <span class="caps">EN FIDELIDAD</span>…” (Os 2:20)',
+        answer: 'Prepositional',
+        explain: 'Comienza con la preposición «en» seguida del sustantivo «fidelidad» (frase preposicional).'
+      },
+      {
+        verse: '“Entonces el dragón se llenó de ira contra la mujer; y se fue <span class="caps">A HACER GUERRA</span> contra el resto de la descendencia de ella…” (Ap 12:17)',
+        answer: 'Infinitive',
+        explain: 'Expresa la acción/propósito mediante una construcción infinitiva («a hacer guerra» / «to make war» en el curso).'
+      }
+    ];
+
+    const PHRASE_TYPES = [
+      'Conjunction', 'Participle', 'Infinitive', 'Prepositional',
+      'Appositional', 'Relative', 'Substantival', 'Genitive', 'Unmarked'
+    ];
+
+    let state = {
+      activePanel: 'm0',
+      completed: {},
+      currentSample: '2thes1',
+      lines: JSON.parse(JSON.stringify(SAMPLES['2thes1'].lines))
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = Object.assign(state, parsed);
+          if (!Array.isArray(state.lines) || state.lines.length === 0) {
+            state.lines = JSON.parse(JSON.stringify(SAMPLES['2thes1'].lines));
+          }
+        }
+      } catch (e) {
+        console.warn('No se pudo leer localStorage:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('No se pudo guardar en localStorage:', e);
+      }
+    }
+
+    function goPanel(panelId) {
+      state.activePanel = panelId;
+      document.querySelectorAll('.module-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      const targetPanel = document.getElementById(panelId);
+      const targetBtn = document.querySelector(`.nav-btn[data-panel="${panelId}"]`);
+      if (targetPanel) targetPanel.classList.add('active');
+      if (targetBtn) targetBtn.classList.add('active');
+      saveState();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function markDone(modId) {
+      state.completed[modId] = true;
+      updateProgressUI();
+      saveState();
+    }
+
+    function updateProgressUI() {
+      const ids = ['m0', 'm1', 'm2', 'm3', 'm4', 'm5'];
+      let doneCount = 0;
+      ids.forEach(id => {
+        const badge = document.getElementById(`badge-${id}`);
+        if (state.completed[id]) {
+          doneCount++;
+          if (badge) {
+            badge.textContent = 'Listo';
+            badge.classList.add('done');
+          }
+        }
+      });
+      const pct = Math.round((doneCount / ids.length) * 100);
+      document.getElementById('progress-text').textContent = `Progreso: ${doneCount} / ${ids.length} lecciones`;
+      document.getElementById('progress-fill').style.width = `${pct}%`;
+    }
+
+    function renderQuiz() {
+      const container = document.getElementById('quiz-m1');
+      container.innerHTML = '';
+      QUIZ_DATA.forEach((item, idx) => {
+        const div = document.createElement('div');
+        div.className = 'quiz-item';
+        const optionsHtml = PHRASE_TYPES.map(t => `<option value="${t}">${t} phrase</option>`).join('');
+        div.innerHTML = `
+          <div class="quiz-verse">${idx + 1}. ${item.verse}</div>
+          <div class="quiz-row">
+            <select id="q-sel-${idx}" aria-label="Pregunta ${idx + 1}">
+              <option value="">-- Elige el tipo de frase --</option>
+              ${optionsHtml}
+            </select>
+            <button class="btn secondary" onclick="checkQuiz(${idx})">Comprobar</button>
+          </div>
+          <div class="feedback" id="q-fb-${idx}"></div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function checkQuiz(idx) {
+      const sel = document.getElementById(`q-sel-${idx}`);
+      const fb = document.getElementById(`q-fb-${idx}`);
+      const val = sel.value;
+      if (!val) {
+        fb.textContent = 'Selecciona una opción primero.';
+        fb.className = 'feedback err';
+        return;
+      }
+      if (val === QUIZ_DATA[idx].answer) {
+        fb.textContent = `¡Correcto! ${QUIZ_DATA[idx].explain}`;
+        fb.className = 'feedback ok';
+      } else {
+        fb.textContent = `Aún no. Pista: ${QUIZ_DATA[idx].explain}`;
+        fb.className = 'feedback err';
+      }
+    }
+
+    function renderLab() {
+      const listEl = document.getElementById('lab-lines');
+      const statusEl = document.getElementById('lab-status');
+      listEl.innerHTML = '';
+      statusEl.textContent = `Pasaje activo: ${SAMPLES[state.currentSample]?.title || 'Texto personalizado'} • ${state.lines.length} líneas`;
+
+      state.lines.forEach((ln, idx) => {
+        const row = document.createElement('div');
+        row.className = 'lab-line';
+
+        const leftIndentPx = Math.max(0, ln.indent || 0) * 24;
+        const typeOpts = PHRASE_TYPES.map(t =>
+          `<option value="${t}" ${ln.type === t ? 'selected' : ''}>${t}</option>`
+        ).join('');
+
+        row.innerHTML = `
+          <div class="lab-line-text" style="padding-left:${leftIndentPx}px;">
+            <span style="color:#64748b; font-size:0.78rem; margin-right:6px;">[Sangría ${ln.indent || 0}]</span>
+            <span contenteditable="true" onblur="updateLineText(${idx}, this.innerText)">${escapeHtml(ln.text)}</span>
+          </div>
+          <div class="lab-line-controls">
+            <button class="btn secondary" title="Menos sangría" onclick="changeIndent(${idx}, -1)">◀</button>
+            <button class="btn secondary" title="Más sangría" onclick="changeIndent(${idx}, 1)">▶</button>
+            <select onchange="updateLineType(${idx}, this.value)" aria-label="Tipo de frase línea ${idx + 1}">
+              ${typeOpts}
+            </select>
+            <input type="text" value="${escapeAttr(ln.label || '')}" placeholder="Etiqueta / relación" style="width:140px;" onchange="updateLineLabel(${idx}, this.value)" />
+            <button class="btn secondary" title="Dividir línea aquí" onclick="splitLine(${idx})">✂</button>
+            <button class="btn secondary" title="Eliminar línea" onclick="removeLine(${idx})">✕</button>
+          </div>
+        `;
+        listEl.appendChild(row);
+      });
+      saveState();
+    }
+
+    function escapeHtml(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function escapeAttr(s) {
+      return String(s || '').replace(/"/g, '&quot;');
+    }
+
+    function updateLineText(idx, val) {
+      state.lines[idx].text = val.trim() || '(línea vacía)';
+      saveState();
+    }
+
+    function changeIndent(idx, delta) {
+      const next = Math.max(0, Math.min(8, (state.lines[idx].indent || 0) + delta));
+      state.lines[idx].indent = next;
+      renderLab();
+    }
+
+    function updateLineType(idx, val) {
+      state.lines[idx].type = val;
+      saveState();
+    }
+
+    function updateLineLabel(idx, val) {
+      state.lines[idx].label = val;
+      saveState();
+    }
+
+    function splitLine(idx) {
+      const current = state.lines[idx].text || '';
+      const mid = Math.floor(current.length / 2);
+      const cut = current.indexOf(' ', mid);
+      const pos = cut > 0 ? cut : mid;
+      const part1 = current.slice(0, pos).trim() || current;
+      const part2 = current.slice(pos).trim() || 'nueva frase';
+      state.lines[idx].text = part1;
+      state.lines.splice(idx + 1, 0, {
+        text: part2,
+        indent: state.lines[idx].indent || 0,
+        type: 'Unmarked',
+        label: ''
+      });
+      renderLab();
+    }
+
+    function removeLine(idx) {
+      if (state.lines.length <= 1) return;
+      state.lines.splice(idx, 1);
+      renderLab();
+    }
+
+    function addNewLine() {
+      state.lines.push({
+        text: 'Nueva frase del pasaje',
+        indent: 0,
+        type: 'Unmarked',
+        label: ''
+      });
+      renderLab();
+    }
+
+    function loadSample(key) {
+      if (!SAMPLES[key]) return;
+      state.currentSample = key;
+      state.lines = JSON.parse(JSON.stringify(SAMPLES[key].lines));
+      renderLab();
+    }
+
+    function resetLab() {
+      const key = SAMPLES[state.currentSample] ? state.currentSample : '2thes1';
+      loadSample(key);
+    }
+
+    function toggleCustomInput() {
+      const box = document.getElementById('custom-input-box');
+      box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function applyCustomText() {
+      const raw = document.getElementById('custom-text-area').value.trim();
+      if (!raw) return;
+      const parts = raw
+        .split(/\n+|(?<=[.;:?!])\s+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+      if (parts.length > 0) {
+        state.currentSample = '2thes1';
+        state.lines = parts.map(p => ({
+          text: p,
+          indent: 0,
+          type: 'Unmarked',
+          label: ''
+        }));
+        renderLab();
+        document.getElementById('custom-input-box').style.display = 'none';
+      }
+    }
+
+    function exportSession() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'mi_fraseo_offline.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importSession(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (Array.isArray(data.lines)) {
+            state = Object.assign(state, data);
+            renderLab();
+            updateProgressUI();
+            goPanel(state.activePanel || 'lab');
+          }
+        } catch (err) {
+          alert('El archivo JSON no tiene un formato válido.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const panel = btn.getAttribute('data-panel');
+        if (panel) goPanel(panel);
+      });
+    });
+
+    loadState();
+    renderQuiz();
+    renderLab();
+    updateProgressUI();
+    goPanel(state.activePanel || 'm0');
+  </script>
+</body>
+</html>

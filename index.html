@@ -2677,50 +2677,262 @@
             </div>
 
             <div id="paso2-dials" class="sub-tab-content paso2-content active">
-                <h3 id="def-dials">🛠️ 2.1 El Fraseo Estructural (Las 5 Pasadas — DIALS)</h3>
+                <h3 id="def-dials">🛠️ 2.1 El Fraseo Estructural (Fundamentos, 5 Pasadas DIALS y Flechas)</h3>
+
+                <!-- FUNDAMENTOS DEL CURSO: DEFINICIÓN, COMPARATIVA Y JERARQUÍA -->
+                <div class="info-box">
+                    <h4>🎯 Definición Esencial: ¿Qué es el Fraseo (<em>Phrasing</em>) y cómo empezar desde cero?</h4>
+                    <p>No necesitas dominar griego o hebreo para comenzar a frasear con precisión. El <strong>Fraseo</strong> es una herramienta gramatical que desglosa un pasaje bíblico en sus unidades conceptuales más pequeñas (<strong>frases</strong>), mostrando visualmente cómo se conectan, modifican y apoyan entre sí <strong>sin alterar jamás el orden original de las palabras</strong>.</p>
+                </div>
+
+                <div class="types-grid" style="margin-bottom: 18px;">
+                    <div class="type-card" style="border-top-color: #2563eb;">
+                        <h4>📐 ¿En qué se diferencia de <em>Arcing / Bracketing</em> (Paso 3)?</h4>
+                        <p><em>Arcing</em> y <em>Bracketing</em> trabajan con unidades mayores (<strong>proposiciones completas</strong> con afirmación verbal) y se enfocan en relaciones macro-lógicas del argumento. El <strong>Fraseo</strong> desciende al nivel de la <strong>frase</strong> y prioriza la dependencia gramatical directa.</p>
+                    </div>
+                    <div class="type-card" style="border-top-color: #0d9488;">
+                        <h4>🔬 ¿En qué se diferencia del Diagramado palabra por palabra (Paso 4.2)?</h4>
+                        <p>El diagramado tradicional (<em>Reed-Kellogg</em>) baja hasta cada palabra individual y suele <strong>reordenar la oración</strong> sobre líneas ramificadas. El <strong>Fraseo</strong> conserva intacto el flujo natural de lectura trabajando con grupos de palabras con sentido propio.</p>
+                    </div>
+                </div>
+
+                <!-- DIAGRAMA VECTORIAL 1: JERARQUÍA DE UNIDADES TEXTUALES -->
+                <div class="dials-svg-box">
+                    <svg viewBox="0 0 760 132" width="100%" role="img" aria-label="Jerarquía de unidades textuales de mayor a menor">
+                        <rect x="15" y="28" width="125" height="64" rx="8" fill="#1e3c72" />
+                        <text x="77" y="56" fill="#ffffff" font-size="13" font-weight="bold" text-anchor="middle">LIBRO</text>
+                        <text x="77" y="75" fill="#cbd5e1" font-size="11" text-anchor="middle">Unidad mayor</text>
+
+                        <polygon points="148,60 164,52 164,68" fill="#64748b" transform="rotate(180 156 60)" />
+
+                        <rect x="172" y="28" width="125" height="64" rx="8" fill="#2563eb" />
+                        <text x="234" y="56" fill="#ffffff" font-size="13" font-weight="bold" text-anchor="middle">PÁRRAFO</text>
+                        <text x="234" y="75" fill="#dbeafe" font-size="11" text-anchor="middle">Bloque de ideas</text>
+
+                        <polygon points="305,60 321,52 321,68" fill="#64748b" transform="rotate(180 313 60)" />
+
+                        <rect x="329" y="28" width="125" height="64" rx="8" fill="#0284c7" />
+                        <text x="391" y="56" fill="#ffffff" font-size="13" font-weight="bold" text-anchor="middle">ORACIÓN</text>
+                        <text x="391" y="75" fill="#e0f2fe" font-size="11" text-anchor="middle">Simple o compuesta</text>
+
+                        <polygon points="462,60 478,52 478,68" fill="#64748b" transform="rotate(180 470 60)" />
+
+                        <rect x="486" y="28" width="125" height="64" rx="8" fill="#0d9488" />
+                        <text x="548" y="56" fill="#ffffff" font-size="13" font-weight="bold" text-anchor="middle">PROPOSICIÓN</text>
+                        <text x="548" y="75" fill="#ccfbf1" font-size="11" text-anchor="middle">Afirmación verbal</text>
+
+                        <polygon points="619,60 635,52 635,68" fill="#64748b" transform="rotate(180 627 60)" />
+
+                        <rect x="643" y="28" width="102" height="64" rx="8" fill="#b45309" />
+                        <text x="694" y="56" fill="#ffffff" font-size="13" font-weight="bold" text-anchor="middle">FRASE</text>
+                        <text x="694" y="75" fill="#fef3c7" font-size="11" text-anchor="middle">Unidad base aquí</text>
+                    </svg>
+                    <div class="dials-svg-caption">Jerarquía del texto bíblico de mayor a menor: mientras <em>Arcing/Bracketing</em> opera en la <strong>Proposición</strong>, el Fraseo opera en la <strong>Frase</strong>.</div>
+                </div>
+
+                <!-- 5 PAUTAS PARA DELIMITAR EL PASAJE ANTES DE FRASEAR -->
+                <div class="connection-box" style="margin-bottom: 18px;">
+                    <h4>🧭 Cómo Delimitar un Pasaje Antes de Frasear (5 Pautas Previas)</h4>
+                    <ol style="margin-left: 20px; margin-top: 8px; line-height: 1.65;">
+                        <li><strong>No sigas automáticamente capítulos y versículos:</strong> Las divisiones modernas de capítulos y versículos no son inspiradas y en ocasiones cortan a la mitad una misma oración o argumento del autor.</li>
+                        <li><strong>Ten en cuenta los libros originalmente unitarios:</strong> Algunos libros divididos en dos partes en nuestras Biblias formaban un solo rollo o unidad literaria en el original (ej. <em>1–2 Samuel, 1–2 Reyes, 1–2 Crónicas, Esdras–Nehemías</em>).</li>
+                        <li><strong>Busca marcadores textuales de apertura y cierre:</strong> Fíjate en conjunciones mayores (<em>pero, por tanto, así que</em>), cambios de tema, personajes o escenas, estribillos poéticos o exhortaciones conclusivas.</li>
+                        <li><strong>Trata cada unidad literaria como un todo:</strong> Analiza cada frase y párrafo dentro de su episodio narrativo, estrofa poética o sección epistolar completa.</li>
+                        <li><strong>Contrasta con traducciones literales y ediciones críticas:</strong> Revisa dónde marcan los cortes de párrafo buenas traducciones formales (LBLA, NASB, ESV) y los textos originales; si decides iniciar o cerrar en otro punto, justifícalo con el texto.</li>
+                    </ol>
+                </div>
+
                 <div class="warning-box">
                     <h4>⚠️ Regla Visual del Módulo <code>Phrasing</code> en Biblearc</h4>
                     <p>En <strong>Phrasing</strong> no se colorean ni encierran palabras sueltas (esa capa ya la hiciste en <code>Markup 1</code> en el Paso 1). Aquí la claridad proviene de la <strong>sangría</strong> y de las <strong>3 flechas nativas de relación</strong> entre frases.</p>
                 </div>
 
-                <div class="example-box">
-                    <h4>PASE 1: D — DIVIDE (Dividir en Frases)</h4>
-                    <ul>
-                        <li><strong>Segmentación:</strong> Divide el texto en los <strong>9 tipos de frases</strong> (verbales y no verbales), colocando cada unidad en una línea independiente.</li>
-                        <li><strong>Extracción:</strong> Si una frase subordinada aparece incrustada en medio de otra (ej. una relativa entre sujeto y verbo), extráela a su propia línea sin alterar el orden natural de las palabras.</li>
-                    </ul>
+                <!-- TABLA PANORÁMICA DEL ACRÓNIMO DIALS -->
+                <div class="table-container" style="margin-bottom: 20px;">
+                    <table class="standard-table">
+                        <thead>
+                            <tr>
+                                <th>Pasada</th>
+                                <th>Acrónimo DIALS (Inglés / Español)</th>
+                                <th>Objetivo Principal en el Pasaje</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>1.ª</strong></td>
+                                <td><strong>D</strong>ivide — <em>Dividir</em></td>
+                                <td>Separar el texto en los 9 tipos de frases y extraer frases incrustadas para nunca partir sujeto-verbo ni verbo-objeto directo.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>2.ª</strong></td>
+                                <td><strong>I</strong>ndent — <em>Sangrar</em></td>
+                                <td>Dejar la frase principal al margen izquierdo y desplazar a la derecha las frases subordinadas, genitivas o listas paralelas.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>3.ª</strong></td>
+                                <td><strong>A</strong>rrows — <em>Flechas</em></td>
+                                <td>Trazar flechas (🟦 azul, 🟩 verde o 🟨 amarilla) desde la frase dependiente hacia la frase ancla o sustantivo cabeza que modifica.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>4.ª</strong></td>
+                                <td><strong>L</strong>abel — <em>Etiquetar</em></td>
+                                <td>Nombrar con exactitud la relación gramatical/lógica (19 genitivas en flechas azules; 27 subordinadas en flechas amarillas).</td>
+                            </tr>
+                            <tr>
+                                <td><strong>5.ª</strong></td>
+                                <td><strong>S</strong>avor — <em>Saborear</em></td>
+                                <td>Meditar en el significado revelado por la estructura y aplicarlo a la <strong>Cabeza, el Corazón y las Manos</strong>.</td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
+
+                <!-- PASE 1 DETALLADO + REGLA DE ORO + JUAN 3:16 -->
                 <div class="example-box">
-                    <h4>PASE 2: I — INDENT (Sangrar por Jerarquía)</h4>
+                    <h4>PASE 1: D — DIVIDE (Dividir en Frases y Extraer Incrustaciones)</h4>
                     <ul>
-                        <li><strong>Frase Principal (Anchor Phrase):</strong> Permanece pegada al margen izquierdo.</li>
-                        <li><strong>Frases Subordinadas:</strong> Se sangran un nivel hacia la derecha respecto a la frase ancla que modifican.</li>
-                        <li><strong>Regla especial de Genitivos:</strong> Las <em>frases de genitivo</em> se sangran siempre exactamente a la derecha del <strong>sustantivo principal (<em>head noun</em>)</strong> al que modifican, no al inicio de toda la línea.</li>
+                        <li><strong>Segmentación:</strong> Divide el texto en los <strong>9 tipos de frases</strong> (verbales y no verbales), colocando cada unidad en una línea independiente (identificar el tipo aquí te evitará etiquetas imposibles en el Pase 4).</li>
+                        <li><strong>Regla de Oro del Primer Pase:</strong> Mantén <strong>siempre juntos en la misma línea al sujeto con su verbo</strong>, así como al <strong>verbo con su objeto directo</strong>.</li>
+                        <li><strong>Extracción de incrustaciones:</strong> Si una frase subordinada o preposicional aparece incrustada justo en medio del sujeto y el verbo (o entre verbo y objeto), <strong>extráela a su propia línea debajo</strong> sin cambiar el orden natural de las palabras.</li>
                     </ul>
+                    <div class="dials-code-demo" aria-label="Ejemplo de extracción en Juan 3:16">
+                        <div class="dials-demo-title">📖 Ejemplo de Extracción en el Pase 1 — Juan 3:16</div>
+                        <div class="dials-demo-line"><span class="dials-demo-badge fb-c">C 🩶</span> porque de tal manera amó Dios al mundo, <span class="dials-demo-tag">[sujeto + verbo + objeto juntos]</span></div>
+                        <div class="dials-demo-line"><span class="dials-demo-badge fb-c">C 🩶</span> que dio a su Hijo unigénito,</div>
+                        <div class="dials-demo-line"><span class="dials-demo-badge fb-c">C 🩶</span> para que todo aquel que cree</div>
+                        <div class="dials-demo-line">&nbsp;&nbsp;&nbsp;&nbsp;<span class="dials-demo-badge fb-pr">PR 🟠</span> en él <span class="dials-demo-tag">[← extraída de en medio de «cree» y «no se pierda» para no romper la cláusula]</span></div>
+                        <div class="dials-demo-line"><span class="dials-demo-badge fb-u">U 🩶</span> no se pierda,</div>
+                        <div class="dials-demo-line"><span class="dials-demo-badge fb-c">C 🩶</span> mas tenga vida eterna.</div>
+                    </div>
                 </div>
+
+                <!-- PASE 2 DETALLADO + REGLA DE LISTAS + MARCOS 11:15 -->
                 <div class="example-box">
-                    <h4>PASE 3: A — ARROWS (Flechas de 3 Colores)</h4>
+                    <h4>PASE 2: I — INDENT (Sangrar por Jerarquía, Genitivos y Listas)</h4>
                     <ul>
-                        <li>🟦 <strong>Flecha Azul (<code>→</code>):</strong> Exclusivamente para <strong>Frases Genitivas</strong>, apuntando a su sustantivo principal.</li>
-                        <li>🟩 <strong>Flecha Verde curva (<code>↪</code>):</strong> Exclusivamente para <strong>Frases Relativas</strong>, conectando el pronombre relativo con su antecedente (salvo en preguntas sin antecedente).</li>
-                        <li>🟨 <strong>Flecha Amarilla (<code>→</code>):</strong> Para <strong>todas las demás frases subordinadas</strong>, apuntando a su frase ancla.</li>
-                        <li>⬜ <strong>Sin flecha:</strong> Las <strong>listas paralelas</strong> (elementos coordinados al mismo nivel) se alinean verticalmente y <strong>no llevan flecha</strong>.</li>
+                        <li><strong>Frase Principal (<em>Main / Anchor Phrase</em>):</strong> Permanece pegada al margen izquierdo. Puede sostenerse como oración independiente (con excepción de saludos o despedidas epistolares, títulos o respuestas breves).</li>
+                        <li><strong>Frases Subordinadas:</strong> Apoyan, califican o modifican a su <strong>frase ancla</strong> (<em>anchor</em>); se sangran un nivel hacia la derecha respecto a la frase que modifican.</li>
+                        <li><strong>Frases Paralelas / Coordinadas:</strong> Los elementos de igual rango gramatical o función paralela se alinean exactamente al mismo nivel de sangría.</li>
+                        <li><strong>Regla especial de Genitivos:</strong> Las <em>frases de genitivo</em> se sangran siempre exactamente debajo y a la derecha del <strong>sustantivo cabeza (<em>head noun</em>)</strong> al que modifican, no al inicio de toda la oración.</li>
+                        <li><strong>Regla especial sobre las Listas:</strong> Cuando hay dos o más elementos coordinados dentro de una misma función (un sujeto con varios verbos, un verbo con varios objetos o una preposición con varios objetos), el <strong>primer miembro de la lista se sangra a una línea propia</strong> y los demás miembros se alinean verticalmente debajo de él (en el Pase 3 <strong>no se trazan flechas entre miembros de una lista</strong>).</li>
                     </ul>
+                    <div class="dials-code-demo" aria-label="Ejemplo de sangría y lista en Marcos 11:15">
+                        <div class="dials-demo-title">📖 Ejemplo de Sangría y Lista Coordinada — Marcos 11:15</div>
+                        <div class="dials-demo-line"><span class="dials-demo-badge fb-c">C 🩶</span> Y entraron en Jerusalén;</div>
+                        <div class="dials-demo-line">&nbsp;&nbsp;&nbsp;&nbsp;<span class="dials-demo-badge fb-pa">PA 🟢</span> y entrando en el templo,</div>
+                        <div class="dials-demo-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dials-demo-badge fb-u">U 🩶</span> comenzó a echar fuera</div>
+                        <div class="dials-demo-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dials-demo-badge fb-pr">PR 🟠</span> a los que vendían <span class="dials-demo-tag">[lista de objetos: 1.er miembro sangrado]</span></div>
+                        <div class="dials-demo-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dials-demo-badge fb-c">C 🩶</span> y a los que compraban en el templo; <span class="dials-demo-tag">[2.º miembro alineado verticalmente, sin flecha entre ellos]</span></div>
+                    </div>
                 </div>
+
+                <!-- PASE 3 DETALLADO + SVG CONEXIÓN + PRUEBA DE SUSTITUCIÓN -->
                 <div class="example-box">
-                    <h4>PASE 4: L — LABEL (Etiquetar Relaciones Sintácticas)</h4>
+                    <h4>PASE 3: A — ARROWS (Conectar Frases con Flechas de 3 Colores)</h4>
                     <ul>
-                        <li><strong>Flechas Amarillas:</strong> Se etiquetan con las <strong>27 relaciones subordinadas</strong> (11 de Declaración Distinta, 15 de Reiteración, 1 Concesiva).</li>
-                        <li><strong>Flechas Azules:</strong> Se etiquetan con las <strong>19 relaciones de genitivo</strong>.</li>
-                        <li><strong>Nunca se etiquetan:</strong> Ni las flechas verdes (relativas) ni las listas paralelas. Además, <em>Phrasing</em> no usa <em>Inferencia</em>, <em>Bilateral</em> ni <em>Situación-Respuesta</em> (etiqueta toda razón subordinada como <em>Ground</em>).</li>
+                        <li><strong>Dirección obligatoria:</strong> La flecha parte siempre <strong>desde la frase dependiente o modificadora hacia la frase ancla o sustantivo cabeza</strong> que modifica o sostiene.</li>
+                        <li>🟦 <strong>Flecha Azul (<code>└─▶</code>):</strong> Exclusivamente para <strong>Frases Genitivas</strong>, apuntando directamente al sustantivo cabeza que califica o especifica.</li>
+                        <li>🟩 <strong>Flecha Verde curva (<code>└─▶</code>):</strong> Exclusivamente para <strong>Frases Relativas</strong>, conectando el pronombre relativo con su antecedente (salvo en preguntas o cláusulas relativas sin antecedente explícito).</li>
+                        <li><strong>Prueba de sustitución en relativas:</strong> Para confirmar cuál es el antecedente exacto de un relativo (<em>quien, que, el cual, cuyo</em>), sustituye mentalmente el relativo por el posible sustantivo referente y verifica que conserve pleno sentido gramatical y contextual.</li>
+                        <li>🟨 <strong>Flecha Amarilla (<code>└─▶</code>):</strong> Para <strong>todas las demás frases subordinadas</strong>, apuntando hacia su frase ancla.</li>
+                        <li>⬜ <strong>Sin flecha:</strong> Las <strong>listas paralelas</strong> (elementos coordinados al mismo nivel) se alinean verticalmente y <strong>jamás llevan flechas entre sí</strong>.</li>
                     </ul>
+
+                    <div class="dials-svg-box" style="margin-top: 14px; margin-bottom: 4px;">
+                        <svg viewBox="0 0 720 148" width="100%" role="img" aria-label="Esquema de conexión con flechas entre frase ancla y frase subordinada">
+                            <rect x="30" y="18" width="320" height="44" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2" />
+                            <text x="190" y="45" fill="#1e3c72" font-size="13.5" font-weight="bold" text-anchor="middle">Frase Ancla (ej. «haced discípulos»)</text>
+
+                            <rect x="220" y="88" width="390" height="44" rx="8" fill="#fef9c3" stroke="#ca8a04" stroke-width="2" />
+                            <text x="415" y="115" fill="#854d0e" font-size="13" font-weight="bold" text-anchor="middle">Frase Subordinada (ej. «bautizándolos...» — Participio)</text>
+
+                            <path d="M 220 92 L 185 65" stroke="#ca8a04" stroke-width="3" fill="none" />
+                            <polygon points="184,64 180,75 193,71" fill="#ca8a04" />
+                            <text x="96" y="84" fill="#b45309" font-size="12" font-weight="bold">🟨 Modifica / Apoya (Medios/Manera) →</text>
+                        </svg>
+                        <div class="dials-svg-caption">La flecha sale siempre del modificador subordinado apuntando hacia su frase ancla.</div>
+                    </div>
                 </div>
+
+                <!-- PASE 4 DETALLADO + DISTINCIÓN PROPÓSITO VS RESULTADO -->
                 <div class="example-box">
-                    <h4>PASE 5: S — SAVOR (Saborear el Texto)</h4>
+                    <h4>PASE 4: L — LABEL (Etiquetar Relaciones Sintácticas con Exactitud)</h4>
                     <ul>
-                        <li><strong>Asimilación integral:</strong> Permite que la verdad gramatical impacte <strong>Mente, Corazón y Manos</strong> (<em>Head, Heart, and Hands</em>).</li>
-                        <li><strong>Recursos visuales del lienzo:</strong> Puedes añadir notas de punto (<em>dot notes</em>), formato tipográfico, recuadros rectangulares, divisiones por secciones y encabezados.</li>
+                        <li><strong>Flechas Amarillas:</strong> Se etiquetan con las <strong>27 relaciones subordinadas</strong> (11 de Declaración Distinta, 15 de Reiteración, 1 Concesiva — ver Pestaña 2.3).</li>
+                        <li><strong>Flechas Azules:</strong> Se etiquetan con las <strong>19 relaciones de genitivo</strong> (ver Pestaña 2.4).</li>
+                        <li><strong>Nunca se etiquetan:</strong> Ni las flechas verdes (relativas) ni las listas paralelas. Además, <em>Phrasing</em> no usa <em>Inferencia</em>, <em>Bilateral</em> ni <em>Situación-Respuesta</em> (etiqueta toda razón subordinada como <em>Ground / Fundamento</em>).</li>
                     </ul>
+
+                    <div class="types-grid" style="margin-top: 14px;">
+                        <div class="type-card" style="padding: 12px 14px;">
+                            <h5 style="margin-top:0;">1. Fundamento / Razón (<em>Ground</em>)</h5>
+                            <p style="font-size:0.88em;margin:0;">Argumento, causa o prueba que justifica o sostiene la frase ancla (<em>porque, pues, ya que</em>).</p>
+                        </div>
+                        <div class="type-card" style="padding: 12px 14px;">
+                            <h5 style="margin-top:0;">2. Propósito (<em>Purpose</em>)</h5>
+                            <p style="font-size:0.88em;margin:0;">Meta o resultado <strong>intencional buscado</strong> mediante la acción del ancla (<em>para que, a fin de</em>).</p>
+                        </div>
+                        <div class="type-card" style="padding: 12px 14px;">
+                            <h5 style="margin-top:0;">3. Resultado (<em>Result</em>)</h5>
+                            <p style="font-size:0.88em;margin:0;">Consecuencia o <strong>efecto real</strong> que desemboca de la frase ancla (<em>tanto que, de modo que</em>).</p>
+                        </div>
+                        <div class="type-card" style="padding: 12px 14px;">
+                            <h5 style="margin-top:0;">4. Medio (<em>Means</em>)</h5>
+                            <p style="font-size:0.88em;margin:0;">Instrumento, mecanismo o recurso concreto mediante el cual se ejecuta el ancla (<em>por la fe, mediante</em>).</p>
+                        </div>
+                        <div class="type-card" style="padding: 12px 14px;">
+                            <h5 style="margin-top:0;">5. Manera (<em>Manner</em>)</h5>
+                            <p style="font-size:0.88em;margin:0;">Modo, actitud o forma acompañante en que se realiza la acción del ancla (<em>con gozo, regocijándose</em>).</p>
+                        </div>
+                        <div class="type-card" style="padding: 12px 14px;">
+                            <h5 style="margin-top:0;">6. Reiteración / Explicación (<em>Explanation</em>)</h5>
+                            <p style="font-size:0.88em;margin:0;">Reformula, aclara o precisa la misma idea con otras palabras para enfatizar su sentido.</p>
+                        </div>
+                    </div>
+
+                    <div class="subcategory-note" style="margin-top: 14px; margin-bottom: 0;">
+                        <strong>💡 Consejo práctico — Cómo no confundir Propósito con Resultado:</strong> Pregúntate si la frase expresa <em>la intención deliberada que se persigue</em> (<strong>Propósito</strong>, suele ir con <em>para que / para + infinitivo</em>) o <em>el desenlace efectivo que ocurre</em> como fruto de la acción (<strong>Resultado</strong>, ej. <em>«tanto que nosotros mismos nos gloriamos...»</em>).
+                    </div>
+                </div>
+
+                <!-- PASE 5 DETALLADO + 2 CASOS COMPLETOS RESUELTOS (2 TES 1:1-4 Y SALMO 1:1-2) -->
+                <div class="example-box">
+                    <h4>PASE 5: S — SAVOR (Saborear el Texto) y Modelos Integrales Resueltos</h4>
+                    <p style="margin-bottom: 8px;">El análisis gramatical nunca es un fin en sí mismo: está diseñado para llevarnos a conocer, amar y obedecer a Jesucristo.</p>
+                    <ul>
+                        <li><strong>Asimilación en tres dimensiones:</strong> Detente frente a la estructura terminada y medita con <strong>Cabeza</strong> (qué comprendes sobre Dios y su verdad), <strong>Corazón</strong> (qué gozo, asombro, gratitud o arrepentimiento despierta) y <strong>Manos</strong> (qué obediencia concreta demanda hoy).</li>
+                        <li><strong>Recursos visuales del lienzo:</strong> Puedes añadir notas de punto (<em>dot notes</em>), énfasis tipográfico, recuadros rectangulares, divisiones por secciones y encabezados resumen.</li>
+                    </ul>
+
+                    <!-- MODELO INTEGRAL 1: 2 TESALONICENSES 1:1-4 (DISCURSO EPISTOLAR) -->
+                    <div class="dials-code-demo" style="margin-top: 16px;" aria-label="Modelo resuelto de 2 Tesalonicenses 1:1-4">
+                        <div class="dials-demo-title">📜 Modelo Resuelto 1 (Epístola) — 2 Tesalonicenses 1:1–4</div>
+                        <div class="dials-demo-context">Contexto: Escrita por Pablo (~50–51 d. C., cf. Hechos 17:1–9) para alentar a una iglesia perseguida a mirar <strong>arriba</strong> hacia la gracia soberana de Dios y <strong>adelante</strong> hacia su gloria venidera.</div>
+                        <div class="dials-demo-line"><span class="dials-demo-badge fb-u">U 🩶</span> Pablo, Silvano y Timoteo, <span class="dials-demo-tag">[Remitentes — apertura epistolar]</span></div>
+                        <div class="dials-demo-line">&nbsp;&nbsp;&nbsp;&nbsp;<span class="dials-demo-badge fb-pr">PR 🟠</span> <span style="color:#facc15;">🟨└─▶</span> a la iglesia <span class="dials-demo-tag">[Destino / Destination]</span></div>
+                        <div class="dials-demo-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dials-demo-badge fb-gen">GEN 🔵</span> <span style="color:#60a5fa;">🟦└─▶</span> de los tesalonicenses <span class="dials-demo-tag">[Composición / Relación]</span></div>
+                        <div class="dials-demo-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dials-demo-badge fb-pr">PR 🟠</span> <span style="color:#facc15;">🟨└─▶</span> en Dios nuestro Padre y en el Señor Jesucristo: <span class="dials-demo-tag">[Contexto / Esfera espiritual]</span></div>
+                        <div class="dials-demo-line"><span class="dials-demo-badge fb-u">U 🩶</span> Gracia a vosotros y paz <span class="dials-demo-tag">[Bendición / Saludo principal]</span></div>
+                        <div class="dials-demo-line">&nbsp;&nbsp;&nbsp;&nbsp;<span class="dials-demo-badge fb-pr">PR 🟠</span> <span style="color:#facc15;">🟨└─▶</span> de parte de Dios el Padre y del Señor Jesucristo. <span class="dials-demo-tag">[Fuente / Source]</span></div>
+                        <div class="dials-demo-line"><span class="dials-demo-badge fb-u">U 🩶</span> <strong>Debemos siempre dar gracias a Dios</strong> por vosotros, hermanos, <span class="dials-demo-tag">[⭐ FRASE PRINCIPAL]</span></div>
+                        <div class="dials-demo-line">&nbsp;&nbsp;&nbsp;&nbsp;<span class="dials-demo-badge fb-c">C 🩶</span> <span style="color:#facc15;">🟨└─▶</span> como es digno, <span class="dials-demo-tag">[Comparación / Estándar]</span></div>
+                        <div class="dials-demo-line">&nbsp;&nbsp;&nbsp;&nbsp;<span class="dials-demo-badge fb-c">C 🩶</span> <span style="color:#facc15;">🟨└─▶</span> porque vuestra fe crece sobremanera, <span class="dials-demo-tag">[Fundamento 1 / Ground]</span></div>
+                        <div class="dials-demo-line">&nbsp;&nbsp;&nbsp;&nbsp;<span class="dials-demo-badge fb-c">C 🩶</span> <span style="color:#facc15;">🟨└─▶</span> y el amor de cada uno de todos vosotros abunda hacia los demás; <span class="dials-demo-tag">[Fundamento 2 paralelo / Ground]</span></div>
+                        <div class="dials-demo-line">&nbsp;&nbsp;&nbsp;&nbsp;<span class="dials-demo-badge fb-c">C 🩶</span> <span style="color:#facc15;">🟨└─▶</span> de manera que nosotros mismos hablamos con orgullo de vosotros entre las iglesias de Dios, <span class="dials-demo-tag">[Resultado / Result]</span></div>
+                        <div class="dials-demo-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dials-demo-badge fb-pr">PR 🟠</span> <span style="color:#facc15;">🟨└─▶</span> por vuestra perseverancia y fe en medio de todas las persecuciones y aflicciones <span class="dials-demo-tag">[Fundamento / Medio]</span></div>
+                        <div class="dials-demo-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dials-demo-badge fb-rel">REL 🟣</span> <span style="color:#4ade80;">🟩└─▶</span> que soportáis. <span class="dials-demo-tag">[Relativa → antecedente: persecuciones y aflicciones (sin etiqueta)]</span></div>
+                    </div>
+
+                    <!-- MODELO INTEGRAL 2: SALMO 1:1-2 (POESÍA HEBREA Y CONTRASTE) -->
+                    <div class="dials-code-demo" style="margin-top: 14px; margin-bottom: 4px;" aria-label="Modelo resuelto de Salmo 1:1-2">
+                        <div class="dials-demo-title">🎵 Modelo Resuelto 2 (Poesía y Paralelismo) — Salmo 1:1–2</div>
+                        <div class="dials-demo-line"><span class="dials-demo-badge fb-u">U 🩶</span> <strong>Bienaventurado el hombre</strong> <span class="dials-demo-tag">[⭐ FRASE PRINCIPAL]</span></div>
+                        <div class="dials-demo-line">&nbsp;&nbsp;&nbsp;&nbsp;<span class="dials-demo-badge fb-rel">REL 🟣</span> <span style="color:#4ade80;">🟩└─▶</span> que no anda en el consejo <span style="color:#93c5fd;">[de los impíos — GEN: Subjetivo/Origen]</span>, <span class="dials-demo-tag">[Lista triple negativa — miembro 1]</span></div>
+                        <div class="dials-demo-line">&nbsp;&nbsp;&nbsp;&nbsp;<span class="dials-demo-badge fb-c">C 🩶</span> &nbsp;&nbsp;&nbsp;&nbsp;ni se detiene en el camino <span style="color:#93c5fd;">[de los pecadores — GEN: Característico]</span>, <span class="dials-demo-tag">[Lista paralela — miembro 2 (sin flecha)]</span></div>
+                        <div class="dials-demo-line">&nbsp;&nbsp;&nbsp;&nbsp;<span class="dials-demo-badge fb-c">C 🩶</span> &nbsp;&nbsp;&nbsp;&nbsp;ni en la silla <span style="color:#93c5fd;">[de los escarnecedores — GEN: Posesivo]</span> se sienta, <span class="dials-demo-tag">[Lista paralela — miembro 3 (clímax)]</span></div>
+                        <div class="dials-demo-line">&nbsp;&nbsp;&nbsp;&nbsp;<span class="dials-demo-badge fb-c">C 🩶</span> <span style="color:#facc15;">🟨└─▶</span> sino que en la ley del SEÑOR está su deleite, <span class="dials-demo-tag">[Negativa / Contraste positivo]</span></div>
+                        <div class="dials-demo-line">&nbsp;&nbsp;&nbsp;&nbsp;<span class="dials-demo-badge fb-c">C 🩶</span> &nbsp;&nbsp;&nbsp;&nbsp;y en su ley medita de día y de noche. <span class="dials-demo-tag">[Paralela positiva continua]</span></div>
+                    </div>
                 </div>
 
                 <div class="info-box">
@@ -2920,6 +3132,91 @@
                     <li>Construcciones idiomáticas especiales</li>
                 </ul>
             </div>
+        </div>
+
+        <!-- GALERÍA DE 11 EJEMPLOS BÍBLICOS RESUELTOS (DEL CURSO DE FRASEO, ADAPTADOS COMO REFERENCIA) -->
+        <h3 style="margin-top: 28px;">📖 Galería de 11 Ejemplos Bíblicos Resueltos (Cómo Reconocer Cada Tipo en Contexto)</h3>
+        <p class="intro-text">Observa cómo se clasifican segmentos reales de la Escritura (resaltados en amarillo) aplicando los criterios gramaticales de los 9 tipos de frases:</p>
+
+        <div class="table-container" style="margin-bottom: 24px;">
+            <table class="standard-table">
+                <thead>
+                    <tr>
+                        <th style="width:42px;">#</th>
+                        <th>Versículo y Segmento Analizado</th>
+                        <th style="width:170px;">Tipo de Frase</th>
+                        <th>Justificación Gramatical</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>1</td>
+                        <td>«Y te regocijarás delante del SEÑOR <span class="dials-hl-caps">TU DIOS</span>, tú, tus hijos y tus hijas…» (Dt 12:12)</td>
+                        <td><span class="dials-demo-badge fb-ap">AP 🔴 Aposicional</span></td>
+                        <td>«Tu Dios» renombra, identifica y explica al sustantivo contiguo «el SEÑOR» sin nexo verbal.</td>
+                    </tr>
+                    <tr>
+                        <td>2</td>
+                        <td>«Por la violencia contra tu hermano Jacob <span class="dials-hl-caps">TE CUBRIRÁ LA VERGÜENZA</span>, y serás cortado para siempre.» (Abd 10)</td>
+                        <td><span class="dials-demo-badge fb-u">U 🩶 No marcada</span></td>
+                        <td>Cláusula principal con verbo conjugado («cubrirá») sin conjunción, preposición ni relativo introductorio en ese segmento.</td>
+                    </tr>
+                    <tr>
+                        <td>3</td>
+                        <td>«…una herencia incorruptible, inmaculada y que no se marchitará, reservada en los cielos <span class="dials-hl-caps">PARA VOSOTROS</span>.» (1 P 1:4)</td>
+                        <td><span class="dials-demo-badge fb-pr">PR 🟠 Preposicional</span></td>
+                        <td>Inicia directamente con la preposición «para» seguida de su pronombre objeto «vosotros».</td>
+                    </tr>
+                    <tr>
+                        <td>4</td>
+                        <td>«Porque el SEÑOR había ordenado frustrar el buen consejo de Ahitofel, <span class="dials-hl-caps">PARA QUE EL SEÑOR TRAJERA CALAMIDAD</span> sobre Absalón.» (2 S 17:14)</td>
+                        <td><span class="dials-demo-badge fb-c">C 🩶 Conjunción</span></td>
+                        <td>Introduce una cláusula subordinada con verbo finito encabezada por la locución conjuntiva de propósito «para que» (<em>so that</em>).</td>
+                    </tr>
+                    <tr>
+                        <td>5</td>
+                        <td>«Al instante recobró la vista y le seguía <span class="dials-hl-caps">GLORIFICANDO A DIOS</span>…» (Lc 18:43)</td>
+                        <td><span class="dials-demo-badge fb-pa">PA 🟢 Participial</span></td>
+                        <td>Se articula en torno a una forma verbal no finita adverbial/participial («glorificando», <em>glorifying</em>) que expresa manera acompañante.</td>
+                    </tr>
+                    <tr>
+                        <td>6</td>
+                        <td>«…comer, beber y gozar uno de todo el trabajo en que se afana bajo el sol en los contados días <span class="dials-hl-caps">DE SU VIDA</span>…» (Ec 5:18)</td>
+                        <td><span class="dials-demo-badge fb-gen">GEN 🔵 Genitiva</span></td>
+                        <td>Modifica directamente al sustantivo cabeza «días», especificando su pertenencia/relación («de su vida»).</td>
+                    </tr>
+                    <tr>
+                        <td>7</td>
+                        <td>«Yo estaré con tu boca y con la suya, y os enseñaré <span class="dials-hl-caps">LO QUE HABÉIS DE HACER</span>.» (Éx 4:15)</td>
+                        <td><span class="dials-demo-badge fb-sub">SUB 🔴 Sustantival</span></td>
+                        <td>Toda la construcción verbal funciona como un sustantivo ejerciendo de objeto directo del verbo «enseñaré».</td>
+                    </tr>
+                    <tr>
+                        <td>8</td>
+                        <td>«…<span class="dials-hl-caps">PORQUE DE OTRA MANERA LE HUBIERA SIDO NECESARIO SUFRIR MUCHAS VECES</span> desde la fundación del mundo…» (Heb 9:26)</td>
+                        <td><span class="dials-demo-badge fb-c">C 🩶 Conjunción</span></td>
+                        <td>Introduce una razón o argumento subordinado encabezado por la conjunción causal «porque» (<em>for then</em>).</td>
+                    </tr>
+                    <tr>
+                        <td>9</td>
+                        <td>«Entonces habló el ángel y ordenó a los <span class="dials-hl-caps">QUE ESTABAN DELANTE DE ÉL</span>, diciendo: Quitadle las ropas sucias.» (Zac 3:4)</td>
+                        <td><span class="dials-demo-badge fb-rel">REL 🟣 Relativa</span></td>
+                        <td>Identifica y delimita a «los» mediante una cláusula encabezada por el pronombre relativo «que» (<em>who were standing</em>).</td>
+                    </tr>
+                    <tr>
+                        <td>10</td>
+                        <td>«Te desposaré conmigo <span class="dials-hl-caps">EN FIDELIDAD</span>, y tú conocerás al SEÑOR.» (Os 2:20)</td>
+                        <td><span class="dials-demo-badge fb-pr">PR 🟠 Preposicional</span></td>
+                        <td>Comienza con la preposición «en» seguida de su sustantivo término «fidelidad».</td>
+                    </tr>
+                    <tr>
+                        <td>11</td>
+                        <td>«Entonces el dragón se enfureció contra la mujer, y salió <span class="dials-hl-caps">PARA HACER GUERRA</span> contra el resto de la descendencia de ella…» (Ap 12:17)</td>
+                        <td><span class="dials-demo-badge fb-inf">INF 🟢 Infinitiva</span></td>
+                        <td>Expresa la meta de «salió» mediante una construcción nucleada en el verbo en infinitivo «hacer» (<em>to make war</em>).</td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
 
         <div class="warning-box">
