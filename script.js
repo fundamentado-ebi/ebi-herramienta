@@ -63,6 +63,9 @@ document.addEventListener('DOMContentLoaded', () => {
         document.querySelectorAll('.sidebar-sub-btn').forEach(sb => {
             sb.classList.toggle('active-sub', sb.getAttribute('data-subtab') === tabId);
         });
+        if (tabId === 'mesa-herramientas' && window.PhrasingStudio && typeof window.PhrasingStudio.redrawArrows === 'function') {
+            setTimeout(() => window.PhrasingStudio.redrawArrows(), 60);
+        }
         if (typeof updateBreadcrumb === 'function') updateBreadcrumb();
     }
 
@@ -233,8 +236,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 const rawEnd   = parseInt(verseEndInput.value, 10)   || vStart;
                 const vEnd     = rawEnd >= vStart ? rawEnd : vStart;
 
-                // Confirmar si ya hay contenido
-                if (workspace.textContent.trim() && !confirm('¿Deseas reemplazar el contenido actual de Fraseo con el nuevo pasaje?')) {
+                // Confirmar solo si estamos en Lienzo Libre y ya hay contenido
+                const isGuidedActive = (localStorage.getItem('phrasing_ws_submode_v1') || 'guided') === 'guided';
+                if (!isGuidedActive && workspace.textContent.trim() && !confirm('¿Deseas reemplazar el contenido actual del Lienzo Libre con el nuevo pasaje?')) {
                     return;
                 }
 
@@ -292,6 +296,23 @@ document.addEventListener('DOMContentLoaded', () => {
                             return `${v.verse} ${clean}`;
                         }).join('\n');
                         syncPassageToAI(bookName, chapter, vStart, vEnd, plainVerses);
+
+                        // Sincronizar también al Estudio Guiado DIALS (PhrasingStudio)
+                        if (window.PhrasingStudio && typeof window.PhrasingStudio.loadExternalPassage === 'function') {
+                            const rangeStr = vStart === vEnd ? `${vStart}` : `${vStart}–${vEnd}`;
+                            window.PhrasingStudio.loadExternalPassage({
+                                ref: `${bookName} ${chapter}:${rangeStr} (${verKey})`,
+                                rawText: plainVerses,
+                                bookName,
+                                testament,
+                                abbrev,
+                                chapter,
+                                vStart,
+                                vEnd,
+                                version: verKey,
+                                autoStartPass1: true
+                            });
+                        }
 
                         // Feedback visual
                         btnLoadText.innerHTML = `✅ ¡Cargado (${verKey})!`;
@@ -359,6 +380,23 @@ document.addEventListener('DOMContentLoaded', () => {
                     phrasingVerSel.value = payload.version;
                 }
                 syncPassageToAI(activeBibleRef.bookName, activeBibleRef.chapter, activeBibleRef.verseStart, activeBibleRef.verseEnd, payload.text);
+                if (window.PhrasingStudio && typeof window.PhrasingStudio.loadExternalPassage === 'function') {
+                    const rStr = activeBibleRef.verseStart === activeBibleRef.verseEnd
+                        ? `${activeBibleRef.verseStart}`
+                        : `${activeBibleRef.verseStart}–${activeBibleRef.verseEnd}`;
+                    window.PhrasingStudio.loadExternalPassage({
+                        ref: `${activeBibleRef.bookName} ${activeBibleRef.chapter}:${rStr} (${activeBibleRef.version})`,
+                        rawText: payload.text,
+                        bookName: activeBibleRef.bookName,
+                        testament: activeBibleRef.testament,
+                        abbrev: activeBibleRef.abbrev,
+                        chapter: activeBibleRef.chapter,
+                        vStart: activeBibleRef.verseStart,
+                        vEnd: activeBibleRef.verseEnd,
+                        version: activeBibleRef.version,
+                        autoStartPass1: true
+                    });
+                }
             }
         };
 
@@ -462,6 +500,12 @@ document.addEventListener('DOMContentLoaded', () => {
                             <option value="GEN-APP">Aposición (Apposition)</option>
                             <option value="GEN-SUBJ">Subjetivo (Subjective)</option>
                             <option value="GEN-OBJ">Objetivo (Objective)</option>
+                            <option value="GEN-PLEN">Plenario: Subj.+Obj. (Plenary)</option>
+                            <option value="GEN-EPEX">Epexegético (Epexegetical)</option>
+                            <option value="GEN-MNS">Medio (Means)</option>
+                            <option value="GEN-AGN">Agencia (Agency)</option>
+                            <option value="GEN-DEST">Destino (Destination)</option>
+                            <option value="GEN-CMP">Comparación (Comparison)</option>
                             <option value="GEN-TIME">Tiempo (Time)</option>
                             <option value="GEN-LOC">Lugar (Location)</option>
                             <option value="GEN-DESC">Descriptivo (Descriptive)</option>
@@ -666,6 +710,139 @@ document.addEventListener('DOMContentLoaded', () => {
 
         document.getElementById('btnDialsIndent')?.addEventListener('click', () => adjustLineIndent(30));
         document.getElementById('btnDialsOutdent')?.addEventListener('click', () => adjustLineIndent(-30));
+
+        // =====================================================================
+        // PUENTES BIDIRECCIONALES: ESTUDIO GUIADO DIALS ↔ LIENZO LIBRE (COLORES/STRONG/PDF)
+        // =====================================================================
+        const STUDIO_TO_FREE_TYPE = {
+            Unmarked: 'U', Conjunction: 'C', Prepositional: 'PR', Genitive: 'GEN',
+            Relative: 'REL', Participle: 'PA', Infinitive: 'INF', Appositional: 'AP', Substantival: 'SUB'
+        };
+        const STUDIO_TO_FREE_REL = {
+            Ground: 'SUB-GND', Result: 'SUB-RES', Purpose: 'SUB-PUR', Advantage: 'SUB-ADV',
+            Disadvantage: 'SUB-DIS', Condition: 'SUB-COND', Temporal: 'SUB-TEMP', Locative: 'SUB-LOC',
+            Source: 'SUB-SRC', Destination: 'SUB-DEST', Separation: 'SUB-SEP', Manner: 'SUB-MAN',
+            Means: 'SUB-MNS', Agency: 'SUB-AGN', Comparison: 'SUB-CMP', Standard: 'SUB-STD',
+            Negative: 'SUB-NEG', Substitution: 'SUB-SUBS', Explanation: 'SUB-EXP', Content: 'SUB-CNT',
+            Context: 'SUB-CTX', Distinction: 'SUB-DST', Example: 'SUB-EXM', Accompaniment: 'SUB-ACC',
+            Reference: 'SUB-REF', Answer: 'SUB-ANS', Concessive: 'SUB-CSV'
+        };
+        const STUDIO_TO_FREE_GEN = {
+            Possessive: 'GEN-POSS', Subjective: 'GEN-SUBJ', Objective: 'GEN-OBJ', Plenary: 'GEN-PLEN',
+            Apposition: 'GEN-APP', Epexegetical: 'GEN-EPEX', Partitive: 'GEN-PART', Separation: 'GEN-SEP',
+            Source: 'GEN-ORIG', Attributed: 'GEN-ATTRD', Attributive: 'GEN-ATTR', Product: 'GEN-PRDT',
+            Material: 'GEN-MAT', Content: 'GEN-CONT', Means: 'GEN-MNS', Agency: 'GEN-AGN',
+            Association: 'GEN-REL', Destination: 'GEN-DEST', Comparison: 'GEN-CMP', Descriptive: 'GEN-DESC'
+        };
+
+        window.switchPhrasingWorkspaceMode = function (mode) {
+            const target = mode === 'free' ? 'free' : 'guided';
+            try { localStorage.setItem('phrasing_ws_submode_v1', target); } catch (e) {}
+            const guidedView = document.getElementById('phrasingGuidedView');
+            const freeView = document.getElementById('phrasingFreeCanvasView');
+            const btnGuided = document.getElementById('btnModeGuidedPhrasing');
+            const btnFree = document.getElementById('btnModeFreePhrasing');
+            if (guidedView) guidedView.style.display = target === 'guided' ? 'block' : 'none';
+            if (freeView) freeView.style.display = target === 'free' ? 'block' : 'none';
+            if (btnGuided) btnGuided.classList.toggle('active', target === 'guided');
+            if (btnFree) btnFree.classList.toggle('active', target === 'free');
+            if (target === 'guided' && window.PhrasingStudio && typeof window.PhrasingStudio.redrawArrows === 'function') {
+                setTimeout(() => window.PhrasingStudio.redrawArrows(), 50);
+            }
+        };
+
+        window.exportStudioDiagramToFreeCanvas = function (payload) {
+            if (!payload || !Array.isArray(payload.lines) || !payload.lines.length) return;
+            if (workspace.textContent.trim() && !confirm('¿Volcar el diagrama actual del Estudio Guiado al Lienzo Libre para colorear palabras, consultar Strong, añadir notas y exportar a PDF/PNG?')) {
+                return;
+            }
+            workspace.innerHTML = '';
+            payload.lines.forEach((ln, idx) => {
+                const lineEl = document.createElement('div');
+                lineEl.className = 'phrase-line';
+                lineEl.innerHTML = createPhraseLineHTML();
+                lineEl.style.marginLeft = ((ln.indent || 0) * 30) + 'px';
+
+                const typeSel = lineEl.querySelector('select.phrase-type');
+                const relSel = lineEl.querySelector('select.logic-rel');
+                const txtEl = lineEl.querySelector('.phrase-text');
+
+                const mappedType = STUDIO_TO_FREE_TYPE[ln.type] || '';
+                if (typeSel && mappedType) {
+                    typeSel.value = mappedType;
+                    typeSel.setAttribute('data-val', mappedType);
+                }
+
+                syncDialsLineState(lineEl);
+
+                if (relSel) {
+                    const mappedRel = ln.type === 'Genitive'
+                        ? (STUDIO_TO_FREE_GEN[ln.genRel] || '')
+                        : (STUDIO_TO_FREE_REL[ln.rel] || '');
+                    if (mappedRel) {
+                        relSel.value = mappedRel;
+                        relSel.setAttribute('data-val', mappedRel);
+                    }
+                }
+                syncDialsLineState(lineEl);
+
+                const prevVerse = idx > 0 ? payload.lines[idx - 1].verse : null;
+                const vPrefix = (ln.verse && ln.verse !== prevVerse) ? `${ln.verse} ` : '';
+                const headSuffix = ln.targetWord ? ` [→ ${ln.targetWord}]` : '';
+                if (txtEl) {
+                    txtEl.textContent = vPrefix + (ln.text || '') + headSuffix;
+                }
+                workspace.appendChild(lineEl);
+            });
+
+            if (payload.bibleMeta && payload.bibleMeta.bookName) {
+                activeBibleRef = {
+                    bookName: payload.bibleMeta.bookName,
+                    testament: payload.bibleMeta.testament || 'NT',
+                    abbrev: payload.bibleMeta.abbrev || '',
+                    chapter: payload.bibleMeta.chapter || 1,
+                    verseStart: payload.bibleMeta.vStart || 1,
+                    verseEnd: payload.bibleMeta.vEnd || payload.bibleMeta.vStart || 1,
+                    version: payload.bibleMeta.version || 'LBLA'
+                };
+                localStorage.setItem('activeBibleRef', JSON.stringify(activeBibleRef));
+                updatePassageBadge();
+            }
+
+            saveWorkspace();
+            window.switchPhrasingWorkspaceMode('free');
+        };
+
+        window.sendFreeCanvasToGuidedStudio = function () {
+            const lineEls = Array.from(workspace.querySelectorAll('.phrase-line'));
+            const texts = lineEls.map(el => (el.querySelector('.phrase-text')?.textContent || '').trim()).filter(Boolean);
+            if (!texts.length) {
+                alert('Aún no hay texto en el Lienzo Libre para enviar al Estudio Guiado.');
+                return;
+            }
+            const refObj = activeBibleRef;
+            const refTitle = refObj
+                ? `${refObj.bookName} ${refObj.chapter}:${refObj.verseStart}${refObj.verseEnd && refObj.verseEnd !== refObj.verseStart ? '–' + refObj.verseEnd : ''}`
+                : 'Pasaje desde Lienzo Libre';
+            if (window.PhrasingStudio && typeof window.PhrasingStudio.loadExternalPassage === 'function') {
+                window.PhrasingStudio.loadExternalPassage({
+                    ref: refTitle,
+                    rawText: texts.join('\n'),
+                    bookName: refObj ? refObj.bookName : '',
+                    testament: refObj ? refObj.testament : 'NT',
+                    abbrev: refObj ? refObj.abbrev : '',
+                    chapter: refObj ? refObj.chapter : 1,
+                    vStart: refObj ? refObj.verseStart : 1,
+                    vEnd: refObj ? refObj.verseEnd : 1,
+                    version: refObj ? (refObj.version || 'LBLA') : 'LBLA',
+                    autoStartPass1: true
+                });
+            }
+            window.switchPhrasingWorkspaceMode('guided');
+        };
+
+        // Restaurar sub-modo preferido (por defecto Estudio Guiado)
+        window.switchPhrasingWorkspaceMode(localStorage.getItem('phrasing_ws_submode_v1') || 'guided');
 
         // Interceptar pegado inicial masivo
         workspace.addEventListener('paste', (e) => {
@@ -2100,33 +2277,34 @@ function renderDrawerTab(tabKey) {
                 '</div>';
             }).join('');
     } else if (tabKey === 'rels27') {
-        body.innerHTML = '<h4 style="margin-top:0;">🟨 27 Relaciones de Fraseo (Flechas Amarillas)</h4>' +
-            '<p style="font-size:0.9em;"><strong>Declaración Distinta (11):</strong> Fundamento (Ground), Resultado (Result), Propósito (Purpose), Ventaja (Advantage), Desventaja (Disadvantage), Condición (Condition), Temporal (Temporal), Locativa (Locative), Fuente (Source), Destino (Destination), Separación (Separation).</p>' +
-            '<p style="font-size:0.9em;"><strong>Reiteración (15):</strong> Manera (Manner), Medios (Means), Agencia (Agency), Comparación (Comparison), Estándar (Standard), Negativa (Negative), Sustitución (Substitution), Explicación (Explanation), Contenido (Content), Contexto (Context), Distinción (Distinction), Ejemplo (Example), Acompañamiento (Accompaniment), Referencia (Reference), Respuesta (Answer).</p>' +
-            '<p style="font-size:0.9em;"><strong>Declaración Contraria (1):</strong> Concesiva (Concessive).</p>';
+        if (window.PHRASING_KNOWLEDGE && window.PHRASING_KNOWLEDGE.RELATIONSHIPS_27) {
+            body.innerHTML = '<h4 style="margin-top:0;">🟨 27 Relaciones Subordinadas (con Pruebas)</h4>' +
+                window.PHRASING_KNOWLEDGE.RELATIONSHIPS_27.map(function(r) {
+                    return '<div style="padding:7px 10px;border-left:4px solid #ca8a04;margin-bottom:7px;border-radius:6px;background:rgba(148,163,184,0.08);">' +
+                        '<strong>' + r.es + ' (' + r.en + ')</strong><br>' +
+                        '<span style="font-size:0.86em;">' + r.summary + '</span><br>' +
+                        '<small style="opacity:0.85;">🧪 <em>' + r.testQuestion + '</em></small>' +
+                    '</div>';
+                }).join('');
+        } else {
+            body.innerHTML = '<h4 style="margin-top:0;">🟨 27 Relaciones de Fraseo (Flechas Amarillas)</h4>' +
+                '<p style="font-size:0.9em;"><strong>Declaración Distinta (11):</strong> Fundamento (Ground), Resultado (Result), Propósito (Purpose), Ventaja (Advantage), Desventaja (Disadvantage), Condición (Condition), Temporal (Temporal), Locativa (Locative), Fuente (Source), Destino (Destination), Separación (Separation).</p>' +
+                '<p style="font-size:0.9em;"><strong>Reiteración (15):</strong> Manera (Manner), Medios (Means), Agencia (Agency), Comparación (Comparison), Estándar (Standard), Negativa (Negative), Sustitución (Substitution), Explicación (Explanation), Contenido (Content), Contexto (Context), Distinción (Distinction), Ejemplo (Example), Acompañamiento (Accompaniment), Referencia (Reference), Respuesta (Answer).</p>' +
+                '<p style="font-size:0.9em;"><strong>Declaración Contraria (1):</strong> Concesiva (Concessive).</p>';
+        }
     } else if (tabKey === 'gen19') {
-        body.innerHTML = '<h4 style="margin-top:0;">🟦 19 Relaciones Genitivas (Flechas Azules)</h4>' +
-            '<ol style="padding-left:18px;line-height:1.55;font-size:0.88em;">' +
-                '<li><strong>Posesivo (Possessive):</strong> Pertenencia directa (<em>casa de Pedro</em>).</li>' +
-                '<li><strong>Relación (Relationship):</strong> Vínculo personal/familiar (<em>apóstol de Cristo</em>).</li>' +
-                '<li><strong>Partitivo (Partitive):</strong> El todo de una parte (<em>algunos de ellos</em>).</li>' +
-                '<li><strong>Atributivo (Attributive):</strong> Genitivo califica al sustantivo (<em>palabra de verdad</em>).</li>' +
-                '<li><strong>Atribuido (Attributed):</strong> Sustantivo es cualidad del genitivo (<em>riqueza de su gracia</em>).</li>' +
-                '<li><strong>Productor (Producer):</strong> Genitivo produce el sustantivo (<em>fruto del Espíritu</em>).</li>' +
-                '<li><strong>Producto (Product):</strong> Sustantivo produce el genitivo (<em>evangelio de paz</em>).</li>' +
-                '<li><strong>Material (Material):</strong> De qué está hecho (<em>vaso de barro</em>).</li>' +
-                '<li><strong>Contenido (Contents):</strong> De qué está lleno (<em>copa de vino; nube de testigos</em>).</li>' +
-                '<li><strong>Subordinación (Subordination):</strong> Dominio sobre (<em>Señor de señores</em>).</li>' +
-                '<li><strong>Separación (Separation):</strong> Alejado/libre de (<em>libre del pecado</em>).</li>' +
-                '<li><strong>Origen / Fuente (Origin/Source):</strong> Procedencia (<em>justicia de Dios</em>).</li>' +
-                '<li><strong>Referencia (Reference):</strong> Respecto a qué (<em>celo de Dios</em>).</li>' +
-                '<li><strong>Aposición (Apposition):</strong> Define/iguala al sustantivo (<em>el don del Espíritu</em>).</li>' +
-                '<li><strong>Subjetivo (Subjective):</strong> Genitivo hace la acción (<em>el amor de Dios</em> = Dios ama).</li>' +
-                '<li><strong>Objetivo (Objective):</strong> Genitivo recibe la acción (<em>temor del Señor</em>).</li>' +
-                '<li><strong>Tiempo (Time):</strong> Cuándo ocurre (<em>días de Herodes</em>).</li>' +
-                '<li><strong>Lugar (Location):</strong> Dónde está (<em>iglesia de Corinto</em>).</li>' +
-                '<li><strong>Descriptivo (Descriptive):</strong> Último recurso general.</li>' +
-            '</ol>';
+        if (window.PHRASING_KNOWLEDGE && window.PHRASING_KNOWLEDGE.GENITIVES_19) {
+            body.innerHTML = '<h4 style="margin-top:0;">🟦 19 Relaciones de Genitivo (con Pruebas Diagnósticas)</h4>' +
+                window.PHRASING_KNOWLEDGE.GENITIVES_19.map(function(g) {
+                    return '<div style="padding:7px 10px;border-left:4px solid #2563eb;margin-bottom:7px;border-radius:6px;background:rgba(148,163,184,0.08);">' +
+                        '<strong>' + g.es + ' (' + g.en + ')</strong><br>' +
+                        '<span style="font-size:0.86em;">' + g.summary + '</span><br>' +
+                        '<small style="opacity:0.88;">🧪 <em>' + g.diagnosticTest + '</em></small>' +
+                    '</div>';
+                }).join('');
+        } else {
+            body.innerHTML = '<h4 style="margin-top:0;">🟦 19 Relaciones Genitivas (Flechas Azules)</h4>';
+        }
     } else if (tabKey === 'mybible') {
         body.innerHTML = '<h4 style="margin-top:0;">Paleta Permanente en My Bible</h4>' +
             '<ul style="padding-left:18px;line-height:1.6;">' +
@@ -2145,7 +2323,8 @@ function renderDrawerTab(tabKey) {
 
 const CMD_TARGETS = [
     { label: '🎨 Pizarra y Marcado Bíblico (9 Biblias)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-pizarra' },
-    { label: '📐 Fraseo y Notas (DIALS)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-herramientas' },
+    { label: '🧭 Estudio Guiado DIALS Paso a Paso (Offline + IA)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-herramientas' },
+    { label: '📐 Fraseo y Notas: Lienzo Libre, Colores y Strong', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-herramientas' },
     { label: '🧠 Asistente Exegético IA', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-ai' },
     { label: '🔍 Búsqueda Gramatical y Referencia', tag: 'Buscador', step: 'herramientaGramatical', sub: '' },
     { label: '🎯 1.1 Introducción y Mapa Completo EBI', tag: 'Paso 1', step: 'paso1', sub: 'paso1-intro' },
@@ -2158,6 +2337,8 @@ const CMD_TARGETS = [
     { label: '🔤 2.2 Los 9 Tipos de Frases', tag: 'Paso 2', step: 'paso2', sub: 'paso2-frases' },
     { label: '📊 2.3 Tabla Extendida de las 27 Relaciones', tag: 'Paso 2', step: 'paso2', sub: 'paso2-27rels' },
     { label: '💻 2.4 Módulo Phrasing y 19 Genitivos', tag: 'Paso 2', step: 'paso2', sub: 'paso2-biblearc' },
+    { label: '🎓 2.5 Curso Oficial EQUIP Completo (10 Lecciones)', tag: 'Paso 2', step: 'paso2', sub: 'paso2-curso' },
+    { label: '📑 2.6 Biblioteca PDF Oficial (9 Guías)', tag: 'Paso 2', step: 'paso2', sub: 'paso2-pdfs' },
     { label: '🤝 3.1 Las 18 Relaciones + Sit/R + 4 Extendidas', tag: 'Paso 3', step: 'paso3', sub: 'paso3-18rels' },
     { label: '📐 3.2 Arcing vs. Bracketing y Niveles de Lógica', tag: 'Paso 3', step: 'paso3', sub: 'paso3-discourse' },
     { label: '🧩 3.3 Conexiones Gramática → Lógica', tag: 'Paso 3', step: 'paso3', sub: 'paso3-aplicacion' },
@@ -2391,7 +2572,9 @@ document.addEventListener('DOMContentLoaded', function() {
         ['paso2', 'paso2-dials', 'Ir a Los 9 Tipos de Frases →', 'paso2', 'paso2-frases'],
         ['paso2', 'paso2-frases', 'Ir a Tabla de 27 Relaciones →', 'paso2', 'paso2-27rels'],
         ['paso2', 'paso2-27rels', 'Ir a Phrasing y 19 Genitivos →', 'paso2', 'paso2-biblearc'],
-        ['paso2', 'paso2-biblearc', 'Avanzar al Paso 3: Arqueo y Enmarcado →', 'paso3', 'paso3-18rels'],
+        ['paso2', 'paso2-biblearc', 'Ir al Curso Oficial EQUIP (10 Lecciones) →', 'paso2', 'paso2-curso'],
+        ['paso2', 'paso2-curso', 'Ir a Biblioteca PDF Oficial →', 'paso2', 'paso2-pdfs'],
+        ['paso2', 'paso2-pdfs', 'Avanzar al Paso 3: Arqueo y Enmarcado →', 'paso3', 'paso3-18rels'],
         ['paso3', 'paso3-18rels', 'Ir a Arcing vs. Bracketing →', 'paso3', 'paso3-discourse'],
         ['paso3', 'paso3-discourse', 'Ir a Conexiones y Filtro →', 'paso3', 'paso3-aplicacion'],
         ['paso3', 'paso3-aplicacion', 'Avanzar al Paso 4: Profundización →', 'paso4', 'paso4-sintaxis'],

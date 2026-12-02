@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es">
 
@@ -9,6 +10,7 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E%F0%9F%93%96%3C/text%3E%3C/svg%3E">
     <link rel="stylesheet" href="./style.css">
     <link rel="stylesheet" href="./pizarra.css">
+    <link rel="stylesheet" href="./curso-fraseo/fraseo-studio.css">
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -110,6 +112,8 @@
                     <button type="button" class="sidebar-sub-btn" data-subtab="paso2-frases" onclick="goToShortcut('paso2', 'paso2-frases')">🔤 2.2 Los 9 Tipos de Frases</button>
                     <button type="button" class="sidebar-sub-btn" data-subtab="paso2-27rels" onclick="goToShortcut('paso2', 'paso2-27rels')">📊 2.3 Las 27 Relaciones</button>
                     <button type="button" class="sidebar-sub-btn" data-subtab="paso2-biblearc" onclick="goToShortcut('paso2', 'paso2-biblearc')">💻 2.4 Phrasing y 19 Genitivos</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso2-curso" onclick="goToShortcut('paso2', 'paso2-curso')">🎓 2.5 Curso Oficial EQUIP</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso2-pdfs" onclick="goToShortcut('paso2', 'paso2-pdfs')">📑 2.6 Biblioteca PDF Oficial</button>
                 </div>
             </div>
 
@@ -329,25 +333,9 @@
                 </div>
             </div>
 
-            <!-- PESTAÑA 2: FRASEO Y NOTAS (DIALS) -->
+            <!-- PESTAÑA 2: FRASEO Y NOTAS (DIALS) — CONMUTADOR ESTUDIO GUIADO + LIENZO LIBRE -->
             <div id="mesa-herramientas" class="sub-tab-content mesa-tab-content mesaInteractiva-content">
-                <div class="workspace-controls">
-                    <div class="lens-toggles">
-                        <label class="lens-toggle"><input type="checkbox" id="toggleGrammar" checked> 🎨 Ver
-                            Gramática</label>
-                        <label class="lens-toggle"><input type="checkbox" id="toggleNotes" checked> 📝 Ver Notas</label>
-                        <label class="lens-toggle"><input type="checkbox" id="toggleStructure" checked> 📐 Ver
-                            Estructura</label>
-                    </div>
-                    <button type="button" id="exportWorkspaceBtn" class="shortcut-btn" style="background:#007bff; color:#fff;">📸
-                        Exportar Análisis (PNG)</button>
-                    <button type="button" id="exportPdfPortraitBtn" class="shortcut-btn" style="background:#e74c3c; color:#fff;">📄
-                        PDF Vertical</button>
-                    <button type="button" id="exportPdfLandscapeBtn" class="shortcut-btn" style="background:#c0392b; color:#fff;">📄
-                        PDF Horizontal</button>
-                </div>
-
-                <!-- SELECTOR DE PASAJE BÍBLICO (CONECTADO A LAS 9 BIBLIAS LOCALES + FALLBACK ONLINE) -->
+                <!-- SELECTOR COMPARTIDO DE PASAJE BÍBLICO (9 BIBLIAS LOCALES + FALLBACK ONLINE) -->
                 <div id="passageSelectorBar" class="passage-selector-bar">
                     <span class="passage-selector-title">📖 PASAJE:</span>
 
@@ -459,6 +447,41 @@
                     </div>
                 </div>
 
+                <!-- CONMUTADOR DE MODO EN FRASEO Y NOTAS (ESTUDIO GUIADO PASO A PASO vs. LIENZO LIBRE DE COLORES/STRONG/PDF) -->
+                <div id="phrasingModeSwitcher" class="phrasing-mode-switcher" role="tablist" aria-label="Modos de trabajo en Fraseo y Notas">
+                    <button type="button" id="btnModeGuidedPhrasing" class="phrasing-mode-pill active" onclick="window.switchPhrasingWorkspaceMode('guided')">
+                        <strong>🧭 Estudio Guiado DIALS (Pases 1–5 · Offline + IA)</strong>
+                        <span>División por clic, extracción con «…», flechas SVG 🟦🟩🟨, 27 Rels / 19 Genitivos, Gramática Griega y Tutor</span>
+                    </button>
+                    <button type="button" id="btnModeFreePhrasing" class="phrasing-mode-pill" onclick="window.switchPhrasingWorkspaceMode('free')">
+                        <strong>🎨 Lienzo Libre: 9 Colores, Strong, Notas y Exportación PDF/PNG</strong>
+                        <span>Coloreado morfológico palabra por palabra, clic derecho Strong/Interlineal, notas exegéticas y exportación</span>
+                    </button>
+                </div>
+
+                <!-- SUB-VISTA A: ESTUDIO GUIADO DIALS INTERACTIVO -->
+                <div id="phrasingGuidedView" class="phrasing-subview active">
+                    <div id="phrasingGuidedStudioMount"></div>
+                </div>
+
+                <!-- SUB-VISTA B: LIENZO LIBRE DE FRASEO, 9 COLORES, STRONG, NOTAS Y EXPORTACIÓN -->
+                <div id="phrasingFreeCanvasView" class="phrasing-subview" style="display:none;">
+                <div class="workspace-controls">
+                    <div class="lens-toggles">
+                        <label class="lens-toggle"><input type="checkbox" id="toggleGrammar" checked> 🎨 Ver
+                            Gramática</label>
+                        <label class="lens-toggle"><input type="checkbox" id="toggleNotes" checked> 📝 Ver Notas</label>
+                        <label class="lens-toggle"><input type="checkbox" id="toggleStructure" checked> 📐 Ver
+                            Estructura</label>
+                    </div>
+                    <button type="button" id="exportWorkspaceBtn" class="shortcut-btn" style="background:#007bff; color:#fff;">📸
+                        Exportar Análisis (PNG)</button>
+                    <button type="button" id="exportPdfPortraitBtn" class="shortcut-btn" style="background:#e74c3c; color:#fff;">📄
+                        PDF Vertical</button>
+                    <button type="button" id="exportPdfLandscapeBtn" class="shortcut-btn" style="background:#c0392b; color:#fff;">📄
+                        PDF Horizontal</button>
+                </div>
+
                 <div class="interactive-toolbar">
                     <button type="button" class="color-tool" data-color="#dc3545" title="Sustantivos (Rojo)">
                         <span class="color-dot" style="background-color: #dc3545"></span> Sustantivos
@@ -502,6 +525,7 @@
                         <button type="button" id="btnDialsIndent" class="dials-btn" title="Aumentar sangría subordinada y activar flecha (Tab)">⇥ Sangrar (Tab)</button>
                         <button type="button" class="dials-btn" onclick="openRefDrawer('rels27')" title="Consultar las 27 relaciones subordinadas">📊 27 Rels</button>
                         <button type="button" class="dials-btn" onclick="openRefDrawer('gen19')" title="Consultar las 19 relaciones genitivas">📘 19 Genitivos</button>
+                        <button type="button" class="dials-btn" onclick="window.sendFreeCanvasToGuidedStudio()" title="Enviar las líneas actuales al Estudio Guiado DIALS">🧭 Llevar a Estudio Guiado</button>
                     </div>
                     <div class="dials-legend">
                         <span title="Frase Genitiva [GEN]: Flecha azul + 19 relaciones de genitivo"><strong style="color:#2563eb;">🟦 └─▶</strong> Genitiva (19)</span>
@@ -512,6 +536,7 @@
 
                 <div class="interactive-workspace" contenteditable="true"
                     aria-placeholder="Pega aquí el texto bíblico o cárgalo arriba para dividir (Enter), sangrar (Tab) y etiquetar (DIALS)..."></div>
+                </div>
             </div>
 
             <!-- PESTAÑA 3: ASISTENTE IA -->
@@ -2674,6 +2699,8 @@
                 <button type="button" class="sub-tab-btn paso2-btn" onclick="openSubTab(event, 'paso2-frases', 'paso2')">🔤 2. Los 9 Tipos de Frases</button>
                 <button type="button" class="sub-tab-btn paso2-btn" onclick="openSubTab(event, 'paso2-27rels', 'paso2')">📊 3. Las 27 Relaciones (Flechas Amarillas)</button>
                 <button type="button" class="sub-tab-btn paso2-btn" onclick="openSubTab(event, 'paso2-biblearc', 'paso2')">💻 4. Módulo Phrasing y 19 Genitivos</button>
+                <button type="button" class="sub-tab-btn paso2-btn" data-subtarget="paso2-curso" onclick="openSubTab(event, 'paso2-curso', 'paso2')">🎓 5. Curso Oficial EQUIP (10 Lecciones)</button>
+                <button type="button" class="sub-tab-btn paso2-btn" data-subtarget="paso2-pdfs" onclick="openSubTab(event, 'paso2-pdfs', 'paso2')">📑 6. Biblioteca PDF Oficial (9 Guías)</button>
             </div>
 
             <div id="paso2-dials" class="sub-tab-content paso2-content active">
@@ -3566,6 +3593,27 @@
         └─▶🟦 de Dios                  [Head noun: "justicia" | Label: Origin / Source]
         └─▶🟨 en Él.                    [Label: Context / Spheric]</pre>
                 </div>
+
+                <!-- MATRIZ DE COMPATIBILIDAD (L7-L9) Y PRUEBAS DIAGNÓSTICAS DE 19 GENITIVOS -->
+                <div id="equipDiagnosticsMount"></div>
+            </div>
+
+            <!-- SUB-PESTAÑA 5: VISOR INTEGRADO DEL CURSO OFICIAL EQUIP (10 LECCIONES COMPLETO) -->
+            <div id="paso2-curso" class="sub-tab-content paso2-content">
+                <h3 id="def-curso-equip">🎓 2.5 Curso Oficial Completo: <em>Phrasing — Trazando los Argumentos Bíblicos</em> (10 Lecciones)</h3>
+                <p class="intro-text">
+                    Guía exhaustiva en español de las <strong>10 Lecciones oficiales de Biblearc EQUIP</strong>: los 5 Pases DIALS, profundización en frases verbales y no verbales, matrices de compatibilidad, ejemplos ilustrados y modelos resueltos del instructor sobre <em>2 Tesalonicenses</em>. Conectado directamente con el <strong>Estudio Guiado DIALS</strong> de nuestra Mesa de Trabajo y las <strong>9 Biblias Locales</strong>.
+                </p>
+                <div id="equipCourseRoot"></div>
+            </div>
+
+            <!-- SUB-PESTAÑA 6: BIBLIOTECA OFICIAL DE 9 PDFs DE REFERENCIA -->
+            <div id="paso2-pdfs" class="sub-tab-content paso2-content">
+                <h3 id="def-pdfs-equip">📑 2.6 Biblioteca de Hojas de Referencia y Guías PDF Oficiales</h3>
+                <p class="intro-text">
+                    Consulta o descarga sin conexión las <strong>9 guías oficiales en PDF</strong> del método de Fraseo (Los 5 Pases, Los 9 Tipos de Frases, Las 27 Relaciones, Los 19 Genitivos, Hoja de Conjunciones, Cabeza-Corazón-Manos, Bosquejo de 2 Tesalonicenses, Sílabo y <em>The Minister and His Greek NT</em>).
+                </p>
+                <div id="equipPdfLibraryRoot"></div>
             </div>
         </section>
 
@@ -4238,10 +4286,13 @@
 
             <div class="filter-buttons">
                 <button type="button" class="filter-btn active" data-filter="all">Todo</button>
-                <button type="button" class="filter-btn" data-filter="logical-relations">Relaciones Lógicas</button>
+                <button type="button" class="filter-btn" data-filter="logical-relations">Relaciones Discurso (18)</button>
+                <button type="button" class="filter-btn" data-filter="dials-relations">27 Relaciones DIALS</button>
+                <button type="button" class="filter-btn" data-filter="genitives-19">19 Genitivos</button>
                 <button type="button" class="filter-btn" data-filter="phrase-types">Tipos de Frases</button>
-                <button type="button" class="filter-btn" data-filter="expressions">Expresiones</button>
+                <button type="button" class="filter-btn" data-filter="morphology">Morfología (9 Colores)</button>
                 <button type="button" class="filter-btn" data-filter="prepositions">Preposiciones Griegas</button>
+                <button type="button" class="filter-btn" data-filter="expressions">Expresiones</button>
                 <button type="button" class="filter-btn special-btn" id="greekToggle">Mostrar Griego</button>
                 <button type="button" class="filter-btn clear-btn" onclick="clearGrammarSearch()">Limpiar</button>
             </div>
@@ -4439,11 +4490,25 @@
 
     <div class="pz-status-toast" id="pzStatusToast" role="status" aria-live="polite"></div>
 
+    <script src="./curso-fraseo/data/meta.js"></script>
+    <script src="./curso-fraseo/data/leccion-01.js"></script>
+    <script src="./curso-fraseo/data/leccion-02.js"></script>
+    <script src="./curso-fraseo/data/leccion-03.js"></script>
+    <script src="./curso-fraseo/data/leccion-04.js"></script>
+    <script src="./curso-fraseo/data/leccion-05.js"></script>
+    <script src="./curso-fraseo/data/leccion-06.js"></script>
+    <script src="./curso-fraseo/data/leccion-07.js"></script>
+    <script src="./curso-fraseo/data/leccion-08.js"></script>
+    <script src="./curso-fraseo/data/leccion-09.js"></script>
+    <script src="./curso-fraseo/data/leccion-10.js"></script>
+    <script src="./curso-fraseo/data/phrasing-knowledge.js"></script>
     <script src="./gramatica.js"></script>
     <script src="./ai-engine.js"></script>
     <script src="./js/pdf-offline-reader.js"></script>
     <script src="./pizarra.js"></script>
     <script src="./script.js"></script>
+    <script src="./curso-fraseo/data/phrasing-studio.js"></script>
+    <script src="./curso-fraseo/data/course-viewer.js"></script>
 
 </body>
 

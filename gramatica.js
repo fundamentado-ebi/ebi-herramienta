@@ -447,21 +447,134 @@ let currentFilter = 'all';
 let searchTerm = '';
 let showGreek = false;
 
+function getDynamicDialsData() {
+    const dialsRels = [];
+    const gen19 = [];
+    if (window.PHRASING_KNOWLEDGE) {
+        (window.PHRASING_KNOWLEDGE.RELATIONSHIPS_27 || []).forEach(r => {
+            const famMap = { distinta: 'Declaración Distinta', reiteracion: 'Reiteración', contraria: 'Declaración Contraria' };
+            dialsRels.push({
+                id: 'dials_' + r.id.toLowerCase(),
+                title: `🟨 ${r.es} (${r.en})`,
+                icon: 'DIALS',
+                description: `${r.summary} [Familia: ${famMap[r.family] || r.family}]`,
+                connectors: `Palabras clave: ${r.keywords} | 🧪 Prueba: ${r.testQuestion}`,
+                example: r.example || '',
+                category: 'dials-relations',
+                lessonLink: { lessonId: 4, stepNum: r.family === 'distinta' ? '4.3' : (r.family === 'reiteracion' ? '4.4' : '4.5'), label: 'Ver en Curso L4' },
+                keywords: [r.es.toLowerCase(), r.en.toLowerCase(), ...(r.keywords || '').split(/[,;/]+/).map(s => s.trim().toLowerCase()).filter(Boolean)]
+            });
+        });
+        (window.PHRASING_KNOWLEDGE.GENITIVES_19 || []).forEach(g => {
+            gen19.push({
+                id: 'gen19_' + g.id.toLowerCase(),
+                title: `🟦 ${g.es} (${g.en})`,
+                icon: 'Genitivo',
+                description: g.summary,
+                connectors: `🧪 Prueba diagnóstica: ${g.diagnosticTest}`,
+                example: g.example || '',
+                category: 'genitives-19',
+                lessonLink: { lessonId: 5, stepNum: '5.2', label: 'Ver en Curso L5.2' },
+                keywords: ['de', 'del', 'genitivo', g.es.replace(/^\d+\.\s*/, '').toLowerCase(), g.en.toLowerCase()]
+            });
+        });
+    }
+    return { dialsRels, gen19 };
+}
+
+function getAllGrammarCatalog() {
+    const dyn = getDynamicDialsData();
+    return [
+        ...coordinadas,
+        ...subordinadas,
+        ...dyn.dialsRels,
+        ...dyn.gen19,
+        ...phraseTypes,
+        ...morfologiaEspanola,
+        ...greekPrepositions,
+        ...grammaticalExpressions
+    ];
+}
+
+function normGramStr(s) {
+    return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+
 function identifyGrammarElements(input) {
     if (!input.trim()) return [];
     const inputLower = input.toLowerCase().trim();
+    const inputNorm = normGramStr(input);
     const matches = [];
 
-    const allData = [...coordinadas, ...subordinadas, ...phraseTypes, ...grammaticalExpressions, ...greekPrepositions, ...morfologiaEspanola];
+    const allData = getAllGrammarCatalog();
 
     allData.forEach(item => {
-        if (item.keywords && item.keywords.some(k => k.toLowerCase() === inputLower)) {
+        if (item.keywords && item.keywords.some(k => {
+            const kl = k.toLowerCase();
+            return kl === inputLower || normGramStr(kl) === inputNorm;
+        })) {
             matches.push(item);
         }
     });
 
     return matches;
 }
+
+// Exponer Motor Compartido para Estudio Guiado DIALS, Mesa de Trabajo y Pizarra
+window.ExegesisGrammarDB = {
+    getAllCatalog: getAllGrammarCatalog,
+    identifyExact: identifyGrammarElements,
+    search(query) {
+        const q = normGramStr(query);
+        if (!q) return [];
+        return getAllGrammarCatalog().filter(item => {
+            const hay = normGramStr([
+                item.title,
+                item.description,
+                item.indicators,
+                item.connectors,
+                item.greekConnectors,
+                item.greekText,
+                item.basicMeaning,
+                item.expression,
+                (item.keywords || []).join(' ')
+            ].filter(Boolean).join(' '));
+            return hay.includes(q);
+        });
+    },
+    analyzePhrase(phraseText) {
+        const clean = String(phraseText || '')
+            .replace(/^[•\-–—….\d\s()[\]]+/, '')
+            .replace(/[,.;:!?»"”’')\]]+$/g, '')
+            .trim();
+        if (!clean) return { greekPreps: [], discourseRels: [], expressions: [], morphology: [] };
+        const lower = clean.toLowerCase();
+        const words = lower.split(/\s+/).map(w => w.replace(/^[,.;:!?«"“‘'(\[]+|[,.;:!?»"”’')\]]+$/g, '')).filter(Boolean);
+        const firstWord = words[0] || '';
+        const firstTwo = words.slice(0, 2).join(' ');
+        const firstThree = words.slice(0, 3).join(' ');
+
+        const matchStartOrPhrase = (kwList) => (kwList || []).some(k => {
+            const kl = k.toLowerCase().trim();
+            if (!kl || kl.length < 2 && !['a', 'y', 'e', 'o', 'u'].includes(kl)) return false;
+            if (kl.includes(' ')) return lower.startsWith(kl) || lower.includes(' ' + kl + ' ');
+            return firstWord === kl || firstTwo === kl || firstThree === kl;
+        });
+
+        const greekPreps = greekPrepositions.filter(gp => matchStartOrPhrase(gp.keywords) ||
+            (firstWord === 'de' && ['apo', 'ek'].includes(gp.id)) ||
+            (firstWord === 'por' && ['dia', 'hypo', 'hyper'].includes(gp.id)) ||
+            (firstWord === 'para' && ['eis', 'pros', 'hyper'].includes(gp.id)) ||
+            (firstWord === 'con' && ['syn', 'meta'].includes(gp.id))
+        ).slice(0, 4);
+
+        const discourseRels = [...coordinadas, ...subordinadas].filter(r => matchStartOrPhrase(r.keywords)).slice(0, 4);
+        const expressions = grammaticalExpressions.filter(ex => lower.includes((ex.expression || '').toLowerCase()) || matchStartOrPhrase(ex.keywords)).slice(0, 3);
+        const morphology = morfologiaEspanola.filter(m => words.some(w => (m.keywords || []).some(k => k.toLowerCase() === w))).slice(0, 4);
+
+        return { greekPreps, discourseRels, expressions, morphology };
+    }
+};
 
 function renderIdentification(matches) {
     const resultDiv = document.getElementById('identificationResult');
@@ -525,11 +638,15 @@ function renderGrammarElements() {
     if(!grid) return;
     grid.innerHTML = '';
     
+    const dyn = getDynamicDialsData();
     const sections = [
-        { id: 'logical-relations', title: 'Relaciones Lógicas', data: [...coordinadas, ...subordinadas], class: 'logical-relations' },
+        { id: 'logical-relations', title: 'Relaciones de Discurso — Arcing / Bracketing (18)', data: [...coordinadas, ...subordinadas], class: 'logical-relations' },
+        { id: 'dials-relations', title: 'Las 27 Relaciones Subordinadas de Fraseo (DIALS — Flechas Amarillas)', data: dyn.dialsRels, class: 'logical-relations' },
+        { id: 'genitives-19', title: 'Las 19 Relaciones de Genitivo (DIALS — Flechas Azules)', data: dyn.gen19, class: 'phrase-types' },
         { id: 'phrase-types', title: 'Tipos de Frases', data: phraseTypes, class: 'phrase-types' },
-        { id: 'expressions', title: 'Expresiones', data: grammaticalExpressions, class: 'expressions' },
-        { id: 'prepositions', title: 'Preposiciones Griegas', data: greekPrepositions, class: 'prepositions' }
+        { id: 'morphology', title: 'Morfología y Matriz Cromática (9 Colores)', data: morfologiaEspanola, class: 'phrase-types' },
+        { id: 'prepositions', title: 'Preposiciones Griegas Koiné (Casos y Matices)', data: greekPrepositions, class: 'prepositions' },
+        { id: 'expressions', title: 'Expresiones y Locuciones Bíblicas', data: grammaticalExpressions, class: 'expressions' }
     ];
 
     sections.forEach(sec => {
@@ -545,11 +662,27 @@ function renderGrammarElements() {
             content.className = 'section-content';
             
             let hasMatches = false;
+            const qNorm = normGramStr(searchTerm);
             sec.data.forEach(item => {
-                if (!searchTerm || (item.keywords && item.keywords.some(k => k.toLowerCase().includes(searchTerm.toLowerCase())))) {
+                const hay = normGramStr([
+                    item.title, item.description, item.indicators, item.connectors,
+                    item.greekConnectors, item.greekText, item.basicMeaning,
+                    (item.keywords || []).join(' ')
+                ].filter(Boolean).join(' '));
+                if (!qNorm || hay.includes(qNorm)) {
                     hasMatches = true;
                     let extraHtml = '';
                     
+                    if (item.withAccusative || item.withGenitive || item.withDative) {
+                        const cases = [];
+                        if (item.withGenitive && !/no se usa/i.test(item.withGenitive)) cases.push(`<strong>+ Genitivo:</strong> ${item.withGenitive}`);
+                        if (item.withDative && !/no se usa/i.test(item.withDative)) cases.push(`<strong>+ Dativo:</strong> ${item.withDative}`);
+                        if (item.withAccusative && !/no se usa/i.test(item.withAccusative)) cases.push(`<strong>+ Acusativo:</strong> ${item.withAccusative}`);
+                        if (cases.length) {
+                            extraHtml += `<div class="example-section" style="margin-top:6px;"><div class="biblical-example">${cases.join(' · ')}</div></div>`;
+                        }
+                    }
+
                     if (item.example || item.biblicalExample || item.biblicalExamples) {
                         const exampleText = item.example || item.biblicalExample || item.biblicalExamples;
                         extraHtml += `
@@ -566,6 +699,14 @@ function renderGrammarElements() {
                             <div class="greek-section">
                                 <div class="greek-title">🏛️ Griego:</div>
                                 <div class="greek-content">${greekText}</div>
+                            </div>
+                        `;
+                    }
+
+                    if (item.lessonLink) {
+                        extraHtml += `
+                            <div style="margin-top:8px;">
+                                <button type="button" class="shortcut-btn" style="padding:4px 9px;font-size:0.76rem;" onclick="window.openCourseStepFromStudio(${item.lessonLink.lessonId}, '${item.lessonLink.stepNum}')">📖 ${item.lessonLink.label}</button>
                             </div>
                         `;
                     }
