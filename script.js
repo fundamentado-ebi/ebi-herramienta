@@ -66,6 +66,15 @@ document.addEventListener('DOMContentLoaded', () => {
         if (tabId === 'mesa-herramientas' && window.PhrasingStudio && typeof window.PhrasingStudio.redrawArrows === 'function') {
             setTimeout(() => window.PhrasingStudio.redrawArrows(), 60);
         }
+        if (tabId === 'paso1-explicacion-markup') {
+            setTimeout(() => {
+                const ifr = document.getElementById('markup-iframe');
+                if (ifr && ifr.contentWindow && ifr.contentWindow.document && ifr.contentWindow.document.body) {
+                    const h = Math.max(ifr.contentWindow.document.documentElement.scrollHeight || 0, ifr.contentWindow.document.body.scrollHeight || 0);
+                    if (h > 400) ifr.style.height = (h + 40) + 'px';
+                }
+            }, 80);
+        }
         if (typeof updateBreadcrumb === 'function') updateBreadcrumb();
     }
 
@@ -171,6 +180,29 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
+        window.openURL = openURL;
+        window.updatePassageBadge = updatePassageBadge;
+        window.syncSavorSummaryBox = function (passageRef, savor) {
+            const box = document.getElementById('liveSavorSyncMount');
+            if (!box) return;
+            if (!savor || (!savor.mainIdea && !savor.head && !savor.heart && !savor.hands)) {
+                box.style.display = 'none';
+                return;
+            }
+            box.style.display = 'block';
+            const escH = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            box.innerHTML = `
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+                    <h4 style="margin:0;">📌 Tus Notas Activas de «Saborear» en la Mesa de Fraseo (${escH(passageRef || '')})</h4>
+                    <button type="button" class="shortcut-btn" style="padding:4px 10px;font-size:0.78rem;" onclick="goToShortcut('mesaInteractiva', 'mesa-herramientas'); if(window.PhrasingStudio) window.PhrasingStudio.goToPass(5);">✏️ Editar en Mesa DIALS</button>
+                </div>
+                ${savor.mainIdea ? `<p style="margin:4px 0;"><strong>🎯 Idea Central:</strong> ${escH(savor.mainIdea)}</p>` : ''}
+                ${savor.head ? `<p style="margin:4px 0;"><strong>🧠 Cabeza:</strong> ${escH(savor.head)}</p>` : ''}
+                ${savor.heart ? `<p style="margin:4px 0;"><strong>❤️ Corazón:</strong> ${escH(savor.heart)}</p>` : ''}
+                ${savor.hands ? `<p style="margin:4px 0;"><strong>🤲 Manos:</strong> ${escH(savor.hands)}</p>` : ''}
+            `;
+        };
+
         // Restaurar badge al cargar
         updatePassageBadge();
         // Restaurar selects al pasaje guardado
@@ -236,9 +268,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 const rawEnd   = parseInt(verseEndInput.value, 10)   || vStart;
                 const vEnd     = rawEnd >= vStart ? rawEnd : vStart;
 
-                // Confirmar solo si estamos en Lienzo Libre y ya hay contenido
-                const isGuidedActive = (localStorage.getItem('phrasing_ws_submode_v1') || 'guided') === 'guided';
-                if (!isGuidedActive && workspace.textContent.trim() && !confirm('¿Deseas reemplazar el contenido actual del Lienzo Libre con el nuevo pasaje?')) {
+                // Confirmar si ya hay trabajo avanzado en el Estudio Unificado
+                const stCur = (window.PhrasingStudio && window.PhrasingStudio.getState) ? window.PhrasingStudio.getState() : null;
+                if (stCur && stCur.lines && stCur.lines.length > 1 && stCur.currentPass >= 2 && !confirm('¿Cargar el nuevo pasaje en la Mesa de Fraseo DIALS? (Puedes guardar antes tu estudio actual en 📂 Estudios).')) {
                     return;
                 }
 
@@ -1625,6 +1657,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (typeof window.refreshPizarraColors === 'function') {
             window.refreshPizarraColors();
         }
+        if (window.PhrasingStudio && typeof window.PhrasingStudio.refreshPalette === 'function') {
+            window.PhrasingStudio.refreshPalette();
+        }
     };
 
     // Exportar paleta para uso de ai-engine.js
@@ -2194,6 +2229,9 @@ function selectMainSection(targetId, btnEl) {
 
 window.goToShortcut = function(stepId, tabId) {
     selectMainSection(stepId);
+    if (document.body.classList.contains('sidebar-autohide')) {
+        document.body.classList.remove('sidebar-peek-open');
+    }
     setTimeout(() => {
         if (tabId) {
             const groupMap = { mesaInteractiva: 'mesa-tab', configGeneral: 'config' };
@@ -2232,8 +2270,38 @@ function closeQuickJumps() {
 function openRefDrawer(tabKey) {
     document.getElementById('refDrawerBackdrop')?.classList.add('open');
     document.getElementById('refDrawer')?.classList.add('open');
+    const sInp = document.getElementById('refDrawerSearchInput');
+    if (sInp) sInp.value = '';
     renderDrawerTab(tabKey || 'colores');
 }
+
+window.onRefDrawerSearch = function (query) {
+    const body = document.getElementById('refDrawerBody');
+    if (!body) return;
+    const q = String(query || '').trim();
+    if (!q) {
+        const activeTab = document.querySelector('.ref-drawer-tab.active')?.getAttribute('data-dtab') || 'colores';
+        renderDrawerTab(activeTab);
+        return;
+    }
+    const hits = (window.ExegesisGrammarDB && typeof window.ExegesisGrammarDB.search === 'function')
+        ? window.ExegesisGrammarDB.search(q).slice(0, 20)
+        : [];
+    if (!hits.length) {
+        body.innerHTML = '<p style="font-size:0.88em;opacity:0.75;">Sin resultados para «' + q.replace(/</g, '&lt;') + '».</p>';
+        return;
+    }
+    body.innerHTML = '<div style="font-size:0.78em;font-weight:700;opacity:0.75;margin-bottom:8px;">Resultados instantáneos (' + hits.length + '):</div>' +
+        hits.map(function (h) {
+            const escS = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            return '<div style="padding:8px 10px;border-left:4px solid #2563eb;margin-bottom:8px;border-radius:6px;background:rgba(148,163,184,0.09);">' +
+                '<strong>' + escS(h.title) + '</strong><br>' +
+                '<span style="font-size:0.86em;">' + escS(h.description || h.basicMeaning || h.morphology || '') + '</span>' +
+                (h.connectors || h.indicators ? '<br><small style="opacity:0.85;">' + escS(h.connectors || h.indicators) + '</small>' : '') +
+                (h.greekConnectors || h.greekText ? '<br><small style="color:#2563eb;">🏛️ ' + escS(h.greekConnectors || h.greekText) + '</small>' : '') +
+            '</div>';
+        }).join('');
+};
 
 function closeRefDrawer() {
     document.getElementById('refDrawerBackdrop')?.classList.remove('open');
@@ -2322,23 +2390,18 @@ function renderDrawerTab(tabKey) {
 }
 
 const CMD_TARGETS = [
-    { label: '🎨 Pizarra y Marcado Bíblico (9 Biblias)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-pizarra' },
-    { label: '🧭 Estudio Guiado DIALS Paso a Paso (Offline + IA)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-herramientas' },
-    { label: '📐 Fraseo y Notas: Lienzo Libre, Colores y Strong', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-herramientas' },
-    { label: '🧠 Asistente Exegético IA', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-ai' },
+    { label: '🎨 1. Pizarra y Markup (Observación y 7 Lentes)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-pizarra' },
+    { label: '📐 2. Fraseo DIALS, 9 Colores, Strong y Notas', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-herramientas' },
+    { label: '🧠 3. Asistente Exegético IA (5 Etapas)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-ai' },
     { label: '🔍 Búsqueda Gramatical y Referencia', tag: 'Buscador', step: 'herramientaGramatical', sub: '' },
-    { label: '🎯 1.1 Introducción y Mapa Completo EBI', tag: 'Paso 1', step: 'paso1', sub: 'paso1-intro' },
-    { label: '🔍 1.2 Observación Básica', tag: 'Paso 1', step: 'paso1', sub: 'paso1-basica' },
-    { label: '📚 1.3 Teoría Gramatical (Morfología)', tag: 'Paso 1', step: 'paso1', sub: 'paso1-teoria' },
-    { label: '🎨 1.4 Guía de Colores Biblearc (9 Colores)', tag: 'Paso 1', step: 'paso1', sub: 'paso1-colores' },
-    { label: '🧬 1.5 Método Markup (2 Capas + Práctica)', tag: 'Paso 1', step: 'paso1', sub: 'paso1-explicacion-markup' },
-    { label: '💻 1.6 Guía Visual: Los 7 Lentes', tag: 'Paso 1', step: 'paso1', sub: 'paso1-markup' },
-    { label: '🛠️ 2.1 Los 5 Pases de DIALS y Flechas', tag: 'Paso 2', step: 'paso2', sub: 'paso2-dials' },
-    { label: '🔤 2.2 Los 9 Tipos de Frases', tag: 'Paso 2', step: 'paso2', sub: 'paso2-frases' },
-    { label: '📊 2.3 Tabla Extendida de las 27 Relaciones', tag: 'Paso 2', step: 'paso2', sub: 'paso2-27rels' },
-    { label: '💻 2.4 Módulo Phrasing y 19 Genitivos', tag: 'Paso 2', step: 'paso2', sub: 'paso2-biblearc' },
-    { label: '🎓 2.5 Curso Oficial EQUIP Completo (10 Lecciones)', tag: 'Paso 2', step: 'paso2', sub: 'paso2-curso' },
-    { label: '📑 2.6 Biblioteca PDF Oficial (9 Guías)', tag: 'Paso 2', step: 'paso2', sub: 'paso2-pdfs' },
+    { label: '🎯 1.1 Fundamentos, Mapa EBI y Observación Básica', tag: 'Paso 1', step: 'paso1', sub: 'paso1-intro' },
+    { label: '📚 1.2 Teoría Gramatical (Morfología)', tag: 'Paso 1', step: 'paso1', sub: 'paso1-teoria' },
+    { label: '🎨 1.3 Guía Progresiva de 9 Colores', tag: 'Paso 1', step: 'paso1', sub: 'paso1-colores' },
+    { label: '🔭 1.4 Módulo Markup: 2 Capas y 7 Lentes Visuales', tag: 'Paso 1', step: 'paso1', sub: 'paso1-explicacion-markup' },
+    { label: '🎓 2.1 Método DIALS y Curso EQUIP (10 Lecciones)', tag: 'Paso 2', step: 'paso2', sub: 'paso2-dials' },
+    { label: '🔤 2.2 Los 9 Tipos de Frases y Compatibilidad', tag: 'Paso 2', step: 'paso2', sub: 'paso2-frases' },
+    { label: '🏷️ 2.3 Las 27 Relaciones y 19 Genitivos', tag: 'Paso 2', step: 'paso2', sub: 'paso2-27rels' },
+    { label: '📑 2.4 Biblioteca PDF Oficial (9 Guías)', tag: 'Paso 2', step: 'paso2', sub: 'paso2-pdfs' },
     { label: '🤝 3.1 Las 18 Relaciones + Sit/R + 4 Extendidas', tag: 'Paso 3', step: 'paso3', sub: 'paso3-18rels' },
     { label: '📐 3.2 Arcing vs. Bracketing y Niveles de Lógica', tag: 'Paso 3', step: 'paso3', sub: 'paso3-discourse' },
     { label: '🧩 3.3 Conexiones Gramática → Lógica', tag: 'Paso 3', step: 'paso3', sub: 'paso3-aplicacion' },
@@ -2384,16 +2447,110 @@ document.addEventListener('DOMContentLoaded', function() {
     const p1 = document.getElementById('paso1');
     if (p1) p1.style.display = 'block';
 
+    // =====================================================================
+    // MENÚ LATERAL INTELIGENTE: MODO FIJO (📌) vs AUTO-OCULTAR (👁️)
+    // =====================================================================
+    const SIDEBAR_MODE_KEY = 'ebi_sidebar_mode_v1';
+    const SIDEBAR_COLLAPSED_KEY = 'ebi_sidebar_collapsed_v1';
     const sbBtn = document.getElementById('sidebarToggleBtn');
+    const pinTopBtn = document.getElementById('sidebarPinModeBtn');
+    const pinInnerBtn = document.getElementById('sidebarInnerPinBtn');
+    const cfgAutoToggle = document.getElementById('sidebarAutoHideConfigToggle');
+    const cfgAutoLabel = document.getElementById('sidebarAutoHideConfigLabel');
+    const sbEl = document.getElementById('appSidebar');
+    const sbTrigger = document.getElementById('sidebarHoverTrigger');
+    let peekCloseTimer = null;
+
+    function syncSidebarUiControls() {
+        const isAuto = document.body.classList.contains('sidebar-autohide');
+        if (pinTopBtn) {
+            pinTopBtn.innerHTML = isAuto ? '👁️ Auto' : '📌 Fijo';
+            pinTopBtn.classList.toggle('is-auto', isAuto);
+            pinTopBtn.title = isAuto
+                ? 'Modo Auto-ocultar activo (clic para dejar Fijo el menú lateral)'
+                : 'Menú lateral Fijo (clic para activar Auto-ocultar y ganar 100% de ancho)';
+        }
+        if (pinInnerBtn) {
+            pinInnerBtn.innerHTML = isAuto ? '📌 Anclar fijo' : '👁️ Auto-ocultar';
+        }
+        if (cfgAutoToggle) cfgAutoToggle.checked = isAuto;
+        if (cfgAutoLabel) cfgAutoLabel.textContent = isAuto ? '👁️ Auto-ocultar' : '📌 Fijo';
+        if (window.PhrasingStudio && typeof window.PhrasingStudio.redrawArrows === 'function') {
+            setTimeout(() => window.PhrasingStudio.redrawArrows(), 250);
+        }
+    }
+
+    function applySidebarMode(mode) {
+        const useAuto = mode === 'autohide';
+        try { localStorage.setItem(SIDEBAR_MODE_KEY, useAuto ? 'autohide' : 'pinned'); } catch (e) {}
+        document.body.classList.toggle('sidebar-autohide', useAuto);
+        if (useAuto) {
+            document.body.classList.remove('sidebar-collapsed');
+            document.body.classList.remove('sidebar-peek-open');
+        } else {
+            document.body.classList.remove('sidebar-peek-open');
+            const wasCollapsed = localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === '1';
+            document.body.classList.toggle('sidebar-collapsed', wasCollapsed);
+        }
+        syncSidebarUiControls();
+    }
+
+    function toggleSidebarPinMode() {
+        const isAuto = document.body.classList.contains('sidebar-autohide');
+        applySidebarMode(isAuto ? 'pinned' : 'autohide');
+    }
+
+    if (pinTopBtn) pinTopBtn.addEventListener('click', toggleSidebarPinMode);
+    if (pinInnerBtn) pinInnerBtn.addEventListener('click', toggleSidebarPinMode);
+    if (cfgAutoToggle) {
+        cfgAutoToggle.addEventListener('change', function () {
+            applySidebarMode(cfgAutoToggle.checked ? 'autohide' : 'pinned');
+        });
+    }
+
     if (sbBtn) {
-        sbBtn.addEventListener('click', function() {
+        sbBtn.addEventListener('click', function () {
             if (window.innerWidth <= 820) {
                 document.body.classList.toggle('mobile-sidebar-open');
+                return;
+            }
+            if (document.body.classList.contains('sidebar-autohide')) {
+                document.body.classList.toggle('sidebar-peek-open');
             } else {
-                document.body.classList.toggle('sidebar-collapsed');
+                const nowCollapsed = document.body.classList.toggle('sidebar-collapsed');
+                try { localStorage.setItem(SIDEBAR_COLLAPSED_KEY, nowCollapsed ? '1' : '0'); } catch (e) {}
+                if (window.PhrasingStudio && typeof window.PhrasingStudio.redrawArrows === 'function') {
+                    setTimeout(() => window.PhrasingStudio.redrawArrows(), 250);
+                }
             }
         });
     }
+
+    function openPeekSidebar() {
+        if (!document.body.classList.contains('sidebar-autohide') || window.innerWidth <= 820) return;
+        clearTimeout(peekCloseTimer);
+        document.body.classList.add('sidebar-peek-open');
+    }
+
+    function scheduleClosePeekSidebar() {
+        if (!document.body.classList.contains('sidebar-autohide')) return;
+        clearTimeout(peekCloseTimer);
+        peekCloseTimer = setTimeout(function () {
+            document.body.classList.remove('sidebar-peek-open');
+        }, 240);
+    }
+
+    if (sbTrigger) {
+        sbTrigger.addEventListener('mouseenter', openPeekSidebar);
+    }
+    if (sbEl) {
+        sbEl.addEventListener('mouseenter', function () {
+            clearTimeout(peekCloseTimer);
+        });
+        sbEl.addEventListener('mouseleave', scheduleClosePeekSidebar);
+    }
+
+    applySidebarMode(localStorage.getItem(SIDEBAR_MODE_KEY) || 'pinned');
 
     const qjBtn = document.getElementById('quickJumpsBtn');
     const qjPop = document.getElementById('quickJumpsPopover');
@@ -2563,17 +2720,13 @@ document.addEventListener('DOMContentLoaded', function() {
     };
 
     const orderedFlow = [
-        ['paso1', 'paso1-intro', 'Ir a Observación Básica →', 'paso1', 'paso1-basica'],
-        ['paso1', 'paso1-basica', 'Ir a Teoría Gramatical →', 'paso1', 'paso1-teoria'],
-        ['paso1', 'paso1-teoria', 'Ir a Guía de Colores →', 'paso1', 'paso1-colores'],
-        ['paso1', 'paso1-colores', 'Ir a Método Markup (2 Capas) →', 'paso1', 'paso1-explicacion-markup'],
-        ['paso1', 'paso1-explicacion-markup', 'Ir a Guía Visual: 7 Lentes →', 'paso1', 'paso1-markup'],
-        ['paso1', 'paso1-markup', 'Avanzar al Paso 2: Fraseo (DIALS) →', 'paso2', 'paso2-dials'],
-        ['paso2', 'paso2-dials', 'Ir a Los 9 Tipos de Frases →', 'paso2', 'paso2-frases'],
-        ['paso2', 'paso2-frases', 'Ir a Tabla de 27 Relaciones →', 'paso2', 'paso2-27rels'],
-        ['paso2', 'paso2-27rels', 'Ir a Phrasing y 19 Genitivos →', 'paso2', 'paso2-biblearc'],
-        ['paso2', 'paso2-biblearc', 'Ir al Curso Oficial EQUIP (10 Lecciones) →', 'paso2', 'paso2-curso'],
-        ['paso2', 'paso2-curso', 'Ir a Biblioteca PDF Oficial →', 'paso2', 'paso2-pdfs'],
+        ['paso1', 'paso1-intro', 'Ir a Teoría Gramatical →', 'paso1', 'paso1-teoria'],
+        ['paso1', 'paso1-teoria', 'Ir a Guía Progresiva de 9 Colores →', 'paso1', 'paso1-colores'],
+        ['paso1', 'paso1-colores', 'Ir a Módulo Markup: 2 Capas y 7 Lentes →', 'paso1', 'paso1-explicacion-markup'],
+        ['paso1', 'paso1-explicacion-markup', 'Avanzar al Paso 2: Fraseo (DIALS) →', 'paso2', 'paso2-dials'],
+        ['paso2', 'paso2-dials', 'Ir a Los 9 Tipos y Compatibilidad →', 'paso2', 'paso2-frases'],
+        ['paso2', 'paso2-frases', 'Ir a 27 Relaciones y 19 Genitivos →', 'paso2', 'paso2-27rels'],
+        ['paso2', 'paso2-27rels', 'Ir a Biblioteca PDF Oficial →', 'paso2', 'paso2-pdfs'],
         ['paso2', 'paso2-pdfs', 'Avanzar al Paso 3: Arqueo y Enmarcado →', 'paso3', 'paso3-18rels'],
         ['paso3', 'paso3-18rels', 'Ir a Arcing vs. Bracketing →', 'paso3', 'paso3-discourse'],
         ['paso3', 'paso3-discourse', 'Ir a Conexiones y Filtro →', 'paso3', 'paso3-aplicacion'],

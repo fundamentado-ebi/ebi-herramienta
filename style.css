@@ -3727,5 +3727,224 @@ body.dark-mode .dials-hl-caps {
     border: 1px solid rgba(250, 204, 21, 0.35);
 }
 
+/* =========================================================================
+   MENÚ LATERAL INTELIGENTE (FIJO vs AUTO-OCULTAR) Y REFINAMIENTO VISUAL PRO
+   ========================================================================= */
+body.refined-layout .top-header-bar {
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    background: rgba(255, 255, 255, 0.92);
+    border-bottom: 1px solid rgba(203, 213, 225, 0.85);
+    box-shadow: 0 2px 14px rgba(15, 23, 42, 0.04);
+}
+
+body.refined-layout.dark-mode .top-header-bar {
+    background: rgba(20, 25, 39, 0.92);
+    border-bottom-color: rgba(51, 65, 85, 0.85);
+    box-shadow: 0 2px 16px rgba(0, 0, 0, 0.35);
+}
+
+.sidebar-pin-btn {
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #1e3c72;
+    font-size: 0.77em;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.16s ease;
+    white-space: nowrap;
+}
+.sidebar-pin-btn:hover {
+    background: #eff6ff;
+    border-color: #2563eb;
+}
+.sidebar-pin-btn.is-auto {
+    background: #eff6ff;
+    border-color: #2563eb;
+    color: #1d4ed8;
+}
+body.refined-layout.dark-mode .sidebar-pin-btn {
+    background: #1e2538;
+    border-color: #3a4663;
+    color: #cbd5e1;
+}
+body.refined-layout.dark-mode .sidebar-pin-btn.is-auto {
+    background: rgba(56, 189, 248, 0.16);
+    border-color: #38bdf8;
+    color: #7dd3fc;
+}
+
+.sidebar-mode-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 8px 10px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid #e2e8f0;
+}
+body.refined-layout.dark-mode .sidebar-mode-header {
+    border-bottom-color: #2d3748;
+}
+body.refined-layout.sidebar-collapsed .sidebar-mode-header {
+    display: none;
+}
+
+.sidebar-mode-label {
+    font-size: 0.72em;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: #64748b;
+}
+
+.sidebar-inner-pin-btn {
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 0.73em;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+.sidebar-inner-pin-btn:hover {
+    border-color: #2563eb;
+    color: #1e3c72;
+}
+body.refined-layout.dark-mode .sidebar-inner-pin-btn {
+    background: #232b42;
+    border-color: #3a4663;
+    color: #cbd5e1;
+}
+
+/* Sensor en el borde izquierdo (activo solo en modo Auto-ocultar en escritorio) */
+.sidebar-hover-trigger {
+    display: none;
+    position: fixed;
+    top: var(--topbar-h);
+    left: 0;
+    bottom: 0;
+    width: 14px;
+    z-index: 1019;
+    align-items: center;
+    justify-content: flex-start;
+    cursor: pointer;
+}
+
+.sidebar-edge-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 12px;
+    height: 54px;
+    border-radius: 0 8px 8px 0;
+    background: rgba(30, 60, 114, 0.75);
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 13px;
+    box-shadow: 2px 0 8px rgba(15, 23, 42, 0.18);
+    transition: width 0.15s ease, background 0.15s ease;
+}
+.sidebar-hover-trigger:hover .sidebar-edge-tab {
+    width: 16px;
+    background: #2563eb;
+}
+body.refined-layout.dark-mode .sidebar-edge-tab {
+    background: rgba(56, 189, 248, 0.75);
+    color: #0f172a;
+}
+
+@media (min-width: 821px) {
+    body.refined-layout.sidebar-autohide .sidebar-hover-trigger {
+        display: flex;
+    }
+    body.refined-layout.sidebar-autohide .container {
+        margin-left: 18px !important;
+        margin-right: 18px !important;
+    }
+    body.refined-layout.sidebar-autohide .app-sidebar {
+        transform: translateX(-104%);
+        box-shadow: none;
+        width: 262px;
+    }
+    body.refined-layout.sidebar-autohide.sidebar-peek-open .app-sidebar {
+        transform: translateX(0);
+        box-shadow: 12px 0 38px rgba(15, 23, 42, 0.22);
+    }
+    body.refined-layout.dark-mode.sidebar-autohide.sidebar-peek-open .app-sidebar {
+        box-shadow: 14px 0 44px rgba(0, 0, 0, 0.65);
+    }
+}
+
+/* Pulido visual profesional de pestañas y tarjetas */
+body.refined-layout .container {
+    border-radius: 16px !important;
+    box-shadow: 0 8px 30px rgba(15, 23, 42, 0.055) !important;
+}
+
+body.refined-layout .sub-tabs-container {
+    background: #f1f5f9;
+    padding: 5px !important;
+    border-radius: 11px;
+    border-bottom: none !important;
+    border: 1px solid #e2e8f0;
+    gap: 5px !important;
+}
+
+body.refined-layout.dark-mode .sub-tabs-container {
+    background: #121726;
+    border-color: #29344d;
+}
+
+body.refined-layout .sub-tab-btn {
+    border: 1px solid transparent !important;
+    background: transparent !important;
+    color: #475569 !important;
+    border-radius: 8px !important;
+    padding: 8px 14px !important;
+    transition: all 0.16s ease !important;
+}
+
+body.refined-layout .sub-tab-btn:hover {
+    background: rgba(255, 255, 255, 0.7) !important;
+    color: #1e3c72 !important;
+}
+
+body.refined-layout .sub-tab-btn.active {
+    background: #ffffff !important;
+    color: #1e3c72 !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
+}
+
+body.refined-layout.dark-mode .sub-tab-btn {
+    color: #94a3b8 !important;
+}
+
+body.refined-layout.dark-mode .sub-tab-btn:hover {
+    background: rgba(255, 255, 255, 0.05) !important;
+    color: #f1f5f9 !important;
+}
+
+body.refined-layout.dark-mode .sub-tab-btn.active {
+    background: #232d45 !important;
+    color: #7dd3fc !important;
+    border-color: #3b4c70 !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35) !important;
+}
+
+.section > h2 {
+    letter-spacing: -0.015em;
+    font-weight: 800;
+}
+
+
 
 
