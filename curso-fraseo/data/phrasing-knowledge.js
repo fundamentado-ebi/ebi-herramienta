@@ -776,7 +776,21 @@ window.PhrasingOfflineEngine = (function () {
     return verses.length ? verses : [{ verse: '1', text: norm.replace(/\s+/g, ' ').trim() }];
   }
 
-  function detectPhraseHint(rawLine, prevLine) {
+  function detectPhraseHint(rawLine, prevLine, nextLine, lineObj) {
+    // Motor morfosintáctico profundo (offline-linguistics.js) cuando está disponible
+    if (window.ExegesisLinguistics && typeof window.ExegesisLinguistics.analyzeLineDeepOffline === 'function') {
+      try {
+        const base = Object.assign({}, lineObj || {}, { text: String(rawLine || '') });
+        const d = window.ExegesisLinguistics.analyzeLineDeepOffline(base, prevLine || null, nextLine || null);
+        if (d && d.headline) {
+          return Object.assign({}, d, { reason: `${d.headline}. ${d.reason}`, deep: true });
+        }
+      } catch (e) { /* fallback heurístico */ }
+    }
+    return detectPhraseHintBasic(rawLine, prevLine);
+  }
+
+  function detectPhraseHintBasic(rawLine, prevLine) {
     const t = String(rawLine || '').replace(/^[•\-–—….\s]+/, '').trim();
     if (!t) return { suggestedType: 'Unmarked', suggestedRel: '', reason: 'Línea vacía.' };
 
@@ -936,12 +950,22 @@ window.PhrasingOfflineEngine = (function () {
     return {
       suggestedType: 'Unmarked',
       suggestedRel: '',
-      reason: 'No presenta conjunción, preposición ni relativo inicial → candidata a Frase Sin Marca (Unmarked, L7.3) o verifica si renombra a un sustantivo (Aposicional).'
+      reason: 'No presenta conjunción, preposición ni relativo inicial → candidata a Frase Sin Marca (Unmarked, L7.3) si tiene verbo conjugado; si es solo un grupo nominal que renombra al sustantivo anterior, evalúa Aposicional (L9.4).'
     };
   }
 
   // Genera un borrador heurístico offline dividiendo cláusulas y frases principales
   function autoDraftOffline(verses) {
+    if (window.ExegesisLinguistics && typeof window.ExegesisLinguistics.buildSmartOfflineDraft === 'function') {
+      try {
+        const smart = window.ExegesisLinguistics.buildSmartOfflineDraft(verses, makeLine);
+        if (smart && smart.length) return smart;
+      } catch (e) { /* fallback heurístico */ }
+    }
+    return autoDraftOfflineBasic(verses);
+  }
+
+  function autoDraftOfflineBasic(verses) {
     const lines = [];
     let counter = 1;
     const splitMarkers = /^(porque|pues|para que|a fin de que|de modo que|así que|por tanto|aunque|cuando|mientras|como|pero|mas|sino|en|con|sin|por|para|hacia|desde|sobre|entre|según|del|for|because|since|so that|in order that|therefore|although|though|when|while|but|yet|in|from|with|by|through|concerning|according|who|which|whose)\b/i;
@@ -1032,10 +1056,38 @@ window.PhrasingOfflineEngine = (function () {
 
     if (passNum === 1) {
       let untyped = 0;
+      const LX = window.ExegesisLinguistics;
       lines.forEach((ln, idx) => {
-        const globalIdx = allLines.indexOf(ln) + 1;
+        const gi = allLines.indexOf(ln);
+        const globalIdx = gi + 1;
         const wc = ln.text.split(/\s+/).filter(Boolean).length;
-        if (wc > 13) {
+        const prevLn = gi > 0 ? allLines[gi - 1] : null;
+        const nextLn = gi + 1 < allLines.length ? allLines[gi + 1] : null;
+        const deep = LX ? (function () { try { return LX.analyzeLineDeepOffline(ln, prevLn, nextLn); } catch (e) { return null; } })() : null;
+
+        if (deep && deep.goldenRuleAlert) {
+          items.push({
+            level: 'warn',
+            lineId: ln.id,
+            message: `Línea #${globalIdx} (v.${ln.verse}): ${deep.goldenRuleAlert.message}`,
+            lessonLink: { lessonId: 1, stepNum: '1.6', label: 'L1.6 Regla de Oro' }
+          });
+        }
+        if (deep && deep.frontedAlert) {
+          items.push({
+            level: 'tip',
+            lineId: ln.id,
+            message: `Línea #${globalIdx} (v.${ln.verse}): ${deep.frontedAlert.message}`,
+            lessonLink: { lessonId: 3, stepNum: '3.2', label: 'L3.2 Flechas hacia abajo' }
+          });
+        } else if (deep && deep.splitPlan && deep.splitPlan.segments && deep.splitPlan.segments.length > 1) {
+          items.push({
+            level: 'warn',
+            lineId: ln.id,
+            message: `Línea #${globalIdx} (v.${ln.verse}): Aún contiene ${deep.splitPlan.segments.length} frases gramaticales sin dividir → ${deep.splitPlan.segments.map(s => '«' + s.text + '»').join(' | ')}. Usa «✂️ Dividir en frases sugeridas» en el panel de Diagnóstico.`,
+            lessonLink: { lessonId: 1, stepNum: '1.5', label: 'Repasar L1.5' }
+          });
+        } else if (!deep && wc > 13) {
           items.push({
             level: 'warn',
             lineId: ln.id,
@@ -1046,12 +1098,15 @@ window.PhrasingOfflineEngine = (function () {
         if (!ln.type) {
           untyped++;
         } else {
-          const hint = detectPhraseHint(ln.text, globalIdx > 1 ? allLines[globalIdx - 2] : null);
-          if (hint.suggestedType && hint.suggestedType !== ln.type && !(ln.type === 'Conjunction' && hint.suggestedType === 'Substantival')) {
+          const hint = deep ? deep : detectPhraseHintBasic(ln.text, prevLn);
+          const isMismatch = deep ? !!deep.mismatchAlert : (hint.suggestedType && hint.suggestedType !== ln.type && !(ln.type === 'Conjunction' && hint.suggestedType === 'Substantival'));
+          if (isMismatch) {
             items.push({
               level: 'tip',
               lineId: ln.id,
-              message: `Línea #${globalIdx} («${ln.text.slice(0, 38)}…»): Marcaste ${ln.type}, pero observa su inicio: ${hint.reason}`,
+              message: deep
+                ? `Línea #${globalIdx} («${ln.text.slice(0, 38)}…»): ${deep.mismatchAlert.message} ${deep.reason}`
+                : `Línea #${globalIdx} («${ln.text.slice(0, 38)}…»): Marcaste ${ln.type}, pero observa su inicio: ${hint.reason}`,
               lessonLink: { lessonId: 1, stepNum: '1.5', label: 'Ver 9 Tipos (L1.5)' }
             });
           }
@@ -1161,11 +1216,19 @@ window.PhrasingOfflineEngine = (function () {
         } else {
           gens.forEach(ln => {
             const globalIdx = allLines.indexOf(ln) + 1;
+            let liveTip = '';
+            if (window.ExegesisLinguistics) {
+              try {
+                const anchor = ln.anchorId ? allLines.find(a => a.id === ln.anchorId) : allLines[globalIdx - 2];
+                const g = window.ExegesisLinguistics.classifyGenitiveDeep(ln.text, anchor ? anchor.text : '', ln.targetWord);
+                if (g) liveTip = ` 🧪 Sugerencia offline: ${g.genId} — ${g.liveTest}`;
+              } catch (e) {}
+            }
             if (!ln.genRel) {
               items.push({
                 level: 'warn',
                 lineId: ln.id,
-                message: `Línea #${globalIdx} («${ln.text}»): Falta elegir cuál de las 19 relaciones de Genitivo describe su vínculo con ${ln.targetWord ? '«' + ln.targetWord + '»' : 'su sustantivo núcleo'}.`,
+                message: `Línea #${globalIdx} («${ln.text}»): Falta elegir cuál de las 19 relaciones de Genitivo describe su vínculo con ${ln.targetWord ? '«' + ln.targetWord + '»' : 'su sustantivo núcleo'}.${liveTip}`,
                 lessonLink: { lessonId: 5, stepNum: '5.2', label: 'L5.2 19 Genitivos' }
               });
             } else {
@@ -1273,6 +1336,7 @@ window.PhrasingOfflineEngine = (function () {
   return {
     parseVerses,
     detectPhraseHint,
+    detectPhraseHintBasic,
     autoDraftOffline,
     makeLine,
     reviewCurrentPass,

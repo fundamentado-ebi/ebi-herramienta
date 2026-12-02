@@ -377,66 +377,87 @@ window.EquipCourseViewer = (function () {
     `;
   }
 
-  // Enriquecimiento en Paso 2.4 (#equipDiagnosticsMount): Matriz Frase↔Relación (L7–L9) + Pruebas Diagnósticas de los 19 Genitivos y 27 Relaciones
+  // Enriquecimiento en Paso 2.2 (#equipPhraseCompatibilityMount) y Catálogo Maestro Unificado de 19 Genitivos en Paso 2.3 (#equipGenitivesUnifiedMount)
   function renderDiagnosticsReference() {
-    const root = document.getElementById('equipDiagnosticsMount');
-    if (!root || !window.PHRASING_KNOWLEDGE) return;
+    if (!window.PHRASING_KNOWLEDGE) return;
     const K = window.PHRASING_KNOWLEDGE;
 
-    root.innerHTML = `
-      <div class="highlight-box" style="margin-top:20px;">
-        <h4>🧭 4. Matriz Oficial de Compatibilidad: ¿Qué Relaciones Suelen Acompañar a Cada Tipo de Frase? (Lecciones 7–9)</h4>
-        <p>El curso oficial enseña que cada uno de los <strong>9 tipos de frase</strong> tiene un conjunto natural de relaciones subordinadas habituales (esto filtra automáticamente las opciones recomendadas en nuestro Estudio Guiado):</p>
-        <div class="table-container" style="margin-top:10px;">
-          <table class="standard-table">
-            <thead>
-              <tr>
-                <th>Tipo de Frase</th>
-                <th>¿Cómo Identificarla?</th>
-                <th>Relaciones Habituales Compatibles</th>
-                <th>Lección</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${K.PHRASE_TYPES.map(pt => {
-                const relLabels = (pt.allowedRels || []).map(rid => {
-                  const r = K.getRelationship(rid);
-                  return r ? r.es : rid;
-                });
-                let compatHtml = '';
-                if (pt.id === 'Genitive') compatHtml = '<strong style="color:#2563eb;">🟦 Se etiqueta con las 19 Relaciones de Genitivo (Pase 4B)</strong>';
-                else if (pt.id === 'Relative') compatHtml = '<strong style="color:#16a34a;">🟩 Modifica directamente al sustantivo antecedente (sin etiqueta de relación)</strong>';
-                else compatHtml = relLabels.join(' · ');
-                return `
-                  <tr>
-                    <td><strong style="color:${esc(pt.color)};">${esc(pt.es)}</strong><br><small>${esc(pt.en)}</small></td>
-                    <td>${esc(pt.shortDesc)}<br><small style="opacity:0.8;"><em>Ej: ${esc(pt.cueWords)}</em></small></td>
-                    <td style="font-size:0.88em;">${compatHtml}</td>
-                    <td><button type="button" class="ecv-btn secondary" style="padding:4px 8px;font-size:0.78rem;" onclick="window.openCourseStepFromStudio(${pt.lessonLink.lessonId}, '${esc(pt.lessonLink.stepNum)}')">📖 ${esc(pt.lessonLink.label)}</button></td>
-                  </tr>
-                `;
-              }).join('')}
-            </tbody>
-          </table>
+    const compatRoot = document.getElementById('equipPhraseCompatibilityMount');
+    if (compatRoot) {
+      compatRoot.innerHTML = `
+        <div class="highlight-box" style="margin-top:24px;">
+          <h4>🧭 Matriz Oficial de Compatibilidad: ¿Qué Relaciones Acompañan a Cada Tipo de Frase? (Lecciones 7–9)</h4>
+          <p>Cada uno de los <strong>9 tipos de frase</strong> tiene un conjunto natural de relaciones subordinadas habituales (esto filtra automáticamente las opciones recomendadas en nuestra Mesa de Fraseo DIALS):</p>
+          <div class="table-container" style="margin-top:10px;">
+            <table class="standard-table">
+              <thead>
+                <tr>
+                  <th>Tipo de Frase</th>
+                  <th>¿Cómo Identificarla?</th>
+                  <th>Relaciones Habituales Compatibles</th>
+                  <th>Lección EQUIP</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${K.PHRASE_TYPES.map(pt => {
+                  const relLabels = (pt.allowedRels || []).map(rid => {
+                    const r = K.getRelationship(rid);
+                    return r ? r.es : rid;
+                  });
+                  let compatHtml = '';
+                  if (pt.id === 'Genitive') compatHtml = '<strong style="color:#2563eb;">🟦 Se etiqueta con las 19 Relaciones de Genitivo (Pase 4B)</strong>';
+                  else if (pt.id === 'Relative') compatHtml = '<strong style="color:#16a34a;">🟩 Modifica directamente al sustantivo antecedente (sin etiqueta)</strong>';
+                  else compatHtml = relLabels.join(' · ');
+                  return `
+                    <tr>
+                      <td><strong style="color:${esc(pt.color)};">${esc(pt.es)}</strong><br><small>${esc(pt.en)}</small></td>
+                      <td>${esc(pt.shortDesc)}<br><small style="opacity:0.8;"><em>Ej: ${esc(pt.cueWords)}</em></small></td>
+                      <td style="font-size:0.88em;">${compatHtml}</td>
+                      <td><button type="button" class="ecv-btn secondary" style="padding:4px 8px;font-size:0.78rem;" onclick="window.openCourseStepFromStudio(${pt.lessonLink.lessonId}, '${esc(pt.lessonLink.stepNum)}')">📖 ${esc(pt.lessonLink.label)}</button></td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
+      `;
+    }
 
-      <div class="info-box" style="margin-top:20px;">
-        <h4>🧪 5. Pruebas Diagnósticas de Transformación para los 19 Genitivos (Lección 5.2)</h4>
-        <p>Cuando dudes entre dos genitivos (por ejemplo, <em>Subjetivo vs. Objetivo vs. Plenario</em> o <em>Aposición vs. Epexegético</em>), sustituye el sustantivo cabeza <strong>A</strong> y el genitivo <strong>B</strong> en estas fórmulas de comprobación:</p>
-        <div class="ecv-diag-grid">
-          ${K.GENITIVES_19.map(g => `
-            <div class="ecv-diag-card">
-              <div class="ecv-diag-head">${esc(g.es)} <small>(${esc(g.en)})</small></div>
-              <div class="ecv-diag-sum">${esc(g.summary)}</div>
-              <div class="ecv-diag-test">🧪 <strong>Prueba:</strong> ${esc(g.diagnosticTest)}</div>
-              <div class="ecv-diag-ex">📖 <em>${esc(g.example)}</em></div>
-            </div>
-          `).join('')}
+    const genRoot = document.getElementById('equipGenitivesUnifiedMount');
+    if (genRoot) {
+      genRoot.innerHTML = `
+        <div class="info-box" style="margin-top:28px;">
+          <h3 id="def-19-genitivos" style="margin-top:0;">🟦 Catálogo Maestro Unificado: Las 19 Relaciones de Genitivo y Pruebas Diagnósticas (Lección 5.2)</h3>
+          <p>Se activa sobre una <strong>flecha azul (<code>[GEN]</code>)</strong> conectada a su sustantivo cabeza (<em>head noun</em>). Sustituye el sustantivo cabeza <strong>A</strong> y el genitivo <strong>B</strong> en la prueba diagnóstica para confirmar con certeza la categoría exacta:</p>
+          <div class="ecv-diag-grid">
+            ${K.GENITIVES_19.map(g => `
+              <div class="ecv-diag-card">
+                <div class="ecv-diag-head">${esc(g.es)} <small>(${esc(g.en)})</small></div>
+                <div class="ecv-diag-sum">${esc(g.summary)}</div>
+                <div class="ecv-diag-test">🧪 <strong>Prueba:</strong> ${esc(g.diagnosticTest)}</div>
+                <div class="ecv-diag-ex">📖 <em>${esc(g.example)}</em></div>
+              </div>
+            `).join('')}
+          </div>
         </div>
-      </div>
-    `;
+      `;
+    }
   }
+
+  function switchPaso2DialsView(mode) {
+    const sumPane = document.getElementById('paso2DialsSummaryPane');
+    const crsPane = document.getElementById('paso2DialsCoursePane');
+    const btnSum = document.getElementById('btnPaso2SummaryView');
+    const btnCrs = document.getElementById('btnPaso2CourseView');
+    const showCourse = mode === 'course';
+    if (sumPane) sumPane.style.display = showCourse ? 'none' : 'block';
+    if (crsPane) crsPane.style.display = showCourse ? 'block' : 'none';
+    if (btnSum) btnSum.classList.toggle('active', !showCourse);
+    if (btnCrs) btnCrs.classList.toggle('active', showCourse);
+    if (showCourse) renderCourse();
+  }
+  window.switchPaso2DialsView = switchPaso2DialsView;
 
   function selectLesson(lessonId) {
     state.lessonId = Number(lessonId);
@@ -537,12 +558,11 @@ window.EquipCourseViewer = (function () {
     if (typeof window.selectMainSection === 'function') {
       window.selectMainSection('paso2');
     }
-    const tabBtn = document.querySelector('.paso2-btn[data-subtarget="paso2-curso"]') ||
-                   Array.from(document.querySelectorAll('.paso2-btn')).find(b => (b.getAttribute('onclick') || '').includes('paso2-curso'));
+    const tabBtn = Array.from(document.querySelectorAll('.paso2-btn')).find(b => (b.getAttribute('onclick') || '').includes('paso2-dials'));
     if (tabBtn && typeof window.openSubTab === 'function') {
-      window.openSubTab({ currentTarget: tabBtn }, 'paso2-curso', 'paso2');
+      window.openSubTab({ currentTarget: tabBtn }, 'paso2-dials', 'paso2');
     }
-    renderCourse();
+    switchPaso2DialsView('course');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -553,9 +573,6 @@ window.EquipCourseViewer = (function () {
     const mesaBtn = Array.from(document.querySelectorAll('.mesaInteractiva-btn')).find(b => (b.getAttribute('onclick') || '').includes('mesa-herramientas'));
     if (mesaBtn && typeof window.openSubTab === 'function') {
       window.openSubTab({ currentTarget: mesaBtn }, 'mesa-herramientas', 'mesaInteractiva');
-    }
-    if (typeof window.switchPhrasingWorkspaceMode === 'function') {
-      window.switchPhrasingWorkspaceMode('guided');
     }
     if (window.PhrasingStudio) {
       window.PhrasingStudio.clearReturnContext();
