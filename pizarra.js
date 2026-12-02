@@ -183,24 +183,6 @@
     let localBibleMap = null;
     let statusCallback = null;
 
-    function loadBibleViaScriptTag(slug, upperKey) {
-        return new Promise((resolve) => {
-            if (window.__EXEGESIS_BIBLES__ && window.__EXEGESIS_BIBLES__[upperKey]) {
-                resolve(window.__EXEGESIS_BIBLES__[upperKey]);
-                return;
-            }
-            const script = document.createElement('script');
-            script.src = `./biblias/js/${slug}.js`;
-            script.async = true;
-            script.onload = () => {
-                const loaded = (window.__EXEGESIS_BIBLES__ && window.__EXEGESIS_BIBLES__[upperKey]) || null;
-                resolve(loaded);
-            };
-            script.onerror = () => resolve(null);
-            document.head.appendChild(script);
-        });
-    }
-
     async function ensureBibleLoaded(verKey) {
         if (verKey === 'LOCAL' && bibleCache['LOCAL']) {
             localBibleMap = bibleCache['LOCAL'];
@@ -221,25 +203,15 @@
         if (statusCallback) statusCallback(`⏳ Cargando ${verKey}...`, '');
         const slug = entry.slug;
         const upper = slug.toUpperCase();
-        const isFileProto = location.protocol === 'file:';
         const candidates = [
             `./biblias/${slug}.json`,
             `./biblias/${upper}.json`,
-            `./Biblias/${slug}.json`
+            `./Biblias/${slug}.json`,
+            `./Pizarra/biblias/${slug}.json`,
+            `./Pizarra/biblias/${upper}.json`
         ];
 
         bibleLoadingPromises[verKey] = (async () => {
-            // En protocolo file:// usar primero el bundle JS local (inmune al bloqueo CORS de Chrome)
-            if (isFileProto) {
-                const jsMap = await loadBibleViaScriptTag(slug, upper);
-                if (jsMap && Object.keys(jsMap).length > 0) {
-                    bibleCache[verKey] = jsMap;
-                    localBibleMap = jsMap;
-                    if (statusCallback) statusCallback(`✅ ${verKey} lista offline (${Object.keys(jsMap).length.toLocaleString()} vers.)`, 'ok');
-                    return jsMap;
-                }
-            }
-
             let lastErr = '';
             for (const url of candidates) {
                 try {
@@ -262,19 +234,15 @@
                     lastErr = err && err.message ? err.message : 'Error de red';
                 }
             }
-
-            // Respaldo adicional por etiqueta <script> incluso en servidor si fetch falló
-            const fallbackJsMap = await loadBibleViaScriptTag(slug, upper);
-            if (fallbackJsMap && Object.keys(fallbackJsMap).length > 0) {
-                bibleCache[verKey] = fallbackJsMap;
-                localBibleMap = fallbackJsMap;
-                if (statusCallback) statusCallback(`✅ ${verKey} lista offline (${Object.keys(fallbackJsMap).length.toLocaleString()} vers.)`, 'ok');
-                return fallbackJsMap;
-            }
-
             localBibleMap = null;
+            const isFileProto = location.protocol === 'file:';
             if (statusCallback) {
-                statusCallback(`⚠️ No se encontró biblias/${slug}.json (${lastErr})`, 'warn');
+                statusCallback(
+                    isFileProto
+                        ? '⚠️ Modo archivo local: usa 📚 Biblia Local (.json) o servidor local'
+                        : `⚠️ No se encontró biblias/${slug}.json (${lastErr})`,
+                    'warn'
+                );
             }
             return null;
         })();
