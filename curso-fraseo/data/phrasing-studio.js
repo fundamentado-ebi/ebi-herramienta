@@ -1,24 +1,49 @@
 // ============================================================================
-// ESTUDIO GUIADO DE FRASEO BÍBLICO (DIALS) — HÍBRIDO 100% OFFLINE + IA GLOBAL
-// Integrado con: 9 Biblias Locales (ExegesisBibleStore), Búsqueda Gramatical
-// (ExegesisGrammarDB), Strong/Interlineal, Lienzo Libre, Pizarra y Asistente IA
+// MESA Y ESTUDIO UNIFICADO DE FRASEO BÍBLICO, CROMATISMO Y NOTAS (DIALS)
+// Fusiona en UNA SOLA HERRAMIENTA:
+//  - Flujo Guiado Paso a Paso (Pases 0–5: Offline + Co-piloto/Autopiloto IA)
+//  - Vista Integral Libre (Todo en Uno: edición rápida, división, sangría, flechas y etiquetas)
+//  - Matriz Cromática de 9 Colores palabra por palabra + Borrador + 3 Lentes
+//  - Menú Contextual (Clic Derecho): Strong Griego/Hebreo, Interlineal, Gramática y Notas Exegéticas
+//  - Conexión directa con las 9 Biblias Locales (./biblias/), Búsqueda Gramatical y API Key Global
+//  - Exportación Académica Unificada: PNG de alta resolución, PDF Vertical/Horizontal multipágina y JSON
 // ============================================================================
 window.PhrasingStudio = (function () {
-  const STUDIO_KEY = 'biblearc_phrasing_studio_v2';
+  const STUDIO_KEY = 'biblearc_phrasing_studio_v3';
+  const LEGACY_STUDIO_KEY = 'biblearc_phrasing_studio_v2';
   const AI_CONF_KEY = 'biblearc_phrasing_ai_conf_v1';
   const SAVED_STUDIES_KEY = 'biblearc_phrasing_saved_list_v1';
 
   const K = window.PHRASING_KNOWLEDGE;
   const Engine = window.PhrasingOfflineEngine;
 
+  const DEFAULT_9_COLORS = [
+    { id: 'sustantivo', label: 'Sustantivos', short: 'Sust.', defaultHex: '#dc3545' },
+    { id: 'verbo', label: 'Verbos', short: 'Verbos', defaultHex: '#28a745' },
+    { id: 'pronombre', label: 'Pronombres', short: 'Pron.', defaultHex: '#6f42c1' },
+    { id: 'determinante', label: 'Artículos / Det.', short: 'Art.', defaultHex: '#fd7e14' },
+    { id: 'genitivo', label: 'Genitivos', short: 'Gen.', defaultHex: '#007bff' },
+    { id: 'preposicion', label: 'Preposiciones', short: 'Prep.', defaultHex: '#eab308' },
+    { id: 'adjetivo', label: 'Adjetivos', short: 'Adj.', defaultHex: '#e91e63' },
+    { id: 'adverbio', label: 'Adverbios / Conj.', short: 'Adv/Conj', defaultHex: '#6c757d' },
+    { id: 'secundario', label: 'Secundarios', short: 'Sec.', defaultHex: '#b19cd9' }
+  ];
+
   let returnToStudioFlag = false;
   let undoStack = [];
   let pickingAnchorForId = null;
   let pickingTargetWordForId = null;
   let extractState = null;
+  let editingTextLineId = null;
+  let activeBrush = null; // null | 'eraser' | { id, hex }
+  let showColorBar = true;
+  let exportMenuOpen = false;
   let aiBusy = false;
+  let exportBusy = false;
   let inlineGrammarQuery = '';
   let bibleCompareCache = { key: '', rows: [], loading: false };
+  let ctxState = null; // { x, y, lineId, wordIdx, cleanWord }
+  let noteEditorState = null; // { lineId, wordIdx, cleanWord, text }
 
   let aiConfig = {
     useGlobalAppKeys: true,
@@ -36,8 +61,9 @@ window.PhrasingStudio = (function () {
     pacing: 'verse',          // 'verse' | 'all'
     activeVerse: 'all',
     showPrevContext: true,
-    currentPass: 0,           // 0..5
+    currentPass: 1,           // 0..5 + 6 ('Vista Integral Libre')
     subStage4: 'rels',        // 'rels' | 'genitives'
+    lenses: { grammar: true, notes: true, structure: true },
     selectedLineId: null,
     rightTab: 'learn',        // 'learn' | 'grammar' | 'tutor'
     passageRef: 'Juan 3:16',
@@ -70,15 +96,34 @@ window.PhrasingStudio = (function () {
     return 'ln_' + Math.random().toString(36).slice(2, 9);
   }
 
+  function getPalette() {
+    const customMap = (typeof window.getExegesisColorMap === 'function') ? window.getExegesisColorMap() : null;
+    return DEFAULT_9_COLORS.map(c => ({
+      id: c.id,
+      label: c.label,
+      short: c.short,
+      hex: (customMap && customMap[c.id] && customMap[c.id].hex) ? customMap[c.id].hex : c.defaultHex
+    }));
+  }
+
+  function ensureWordMarks(ln) {
+    if (!ln.wordMarks || typeof ln.wordMarks !== 'object') ln.wordMarks = {};
+    return ln.wordMarks;
+  }
+
   function loadStorage() {
     try {
-      const rawS = localStorage.getItem(STUDIO_KEY);
+      const rawS = localStorage.getItem(STUDIO_KEY) || localStorage.getItem(LEGACY_STUDIO_KEY);
       if (rawS) {
         const parsed = JSON.parse(rawS);
         state = Object.assign(state, parsed);
         if (!state.bibleMeta) {
           state.bibleMeta = { bookName: 'Juan', testament: 'NT', abbrev: 'Jn', chapter: 3, vStart: 16, vEnd: 16, version: 'LBLA' };
         }
+        if (!state.lenses) {
+          state.lenses = { grammar: true, notes: true, structure: true };
+        }
+        (state.lines || []).forEach(ensureWordMarks);
       }
     } catch (e) {}
     try {
@@ -92,6 +137,9 @@ window.PhrasingStudio = (function () {
   function saveStorage() {
     try {
       localStorage.setItem(STUDIO_KEY, JSON.stringify(state));
+      if (typeof window.syncSavorSummaryBox === 'function') {
+        window.syncSavorSummaryBox(state.passageRef, state.savor);
+      }
     } catch (e) {}
   }
 
@@ -104,7 +152,7 @@ window.PhrasingStudio = (function () {
 
   function pushUndo() {
     undoStack.push(JSON.stringify({ lines: state.lines, savor: state.savor }));
-    if (undoStack.length > 30) undoStack.shift();
+    if (undoStack.length > 35) undoStack.shift();
   }
 
   function undo() {
@@ -115,12 +163,13 @@ window.PhrasingStudio = (function () {
     extractState = null;
     pickingAnchorForId = null;
     pickingTargetWordForId = null;
+    editingTextLineId = null;
     saveStorage();
     render();
   }
 
   // ==========================================================================
-  // CONEXIÓN AUTOMÁTICA CON LA API KEY GLOBAL DE CONFIGURACIÓN (GEMINI FREE/PAID)
+  // CONEXIÓN CON API KEY GLOBAL DE CONFIGURACIÓN (GEMINI FREE/PAID + AUTO FALLBACK)
   // ==========================================================================
   function getGlobalGeminiSettings() {
     const keyFree = (localStorage.getItem('geminiExtApiKeyFree') || '').trim();
@@ -129,47 +178,24 @@ window.PhrasingStudio = (function () {
     const modelPaid = (localStorage.getItem('geminiModelPaid') || 'gemini-2.5-flash').trim();
     const apiMode = (localStorage.getItem('geminiApiMode') || 'auto').trim();
 
-    let primaryKey = '';
-    let primaryModel = 'gemini-2.5-flash';
-    let fallbackKey = '';
-    let fallbackModel = '';
-    let label = '';
-
+    let primaryKey = '', primaryModel = 'gemini-2.5-flash', fallbackKey = '', fallbackModel = '', label = '';
     if (apiMode === 'free') {
-      primaryKey = keyFree;
-      primaryModel = modelFree;
+      primaryKey = keyFree; primaryModel = modelFree;
       label = keyFree ? `Global Gratuita (${modelFree})` : '';
     } else if (apiMode === 'paid') {
-      primaryKey = keyPaid;
-      primaryModel = modelPaid;
+      primaryKey = keyPaid; primaryModel = modelPaid;
       label = keyPaid ? `Global Pago (${modelPaid})` : '';
     } else {
       if (keyFree) {
-        primaryKey = keyFree;
-        primaryModel = modelFree;
-        if (keyPaid) {
-          fallbackKey = keyPaid;
-          fallbackModel = modelPaid;
-          label = `Global Auto (${modelFree} + respaldo Pago)`;
-        } else {
-          label = `Global Auto (${modelFree})`;
-        }
+        primaryKey = keyFree; primaryModel = modelFree;
+        if (keyPaid) { fallbackKey = keyPaid; fallbackModel = modelPaid; label = `Global Auto (${modelFree} + respaldo Pago)`; }
+        else label = `Global Auto (${modelFree})`;
       } else if (keyPaid) {
-        primaryKey = keyPaid;
-        primaryModel = modelPaid;
+        primaryKey = keyPaid; primaryModel = modelPaid;
         label = `Global Auto (${modelPaid})`;
       }
     }
-
-    return {
-      ready: !!primaryKey,
-      primaryKey,
-      primaryModel,
-      fallbackKey,
-      fallbackModel,
-      apiMode,
-      label
-    };
+    return { ready: !!primaryKey, primaryKey, primaryModel, fallbackKey, fallbackModel, apiMode, label };
   }
 
   function hasAiReady() {
@@ -202,7 +228,7 @@ window.PhrasingStudio = (function () {
   }
 
   // ==========================================================================
-  // INTEGRACIÓN CON LAS 9 BIBLIAS LOCALES (ExegesisBibleStore) Y BARRA SUPERIOR
+  // 9 BIBLIAS LOCALES (ExegesisBibleStore) + SELECTOR SUPERIOR COMPARTIDO
   // ==========================================================================
   async function loadFromLocalBible(bookName, chapter, vStart, vEnd, verKey, lessonIdOptional) {
     const ver = verKey || 'LBLA';
@@ -216,7 +242,7 @@ window.PhrasingStudio = (function () {
     }
 
     if (!versesArr || !versesArr.length) {
-      alert(`No se pudo leer ${bookName} ${ch}:${s}-${e} (${ver}) desde ./biblias/. Si abriste el archivo mediante file:// sin servidor local, puedes cargarlo desde Pizarra (📚 Biblia Local .json) o pegar el texto directamente.`);
+      alert(`No se pudo leer ${bookName} ${ch}:${s}-${e} (${ver}) desde ./biblias/. Si abriste por file:// sin servidor local, cárgala desde Pizarra (📚 Biblia Local .json) o pega el texto.`);
       return false;
     }
 
@@ -272,7 +298,6 @@ window.PhrasingStudio = (function () {
       versesArr = await window.ExegesisBibleStore.getVersesForPassage(verKey, bookName, ch, vs, ve);
     }
     if (!versesArr || !versesArr.length) {
-      // Disparar el botón superior estándar que tiene fallback online bolls.life
       const topBtn = document.getElementById('btnLoadPassageText');
       if (topBtn) topBtn.click();
       return;
@@ -328,18 +353,18 @@ window.PhrasingStudio = (function () {
     state.lines = opts.useHeuristicDraft
       ? Engine.autoDraftOffline(state.verses)
       : state.verses.map((v, i) => Engine.makeLine('v_' + (i + 1), v.verse, v.text));
+    state.lines.forEach(ensureWordMarks);
     state.savor = { mainIdea: '', head: '', heart: '', hands: '' };
     state.walkthroughNotes = null;
     state.feedback = null;
-    state.currentPass = opts.autoStartPass1 === false ? 0 : 1;
-    state.activeVerse = (state.pacing === 'verse' && state.verses.length > 1) ? state.verses[0].verse : 'all';
+    state.currentPass = opts.autoStartPass1 === false ? 0 : (state.currentPass === 6 ? 6 : 1);
+    state.activeVerse = (state.pacing === 'verse' && state.verses.length > 1 && state.currentPass <= 4) ? state.verses[0].verse : 'all';
     state.selectedLineId = state.lines[0] ? state.lines[0].id : null;
     bibleCompareCache = { key: '', rows: [], loading: false };
     saveStorage();
     render();
   }
 
-  // Comparador en vivo de las Biblias locales (Lección 3.4: Literal vs Dinámica)
   async function loadParallelLocalVersionsForVerse(verseNum) {
     if (!window.ExegesisBibleStore || !state.bibleMeta || !state.bibleMeta.bookName) return;
     const vNum = parseInt(String(verseNum || '').replace(/\D+/g, ''), 10) || state.bibleMeta.vStart || 1;
@@ -377,6 +402,7 @@ window.PhrasingStudio = (function () {
     state.instructorRefText = item.instructorText || '';
     state.verses = Engine.parseVerses(item.rawText);
     state.lines = state.verses.map((v, i) => Engine.makeLine('v_' + (i + 1), v.verse, v.text));
+    state.lines.forEach(ensureWordMarks);
     state.savor = { mainIdea: '', head: '', heart: '', hands: '' };
     state.walkthroughNotes = null;
     state.feedback = null;
@@ -409,12 +435,12 @@ window.PhrasingStudio = (function () {
         state.lines = JSON.parse(JSON.stringify(sample.workedSolution.lines));
         state.savor = JSON.parse(JSON.stringify(sample.workedSolution.savor));
         state.walkthroughNotes = {
-          pass1: 'Observa cómo cada frase conserva el orden exacto de palabras, extrae frases incrustadas con «…» cuando interrumpen sujeto–verbo y recibe uno de los 9 tipos.',
-          pass2: 'Las proposiciones principales quedan en el margen izquierdo (nivel 0), mientras las subordinadas, relativas y genitivas se sangran a la derecha de su ancla.',
-          pass3: 'Cada frase subordinada dispara una flecha hacia su frase ancla: 🟦 Azul para Genitivas, 🟩 Verde para Relativas y 🟨 Amarilla para las demás subordinadas.',
-          pass4a: 'Se etiquetan las relaciones subordinadas según las 3 familias de la Lección 4 y las tablas de compatibilidad de las Lecciones 7–9.',
-          pass4b: 'Las frases con «de / del» que modifican sustantivos reciben su etiqueta precisa entre los 19 Genitivos de la Lección 5.',
-          pass5: 'Los puntos en margen izquierdo articulan el bosquejo, culminando en adoración y obediencia (Cabeza, Corazón y Manos).'
+          pass1: 'Cada frase conserva el orden exacto de palabras, extrae incrustadas con «…» cuando interrumpen sujeto–verbo y recibe uno de los 9 tipos.',
+          pass2: 'Las proposiciones principales quedan en el margen izquierdo (nivel 0), mientras subordinadas, relativas y genitivas se sangran a la derecha de su ancla.',
+          pass3: 'Flechas curvas conectadas: 🟦 Azul para Genitivas, 🟩 Verde para Relativas y 🟨 Amarilla para las demás subordinadas.',
+          pass4a: 'Se etiquetan las relaciones subordinadas según las 3 familias (L4) y la compatibilidad por tipo de frase (L7–L9).',
+          pass4b: 'Las frases genitivas reciben su etiqueta precisa entre los 19 Genitivos (L5) con prueba diagnóstica.',
+          pass5: 'Los puntos principales articulan el bosquejo, culminando en Cabeza, Corazón y Manos.'
         };
         state.currentPass = 1;
       } else {
@@ -423,6 +449,7 @@ window.PhrasingStudio = (function () {
         state.walkthroughNotes = null;
         state.currentPass = 1;
       }
+      state.lines.forEach(ensureWordMarks);
       state.activeVerse = state.pacing === 'verse' && state.verses.length > 1 ? state.verses[0].verse : 'all';
       state.selectedLineId = state.lines[0] ? state.lines[0].id : null;
       state.feedback = null;
@@ -448,12 +475,12 @@ window.PhrasingStudio = (function () {
     }
   }
 
-  function startFromCustomText(useHeuristicDraft) {
+  function startFromCustomText(useHeuristicDraft, openAllInOne) {
     const refInput = document.getElementById('st-ref-input');
     const txtInput = document.getElementById('st-raw-input');
     const raw = txtInput ? txtInput.value.trim() : state.rawText.trim();
     if (!raw) {
-      alert('Por favor ingresa o carga desde las 9 Biblias locales uno o varios versículos bíblicos.');
+      alert('Por favor carga un pasaje desde las 9 Biblias locales arriba o pega los versículos.');
       return;
     }
     pushUndo();
@@ -464,18 +491,19 @@ window.PhrasingStudio = (function () {
     state.lines = useHeuristicDraft
       ? Engine.autoDraftOffline(state.verses)
       : state.verses.map((v, i) => Engine.makeLine('v_' + (i + 1), v.verse, v.text));
+    state.lines.forEach(ensureWordMarks);
     state.savor = { mainIdea: '', head: '', heart: '', hands: '' };
     state.walkthroughNotes = null;
     state.feedback = null;
-    state.currentPass = 1;
-    state.activeVerse = (state.pacing === 'verse' && state.verses.length > 1) ? state.verses[0].verse : 'all';
+    state.currentPass = openAllInOne ? 6 : 1;
+    state.activeVerse = (!openAllInOne && state.pacing === 'verse' && state.verses.length > 1) ? state.verses[0].verse : 'all';
     state.selectedLineId = state.lines[0] ? state.lines[0].id : null;
     saveStorage();
     render();
   }
 
   // ==========================================================================
-  // OPERACIONES DEL ESTUDIANTE EN LOS 5 PASES DIALS
+  // OPERACIONES DE FRASEO CON PRESERVACIÓN EXACTA DE COLORES Y NOTAS POR PALABRA
   // ==========================================================================
   function splitLineAtWord(lineId, wordIndex) {
     const idx = state.lines.findIndex(l => l.id === lineId);
@@ -484,11 +512,23 @@ window.PhrasingStudio = (function () {
     const words = ln.text.trim().split(/\s+/);
     if (wordIndex <= 0 || wordIndex >= words.length) return;
     pushUndo();
-    const leftText = words.slice(0, wordIndex).join(' ');
-    const rightText = words.slice(wordIndex).join(' ');
-    ln.text = leftText;
-    const newLn = Engine.makeLine(uid(), ln.verse, rightText);
+
+    const oldMarks = ensureWordMarks(ln);
+    const leftMarks = {};
+    const rightMarks = {};
+    Object.keys(oldMarks).forEach(k => {
+      const wi = parseInt(k, 10);
+      if (wi < wordIndex) leftMarks[wi] = oldMarks[k];
+      else rightMarks[wi - wordIndex] = oldMarks[k];
+    });
+
+    ln.text = words.slice(0, wordIndex).join(' ');
+    ln.wordMarks = leftMarks;
+
+    const newLn = Engine.makeLine(uid(), ln.verse, words.slice(wordIndex).join(' '));
     newLn.indent = ln.indent || 0;
+    newLn.wordMarks = rightMarks;
+
     state.lines.splice(idx + 1, 0, newLn);
     state.selectedLineId = newLn.id;
     extractState = null;
@@ -502,11 +542,33 @@ window.PhrasingStudio = (function () {
     pushUndo();
     const cur = state.lines[idx];
     const prev = state.lines[idx - 1];
-    if (cur.isExtracted && prev.text.includes('…')) {
-      prev.text = prev.text.replace('…', cur.text).replace(/\s+/g, ' ').trim();
+    const prevWords = prev.text.trim().split(/\s+/).filter(Boolean);
+    const curWords = cur.text.trim().split(/\s+/).filter(Boolean);
+    const prevMarks = ensureWordMarks(prev);
+    const curMarks = ensureWordMarks(cur);
+
+    if (cur.isExtracted && prevWords.includes('…')) {
+      const ellIdx = prevWords.indexOf('…');
+      const mergedMarks = {};
+      Object.keys(prevMarks).forEach(k => {
+        const wi = parseInt(k, 10);
+        if (wi < ellIdx) mergedMarks[wi] = prevMarks[k];
+        else if (wi > ellIdx) mergedMarks[wi - 1 + curWords.length] = prevMarks[k];
+      });
+      Object.keys(curMarks).forEach(k => {
+        mergedMarks[ellIdx + parseInt(k, 10)] = curMarks[k];
+      });
+      prevWords.splice(ellIdx, 1, ...curWords);
+      prev.text = prevWords.join(' ');
+      prev.wordMarks = mergedMarks;
     } else {
-      prev.text = (prev.text + ' ' + cur.text).replace(/\s+/g, ' ').trim();
+      const offset = prevWords.length;
+      Object.keys(curMarks).forEach(k => {
+        prevMarks[offset + parseInt(k, 10)] = curMarks[k];
+      });
+      prev.text = prevWords.concat(curWords).join(' ');
     }
+
     state.lines.forEach(l => {
       if (l.anchorId === cur.id) l.anchorId = prev.id;
     });
@@ -516,12 +578,37 @@ window.PhrasingStudio = (function () {
     render();
   }
 
-  function toggleExtractMode(lineId) {
-    if (extractState && extractState.lineId === lineId) {
-      extractState = null;
-    } else {
-      extractState = { lineId, startIdx: null, endIdx: null };
+  function addBlankOrSplitLineAfter(lineId) {
+    const idx = state.lines.findIndex(l => l.id === lineId);
+    pushUndo();
+    const refLn = idx >= 0 ? state.lines[idx] : state.lines[state.lines.length - 1];
+    const newLn = Engine.makeLine(uid(), refLn ? refLn.verse : '1', 'Nueva frase…');
+    newLn.indent = refLn ? (refLn.indent || 0) : 0;
+    newLn.wordMarks = {};
+    if (idx >= 0) state.lines.splice(idx + 1, 0, newLn);
+    else state.lines.push(newLn);
+    state.selectedLineId = newLn.id;
+    editingTextLineId = newLn.id;
+    saveStorage();
+    render();
+  }
+
+  function saveInlineLineText(lineId, newText) {
+    const ln = state.lines.find(l => l.id === lineId);
+    editingTextLineId = null;
+    if (!ln) { render(); return; }
+    const clean = String(newText || '').replace(/\s+/g, ' ').trim();
+    if (!clean) { render(); return; }
+    if (clean !== ln.text) {
+      pushUndo();
+      ln.text = clean;
+      saveStorage();
     }
+    render();
+  }
+
+  function toggleExtractMode(lineId) {
+    extractState = (extractState && extractState.lineId === lineId) ? null : { lineId, startIdx: null, endIdx: null };
     render();
   }
 
@@ -545,17 +632,30 @@ window.PhrasingStudio = (function () {
     const s = Math.min(extractState.startIdx, extractState.endIdx);
     const e = Math.max(extractState.startIdx, extractState.endIdx);
     if (s === 0 && e === words.length - 1) {
-      alert('Selecciona solo las palabras intermedias incrustadas, dejando al menos parte de la frase madre.');
+      alert('Selecciona solo las palabras incrustadas intermedias, dejando al menos parte de la frase madre.');
       return;
     }
     pushUndo();
+    const oldMarks = ensureWordMarks(ln);
+    const parentMarks = {};
+    const extMarks = {};
+    Object.keys(oldMarks).forEach(k => {
+      const wi = parseInt(k, 10);
+      if (wi < s) parentMarks[wi] = oldMarks[k];
+      else if (wi >= s && wi <= e) extMarks[wi - s] = oldMarks[k];
+      else parentMarks[wi - (e - s)] = oldMarks[k];
+    });
+
     const extractedText = words.slice(s, e + 1).join(' ');
     const remaining = words.slice(0, s).concat(['…'], words.slice(e + 1)).join(' ');
     ln.text = remaining;
+    ln.wordMarks = parentMarks;
+
     const extLn = Engine.makeLine(uid(), ln.verse, extractedText);
     extLn.isExtracted = true;
     extLn.indent = Math.min(7, (ln.indent || 0) + 1);
     extLn.anchorId = ln.id;
+    extLn.wordMarks = extMarks;
     const hint = Engine.detectPhraseHint(extractedText, ln);
     extLn.type = hint.suggestedType || '';
     state.lines.splice(idx + 1, 0, extLn);
@@ -571,11 +671,8 @@ window.PhrasingStudio = (function () {
     pushUndo();
     ln[field] = value;
     if (field === 'type') {
-      if (value === 'Genitive') {
-        ln.rel = '';
-      } else {
-        ln.genRel = '';
-      }
+      if (value === 'Genitive') ln.rel = '';
+      else ln.genRel = '';
       if (value === 'Appositional' && !ln.rel) ln.rel = 'Explanation';
       if (value === 'Substantival' && !ln.rel) ln.rel = 'Content';
     }
@@ -592,6 +689,14 @@ window.PhrasingStudio = (function () {
     if (ln.indent === 0) {
       ln.anchorId = null;
       ln.isList = false;
+    } else if (!ln.anchorId && !ln.isList) {
+      const myIdx = state.lines.indexOf(ln);
+      for (let j = myIdx - 1; j >= 0; j--) {
+        if ((state.lines[j].indent || 0) < ln.indent) {
+          ln.anchorId = state.lines[j].id;
+          break;
+        }
+      }
     }
     state.selectedLineId = lineId;
     saveStorage();
@@ -653,19 +758,275 @@ window.PhrasingStudio = (function () {
   }
 
   // ==========================================================================
-  // PUENTES A OTROS MÓDULOS DE LA HERRAMIENTA (LIENZO LIBRE, STRONG, IA, PIZARRA)
+  // MOTOR MORFOSINTÁCTICO OFFLINE (MODO A): DIAGNÓSTICO, AUTO-DIVISIÓN Y AUTO-COLOR
   // ==========================================================================
-  function sendDiagramToFreeCanvas() {
-    if (typeof window.exportStudioDiagramToFreeCanvas === 'function') {
-      window.exportStudioDiagramToFreeCanvas({
-        passageRef: state.passageRef,
-        bibleMeta: state.bibleMeta,
-        lines: state.lines,
-        savor: state.savor
+  function getDeepDiagnosis(ln) {
+    if (!ln || !window.ExegesisLinguistics) return null;
+    const i = state.lines.indexOf(ln);
+    const prev = i > 0 ? state.lines[i - 1] : null;
+    const next = i >= 0 && i + 1 < state.lines.length ? state.lines[i + 1] : null;
+    try { return window.ExegesisLinguistics.analyzeLineDeepOffline(ln, prev, next); } catch (e) { return null; }
+  }
+
+  function applyOfflineSuggestion(lineId) {
+    const ln = state.lines.find(l => l.id === lineId);
+    const d = getDeepDiagnosis(ln);
+    if (!ln || !d) return;
+    pushUndo();
+    ln.type = d.suggestedType || ln.type;
+    if (ln.type === 'Genitive') {
+      ln.rel = '';
+      if (d.suggestedGen && !ln.genRel) ln.genRel = d.suggestedGen;
+    } else {
+      ln.genRel = '';
+      if (d.suggestedRel && !ln.rel && ln.type !== 'Relative') ln.rel = d.suggestedRel;
+    }
+    state.selectedLineId = lineId;
+    saveStorage();
+    render();
+  }
+
+  function applyOfflineSplitPlan(lineId) {
+    const idx = state.lines.findIndex(l => l.id === lineId);
+    if (idx < 0) return;
+    const ln = state.lines[idx];
+    const d = getDeepDiagnosis(ln);
+    if (!d || !d.splitPlan || !d.splitPlan.cuts || !d.splitPlan.cuts.length) return;
+    pushUndo();
+    const words = ln.text.trim().split(/\s+/).filter(Boolean);
+    // Recalcular índices sobre el texto original (por si la línea inicia con «…» o viñetas)
+    const leadSkip = words.findIndex(w => !/^[•\-–—…]+$/.test(w));
+    const cuts = d.splitPlan.cuts.map(c => c + Math.max(0, leadSkip)).filter(c => c > 0 && c < words.length).sort((a, b) => a - b);
+    if (!cuts.length) return;
+    const oldMarks = ensureWordMarks(ln);
+    const bounds = [0].concat(cuts, [words.length]);
+    const newLines = [];
+    for (let b = 0; b < bounds.length - 1; b++) {
+      const s = bounds[b], e = bounds[b + 1];
+      const marks = {};
+      Object.keys(oldMarks).forEach(k => {
+        const wi = parseInt(k, 10);
+        if (wi >= s && wi < e) marks[wi - s] = oldMarks[k];
       });
+      if (b === 0) {
+        ln.text = words.slice(s, e).join(' ');
+        ln.wordMarks = marks;
+        newLines.push(ln);
+      } else {
+        const nl = Engine.makeLine(uid(), ln.verse, words.slice(s, e).join(' '));
+        nl.indent = ln.indent || 0;
+        nl.wordMarks = marks;
+        newLines.push(nl);
+      }
+    }
+    state.lines.splice(idx, 1, ...newLines);
+    // Clasificar cada segmento resultante con el motor profundo
+    newLines.forEach(nl => {
+      const dd = getDeepDiagnosis(nl);
+      if (dd && dd.suggestedType) {
+        nl.type = dd.suggestedType;
+        if (nl.type === 'Genitive') nl.genRel = nl.genRel || dd.suggestedGen || '';
+        else if (dd.suggestedRel && nl.type !== 'Relative') nl.rel = nl.rel || dd.suggestedRel;
+      }
+    });
+    state.selectedLineId = ln.id;
+    saveStorage();
+    render();
+  }
+
+  function mergeGoldenRule(lineId) {
+    const idx = state.lines.findIndex(l => l.id === lineId);
+    if (idx < 0 || idx + 1 >= state.lines.length) return;
+    mergeWithPrev(state.lines[idx + 1].id);
+  }
+
+  function autoColorLines(scope, overwrite) {
+    if (!window.ExegesisLinguistics) {
+      alert('El motor morfológico offline no está cargado.');
+      return;
+    }
+    const pal = getPalette();
+    const byId = {};
+    pal.forEach(c => { byId[c.id] = c; });
+    let targets;
+    if (scope === 'line') {
+      const sel = state.lines.find(l => l.id === state.selectedLineId);
+      targets = sel ? [sel] : [];
+    } else if (state.activeVerse && state.activeVerse !== 'all' && state.currentPass >= 1 && state.currentPass <= 4) {
+      targets = state.lines.filter(l => l.verse === state.activeVerse);
+    } else {
+      targets = state.lines.slice();
+    }
+    if (!targets.length) return;
+    pushUndo();
+    let painted = 0;
+    targets.forEach(ln => {
+      const toks = window.ExegesisLinguistics.analyzeTokensOffline(ln.text);
+      const wm = ensureWordMarks(ln);
+      toks.forEach((t, i) => {
+        if (!t || !t.catId || !byId[t.catId]) return;
+        const cur = wm[i] || {};
+        if (cur.color && !overwrite) return;
+        wm[i] = Object.assign({}, cur, { color: byId[t.catId].hex, catId: t.catId, autoDetail: t.detail || '' });
+        painted++;
+      });
+    });
+    if (state.lenses) state.lenses.grammar = true;
+    saveStorage();
+    render();
+    return painted;
+  }
+
+  // ==========================================================================
+  // 9 PINCELES DE COLORES GRAMATICALES + LENTES + MENÚ CLIC DERECHO + NOTAS
+  // ==========================================================================
+  function selectBrush(brushId) {
+    if (!brushId) {
+      activeBrush = null;
+    } else if (brushId === 'eraser') {
+      activeBrush = (activeBrush === 'eraser') ? null : 'eraser';
+    } else {
+      const pal = getPalette();
+      const found = pal.find(c => c.id === brushId);
+      if (found) {
+        activeBrush = (activeBrush && activeBrush.id === found.id) ? null : found;
+      }
+    }
+    render();
+  }
+
+  function clearAllColorsAndNotes() {
+    if (!confirm('¿Quitar todos los colores gramaticales y notas de las palabras del diagrama actual? (La estructura DIALS se conservará intacta).')) return;
+    pushUndo();
+    state.lines.forEach(ln => { ln.wordMarks = {}; });
+    saveStorage();
+    render();
+  }
+
+  function toggleLens(lensKey, checked) {
+    if (!state.lenses) state.lenses = { grammar: true, notes: true, structure: true };
+    state.lenses[lensKey] = !!checked;
+    saveStorage();
+    render();
+  }
+
+  function applyWordColor(lineId, wordIdx, brushObjOrEraser) {
+    const ln = state.lines.find(l => l.id === lineId);
+    if (!ln) return;
+    pushUndo();
+    const wm = ensureWordMarks(ln);
+    const cur = wm[wordIdx] || {};
+    if (brushObjOrEraser === 'eraser') {
+      delete cur.color;
+      delete cur.catId;
+      if (!cur.note) delete wm[wordIdx];
+      else wm[wordIdx] = cur;
+    } else if (brushObjOrEraser && brushObjOrEraser.hex) {
+      if (cur.color === brushObjOrEraser.hex) {
+        delete cur.color;
+        delete cur.catId;
+        if (!cur.note) delete wm[wordIdx];
+        else wm[wordIdx] = cur;
+      } else {
+        wm[wordIdx] = Object.assign({}, cur, { color: brushObjOrEraser.hex, catId: brushObjOrEraser.id });
+      }
+    }
+    saveStorage();
+    render();
+  }
+
+  function onWordClick(ev, lineId, wordIdx) {
+    if (!activeBrush) return;
+    ev.stopPropagation();
+    applyWordColor(lineId, wordIdx, activeBrush);
+  }
+
+  function onWordContextMenu(ev, lineId, wordIdx, rawWord) {
+    ev.preventDefault();
+    ev.stopPropagation();
+    const clean = String(rawWord || '').replace(/^[,.;:!?«"“‘'(\[]+|[,.;:!?»"”’')\]]+$/g, '').trim();
+    if (!clean || clean === '…') return;
+    state.selectedLineId = lineId;
+    ctxState = {
+      x: Math.min(ev.clientX, window.innerWidth - 275),
+      y: Math.min(ev.clientY, window.innerHeight - 250),
+      lineId,
+      wordIdx,
+      cleanWord: clean
+    };
+    render();
+  }
+
+  function closeCtxMenu() {
+    if (ctxState) {
+      ctxState = null;
+      render();
     }
   }
 
+  function openNoteEditorFromCtx() {
+    if (!ctxState) return;
+    const ln = state.lines.find(l => l.id === ctxState.lineId);
+    const wm = ln ? ensureWordMarks(ln) : {};
+    const existing = (wm[ctxState.wordIdx] && wm[ctxState.wordIdx].note) || '';
+    noteEditorState = {
+      lineId: ctxState.lineId,
+      wordIdx: ctxState.wordIdx,
+      cleanWord: ctxState.cleanWord,
+      text: existing
+    };
+    ctxState = null;
+    render();
+    setTimeout(() => document.getElementById('st-note-textarea')?.focus(), 30);
+  }
+
+  function saveWordNote(deleteIt) {
+    if (!noteEditorState) return;
+    const ln = state.lines.find(l => l.id === noteEditorState.lineId);
+    if (ln) {
+      pushUndo();
+      const wm = ensureWordMarks(ln);
+      const cur = wm[noteEditorState.wordIdx] || {};
+      const val = deleteIt ? '' : (document.getElementById('st-note-textarea')?.value || '').trim();
+      if (!val) {
+        delete cur.note;
+        if (!cur.color) delete wm[noteEditorState.wordIdx];
+        else wm[noteEditorState.wordIdx] = cur;
+      } else {
+        wm[noteEditorState.wordIdx] = Object.assign({}, cur, { note: val });
+      }
+      saveStorage();
+    }
+    noteEditorState = null;
+    render();
+  }
+
+  function showHoverNote(ev, noteTxt) {
+    if (!noteTxt || (state.lenses && !state.lenses.notes)) return;
+    const viewer = document.getElementById('noteViewer');
+    if (!viewer) return;
+    viewer.textContent = '📝 ' + noteTxt;
+    viewer.style.display = 'block';
+    const r = ev.currentTarget.getBoundingClientRect();
+    viewer.style.top = (r.top + window.scrollY - 34) + 'px';
+    viewer.style.left = Math.max(10, r.left + window.scrollX) + 'px';
+  }
+
+  function hideHoverNote() {
+    const viewer = document.getElementById('noteViewer');
+    if (viewer) viewer.style.display = 'none';
+  }
+
+  function analyzeWordInGrammarTab(word) {
+    ctxState = null;
+    inlineGrammarQuery = word || '';
+    state.rightTab = 'grammar';
+    render();
+  }
+
+  // ==========================================================================
+  // PUENTES A OTROS TALLERES (STRONG, INTERLINEAL, IA 5 ETAPAS)
+  // ==========================================================================
   function sendStudyToMainAiAssistant() {
     const out = [`${state.passageRef} — Diagrama de Fraseo DIALS trabajado:`, ''];
     state.lines.forEach(ln => {
@@ -693,6 +1054,7 @@ window.PhrasingStudio = (function () {
   }
 
   function openWordStrong(word) {
+    ctxState = null;
     const clean = String(word || '').replace(/^[,.;:!?«"“‘'(\[]+|[,.;:!?»"”’')\]]+$/g, '').trim();
     if (!clean) return;
     const isOT = state.bibleMeta && state.bibleMeta.testament === 'AT';
@@ -702,9 +1064,11 @@ window.PhrasingStudio = (function () {
     const url = base + encodeURIComponent(clean);
     if (typeof window.openURL === 'function') window.openURL(url);
     else window.open(url, '_blank', 'noopener');
+    render();
   }
 
   function openChapterInterlinear() {
+    ctxState = null;
     if (!state.bibleMeta || !state.bibleMeta.abbrev) {
       alert('Carga primero el pasaje desde el selector de Biblias locales para conocer el libro y capítulo del interlineal.');
       return;
@@ -712,10 +1076,190 @@ window.PhrasingStudio = (function () {
     const url = `https://logosklogos.com/interlinears/${state.bibleMeta.testament || 'NT'}/${state.bibleMeta.abbrev}/${state.bibleMeta.chapter || 1}`;
     if (typeof window.openURL === 'function') window.openURL(url);
     else window.open(url, '_blank', 'noopener');
+    render();
   }
 
   // ==========================================================================
-  // LLAMADAS A IA (CONECTADAS A LA CLAVE GLOBAL DE CONFIGURACIÓN + RESPALDO AUTO)
+  // EXPORTACIÓN ACADÉMICA UNIFICADA (PNG + PDF VERTICAL/HORIZONTAL MULTIPÁGINA)
+  // ==========================================================================
+  function buildAcademicExportElement() {
+    const pal = getPalette();
+    const dateStr = new Date().toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' });
+    const notesCollected = [];
+
+    const legendHtml = pal.map(c => `
+      <span style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;font-size:10.5px;font-weight:700;background:${c.hex}18;color:${c.hex};border:1px solid ${c.hex}55;">
+        <span style="width:8px;height:8px;border-radius:50%;background:${c.hex};display:inline-block;"></span>${esc(c.label)}
+      </span>
+    `).join(' ');
+
+    const rowsHtml = state.lines.map(ln => {
+      const wm = ensureWordMarks(ln);
+      const words = (ln.text || '').trim().split(/\s+/).filter(Boolean);
+      const wordsHtml = words.map((w, wi) => {
+        const m = wm[wi];
+        let noteSup = '';
+        if (m && m.note && (!state.lenses || state.lenses.notes)) {
+          notesCollected.push({ num: notesCollected.length + 1, verse: ln.verse, word: w, note: m.note });
+          noteSup = `<sup style="color:#b45309;font-weight:800;font-size:9.5px;margin-left:1px;">[${notesCollected.length}]</sup>`;
+        }
+        if (m && m.color && (!state.lenses || state.lenses.grammar)) {
+          const darkTxt = (m.color.toLowerCase() === '#eab308' || m.color.toLowerCase() === '#ffc107');
+          return `<span style="background:${m.color};color:${darkTxt ? '#1e293b' : '#ffffff'};padding:1px 5px;border-radius:4px;font-weight:600;">${esc(w)}</span>${noteSup}`;
+        }
+        return `${esc(w)}${noteSup}`;
+      }).join(' ');
+
+      const effIndent = (!state.lenses || state.lenses.structure) ? (ln.indent || 0) : 0;
+      const pt = K.getPhraseType(ln.type);
+      let arrowBadge = '';
+      if ((!state.lenses || state.lenses.structure) && effIndent > 0) {
+        if (ln.isList) arrowBadge = `<span style="color:#4f46e5;font-weight:800;margin-right:5px;">☰</span>`;
+        else if (ln.type === 'Genitive') arrowBadge = `<span style="color:#2563eb;font-weight:800;margin-right:5px;">└─▶🟦</span>`;
+        else if (ln.type === 'Relative') arrowBadge = `<span style="color:#16a34a;font-weight:800;margin-right:5px;">└─▶🟩</span>`;
+        else arrowBadge = `<span style="color:#ca8a04;font-weight:800;margin-right:5px;">└─▶🟨</span>`;
+      }
+
+      let metaBadges = '';
+      if (!state.lenses || state.lenses.structure) {
+        if (pt) metaBadges += `<span style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;border:1px solid ${pt.color};color:${pt.color};margin-left:6px;">${esc(pt.es)}</span>`;
+        if (ln.targetWord) metaBadges += `<span style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:5px;background:#dbeafe;color:#1e40af;margin-left:4px;">→ «${esc(ln.targetWord)}»</span>`;
+        if (ln.type === 'Genitive' && ln.genRel) {
+          const g = K.getGenitive(ln.genRel);
+          metaBadges += `<span style="font-size:10px;font-weight:700;padding:1px 7px;border-radius:5px;background:#dbeafe;color:#1e40af;margin-left:4px;">Gen: ${esc(g ? g.es.replace(/^\d+\.\s*/, '') : ln.genRel)}</span>`;
+        } else if (ln.rel) {
+          const r = K.getRelationship(ln.rel);
+          metaBadges += `<span style="font-size:10px;font-weight:700;padding:1px 7px;border-radius:5px;background:#fef3c7;color:#92400e;margin-left:4px;">${esc(r ? r.es : ln.rel)}</span>`;
+        }
+      }
+
+      const outlineBanner = (effIndent === 0 && ln.outline)
+        ? `<div style="margin:8px 0 2px;padding:4px 10px;background:#f1f5f9;border-left:3px solid #1e3c72;font-size:11.5px;font-weight:800;color:#1e3c72;">${esc(ln.outline)}</div>`
+        : '';
+
+      return `
+        ${outlineBanner}
+        <div style="padding:6px 10px 6px ${12 + effIndent * 26}px;border-bottom:1px dashed #e2e8f0;font-size:13.5px;line-height:1.65;color:#0f172a;">
+          ${arrowBadge}<span style="font-size:10px;font-weight:700;color:#64748b;background:#f8fafc;border:1px solid #cbd5e1;padding:0 5px;border-radius:4px;margin-right:6px;">v.${esc(ln.verse)}</span>${wordsHtml}${metaBadges}
+        </div>
+      `;
+    }).join('');
+
+    const notesSection = notesCollected.length ? `
+      <div style="margin-top:18px;padding:14px 16px;background:#fffbeb;border:1px solid #fde68a;border-radius:9px;">
+        <div style="font-size:12px;font-weight:800;color:#92400e;text-transform:uppercase;margin-bottom:8px;">📝 Notas Exegéticas y Léxicas</div>
+        ${notesCollected.map(n => `
+          <div style="font-size:12px;color:#1e293b;margin-bottom:4px;">
+            <strong style="color:#b45309;">[${n.num}] (v.${esc(n.verse)} «${esc(n.word)}»):</strong> ${esc(n.note)}
+          </div>
+        `).join('')}
+      </div>
+    ` : '';
+
+    const hasSavor = state.savor && (state.savor.mainIdea || state.savor.head || state.savor.heart || state.savor.hands);
+    const savorSection = hasSavor ? `
+      <div style="margin-top:18px;padding:14px 16px;background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #1e3c72;border-radius:9px;">
+        <div style="font-size:12px;font-weight:800;color:#1e3c72;text-transform:uppercase;margin-bottom:6px;">🔥 Síntesis Exegética y Saborear (Savor)</div>
+        ${state.savor.mainIdea ? `<div style="font-size:12.5px;margin-bottom:6px;"><strong>🎯 Idea Central:</strong> ${esc(state.savor.mainIdea)}</div>` : ''}
+        ${state.savor.head ? `<div style="font-size:12px;margin-bottom:4px;"><strong>🧠 Cabeza (Mente):</strong> ${esc(state.savor.head)}</div>` : ''}
+        ${state.savor.heart ? `<div style="font-size:12px;margin-bottom:4px;"><strong>❤️ Corazón (Afectos):</strong> ${esc(state.savor.heart)}</div>` : ''}
+        ${state.savor.hands ? `<div style="font-size:12px;"><strong>🤲 Manos (Obediencia):</strong> ${esc(state.savor.hands)}</div>` : ''}
+      </div>
+    ` : '';
+
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'position:fixed;left:-9999px;top:0;width:960px;background:#ffffff;color:#0f172a;padding:28px 32px;font-family:"Segoe UI",system-ui,sans-serif;box-sizing:border-box;z-index:-1;';
+    wrap.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #1e3c72;padding-bottom:12px;margin-bottom:14px;">
+        <div>
+          <div style="font-size:10.5px;font-weight:800;letter-spacing:0.8px;text-transform:uppercase;color:#b45309;">Exégesis Bíblica Inductiva • Diagrama Estructural DIALS y Cromatismo</div>
+          <div style="font-size:22px;font-weight:800;color:#1e3c72;margin-top:2px;">${esc(state.passageRef)}</div>
+        </div>
+        <div style="font-size:11px;color:#64748b;">${esc(dateStr)}</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:14px;">${legendHtml}</div>
+      <div style="border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;background:#ffffff;">${rowsHtml}</div>
+      ${notesSection}
+      ${savorSection}
+    `;
+    return wrap;
+  }
+
+  async function exportDocument(format) {
+    if (!state.lines || !state.lines.length) {
+      alert('Aún no hay frases cargadas para exportar.');
+      return;
+    }
+    if (typeof html2canvas === 'undefined') {
+      alert('La librería html2canvas aún está cargando. Intenta de nuevo en unos segundos.');
+      return;
+    }
+    exportBusy = true;
+    render();
+    const el = buildAcademicExportElement();
+    document.body.appendChild(el);
+    const slug = 'Exegesis_DIALS_' + state.passageRef.replace(/[^a-z0-9áéíóúñ]+/gi, '_').replace(/^_|_$/g, '');
+
+    try {
+      const canvas = await html2canvas(el, { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false });
+      if (format === 'png') {
+        const a = document.createElement('a');
+        a.download = `${slug}.png`;
+        a.href = canvas.toDataURL('image/png');
+        a.click();
+      } else {
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          alert('La librería jsPDF no está disponible; se descargará en PNG.');
+          const a = document.createElement('a');
+          a.download = `${slug}.png`;
+          a.href = canvas.toDataURL('image/png');
+          a.click();
+        } else {
+          const orientation = format === 'pdf-landscape' ? 'landscape' : 'portrait';
+          const { jsPDF } = window.jspdf;
+          const pdf = new jsPDF(orientation, 'mm', 'a4');
+          const pageW = pdf.internal.pageSize.getWidth();
+          const pageH = pdf.internal.pageSize.getHeight();
+          const margin = 10;
+          const usableW = pageW - margin * 2;
+          const usableH = pageH - margin * 2;
+
+          const pxPerMm = canvas.width / usableW;
+          const slicePxH = Math.floor(usableH * pxPerMm);
+          let yOffsetPx = 0;
+          let pageIdx = 0;
+
+          while (yOffsetPx < canvas.height) {
+            if (pageIdx > 0) pdf.addPage();
+            const curH = Math.min(slicePxH, canvas.height - yOffsetPx);
+            const sliceCanvas = document.createElement('canvas');
+            sliceCanvas.width = canvas.width;
+            sliceCanvas.height = curH;
+            const sctx = sliceCanvas.getContext('2d');
+            sctx.fillStyle = '#ffffff';
+            sctx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
+            sctx.drawImage(canvas, 0, yOffsetPx, canvas.width, curH, 0, 0, canvas.width, curH);
+
+            const sliceMmH = curH / pxPerMm;
+            pdf.addImage(sliceCanvas.toDataURL('image/jpeg', 0.96), 'JPEG', margin, margin, usableW, sliceMmH);
+            yOffsetPx += curH;
+            pageIdx++;
+          }
+          pdf.save(`${slug}.pdf`);
+        }
+      }
+    } catch (err) {
+      console.error('Error al exportar:', err);
+      alert('No se pudo completar la exportación: ' + (err.message || err));
+    } finally {
+      el.remove();
+      exportBusy = false;
+      render();
+    }
+  }
+
+  // ==========================================================================
+  // MOTOR IA (TUTOR SOCRÁTICO + PILOTO AUTOMÁTICO PASO A PASO)
   // ==========================================================================
   async function callGeminiOnce(apiKey, model, sys, userPrompt, expectJson) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -797,9 +1341,7 @@ window.PhrasingStudio = (function () {
     } catch (e) {
       const first = cleaned.indexOf('{');
       const last = cleaned.lastIndexOf('}');
-      if (first >= 0 && last > first) {
-        return JSON.parse(cleaned.slice(first, last + 1));
-      }
+      if (first >= 0 && last > first) return JSON.parse(cleaned.slice(first, last + 1));
       throw new Error('La respuesta de la IA no tuvo formato JSON válido.');
     }
   }
@@ -845,7 +1387,8 @@ window.PhrasingStudio = (function () {
         rel: type === 'Genitive' ? '' : rel,
         genRel: type === 'Genitive' ? (genRel || 'Possessive') : '',
         outline: indent === 0 ? String(item.outline || '') : '',
-        note: String(item.note || '')
+        note: String(item.note || ''),
+        wordMarks: {}
       };
     });
 
@@ -873,9 +1416,7 @@ window.PhrasingStudio = (function () {
       state.rawText = txtInput.value.trim();
       state.verses = Engine.parseVerses(state.rawText);
     }
-    if (refInput && refInput.value.trim()) {
-      state.passageRef = refInput.value.trim();
-    }
+    if (refInput && refInput.value.trim()) state.passageRef = refInput.value.trim();
     if (!state.rawText.trim()) {
       alert('Carga primero un pasaje desde las 9 Biblias locales o pega el texto bíblico.');
       return;
@@ -895,39 +1436,18 @@ window.PhrasingStudio = (function () {
         '--- TEXTO BÍBLICO ---',
         versesDesc,
         '---------------------',
-        'Devuelve ESTRICTAMENTE un único objeto JSON con esta estructura exacta (sin texto adicional fuera del JSON):',
+        'Devuelve ESTRICTAMENTE un único objeto JSON con esta estructura exacta (sin texto fuera del JSON):',
         '{',
         '  "lines": [',
         '    {',
-        '      "id": "a1",',
-        '      "verse": "1",',
-        '      "text": "texto exacto de la frase (con … si se extrajo algo en medio)",',
+        '      "id": "a1", "verse": "1", "text": "texto exacto de la frase",',
         '      "type": "Unmarked|Conjunction|Participle|Infinitive|Relative|Prepositional|Appositional|Substantival|Genitive",',
-        '      "indent": 0,',
-        '      "isExtracted": false,',
-        '      "isList": false,',
-        '      "anchorId": null,',
-        '      "targetWord": "",',
-        '      "rel": "",',
-        '      "genRel": "",',
-        '      "outline": "Encabezado estructural si indent===0 y abre sección",',
-        '      "note": "Explicación pedagógica breve de por qué se dividió, sangró, conectó y etiquetó así según el curso"',
+        '      "indent": 0, "isExtracted": false, "isList": false, "anchorId": null, "targetWord": "",',
+        '      "rel": "", "genRel": "", "outline": "", "note": "Explicación pedagógica breve"',
         '    }',
         '  ],',
-        '  "walkthroughNotes": {',
-        '    "pass1": "Explicación didáctica de las decisiones del Pase 1 (Dividir, extracciones y tipos de frases) en este pasaje.",',
-        '    "pass2": "Explicación didáctica del Pase 2 (cuáles son las proposiciones principales en margen 0, listas y subordinadas).",',
-        '    "pass3": "Explicación didáctica del Pase 3 (conexiones de flechas hacia sus anclas: azules para genitivos, verdes para relativas, amarillas para subordinadas).",',
-        '    "pass4a": "Explicación didáctica del Pase 4A (las relaciones de las 27 categorías elegidas y su valor exegético).",',
-        '    "pass4b": "Explicación didáctica del Pase 4B (análisis de los genitivos presentes con su prueba diagnóstica).",',
-        '    "pass5": "Síntesis teológica y pastoral del flujo del argumento."',
-        '  },',
-        '  "savor": {',
-        '    "mainIdea": "Resumen de la idea exegética central del pasaje en una oración.",',
-        '    "head": "Aplicación a la Cabeza (verdades doctrinales sobre Dios, Cristo y el evangelio).",',
-        '    "heart": "Aplicación al Corazón (afectos, adoración, gratitud o arrepentimiento).",',
-        '    "hands": "Aplicación a las Manos (acciones concretas de obediencia hoy)."',
-        '  }',
+        '  "walkthroughNotes": { "pass1": "...", "pass2": "...", "pass3": "...", "pass4a": "...", "pass4b": "...", "pass5": "..." },',
+        '  "savor": { "mainIdea": "...", "head": "...", "heart": "...", "hands": "..." }',
         '}'
       ].join('\n');
 
@@ -947,7 +1467,7 @@ window.PhrasingStudio = (function () {
       state.feedback = {
         source: 'ai',
         ok: true,
-        summary: '¡Fraseo completo generado con IA! Recorre del Pase 1 al 5 para estudiar cada etapa, o envíalo con un clic al Lienzo de Colores/Strong/PDF.',
+        summary: '¡Fraseo completo generado con IA! Recorre del Pase 1 al 5 o abre «⚡ 6. Vista Integral» para colorear palabras y exportar a PDF/PNG.',
         items: []
       };
       saveStorage();
@@ -968,28 +1488,27 @@ window.PhrasingStudio = (function () {
     state.rightTab = 'tutor';
     render();
     try {
-      const passObj = K.PASSES[state.currentPass] || K.PASSES[1];
+      const effPass = state.currentPass === 6 ? 4 : state.currentPass;
+      const passObj = K.PASSES[effPass] || K.PASSES[1];
       const scopeDesc = state.activeVerse !== 'all' ? `enfocándote especialmente en el Versículo ${state.activeVerse}` : 'en todo el pasaje';
       const studentState = JSON.stringify({
         passageRef: state.passageRef,
-        currentPass: state.currentPass,
-        subStage4: state.currentPass === 4 ? state.subStage4 : null,
+        currentPass: effPass,
+        subStage4: effPass === 4 ? state.subStage4 : null,
         lines: state.lines,
-        savor: state.currentPass === 5 ? state.savor : undefined
+        savor: effPass === 5 ? state.savor : undefined
       }, null, 2);
 
       const userPrompt = modeType === 'hint'
         ? [
-            `El estudiante está trabajando en "${passObj.title}" ${scopeDesc}.`,
-            'NO le des la solución completa todavía. Dale 2 o 3 pistas socráticas breves y precisas (con preguntas guía y referencias a L1–L10):',
+            `El estudiante trabaja en "${passObj.title}" ${scopeDesc}. Dale 2 o 3 pistas socráticas breves citando lecciones L1–L10 sin resolverlo por completo:`,
             studentState,
-            'Devuelve JSON exacto: { "summary": "Resumen alentador", "items": [ { "level": "tip", "lineId": "id_opcional_o_null", "message": "Pista socrática concreta..." } ] }'
+            'Devuelve JSON exacto: { "summary": "...", "items": [ { "level": "tip", "lineId": "id_o_null", "message": "..." } ] }'
           ].join('\n')
         : [
-            `Evalúa el trabajo actual del estudiante en "${passObj.title}" ${state.currentPass === 4 ? '(Sub-etapa: ' + state.subStage4 + ')' : ''} ${scopeDesc}.`,
-            'Revisa ÚNICAMENTE lo que corresponde a este pase. Felicita aciertos y señala ajustes citando la regla del curso:',
+            `Evalúa el trabajo actual del estudiante en "${passObj.title}" ${scopeDesc}. Felicita aciertos y señala ajustes citando la regla del curso:`,
             studentState,
-            'Devuelve JSON exacto: { "ok": true, "summary": "Veredicto pedagógico general", "items": [ { "level": "ok|warn|tip", "lineId": "id_de_linea_o_null", "message": "Explicación clara y específica..." } ] }'
+            'Devuelve JSON exacto: { "ok": true, "summary": "...", "items": [ { "level": "ok|warn|tip", "lineId": "id_o_null", "message": "..." } ] }'
           ].join('\n');
 
       const raw = await callLLM(userPrompt, true);
@@ -1002,11 +1521,12 @@ window.PhrasingStudio = (function () {
       };
       saveStorage();
     } catch (err) {
+      const effPass = state.currentPass === 6 ? 4 : state.currentPass;
       state.feedback = {
         source: 'ai',
         ok: false,
         summary: 'Error al consultar IA (' + (err.message || err) + '). Revisión local Offline aplicada:',
-        items: Engine.reviewCurrentPass(state.currentPass, state.subStage4, state.lines, state.savor, state.activeVerse).items
+        items: Engine.reviewCurrentPass(effPass, state.subStage4, state.lines, state.savor, state.activeVerse).items
       };
     } finally {
       aiBusy = false;
@@ -1021,7 +1541,7 @@ window.PhrasingStudio = (function () {
     inp.value = '';
     if (!hasAiReady()) {
       state.tutorChat.push({ role: 'user', text: q });
-      state.tutorChat.push({ role: 'tutor', text: 'Estás en Modo Offline sin API Key activa. Puedes agregar tu clave Gemini en ⚙️ Configuración → Inteligencia Artificial, o revisar la pestaña «🔎 Gramática & Griego» para consultar conectores, preposiciones griegas y las 9 Biblias sin internet.' });
+      state.tutorChat.push({ role: 'tutor', text: 'Estás en Modo Offline sin API Key activa. Agrega tu clave Gemini en ⚙️ Configuración → Inteligencia Artificial, o usa la pestaña «🔎 Gramática» para consultar preposiciones griegas, conectores y las 9 Biblias sin internet.' });
       render();
       return;
     }
@@ -1032,7 +1552,6 @@ window.PhrasingStudio = (function () {
       const selLn = state.lines.find(l => l.id === state.selectedLineId);
       const prompt = [
         `Pasaje actual: ${state.passageRef}`,
-        `Pase actual: ${state.currentPass} (${(K.PASSES[state.currentPass] || {}).title || ''})`,
         selLn ? `Frase seleccionada: "${selLn.text}" (tipo=${selLn.type}, indent=${selLn.indent}, rel=${selLn.rel}, genRel=${selLn.genRel})` : '',
         `Estado de frases:\n${JSON.stringify(state.lines)}`,
         `Pregunta del estudiante: ${q}`,
@@ -1055,7 +1574,7 @@ window.PhrasingStudio = (function () {
     render();
     try {
       const res = await callLLM('Responde únicamente con la frase: Conexión exitosa con el Tutor de Fraseo.', false);
-      aiConfig.lastStatus = '✅ ' + (res.trim().slice(0, 90) || 'Conexión verificada correctamente.');
+      aiConfig.lastStatus = '✅ ' + (res.trim().slice(0, 90) || 'Conexión verificada.');
       saveAiConfig();
     } catch (err) {
       aiConfig.lastStatus = '❌ ' + (err.message || err);
@@ -1079,32 +1598,25 @@ window.PhrasingStudio = (function () {
   }
 
   function runOfflineReview() {
-    const res = Engine.reviewCurrentPass(state.currentPass, state.subStage4, state.lines, state.savor, state.activeVerse);
-    state.feedback = {
-      source: 'offline',
-      ok: res.ok,
-      summary: res.summary,
-      items: res.items
-    };
+    const effPass = state.currentPass === 6 ? 4 : state.currentPass;
+    const res = Engine.reviewCurrentPass(effPass, state.subStage4, state.lines, state.savor, state.activeVerse);
+    state.feedback = { source: 'offline', ok: res.ok, summary: res.summary, items: res.items };
     state.rightTab = 'tutor';
     saveStorage();
     render();
   }
 
   // ==========================================================================
-  // GUARDAR / CARGAR ESTUDIOS Y EXPORTAR
+  // GUARDAR / CARGAR ESTUDIOS Y JSON
   // ==========================================================================
   function getSavedStudies() {
-    try {
-      return JSON.parse(localStorage.getItem(SAVED_STUDIES_KEY) || '[]');
-    } catch (e) {
-      return [];
-    }
+    try { return JSON.parse(localStorage.getItem(SAVED_STUDIES_KEY) || '[]'); }
+    catch (e) { return []; }
   }
 
   function saveCurrentStudyToList() {
     const list = getSavedStudies();
-    const entry = {
+    list.unshift({
       id: 'st_' + Date.now(),
       date: new Date().toLocaleString('es'),
       passageRef: state.passageRef,
@@ -1114,10 +1626,9 @@ window.PhrasingStudio = (function () {
       lines: state.lines,
       savor: state.savor,
       walkthroughNotes: state.walkthroughNotes
-    };
-    list.unshift(entry);
+    });
     try {
-      localStorage.setItem(SAVED_STUDIES_KEY, JSON.stringify(list.slice(0, 30)));
+      localStorage.setItem(SAVED_STUDIES_KEY, JSON.stringify(list.slice(0, 35)));
       alert('¡Estudio de «' + state.passageRef + '» guardado en Mis Estudios!');
     } catch (e) {}
     render();
@@ -1132,9 +1643,10 @@ window.PhrasingStudio = (function () {
     state.rawText = item.rawText;
     state.verses = item.verses || Engine.parseVerses(item.rawText);
     state.lines = item.lines;
+    state.lines.forEach(ensureWordMarks);
     state.savor = item.savor || { mainIdea: '', head: '', heart: '', hands: '' };
     state.walkthroughNotes = item.walkthroughNotes || null;
-    state.currentPass = 5;
+    state.currentPass = 6;
     state.savedModalOpen = false;
     saveStorage();
     render();
@@ -1148,7 +1660,7 @@ window.PhrasingStudio = (function () {
 
   function exportJson() {
     const payload = {
-      app: 'EBI Phrasing Studio DIALS',
+      app: 'EBI Unified Phrasing & Chromatic Studio',
       exportedAt: new Date().toISOString(),
       passageRef: state.passageRef,
       bibleMeta: state.bibleMeta,
@@ -1177,7 +1689,8 @@ window.PhrasingStudio = (function () {
           state.lines = data.map((d, idx) => Object.assign(Engine.makeLine('imp_' + idx, '1', d.text || ''), {
             indent: d.indent || 0,
             type: d.type || 'Unmarked',
-            rel: d.rel || ''
+            rel: d.rel || '',
+            wordMarks: d.wordMarks || {}
           }));
         } else if (data && Array.isArray(data.lines)) {
           state.passageRef = data.passageRef || 'Estudio Importado';
@@ -1185,9 +1698,10 @@ window.PhrasingStudio = (function () {
           state.rawText = data.rawText || data.lines.map(l => l.text).join(' ');
           state.verses = Engine.parseVerses(state.rawText);
           state.lines = data.lines;
+          state.lines.forEach(ensureWordMarks);
           state.savor = data.savor || { mainIdea: '', head: '', heart: '', hands: '' };
           state.walkthroughNotes = data.walkthroughNotes || null;
-          state.currentPass = 5;
+          state.currentPass = 6;
         }
         saveStorage();
         render();
@@ -1230,7 +1744,8 @@ window.PhrasingStudio = (function () {
   function drawSvgArrows() {
     const svg = document.getElementById('studio-arrows-svg');
     const wrap = document.getElementById('studio-canvas-rows');
-    if (!svg || !wrap || state.currentPass < 3) {
+    const hideStruct = state.lenses && !state.lenses.structure;
+    if (!svg || !wrap || state.currentPass < 3 || hideStruct) {
       if (svg) svg.innerHTML = '';
       return;
     }
@@ -1270,15 +1785,9 @@ window.PhrasingStudio = (function () {
       const x2 = r2.left - wrapRect.left + r2.width / 2;
       const y2 = r2.top - wrapRect.top + r2.height / 2;
 
-      let stroke = '#ca8a04';
-      let marker = 'url(#st-arrow-yellow)';
-      if (ln.type === 'Genitive') {
-        stroke = '#2563eb';
-        marker = 'url(#st-arrow-blue)';
-      } else if (ln.type === 'Relative') {
-        stroke = '#16a34a';
-        marker = 'url(#st-arrow-green)';
-      }
+      let stroke = '#ca8a04', marker = 'url(#st-arrow-yellow)';
+      if (ln.type === 'Genitive') { stroke = '#2563eb'; marker = 'url(#st-arrow-blue)'; }
+      else if (ln.type === 'Relative') { stroke = '#16a34a'; marker = 'url(#st-arrow-green)'; }
 
       const curveLeft = Math.max(10, Math.min(x1, x2) - (16 + Math.min(24, Math.abs(y2 - y1) * 0.12)));
       const dash = ln.isExtracted ? 'stroke-dasharray="4,3"' : '';
@@ -1293,45 +1802,100 @@ window.PhrasingStudio = (function () {
   }
 
   function getVisibleLines() {
-    if (state.activeVerse === 'all' || state.verses.length <= 1) {
+    if (state.currentPass >= 5 || state.activeVerse === 'all' || state.verses.length <= 1) {
       return state.lines.map(l => ({ line: l, isContext: false }));
     }
     const activeIdx = state.verses.findIndex(v => v.verse === state.activeVerse);
     const prevVerses = new Set(state.verses.slice(0, Math.max(0, activeIdx)).map(v => v.verse));
     const result = [];
     state.lines.forEach(l => {
-      if (l.verse === state.activeVerse) {
-        result.push({ line: l, isContext: false });
-      } else if (state.showPrevContext && state.currentPass >= 2 && prevVerses.has(l.verse)) {
-        result.push({ line: l, isContext: true });
-      }
+      if (l.verse === state.activeVerse) result.push({ line: l, isContext: false });
+      else if (state.showPrevContext && state.currentPass >= 2 && prevVerses.has(l.verse)) result.push({ line: l, isContext: true });
     });
     return result;
   }
 
   // ==========================================================================
-  // RENDERIZADO INTEGRAL DEL ESTUDIO GUIADO DIALS
+  // RENDERIZADO INTEGRAL DE LA MESA UNIFICADA DIALS + 9 COLORES + NOTAS
   // ==========================================================================
+  function renderChromaticAndLensBar() {
+    if (state.currentPass === 0) return '';
+    const pal = getPalette();
+    const lenses = state.lenses || { grammar: true, notes: true, structure: true };
+    return `
+      <div class="st-chromatic-bar">
+        <div class="st-chromatic-top">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.toggleColorBar()">
+              🎨 ${showColorBar ? 'Ocultar Pinceles (9 Colores)' : 'Mostrar Pinceles (9 Colores)'}
+            </button>
+            <span style="font-size:0.76rem;opacity:0.8;">🖱️ <strong>Clic derecho</strong> en cualquier palabra → Strong, Interlineal, Gramática o Nota Exegética</span>
+          </div>
+          <div class="st-lenses-inline">
+            <label title="Mostrar u ocultar colores gramaticales"><input type="checkbox" ${lenses.grammar ? 'checked' : ''} onchange="PhrasingStudio.toggleLens('grammar', this.checked)" /> 🎨 Colores</label>
+            <label title="Mostrar u ocultar notas exegéticas"><input type="checkbox" ${lenses.notes ? 'checked' : ''} onchange="PhrasingStudio.toggleLens('notes', this.checked)" /> 📝 Notas</label>
+            <label title="Mostrar u ocultar sangrías, flechas y etiquetas DIALS"><input type="checkbox" ${lenses.structure ? 'checked' : ''} onchange="PhrasingStudio.toggleLens('structure', this.checked)" /> 📐 Estructura</label>
+          </div>
+        </div>
+        ${showColorBar ? `
+          <div class="st-brushes-row">
+            ${pal.map(c => {
+              const isAct = activeBrush && activeBrush.id === c.id;
+              return `
+                <button type="button" class="st-brush-pill ${isAct ? 'active' : ''}"
+                  style="${isAct ? `background:${c.hex};color:${c.hex === '#eab308' ? '#0f172a' : '#fff'};border-color:${c.hex};` : ''}"
+                  onclick="PhrasingStudio.selectBrush('${c.id}')" title="Pintar ${esc(c.label)} (clic en palabras)">
+                  <span class="st-brush-dot" style="background:${c.hex};"></span>${esc(c.short)}
+                </button>
+              `;
+            }).join('')}
+            <button type="button" class="st-brush-pill ${activeBrush === 'eraser' ? 'active eraser' : ''}"
+              onclick="PhrasingStudio.selectBrush('eraser')" title="Quitar color de una palabra">🧹 Borrador</button>
+            ${activeBrush ? `<button type="button" class="st-brush-pill" onclick="PhrasingStudio.selectBrush(null)">✋ Soltar pincel</button>` : ''}
+            <button type="button" class="st-brush-pill" onclick="PhrasingStudio.clearAllColorsAndNotes()" title="Limpiar solo colores y notas conservando frases">🗑️ Limpiar marcas</button>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
+
   function render() {
     const root = getRootEl();
     if (!root) return;
 
     const aiReady = hasAiReady();
-    const passInfo = K.PASSES[state.currentPass] || K.PASSES[0];
+    const passInfo = state.currentPass === 6
+      ? {
+          title: 'Vista Integral Libre (Todo en Uno: DIALS + 9 Colores + Notas)',
+          goal: 'Edita, divide, sangra, conecta flechas 🟦🟩🟨, etiqueta relaciones y colorea palabras en un único lienzo sin cambiar de etapa.',
+          goldenRules: [
+            'Pasa el cursor entre palabras y pulsa | para dividir una nueva frase conservando colores y notas.',
+            'Selecciona cualquiera de los 9 pinceles arriba y haz clic sobre las palabras para aplicar cromatismo morfológico.',
+            'Haz clic derecho sobre cualquier palabra para consultar Strong Griego/Hebreo, abrir el Interlineal o guardar una Nota Exegética.'
+          ],
+          lessonLinks: [
+            { lessonId: 1, stepNum: '1.5', label: '9 Tipos (L1.5)' },
+            { lessonId: 4, stepNum: '4.2', label: '27 Relaciones (L4.2)' },
+            { lessonId: 5, stepNum: '5.2', label: '19 Genitivos (L5.2)' }
+          ]
+        }
+      : (K.PASSES[state.currentPass] || K.PASSES[0]);
 
     let html = `
       <div class="st-shell">
         <div class="st-header">
           <div>
-            <div class="st-kicker">Método Oficial DIALS • Conectado a 9 Biblias Locales, Búsqueda Gramatical e IA</div>
-            <h3 class="st-main-title">🧭 Estudio Guiado de Fraseo Bíblico (Pases 1 al 5)</h3>
-            <div class="st-sub-meta">Pasaje activo: <strong>${esc(state.passageRef)}</strong> (${state.verses.length} versículo${state.verses.length === 1 ? '' : 's'} • ${state.lines.length} frase${state.lines.length === 1 ? '' : 's'})</div>
+            <div class="st-kicker">Taller Unificado Paso 2 • DIALS + 9 Colores + Strong + Notas + IA</div>
+            <h3 class="st-main-title">📐 Mesa y Estudio de Fraseo Estructural (${esc(state.passageRef)})</h3>
+            <div class="st-sub-meta">${state.verses.length} versículo${state.verses.length === 1 ? '' : 's'} • ${state.lines.length} frase${state.lines.length === 1 ? '' : 's'} ${activeBrush ? `• 🖌️ Pincel activo: <strong>${esc(activeBrush === 'eraser' ? 'Borrador' : activeBrush.label)}</strong>` : ''}</div>
           </div>
           <div class="st-top-controls">
             <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.undo()" ${undoStack.length ? '' : 'disabled'} title="Deshacer último cambio">↶ Deshacer</button>
-            <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.sendDiagramToFreeCanvas()" title="Volcar este diagrama al Lienzo Libre para colorear las 9 categorías, abrir Strong/Notas y exportar PDF/PNG">🎨 Pasar a Lienzo/Colores/PDF</button>
-            <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.sendStudyToMainAiAssistant()" title="Enviar diagrama al Asistente Exegético IA de 5 Etapas">🧠 Enviar a IA 5 Etapas</button>
-            <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.openSavedModal()">📂 Mis Estudios (${getSavedStudies().length})</button>
+            <button type="button" class="st-btn primary st-sm" onclick="PhrasingStudio.exportDocument('png')" ${exportBusy ? 'disabled' : ''} title="Descargar diagrama completo con colores y notas en imagen PNG">📸 PNG</button>
+            <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.exportDocument('pdf-portrait')" ${exportBusy ? 'disabled' : ''} title="Exportar reporte multipágina en PDF Vertical">📄 PDF Vert.</button>
+            <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.exportDocument('pdf-landscape')" ${exportBusy ? 'disabled' : ''} title="Exportar reporte multipágina en PDF Horizontal">📄 PDF Horiz.</button>
+            <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.sendStudyToMainAiAssistant()" title="Enviar diagrama al Asistente Exegético IA de 5 Etapas">🧠 IA 5 Etapas</button>
+            <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.openSavedModal()">📂 Estudios (${getSavedStudies().length})</button>
             <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.openAiModal()">
               ⚙️ IA: <span style="color:${aiReady ? '#16a34a' : 'inherit'};font-weight:700;">${esc(getAiStatusBadgeText())}</span>
             </button>
@@ -1341,11 +1905,11 @@ window.PhrasingStudio = (function () {
         <div class="st-mode-bar">
           <button type="button" class="st-mode-btn ${state.mode === 'offline' ? 'active' : ''}" onclick="PhrasingStudio.setMode('offline')">
             <strong>🧭 Modo A: 100% Offline Guiado</strong>
-            <span>Práctica con motor gramatical local, 9 Biblias y reglas del curso</span>
+            <span>Motor gramatical local, 9 Biblias, colores y reglas del curso</span>
           </button>
           <button type="button" class="st-mode-btn ${state.mode === 'copilot' ? 'active' : ''}" onclick="PhrasingStudio.setMode('copilot')">
             <strong>🤝 Modo B1: Co-piloto Estudiante + IA</strong>
-            <span>Tú fraseas cada versículo y el Tutor IA te da pistas y evalúa</span>
+            <span>Tú fraseas y el Tutor IA te da pistas socráticas y evalúa</span>
           </button>
           <button type="button" class="st-mode-btn ${state.mode === 'autopilot' ? 'active' : ''}" onclick="PhrasingStudio.setMode('autopilot')">
             <strong>🤖 Modo B2: Demostración Completa por IA</strong>
@@ -1355,12 +1919,18 @@ window.PhrasingStudio = (function () {
 
         <div class="st-stepper">
           ${K.PASSES.map(p => `
-            <button type="button" class="st-step-tab ${state.currentPass === p.num ? 'active' : ''} ${state.currentPass > p.num ? 'done' : ''}"
+            <button type="button" class="st-step-tab ${state.currentPass === p.num ? 'active' : ''} ${state.currentPass > p.num && state.currentPass !== 6 ? 'done' : ''}"
               onclick="PhrasingStudio.goToPass(${p.num})">
               <span>${esc(p.shortTitle)}</span>
             </button>
           `).join('')}
+          <button type="button" class="st-step-tab all-in-one ${state.currentPass === 6 ? 'active' : ''}"
+            onclick="PhrasingStudio.goToPass(6)" title="Ver y editar simultáneamente división, sangría, flechas, etiquetas, 9 colores y notas">
+            <span>⚡ 6. Vista Integral Libre</span>
+          </button>
         </div>
+
+        ${renderChromaticAndLensBar()}
     `;
 
     if (state.currentPass >= 1 && state.currentPass <= 4 && state.verses.length > 1) {
@@ -1402,7 +1972,7 @@ window.PhrasingStudio = (function () {
 
     if (state.currentPass === 0) {
       html += renderPass0Setup();
-    } else if (state.currentPass >= 1 && state.currentPass <= 4) {
+    } else if ((state.currentPass >= 1 && state.currentPass <= 4) || state.currentPass === 6) {
       html += renderInteractiveCanvas();
     } else if (state.currentPass === 5) {
       html += renderPass5Savor();
@@ -1413,6 +1983,8 @@ window.PhrasingStudio = (function () {
     html += `<aside class="st-side-col">${renderRightPanel(passInfo)}</aside>`;
     html += `</div>`;
 
+    if (ctxState) html += renderWordContextMenu();
+    if (noteEditorState) html += renderWordNoteModal();
     if (aiConfig.showModal) html += renderAiModal();
     if (state.savedModalOpen) html += renderSavedModal();
     html += `</div>`;
@@ -1427,12 +1999,12 @@ window.PhrasingStudio = (function () {
       <div class="st-card">
         <div class="st-local-bible-banner">
           <div>
-            <strong>📚 Conectado con tus 9 Biblias Locales (barra superior <code>📖 PASAJE</code>):</strong>
-            <div style="font-size:0.82rem;opacity:0.88;margin-top:2px;">Elige arriba Versión (LBLA, NBLA, RVR1960, NVI, NTV…), Libro, Capítulo y Versículos, y pulsa uno de estos botones para traerlo aquí al instante:</div>
+            <strong>📚 Conectado con tus 9 Biblias Locales (selector superior <code>📖 PASAJE</code>):</strong>
+            <div style="font-size:0.82rem;opacity:0.88;margin-top:2px;">Elige arriba Versión (LBLA, NBLA, RVR1960, NVI, NTV…), Libro, Capítulo y Versículos, o pulsa aquí para cargarlo directo:</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="st-btn primary st-sm" onclick="PhrasingStudio.pullFromTopPassageBar(false)">📥 Traer Pasaje de Arriba (Paso a Paso)</button>
-            <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.pullFromTopPassageBar(true)">⚡ Traer con Pre-división Offline</button>
+            <button type="button" class="st-btn primary st-sm" onclick="PhrasingStudio.pullFromTopPassageBar(false)">📥 Cargar Pasaje (Paso a Paso)</button>
+            <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.pullFromTopPassageBar(true)">⚡ Cargar con Pre-división Offline</button>
           </div>
         </div>
 
@@ -1448,7 +2020,7 @@ window.PhrasingStudio = (function () {
           <div>
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <label class="st-lbl">Las 10 Prácticas de 2 Tesalonicenses (L1–L10)</label>
-              <label style="font-size:0.74rem;cursor:pointer;" title="Si está marcado, carga el pasaje en Español desde nuestras 9 Biblias locales en vez del inglés ESV">
+              <label style="font-size:0.74rem;cursor:pointer;">
                 <input type="checkbox" id="st-course-lang-es" checked /> En Español (Biblias locales)
               </label>
             </div>
@@ -1471,7 +2043,7 @@ window.PhrasingStudio = (function () {
 
         <div class="st-pacing-bar">
           <div>
-            <strong style="font-size:0.85rem;">Ritmo de estudio:</strong>
+            <strong style="font-size:0.85rem;">Ritmo en Pases 1–4:</strong>
             <label style="margin-left:10px; font-size:0.84rem; cursor:pointer;">
               <input type="radio" name="st-pacing" value="verse" ${state.pacing === 'verse' ? 'checked' : ''} onchange="PhrasingStudio.setPacing('verse')" />
               Versículo a versículo (recomendado)
@@ -1484,14 +2056,17 @@ window.PhrasingStudio = (function () {
         </div>
 
         <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;">
-          <button type="button" class="st-btn primary" onclick="PhrasingStudio.startFromCustomText(false)">
-            ✍️ Comenzar Pase 1 Yo Mismo (Paso a Paso)
+          <button type="button" class="st-btn primary" onclick="PhrasingStudio.startFromCustomText(false, false)">
+            ✍️ Iniciar Guiado (Pase 1 al 5)
           </button>
-          <button type="button" class="st-btn secondary" onclick="PhrasingStudio.startFromCustomText(true)" title="Pre-divide con el motor gramatical local sin internet">
-            ⚡ Iniciar con Borrador Heurístico (100% Offline)
+          <button type="button" class="st-btn secondary" onclick="PhrasingStudio.startFromCustomText(true, false)">
+            ⚡ Iniciar con Pre-división Offline
+          </button>
+          <button type="button" class="st-btn secondary" onclick="PhrasingStudio.startFromCustomText(true, true)">
+            🛠️ Abrir Directo en Vista Integral Libre
           </button>
           <button type="button" class="st-btn success" onclick="PhrasingStudio.runFullAiAutopilot()" ${aiBusy ? 'disabled' : ''}>
-            ${aiBusy ? '⏳ Analizando pasaje con IA…' : '🤖 Hacer Todo el Proceso con IA (Paso a Paso)'}
+            ${aiBusy ? '⏳ Analizando con IA…' : '🤖 Hacer Todo el Proceso con IA'}
           </button>
           <label class="st-btn secondary" style="cursor:pointer;">
             ⬆ Importar JSON
@@ -1500,7 +2075,7 @@ window.PhrasingStudio = (function () {
         </div>
 
         <div class="st-demo-links">
-          <strong>🎓 Modelos completos resueltos 100% Offline (sin API Key):</strong>
+          <strong>🎓 Modelos completos resueltos 100% Offline:</strong>
           <button type="button" class="st-link-btn" onclick="PhrasingStudio.loadPreset('jn316_es', true)">Juan 3:16 resuelto</button> •
           <button type="button" class="st-link-btn" onclick="PhrasingStudio.loadPreset('2ti27_es', true)">2 Timoteo 2:7 resuelto</button> •
           <button type="button" class="st-link-btn" onclick="PhrasingStudio.loadPreset('2ts1_es', true)">2 Tesalonicenses 1:1–4 resuelto</button>
@@ -1511,6 +2086,7 @@ window.PhrasingStudio = (function () {
 
   function renderInteractiveCanvas() {
     const visible = getVisibleLines();
+    const showStruct = !state.lenses || state.lenses.structure;
     let banner = '';
 
     if (pickingAnchorForId) {
@@ -1546,7 +2122,7 @@ window.PhrasingStudio = (function () {
     if (state.mode === 'autopilot') {
       walkNote += `
         <div class="st-action-banner" style="margin-bottom:10px;">
-          <span>🤖 <strong>Demostración Completa por IA:</strong> Genera o regenera automáticamente los 5 pases para <strong>${esc(state.passageRef)}</strong>.</span>
+          <span>🤖 <strong>Demostración Completa por IA:</strong> Genera automáticamente los 5 pases para <strong>${esc(state.passageRef)}</strong>.</span>
           <div style="display:flex; gap:6px;">
             <button type="button" class="st-btn success st-sm" onclick="PhrasingStudio.runFullAiAutopilot()" ${aiBusy ? 'disabled' : ''}>
               ${aiBusy ? '⏳ Procesando…' : '▶ Ejecutar Proceso Completo con IA'}
@@ -1556,7 +2132,7 @@ window.PhrasingStudio = (function () {
         </div>
       `;
     }
-    if (state.walkthroughNotes) {
+    if (state.walkthroughNotes && state.currentPass <= 5) {
       const key = state.currentPass === 4 ? (state.subStage4 === 'genitives' ? 'pass4b' : 'pass4a') : ('pass' + state.currentPass);
       if (state.walkthroughNotes[key]) {
         walkNote += `
@@ -1570,17 +2146,18 @@ window.PhrasingStudio = (function () {
 
     const coachBtns = `
       <div class="st-canvas-toolbar">
-        <div style="font-size:0.82rem; opacity:0.88;">
-          ${state.currentPass === 1 ? '💡 Pasa el cursor entre dos palabras y haz clic en la barra roja <strong>|</strong> para dividir.' : ''}
-          ${state.currentPass === 2 ? '💡 Usa <strong>◀ / ▶</strong> para sangrar subordinadas y <strong>☰</strong> para alinear miembros de una lista.' : ''}
-          ${state.currentPass === 3 ? '💡 Conecta cada frase sangrada: 🟦 Genitiva (azul), 🟩 Relativa (verde) y 🟨 Subordinada (amarilla).' : ''}
-          ${state.currentPass === 4 ? (state.subStage4 === 'genitives' ? '💡 Asigna una de las <strong>19 Relaciones de Genitivo (🟦)</strong> con ayuda de su prueba diagnóstica.' : '💡 Etiqueta cada subordinada (🟨); arriba del menú verás las <strong>⭐ Recomendadas</strong> para ese tipo de frase.') : ''}
+        <div style="font-size:0.81rem; opacity:0.88;">
+          ${state.currentPass === 1 ? '💡 Clic en la barra roja <strong>|</strong> entre palabras para dividir, o elige un pincel arriba para colorear.' : ''}
+          ${state.currentPass === 2 ? '💡 Usa <strong>◀ / ▶</strong> para sangrar subordinadas y <strong>☰</strong> para alinear listas.' : ''}
+          ${state.currentPass === 3 ? '💡 Conecta cada frase sangrada: 🟦 Genitiva, 🟩 Relativa y 🟨 Subordinada.' : ''}
+          ${state.currentPass === 4 ? (state.subStage4 === 'genitives' ? '💡 Etiqueta los <strong>19 Genitivos (🟦)</strong>.' : '💡 Etiqueta las <strong>27 Subordinadas (🟨)</strong>.') : ''}
+          ${state.currentPass === 6 ? '⚡ <strong>Vista Integral Libre:</strong> divide con <strong>|</strong>, sangra con <strong>◀/▶</strong>, conecta flechas, etiqueta y pinta colores todo en un mismo lugar.' : ''}
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.runOfflineReview()">✅ Revisar Pase (Offline)</button>
+          <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.runOfflineReview()">✅ Revisar (Offline)</button>
           ${(state.mode !== 'offline' || hasAiReady()) ? `
             <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.askAiCoach('hint')" ${aiBusy ? 'disabled' : ''}>💡 Pista IA</button>
-            <button type="button" class="st-btn primary st-sm" onclick="PhrasingStudio.askAiCoach('review')" ${aiBusy ? 'disabled' : ''}>${aiBusy ? '⏳…' : '🧑‍🏫 Evaluar con IA'}</button>
+            <button type="button" class="st-btn primary st-sm" onclick="PhrasingStudio.askAiCoach('review')" ${aiBusy ? 'disabled' : ''}>${aiBusy ? '⏳…' : '🧑‍🏫 Evaluar IA'}</button>
           ` : ''}
         </div>
       </div>
@@ -1590,7 +2167,7 @@ window.PhrasingStudio = (function () {
     visible.forEach(({ line: ln, isContext }) => {
       const globalIdx = state.lines.indexOf(ln);
       const isSelected = state.selectedLineId === ln.id;
-      const effIndent = state.currentPass >= 2 ? (ln.indent || 0) : 0;
+      const effIndent = (showStruct && state.currentPass >= 2) ? (ln.indent || 0) : 0;
       const isAnchorCandidate = pickingAnchorForId && pickingAnchorForId !== ln.id;
       const isWordTargetRow = pickingTargetWordForId && (() => {
         const src = state.lines.find(x => x.id === pickingTargetWordForId);
@@ -1603,13 +2180,12 @@ window.PhrasingStudio = (function () {
         <div class="st-row ${isSelected ? 'selected' : ''} ${isContext ? 'is-context' : ''}" data-id="${esc(ln.id)}"
           onclick="PhrasingStudio.selectLine('${esc(ln.id)}')">
           <div class="st-row-main" style="padding-left:${34 + effIndent * 28}px;">
-            <span class="st-node-dot ${dotCls} ${effIndent === 0 && state.currentPass >= 2 ? 'main-dot' : ''}"
-              title="${effIndent === 0 && state.currentPass >= 2 ? 'Proposición principal (nivel 0)' : 'Nodo de frase'}"></span>
+            <span class="st-node-dot ${dotCls} ${effIndent === 0 && state.currentPass >= 2 ? 'main-dot' : ''}"></span>
             <span class="st-v-tag">v.${esc(ln.verse)}</span>
-            ${ln.isExtracted ? '<span class="st-badge extracted" title="Frase extraída dejando «…» (L1.6)">Extraída</span>' : ''}
-            ${state.currentPass >= 2 && ln.isList ? '<span class="st-badge list-b" title="Miembro coordinado de una lista (L2.5)">☰ Lista</span>' : ''}
+            ${showStruct && ln.isExtracted ? '<span class="st-badge extracted">Extraída</span>' : ''}
+            ${showStruct && state.currentPass >= 2 && ln.isList ? '<span class="st-badge list-b">☰ Lista</span>' : ''}
             <div class="st-phrase-text">${renderPhraseWords(ln, isContext, isWordTargetRow)}</div>
-            ${renderInlineBadges(ln)}
+            ${showStruct ? renderInlineBadges(ln) : ''}
           </div>
           ${!isContext ? `<div class="st-row-controls" onclick="event.stopPropagation()">${renderRowControls(ln, globalIdx, isAnchorCandidate)}</div>` : (
             isAnchorCandidate ? `<div class="st-row-controls" onclick="event.stopPropagation()"><button type="button" class="st-btn success st-xs" onclick="PhrasingStudio.selectAnchorTarget('${esc(ln.id)}')">⚓ Anclar aquí (v.${esc(ln.verse)})</button></div>` : ''
@@ -1630,7 +2206,20 @@ window.PhrasingStudio = (function () {
   }
 
   function renderPhraseWords(ln, isContext, isWordTargetRow) {
+    if (editingTextLineId === ln.id) {
+      return `
+        <span style="display:inline-flex;gap:5px;align-items:center;min-width:260px;" onclick="event.stopPropagation()">
+          <input type="text" id="st-edit-ln-inp" class="st-input" style="padding:3px 7px;font-size:0.88rem;" value="${esc(ln.text)}"
+            onkeydown="if(event.key==='Enter') PhrasingStudio.saveInlineLineText('${esc(ln.id)}', this.value); if(event.key==='Escape') PhrasingStudio.cancelEditLine();" />
+          <button type="button" class="st-btn success st-xs" onclick="PhrasingStudio.saveInlineLineText('${esc(ln.id)}', document.getElementById('st-edit-ln-inp').value)">✓</button>
+        </span>
+      `;
+    }
+
     const words = (ln.text || '').trim().split(/\s+/).filter(Boolean);
+    const wm = ensureWordMarks(ln);
+    const showGrammar = !state.lenses || state.lenses.grammar;
+    const showNotes = !state.lenses || state.lenses.notes;
 
     if (isWordTargetRow) {
       return words.map(w => {
@@ -1648,44 +2237,56 @@ window.PhrasingStudio = (function () {
       }).join(' ');
     }
 
-    if (state.currentPass === 1 && !isContext) {
-      return words.map((w, i) => {
-        const splitBtn = i > 0
-          ? `<span class="st-split-gap" title="Clic para dividir nueva frase aquí" onclick="event.stopPropagation(); PhrasingStudio.splitLineAtWord('${esc(ln.id)}', ${i})"><span class="st-split-bar"></span></span>`
-          : '';
-        return `${splitBtn}<span class="st-word">${esc(w)}</span>`;
-      }).join('');
-    }
-
     const targetedWords = new Set(
-      state.lines
-        .filter(other => other.anchorId === ln.id && other.targetWord)
-        .map(other => other.targetWord.toLowerCase())
+      (!state.lenses || state.lenses.structure)
+        ? state.lines.filter(other => other.anchorId === ln.id && other.targetWord).map(other => other.targetWord.toLowerCase())
+        : []
     );
-    if (state.currentPass >= 3 && targetedWords.size > 0) {
-      return words.map(w => {
-        const clean = w.replace(/^[,.;:!?«"“‘'(\[]+|[,.;:!?»"”’')\]]+$/g, '').toLowerCase();
-        if (targetedWords.has(clean)) {
-          return `<span class="st-target-noun" title="Sustantivo núcleo/antecedente modificado">${esc(w)}</span>`;
-        }
-        return esc(w);
-      }).join(' ');
-    }
 
-    return esc(ln.text);
+    const canSplitBetweenWords = (state.currentPass === 1 || state.currentPass === 6) && !isContext;
+
+    return words.map((w, i) => {
+      const splitBtn = (canSplitBetweenWords && i > 0)
+        ? `<span class="st-split-gap" title="Clic para dividir nueva frase aquí" onclick="event.stopPropagation(); PhrasingStudio.splitLineAtWord('${esc(ln.id)}', ${i})"><span class="st-split-bar"></span></span>`
+        : (i > 0 ? ' ' : '');
+
+      const m = wm[i];
+      const cleanLow = w.replace(/^[,.;:!?«"“‘'(\[]+|[,.;:!?»"”’')\]]+$/g, '').toLowerCase();
+      const isTargetNoun = state.currentPass >= 3 && targetedWords.has(cleanLow);
+
+      let styleStr = '';
+      let cls = 'st-word-token';
+      if (activeBrush && !isContext) cls += ' brush-ready';
+      if (isTargetNoun) cls += ' st-target-noun';
+      if (m && m.color && showGrammar) {
+        const darkTxt = (m.color.toLowerCase() === '#eab308' || m.color.toLowerCase() === '#ffc107');
+        styleStr += `background:${m.color};color:${darkTxt ? '#0f172a' : '#ffffff'};padding:1px 5px;border-radius:4px;font-weight:600;`;
+      }
+      if (m && m.note && showNotes) {
+        cls += ' has-word-note';
+      }
+
+      const noteAttr = (m && m.note && showNotes)
+        ? `onmouseenter="PhrasingStudio.showHoverNote(event, '${esc(m.note)}')" onmouseleave="PhrasingStudio.hideHoverNote()"`
+        : '';
+
+      return `${splitBtn}<span class="${cls}" style="${styleStr}" ${noteAttr}
+        onclick="PhrasingStudio.onWordClick(event, '${esc(ln.id)}', ${i})"
+        oncontextmenu="PhrasingStudio.onWordContextMenu(event, '${esc(ln.id)}', ${i}, '${esc(w)}')">${esc(w)}${m && m.note && showNotes ? '<sup class="st-note-dot">✦</sup>' : ''}</span>`;
+    }).join('');
   }
 
   function renderInlineBadges(ln) {
     let b = '';
     const pt = K.getPhraseType(ln.type);
-    if (pt) {
+    if (pt && state.currentPass !== 6) {
       b += `<span class="st-type-pill" style="border-color:${pt.color}; color:${pt.color};">${esc(pt.es)}</span>`;
     }
-    if (state.currentPass >= 3 && ln.targetWord && (ln.type === 'Genitive' || ln.type === 'Relative')) {
+    if ((state.currentPass >= 3) && ln.targetWord && (ln.type === 'Genitive' || ln.type === 'Relative')) {
       const cls = ln.type === 'Relative' ? 'green' : 'blue';
       b += `<span class="st-rel-pill ${cls}">→ «${esc(ln.targetWord)}»</span>`;
     }
-    if (state.currentPass >= 4) {
+    if (state.currentPass >= 4 && state.currentPass !== 6) {
       if (ln.type === 'Genitive' && ln.genRel) {
         const g = K.getGenitive(ln.genRel);
         b += `<span class="st-rel-pill gen">🟦 Gen: ${esc(g ? g.es.replace(/^\d+\.\s*/, '') : ln.genRel)}</span>`;
@@ -1703,90 +2304,121 @@ window.PhrasingStudio = (function () {
     }
 
     if (state.currentPass === 1) {
-      const opts = K.PHRASE_TYPES.map(t => `<option value="${t.id}" ${ln.type === t.id ? 'selected' : ''}>${esc(t.es)} (${t.en})</option>`).join('');
+      const opts = K.PHRASE_TYPES.map(t => `<option value="${t.id}" ${ln.type === t.id ? 'selected' : ''}>${esc(t.es)}</option>`).join('');
       return `
         <select class="st-sel" onchange="PhrasingStudio.setLineField('${esc(ln.id)}', 'type', this.value)">
           <option value="">-- 9 Tipos de Frases --</option>
           ${opts}
         </select>
-        <button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.toggleExtractMode('${esc(ln.id)}')" title="Extraer frase incrustada dejando «…» (Regla de Oro L1.6)">📤 Extraer</button>
+        <button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.toggleExtractMode('${esc(ln.id)}')" title="Extraer frase incrustada dejando «…»">📤 Extraer</button>
         ${globalIdx > 0 ? `<button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.mergeWithPrev('${esc(ln.id)}')" title="Unir con la frase superior">⤴ Unir</button>` : ''}
       `;
     }
 
     if (state.currentPass === 2) {
       return `
-        <button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.changeIndent('${esc(ln.id)}', -1)" ${(ln.indent || 0) <= 0 ? 'disabled' : ''} title="Reducir sangría">◀</button>
-        <span style="font-size:0.76rem; min-width:38px; text-align:center;">Niv. ${ln.indent || 0}</span>
-        <button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.changeIndent('${esc(ln.id)}', 1)" title="Aumentar sangría">▶</button>
-        ${(ln.indent || 0) > 0 ? `<button type="button" class="st-btn ${ln.isList ? 'primary' : 'secondary'} st-xs" onclick="PhrasingStudio.toggleListMember('${esc(ln.id)}')" title="Marcar como 2.º+ miembro coordinado de una lista (L2.5)">☰ Lista</button>` : '<span class="st-main-tag">Principal</span>'}
+        <button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.changeIndent('${esc(ln.id)}', -1)" ${(ln.indent || 0) <= 0 ? 'disabled' : ''}>◀</button>
+        <span style="font-size:0.75rem; min-width:36px; text-align:center;">Niv.${ln.indent || 0}</span>
+        <button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.changeIndent('${esc(ln.id)}', 1)">▶</button>
+        ${(ln.indent || 0) > 0 ? `<button type="button" class="st-btn ${ln.isList ? 'primary' : 'secondary'} st-xs" onclick="PhrasingStudio.toggleListMember('${esc(ln.id)}')">☰ Lista</button>` : '<span class="st-main-tag">Principal</span>'}
       `;
     }
 
     if (state.currentPass === 3) {
-      if ((ln.indent || 0) === 0) return `<span class="st-main-tag">Frase Principal (sin flecha)</span>`;
+      if ((ln.indent || 0) === 0) return `<span class="st-main-tag">Principal (sin flecha)</span>`;
       if (ln.isList) {
         return `
-          <span style="font-size:0.76rem; opacity:0.8;">☰ Miembro de lista (L2.5)</span>
-          <button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.toggleListMember('${esc(ln.id)}')">Quitar Lista</button>
+          <span style="font-size:0.75rem; opacity:0.8;">☰ Lista</span>
+          <button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.toggleListMember('${esc(ln.id)}')">Quitar</button>
         `;
       }
       const anchorIdx = ln.anchorId ? state.lines.findIndex(x => x.id === ln.anchorId) : -1;
-      const anchorLabel = anchorIdx >= 0 ? `Ancla: #${anchorIdx + 1}` : 'Sin flecha';
       const arrowIcon = ln.type === 'Genitive' ? '🟦' : (ln.type === 'Relative' ? '🟩' : '🟨');
       return `
         <button type="button" class="st-btn ${ln.anchorId ? 'secondary' : 'primary'} st-xs" onclick="PhrasingStudio.startPickAnchor('${esc(ln.id)}')">
-          ${arrowIcon} ${ln.anchorId ? esc(anchorLabel) + ' (cambiar)' : 'Conectar a Ancla'}
+          ${arrowIcon} ${anchorIdx >= 0 ? `Ancla #${anchorIdx + 1}` : 'Conectar'}
         </button>
         ${(ln.type === 'Genitive' || ln.type === 'Relative') && ln.anchorId ? `
-          <button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.pickWordFor('${esc(ln.id)}')" title="Elegir sustantivo cabeza/antecedente en la frase ancla">${ln.type === 'Relative' ? '🟩' : '🟦'} Sustantivo</button>
+          <button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.pickWordFor('${esc(ln.id)}')">Sustantivo</button>
         ` : ''}
-        ${ln.anchorId ? `<button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.clearAnchor('${esc(ln.id)}')" title="Quitar flecha">✕</button>` : ''}
+        ${ln.anchorId ? `<button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.clearAnchor('${esc(ln.id)}')">✕</button>` : ''}
       `;
     }
 
     if (state.currentPass === 4) {
       if (state.subStage4 === 'genitives') {
-        if (ln.type !== 'Genitive') return `<span style="font-size:0.75rem; opacity:0.7;">No es Genitiva</span>`;
-        const gOpts = K.GENITIVES_19.map(g => `<option value="${g.id}" ${ln.genRel === g.id ? 'selected' : ''}>${esc(g.es)} (${g.en})</option>`).join('');
+        if (ln.type !== 'Genitive') return `<span style="font-size:0.74rem; opacity:0.68;">No es Genitiva</span>`;
+        const gOpts = K.GENITIVES_19.map(g => `<option value="${g.id}" ${ln.genRel === g.id ? 'selected' : ''}>${esc(g.es)}</option>`).join('');
         return `
           <select class="st-sel" onchange="PhrasingStudio.setLineField('${esc(ln.id)}', 'genRel', this.value)">
-            <option value="">-- Elegir relación de Genitivo (19) --</option>
+            <option value="">-- 19 Genitivos --</option>
             ${gOpts}
           </select>
         `;
-      } else {
-        if ((ln.indent || 0) === 0) return `<span class="st-main-tag">Principal</span>`;
-        if (ln.type === 'Genitive') return `<span style="font-size:0.76rem; color:#2563eb; font-weight:600;">🟦 Se etiqueta en 4B (Genitivos) →</span>`;
-        if (ln.type === 'Relative') return `<span style="font-size:0.76rem; color:#16a34a; font-weight:600;">🟩 Relativa → modifica antecedente (sin etiq.)</span>`;
-
-        const pt = K.getPhraseType(ln.type);
-        const recSet = new Set(pt ? pt.allowedRels : []);
-        const recommended = K.RELATIONSHIPS_27.filter(r => recSet.has(r.id));
-        const fam1 = K.RELATIONSHIPS_27.filter(r => r.family === 'distinta');
-        const fam2 = K.RELATIONSHIPS_27.filter(r => r.family === 'reiteracion');
-        const fam3 = K.RELATIONSHIPS_27.filter(r => r.family === 'contraria');
-
-        return `
-          <select class="st-sel" onchange="PhrasingStudio.setLineField('${esc(ln.id)}', 'rel', this.value)">
-            <option value="">-- Elegir relación subordinada (27) --</option>
-            ${recommended.length ? `<optgroup label="⭐ Recomendadas para ${esc(pt.es)} (L7–L9)">
-              ${recommended.map(r => `<option value="${r.id}" ${ln.rel === r.id ? 'selected' : ''}>${esc(r.es)} (${r.en})</option>`).join('')}
-            </optgroup>` : ''}
-            <optgroup label="1. Apoyo por Declaración Distinta (11)">
-              ${fam1.map(r => `<option value="${r.id}" ${ln.rel === r.id ? 'selected' : ''}>${esc(r.es)} (${r.en})</option>`).join('')}
-            </optgroup>
-            <optgroup label="2. Apoyo por Reiteración (15)">
-              ${fam2.map(r => `<option value="${r.id}" ${ln.rel === r.id ? 'selected' : ''}>${esc(r.es)} (${r.en})</option>`).join('')}
-            </optgroup>
-            <optgroup label="3. Apoyo por Declaración Contraria (1)">
-              ${fam3.map(r => `<option value="${r.id}" ${ln.rel === r.id ? 'selected' : ''}>${esc(r.es)} (${r.en})</option>`).join('')}
-            </optgroup>
-          </select>
-        `;
       }
+      return renderSubordinateSelect(ln);
     }
+
+    // PASE 6: VISTA INTEGRAL LIBRE (TODO EN UNO)
+    if (state.currentPass === 6) {
+      const typeOpts = K.PHRASE_TYPES.map(t => `<option value="${t.id}" ${ln.type === t.id ? 'selected' : ''}>${esc(t.es)}</option>`).join('');
+      let relControl = '';
+      if (ln.type === 'Genitive') {
+        const gOpts = K.GENITIVES_19.map(g => `<option value="${g.id}" ${ln.genRel === g.id ? 'selected' : ''}>🟦 ${esc(g.es.replace(/^\d+\.\s*/, ''))}</option>`).join('');
+        relControl = `<select class="st-sel st-sel-compact" onchange="PhrasingStudio.setLineField('${esc(ln.id)}', 'genRel', this.value)"><option value="">🟦 19 Genitivos</option>${gOpts}</select>`;
+      } else if (ln.type === 'Relative') {
+        relControl = `<span class="st-rel-pill green">🟩 Relativa</span>`;
+      } else if ((ln.indent || 0) > 0) {
+        relControl = renderSubordinateSelect(ln, true);
+      }
+
+      return `
+        <button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.changeIndent('${esc(ln.id)}', -1)" ${(ln.indent || 0) <= 0 ? 'disabled' : ''} title="Menos sangría">◀</button>
+        <button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.changeIndent('${esc(ln.id)}', 1)" title="Sangrar subordinada">▶</button>
+        <select class="st-sel st-sel-compact" onchange="PhrasingStudio.setLineField('${esc(ln.id)}', 'type', this.value)">
+          <option value="">- Tipo (9) -</option>
+          ${typeOpts}
+        </select>
+        ${relControl}
+        ${(ln.indent || 0) > 0 ? `<button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.startPickAnchor('${esc(ln.id)}')" title="Cambiar frase ancla de la flecha">⚓</button>` : ''}
+        <button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.startEditLine('${esc(ln.id)}')" title="Editar texto de esta frase">✎</button>
+        <button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.addBlankOrSplitLineAfter('${esc(ln.id)}')" title="Añadir línea debajo">➕</button>
+        ${globalIdx > 0 ? `<button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.mergeWithPrev('${esc(ln.id)}')" title="Unir con la superior">⤴</button>` : ''}
+      `;
+    }
+
     return '';
+  }
+
+  function renderSubordinateSelect(ln, compact) {
+    if ((ln.indent || 0) === 0) return `<span class="st-main-tag">Principal</span>`;
+    if (ln.type === 'Genitive') return `<span style="font-size:0.75rem; color:#2563eb; font-weight:600;">🟦 En 4B →</span>`;
+    if (ln.type === 'Relative') return `<span style="font-size:0.75rem; color:#16a34a; font-weight:600;">🟩 Sin etiq.</span>`;
+
+    const pt = K.getPhraseType(ln.type);
+    const recSet = new Set(pt ? pt.allowedRels : []);
+    const recommended = K.RELATIONSHIPS_27.filter(r => recSet.has(r.id));
+    const fam1 = K.RELATIONSHIPS_27.filter(r => r.family === 'distinta');
+    const fam2 = K.RELATIONSHIPS_27.filter(r => r.family === 'reiteracion');
+    const fam3 = K.RELATIONSHIPS_27.filter(r => r.family === 'contraria');
+
+    return `
+      <select class="st-sel ${compact ? 'st-sel-compact' : ''}" onchange="PhrasingStudio.setLineField('${esc(ln.id)}', 'rel', this.value)">
+        <option value="">${compact ? '🟨 27 Relaciones' : '-- Relación subordinada (27) --'}</option>
+        ${recommended.length ? `<optgroup label="⭐ Recomendadas (${esc(pt.es)})">
+          ${recommended.map(r => `<option value="${r.id}" ${ln.rel === r.id ? 'selected' : ''}>${esc(r.es)}</option>`).join('')}
+        </optgroup>` : ''}
+        <optgroup label="1. Declaración Distinta (11)">
+          ${fam1.map(r => `<option value="${r.id}" ${ln.rel === r.id ? 'selected' : ''}>${esc(r.es)}</option>`).join('')}
+        </optgroup>
+        <optgroup label="2. Reiteración (15)">
+          ${fam2.map(r => `<option value="${r.id}" ${ln.rel === r.id ? 'selected' : ''}>${esc(r.es)}</option>`).join('')}
+        </optgroup>
+        <optgroup label="3. Contraria (1)">
+          ${fam3.map(r => `<option value="${r.id}" ${ln.rel === r.id ? 'selected' : ''}>${esc(r.es)}</option>`).join('')}
+        </optgroup>
+      </select>
+    `;
   }
 
   function renderPass5Savor() {
@@ -1794,22 +2426,23 @@ window.PhrasingStudio = (function () {
     return `
       <div class="st-card" style="margin-bottom:16px;">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
-          <h4 style="margin:0;">📊 Diagrama Completo y Bosquejo Estructural (${esc(state.passageRef)})</h4>
+          <h4 style="margin:0;">📊 Diagrama Completo, Cromatismo y Bosquejo (${esc(state.passageRef)})</h4>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button type="button" class="st-btn primary st-sm" onclick="PhrasingStudio.sendDiagramToFreeCanvas()">🎨 Pasar a Lienzo (9 Colores / Strong / PDF)</button>
+            <button type="button" class="st-btn primary st-sm" onclick="PhrasingStudio.exportDocument('png')">📸 Exportar PNG</button>
+            <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.exportDocument('pdf-portrait')">📄 PDF Vertical</button>
             <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.copyPlainDiagram()">📋 Copiar texto</button>
-            <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.exportJson()">⬇ Exportar JSON</button>
-            <button type="button" class="st-btn success st-sm" onclick="PhrasingStudio.saveCurrentStudyToList()">💾 Guardar en Mis Estudios</button>
+            <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.exportJson()">⬇ JSON</button>
+            <button type="button" class="st-btn success st-sm" onclick="PhrasingStudio.saveCurrentStudyToList()">💾 Guardar</button>
           </div>
         </div>
 
         <div class="st-canvas-box" id="studio-canvas-rows" style="margin-bottom:14px;">
           <svg id="studio-arrows-svg" class="st-arrows-svg"></svg>
           ${state.lines.map(ln => {
-            const effIndent = ln.indent || 0;
+            const effIndent = (!state.lenses || state.lenses.structure) ? (ln.indent || 0) : 0;
             const dotCls = ln.type === 'Genitive' ? 'blue' : (ln.type === 'Relative' ? 'green' : (effIndent > 0 ? 'yellow' : ''));
             return `
-              ${effIndent === 0 ? `
+              ${(ln.indent || 0) === 0 ? `
                 <div class="st-outline-row">
                   <input type="text" value="${esc(ln.outline || '')}" placeholder="+ Encabezado de bosquejo para esta proposición principal (opcional)..."
                     onchange="PhrasingStudio.setLineField('${esc(ln.id)}', 'outline', this.value)" />
@@ -1819,8 +2452,8 @@ window.PhrasingStudio = (function () {
                 <div class="st-row-main" style="padding-left:${34 + effIndent * 28}px;">
                   <span class="st-node-dot ${dotCls} ${effIndent === 0 ? 'main-dot' : ''}"></span>
                   <span class="st-v-tag">v.${esc(ln.verse)}</span>
-                  <div class="st-phrase-text">${renderPhraseWords(ln, true, false)}</div>
-                  ${renderInlineBadges(ln)}
+                  <div class="st-phrase-text">${renderPhraseWords(ln, false, false)}</div>
+                  ${(!state.lenses || state.lenses.structure) ? renderInlineBadges(ln) : ''}
                 </div>
               </div>
             `;
@@ -1834,7 +2467,7 @@ window.PhrasingStudio = (function () {
 
       <div class="st-card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-          <h4 style="margin:0;">🍽️ Saborear la Palabra: Cabeza, Corazón y Manos (Lección 6.2 y Paso 5.2 EBI)</h4>
+          <h4 style="margin:0;">🍽️ Saborear la Palabra: Cabeza, Corazón y Manos (Sincronizado con Paso 5.2)</h4>
           <div style="display:flex; gap:6px;">
             <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.runOfflineReview()">✅ Revisar Aplicación</button>
             ${hasAiReady() ? `<button type="button" class="st-btn primary st-sm" onclick="PhrasingStudio.askAiCoach('review')" ${aiBusy ? 'disabled' : ''}>🧑‍🏫 Retroalimentación Pastoral IA</button>` : ''}
@@ -1864,9 +2497,47 @@ window.PhrasingStudio = (function () {
     `;
   }
 
-  // ==========================================================================
-  // PANEL LATERAL DERECHO: 3 PESTAÑAS (AULA | GRAMÁTICA & GRIEGO | TUTOR)
-  // ==========================================================================
+  function renderWordContextMenu() {
+    if (!ctxState) return '';
+    const pal = getPalette();
+    const isOT = state.bibleMeta && state.bibleMeta.testament === 'AT';
+    return `
+      <div class="st-ctx-backdrop" onclick="PhrasingStudio.closeCtxMenu()">
+        <div class="st-ctx-menu" style="left:${ctxState.x}px; top:${ctxState.y}px;" onclick="event.stopPropagation()">
+          <div class="st-ctx-head">«${esc(ctxState.cleanWord)}»</div>
+          <div class="st-ctx-colors">
+            ${pal.map(c => `<button type="button" class="st-ctx-dot" style="background:${c.hex};" title="${esc(c.label)}" onclick="PhrasingStudio.applyWordColor('${esc(ctxState.lineId)}', ${ctxState.wordIdx}, {id:'${c.id}', hex:'${c.hex}'}); PhrasingStudio.closeCtxMenu();"></button>`).join('')}
+            <button type="button" class="st-ctx-dot eraser" title="Quitar color" onclick="PhrasingStudio.applyWordColor('${esc(ctxState.lineId)}', ${ctxState.wordIdx}, 'eraser'); PhrasingStudio.closeCtxMenu();">✕</button>
+          </div>
+          <button type="button" class="st-ctx-item" onclick="PhrasingStudio.openWordStrong('${esc(ctxState.cleanWord)}')">🔍 Buscar ${isOT ? 'Hebreo' : 'Griego'} Strong</button>
+          <button type="button" class="st-ctx-item" onclick="PhrasingStudio.openChapterInterlinear()">📖 Ver capítulo en Interlineal</button>
+          <button type="button" class="st-ctx-item" onclick="PhrasingStudio.analyzeWordInGrammarTab('${esc(ctxState.cleanWord)}')">🔎 Analizar en Búsqueda Gramatical</button>
+          <div class="st-ctx-sep"></div>
+          <button type="button" class="st-ctx-item" onclick="PhrasingStudio.openNoteEditorFromCtx()">📝 Nota exegética en esta palabra</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderWordNoteModal() {
+    if (!noteEditorState) return '';
+    return `
+      <div class="st-modal-backdrop" onclick="PhrasingStudio.closeNoteModal()">
+        <div class="st-modal" style="max-width:440px;" onclick="event.stopPropagation()">
+          <h4 style="margin-top:0;">📝 Nota Exegética sobre «${esc(noteEditorState.cleanWord)}»</h4>
+          <textarea id="st-note-textarea" class="st-input" rows="4" placeholder="Ej.: Aoristo indicativo, Genitivo subjetivo, alusión al AT, observación teológica...">${esc(noteEditorState.text)}</textarea>
+          <div style="display:flex;justify-content:space-between;gap:8px;margin-top:12px;">
+            ${noteEditorState.text ? `<button type="button" class="st-btn secondary st-sm" style="color:#dc2626;" onclick="PhrasingStudio.saveWordNote(true)">🗑️ Eliminar nota</button>` : '<span></span>'}
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.closeNoteModal()">Cancelar</button>
+              <button type="button" class="st-btn primary st-sm" onclick="PhrasingStudio.saveWordNote(false)">Guardar nota</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function renderRightPanel(passInfo) {
     const selLn = state.lines.find(l => l.id === state.selectedLineId) || state.lines[0] || null;
     const prevLn = selLn ? state.lines[state.lines.indexOf(selLn) - 1] : null;
@@ -1912,11 +2583,11 @@ window.PhrasingStudio = (function () {
         <div class="st-side-box">
           <h4 style="margin:0 0 6px;">${esc(passInfo.title)}</h4>
           <p style="font-size:0.83rem; margin:0 0 10px;">${esc(passInfo.goal)}</p>
-          <div style="font-size:0.8rem; font-weight:700; margin-bottom:4px;">📏 Reglas de oro del curso:</div>
+          <div style="font-size:0.8rem; font-weight:700; margin-bottom:4px;">📏 Reglas clave:</div>
           <ul style="margin:0 0 10px; padding-left:18px; font-size:0.81rem;">
             ${passInfo.goldenRules.map(r => `<li style="margin-bottom:5px;">${esc(r)}</li>`).join('')}
           </ul>
-          <div style="font-size:0.8rem; font-weight:700; margin-bottom:5px;">🔗 Repasar en el Curso EQUIP (Paso 2.5):</div>
+          <div style="font-size:0.8rem; font-weight:700; margin-bottom:5px;">🔗 Repasar en Curso EQUIP (Paso 2.1):</div>
           <div style="display:flex; flex-wrap:wrap; gap:5px;">
             ${passInfo.lessonLinks.map(lk => `
               <button type="button" class="st-chip-link" onclick="PhrasingStudio.jumpToCourseStep(${lk.lessonId}, '${lk.stepNum}')">📖 ${esc(lk.label)}</button>
@@ -1934,7 +2605,6 @@ window.PhrasingStudio = (function () {
         `;
       }
     } else if (state.rightTab === 'grammar') {
-      // PESTAÑA 2 NUEVA: RAYOS X GRAMATICAL (ExegesisGrammarDB) + STRONG/INTERLINEAL + 9 BIBLIAS LOCALES
       const gramAnalysis = (selLn && window.ExegesisGrammarDB)
         ? window.ExegesisGrammarDB.analyzePhrase(selLn.text)
         : { greekPreps: [], discourseRels: [], expressions: [], morphology: [] };
@@ -1954,7 +2624,7 @@ window.PhrasingStudio = (function () {
               <strong style="font-size:0.83rem;">🏛️ Léxico Strong e Interlineal (v.${esc(selLn.verse)})</strong>
               <button type="button" class="st-link-btn" onclick="PhrasingStudio.openChapterInterlinear()">📖 Interlineal Cap.</button>
             </div>
-            <div style="font-size:0.76rem;opacity:0.8;margin:4px 0 6px;">Haz clic en cualquier palabra para abrir Strong (${state.bibleMeta && state.bibleMeta.testament === 'AT' ? 'Hebreo' : 'Griego'}):</div>
+            <div style="font-size:0.76rem;opacity:0.8;margin:4px 0 6px;">Clic para buscar en Strong (${state.bibleMeta && state.bibleMeta.testament === 'AT' ? 'Hebreo' : 'Griego'}):</div>
             <div style="display:flex;flex-wrap:wrap;gap:4px;">
               ${words.map(w => `<button type="button" class="st-chip-link" onclick="PhrasingStudio.openWordStrong('${esc(w)}')">🔍 ${esc(w)}</button>`).join('')}
             </div>
@@ -1964,7 +2634,7 @@ window.PhrasingStudio = (function () {
         if (gramAnalysis.greekPreps.length || gramAnalysis.discourseRels.length || gramAnalysis.expressions.length) {
           body += `
             <div class="st-side-box">
-              <strong style="font-size:0.84rem; display:block; margin-bottom:6px;">🧬 Rayos X de «Búsqueda Gramatical» en esta frase</strong>
+              <strong style="font-size:0.84rem; display:block; margin-bottom:6px;">🧬 Rayos X Gramatical en esta frase</strong>
               ${gramAnalysis.greekPreps.map(gp => `
                 <div class="st-gram-hit">
                   <strong>🏛️ ${esc(gp.title)}:</strong> ${esc(gp.basicMeaning)} (${esc(gp.function)})
@@ -1976,7 +2646,7 @@ window.PhrasingStudio = (function () {
               ${gramAnalysis.discourseRels.map(dr => `
                 <div class="st-gram-hit">
                   <strong>🔗 Discurso (Paso 3): ${esc(dr.title)}</strong> — ${esc(dr.description)}
-                  ${dr.greekConnectors ? `<br><small>🏛️ Griego habitual: <code>${esc(dr.greekConnectors)}</code></small>` : ''}
+                  ${dr.greekConnectors ? `<br><small>🏛️ Griego: <code>${esc(dr.greekConnectors)}</code></small>` : ''}
                 </div>
               `).join('')}
               ${gramAnalysis.expressions.map(ex => `
@@ -1992,8 +2662,8 @@ window.PhrasingStudio = (function () {
       body += `
         <div class="st-side-box">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-            <strong style="font-size:0.84rem;">🔎 Consulta Rápida en Búsqueda Gramatical</strong>
-            <button type="button" class="st-link-btn" onclick="window.openGrammarSearchWithQuery('${esc(inlineGrammarQuery)}')">↗ Vista completa</button>
+            <strong style="font-size:0.84rem;">🔎 Consulta en Búsqueda Gramatical</strong>
+            <button type="button" class="st-link-btn" onclick="window.openGrammarSearchWithQuery('${esc(inlineGrammarQuery)}')">↗ Catálogo completo</button>
           </div>
           <input type="text" id="st-inline-gram-inp" class="st-input" style="font-size:0.81rem;padding:6px 8px;"
             value="${esc(inlineGrammarQuery)}"
@@ -2009,14 +2679,13 @@ window.PhrasingStudio = (function () {
                 </div>
               `).join('')}
             </div>
-          ` : (inlineGrammarQuery.trim() ? `<div style="font-size:0.78rem;opacity:0.75;margin-top:6px;">Sin resultados exactos para «${esc(inlineGrammarQuery)}».</div>` : '')}
+          ` : (inlineGrammarQuery.trim() ? `<div style="font-size:0.78rem;opacity:0.75;margin-top:6px;">Sin resultados para «${esc(inlineGrammarQuery)}».</div>` : '')}
         </div>
       `;
 
-      // Comparador Offline de nuestras 9 Biblias Locales (Lección 3.4)
       body += `
         <div class="st-side-box">
-          <strong style="font-size:0.84rem;display:block;margin-bottom:4px;">📚 Comparar v.${esc(selVerse)} en nuestras Biblias Locales (L3.4)</strong>
+          <strong style="font-size:0.84rem;display:block;margin-bottom:4px;">📚 Comparar v.${esc(selVerse)} en Biblias Locales (L3.4)</strong>
           ${bibleCompareCache.rows.length ? `
             <div style="max-height:190px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;margin-top:6px;">
               ${bibleCompareCache.rows.map(r => `
@@ -2025,11 +2694,10 @@ window.PhrasingStudio = (function () {
                 </div>
               `).join('')}
             </div>
-          ` : `<div style="font-size:0.78rem;opacity:0.78;">${bibleCompareCache.loading ? '⏳ Consultando ./biblias/…' : 'Carga un pasaje desde las Biblias locales para comparar LBLA, RVR1960, NBLA, NVI y NTV sin internet.'}</div>`}
+          ` : `<div style="font-size:0.78rem;opacity:0.78;">${bibleCompareCache.loading ? '⏳ Consultando ./biblias/…' : 'Carga un pasaje desde las Biblias locales para comparar LBLA, RVR1960, NBLA, NVI y NTV.'}</div>`}
         </div>
       `;
     } else {
-      // PESTAÑA 3: TUTOR Y REVISIÓN (OFFLINE + IA)
       body += `<div class="st-side-box">`;
       if (state.feedback) {
         const badgeTxt = state.feedback.source === 'ai' ? '🤖 Tutor IA' : '🧭 Revisor Local Offline';
@@ -2049,7 +2717,7 @@ window.PhrasingStudio = (function () {
       } else {
         body += `
           <p style="font-size:0.83rem; opacity:0.85; margin:0;">
-            Pulsa <strong>«✅ Revisar Pase (Offline)»</strong>${hasAiReady() ? ' o <strong>«🧑‍🏫 Evaluar con IA»</strong>' : ''} para recibir retroalimentación detallada sobre este pase.
+            Pulsa <strong>«✅ Revisar (Offline)»</strong>${hasAiReady() ? ' o <strong>«🧑‍🏫 Evaluar IA»</strong>' : ''} para recibir retroalimentación detallada.
           </p>
         `;
       }
@@ -2087,15 +2755,21 @@ window.PhrasingStudio = (function () {
 
   function renderStepFooter() {
     if (state.currentPass === 0) return '';
+    if (state.currentPass === 6) {
+      return `
+        <div class="st-footer-nav">
+          <button type="button" class="st-btn secondary" onclick="PhrasingStudio.goToPass(1)">🧭 Ir a Modo Paso a Paso (Pases 1–5)</button>
+          <button type="button" class="st-btn primary" onclick="PhrasingStudio.goToPass(5)">🔥 Ir a Bosquejo y Saborear (Pase 5) →</button>
+        </div>
+      `;
+    }
+
     const vIdx = state.verses.findIndex(v => v.verse === state.activeVerse);
     const hasNextVerse = state.activeVerse !== 'all' && vIdx >= 0 && vIdx + 1 < state.verses.length && state.currentPass <= 4;
 
     let nextBtnLabel = 'Siguiente Pase →';
-    if (state.currentPass === 4 && state.subStage4 === 'rels') {
-      nextBtnLabel = 'Ir a Fase 4B: Genitivos (🟦) →';
-    } else if (state.currentPass === 5) {
-      nextBtnLabel = '🔄 Nuevo Pasaje';
-    }
+    if (state.currentPass === 4 && state.subStage4 === 'rels') nextBtnLabel = 'Ir a Fase 4B: Genitivos (🟦) →';
+    else if (state.currentPass === 5) nextBtnLabel = '🔄 Cambiar / Nuevo Pasaje';
 
     return `
       <div class="st-footer-nav">
@@ -2103,7 +2777,7 @@ window.PhrasingStudio = (function () {
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           ${hasNextVerse ? `
             <button type="button" class="st-btn secondary" onclick="PhrasingStudio.setActiveVerse('${esc(state.verses[vIdx + 1].verse)}')">
-              Siguiente versículo (v. ${esc(state.verses[vIdx + 1].verse)}) en este Pase →
+              Siguiente versículo (v. ${esc(state.verses[vIdx + 1].verse)}) →
             </button>
           ` : ''}
           <button type="button" class="st-btn primary" onclick="PhrasingStudio.stepNext()">${nextBtnLabel}</button>
@@ -2117,39 +2791,39 @@ window.PhrasingStudio = (function () {
     return `
       <div class="st-modal-backdrop" onclick="PhrasingStudio.closeAiModal()">
         <div class="st-modal" onclick="event.stopPropagation()">
-          <h3 style="margin-top:0;">⚙️ Conexión de Inteligencia Artificial (Integrada)</h3>
+          <h3 style="margin-top:0;">⚙️ Conexión de Inteligencia Artificial</h3>
           <div class="st-side-box highlight" style="margin-bottom:12px;">
             <label style="display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;">
               <input type="checkbox" id="ai-use-global-chk" ${aiConfig.useGlobalAppKeys !== false ? 'checked' : ''} onchange="PhrasingStudio.syncModalProvider()" />
               Usar automáticamente mis API Keys de «⚙️ Configuración Global»
             </label>
             <div style="font-size:0.82rem;margin-top:6px;">
-              Estado actual en Configuración Global:
+              Estado actual:
               ${glob.ready
-                ? `<strong style="color:#16a34a;">✅ ${esc(glob.label)} lista para usar</strong>`
-                : `<strong style="color:#d97706;">⚠️ Aún no has guardado una API Key en Configuración Global</strong>`
+                ? `<strong style="color:#16a34a;">✅ ${esc(glob.label)} lista</strong>`
+                : `<strong style="color:#d97706;">⚠️ Sin clave guardada aún en Configuración Global</strong>`
               }
             </div>
             <div style="margin-top:8px;">
-              <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.closeAiModal(); if(window.selectMainSection) window.selectMainSection('configGeneral');">⚙️ Ir a Configuración Global de IA</button>
+              <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.closeAiModal(); if(window.selectMainSection) window.selectMainSection('configGeneral');">⚙️ Abrir Configuración Global de IA</button>
             </div>
           </div>
 
           <details ${aiConfig.useGlobalAppKeys === false ? 'open' : ''}>
-            <summary style="cursor:pointer;font-size:0.84rem;font-weight:600;margin-bottom:8px;">Opciones avanzadas: Usar un proveedor/endpoint personalizado (OpenAI, Ollama, Groq…)</summary>
+            <summary style="cursor:pointer;font-size:0.84rem;font-weight:600;margin-bottom:8px;">Opciones avanzadas: Usar otro endpoint (OpenAI, Ollama, Groq…)</summary>
             <label style="display:flex; align-items:center; gap:8px; font-weight:600; margin:8px 0; cursor:pointer; font-size:0.84rem;">
               <input type="checkbox" id="ai-enabled-chk" ${aiConfig.enabled ? 'checked' : ''} onchange="PhrasingStudio.syncModalProvider()" />
-              Habilitar clave personalizada independiente
+              Habilitar clave independiente
             </label>
             <div style="margin-bottom:8px;">
               <label class="st-lbl">Proveedor</label>
               <select id="ai-provider-sel" class="st-input" onchange="PhrasingStudio.syncModalProvider()">
                 <option value="gemini" ${aiConfig.provider === 'gemini' ? 'selected' : ''}>Google Gemini API</option>
-                <option value="openai" ${aiConfig.provider === 'openai' ? 'selected' : ''}>OpenAI / Compatible (OpenRouter, Groq, Ollama)</option>
+                <option value="openai" ${aiConfig.provider === 'openai' ? 'selected' : ''}>OpenAI / Compatible</option>
               </select>
             </div>
             <div style="margin-bottom:8px;">
-              <label class="st-lbl">API Key personalizada</label>
+              <label class="st-lbl">API Key</label>
               <input type="password" id="ai-key-inp" class="st-input" value="${esc(aiConfig.apiKey)}" placeholder="AIza... o sk-..." />
             </div>
             <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:10px;">
@@ -2158,7 +2832,7 @@ window.PhrasingStudio = (function () {
                 <input type="text" id="ai-model-inp" class="st-input" value="${esc(aiConfig.model)}" />
               </div>
               <div>
-                <label class="st-lbl">Endpoint Base (OpenAI)</label>
+                <label class="st-lbl">Endpoint Base</label>
                 <input type="text" id="ai-baseurl-inp" class="st-input" value="${esc(aiConfig.baseUrl)}" />
               </div>
             </div>
@@ -2202,7 +2876,7 @@ window.PhrasingStudio = (function () {
               </div>`
           }
           <div style="display:flex; justify-content:space-between; margin-top:14px;">
-            <button type="button" class="st-btn success st-sm" onclick="PhrasingStudio.saveCurrentStudyToList()">💾 Guardar estudio actual ahora</button>
+            <button type="button" class="st-btn success st-sm" onclick="PhrasingStudio.saveCurrentStudyToList()">💾 Guardar estudio actual</button>
             <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.closeSavedModal()">Cerrar</button>
           </div>
         </div>
@@ -2212,12 +2886,8 @@ window.PhrasingStudio = (function () {
 
   function setMode(m) {
     state.mode = m;
-    if ((m === 'copilot' || m === 'autopilot') && !hasAiReady()) {
-      aiConfig.showModal = true;
-    }
-    if (m === 'autopilot' && state.currentPass !== 0) {
-      state.rightTab = 'tutor';
-    }
+    if ((m === 'copilot' || m === 'autopilot') && !hasAiReady()) aiConfig.showModal = true;
+    if (m === 'autopilot' && state.currentPass !== 0) state.rightTab = 'tutor';
     saveStorage();
     render();
   }
@@ -2226,6 +2896,7 @@ window.PhrasingStudio = (function () {
     pickingAnchorForId = null;
     pickingTargetWordForId = null;
     extractState = null;
+    editingTextLineId = null;
     state.currentPass = n;
     state.feedback = null;
     saveStorage();
@@ -2281,19 +2952,28 @@ window.PhrasingStudio = (function () {
     }
   }
 
-  window.addEventListener('resize', () => {
-    requestAnimationFrame(drawSvgArrows);
+  window.addEventListener('resize', () => requestAnimationFrame(drawSvgArrows));
+  document.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape' && (ctxState || noteEditorState)) {
+      ctxState = null;
+      noteEditorState = null;
+      render();
+    }
   });
 
   loadStorage();
   document.addEventListener('DOMContentLoaded', () => {
     render();
+    if (typeof window.syncSavorSummaryBox === 'function') {
+      window.syncSavorSummaryBox(state.passageRef, state.savor);
+    }
   });
 
   return {
     init: render,
     render,
     redrawArrows: () => requestAnimationFrame(drawSvgArrows),
+    refreshPalette: render,
     undo,
     hasReturnContext,
     clearReturnContext: () => { returnToStudioFlag = false; },
@@ -2314,6 +2994,10 @@ window.PhrasingStudio = (function () {
     selectLine: id => { state.selectedLineId = id; render(); },
     splitLineAtWord,
     mergeWithPrev,
+    addBlankOrSplitLineAfter,
+    startEditLine: id => { editingTextLineId = id; render(); setTimeout(() => document.getElementById('st-edit-ln-inp')?.focus(), 20); },
+    cancelEditLine: () => { editingTextLineId = null; render(); },
+    saveInlineLineText,
     toggleExtractMode,
     clickExtractWord,
     confirmExtract,
@@ -2326,13 +3010,33 @@ window.PhrasingStudio = (function () {
     selectTargetWord,
     skipTargetWord: () => { pickingTargetWordForId = null; render(); },
     clearAnchor,
+    applyOfflineSuggestion,
+    applyOfflineSplitPlan,
+    mergeGoldenRule,
+    autoColorLines,
+    toggleExportMenu: () => { exportMenuOpen = !exportMenuOpen; render(); },
+    closeExportMenu: () => { if (exportMenuOpen) { exportMenuOpen = false; render(); } },
+    toggleColorBar: () => { showColorBar = !showColorBar; render(); },
+    selectBrush,
+    clearAllColorsAndNotes,
+    toggleLens,
+    applyWordColor,
+    onWordClick,
+    onWordContextMenu,
+    closeCtxMenu,
+    openNoteEditorFromCtx,
+    closeNoteModal: () => { noteEditorState = null; render(); },
+    saveWordNote,
+    showHoverNote,
+    hideHoverNote,
+    analyzeWordInGrammarTab,
     setSavorField: (k, v) => { state.savor[k] = v; saveStorage(); },
     runOfflineReview,
     runFullAiAutopilot,
     askAiCoach,
     sendTutorQuestion,
     onInlineGrammarSearch,
-    sendDiagramToFreeCanvas,
+    exportDocument,
     sendStudyToMainAiAssistant,
     openWordStrong,
     openChapterInterlinear,
