@@ -27,13 +27,14 @@
     <!-- BARRA SUPERIOR COMPACTA (UNA SOLA LÍNEA) -->
     <header class="top-header-bar" role="banner">
         <div class="topbar-left">
-            <button type="button" id="sidebarToggleBtn" class="sidebar-toggle-btn" title="Colapsar o mostrar menú lateral" aria-label="Alternar menú lateral">☰</button>
+            <button type="button" id="sidebarToggleBtn" class="sidebar-toggle-btn" title="Mostrar o contraer menú lateral" aria-label="Alternar menú lateral">☰</button>
+            <button type="button" id="sidebarPinModeBtn" class="sidebar-pin-btn" title="Cambiar entre Menú Fijo o Auto-ocultar al acercar el cursor al borde izquierdo">📌 Fijo</button>
             <div class="topbar-brand">
                 <span>📖</span>
                 <span>Exégesis &amp; Biblearc</span>
             </div>
             <div id="topbarBreadcrumb" class="topbar-breadcrumb" aria-live="polite">
-                <span>Ruta:</span> <strong>Paso 1: Observación y Markup</strong> <span>› 1. Introducción y Mapa EBI</span>
+                <span>Ruta:</span> <strong>Paso 1: Observación y Markup</strong> <span>› 1. Fundamentos, Mapa EBI y Observación</span>
             </div>
         </div>
 
@@ -51,18 +52,28 @@
         <div class="quick-jumps-title">⚡ Accesos Directos</div>
         <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra'); closeQuickJumps();"><span>🎨 Pizarra Bíblica</span><span>Taller</span></button>
         <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-herramientas'); closeQuickJumps();"><span>📐 Fraseo (DIALS)</span><span>Taller</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso1', 'paso1-colores'); closeQuickJumps();"><span>🎨 Guía de Colores</span><span>Paso 1.4</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso1', 'paso1-markup'); closeQuickJumps();"><span>🔎 7 Lentes Markup</span><span>Paso 1.6</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso1', 'paso1-colores'); closeQuickJumps();"><span>🎨 Guía de Colores</span><span>Paso 1.3</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso1', 'paso1-explicacion-markup'); closeQuickJumps();"><span>🔭 2 Capas y 7 Lentes Markup</span><span>Paso 1.4</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso2', 'paso2-dials'); closeQuickJumps();"><span>🎓 Curso DIALS (10 Lecc.)</span><span>Paso 2.1</span></button>
         <button type="button" class="quick-jump-item" onclick="goToShortcut('paso2', 'paso2-frases'); closeQuickJumps();"><span>🔤 Tipos de Frases</span><span>Paso 2.2</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso2', 'paso2-27rels'); closeQuickJumps();"><span>📊 Tabla 27 Relaciones</span><span>Paso 2.3</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso2', 'paso2-27rels'); closeQuickJumps();"><span>🏷️ 27 Relaciones y 19 Gen.</span><span>Paso 2.3</span></button>
         <button type="button" class="quick-jump-item" onclick="goToShortcut('paso3', 'paso3-18rels'); closeQuickJumps();"><span>🔗 18 Relaciones Arqueo</span><span>Paso 3.1</span></button>
         <button type="button" class="quick-jump-item" onclick="goToShortcut('paso4', 'paso4-diagramming'); closeQuickJumps();"><span>🔬 Diagramming</span><span>Paso 4.2</span></button>
         <button type="button" class="quick-jump-item" onclick="goToShortcut('paso5', 'paso5-mybible'); closeQuickJumps();"><span>📘 Guía My Bible</span><span>Paso 5.1</span></button>
         <button type="button" class="quick-jump-item" onclick="goToShortcut('herramientaGramatical', ''); closeQuickJumps();"><span>🔍 Búsqueda Gramatical</span><span>Buscador</span></button>
     </div>
 
-    <!-- MENÚ LATERAL IZQUIERDO (SIDEBAR COLAPSABLE) -->
+    <!-- SENSOR DE BORDE IZQUIERDO PARA MODO AUTO-OCULTAR -->
+    <div id="sidebarHoverTrigger" class="sidebar-hover-trigger" aria-hidden="true" title="Acerca el cursor para desplegar el menú">
+        <span class="sidebar-edge-tab">›</span>
+    </div>
+
+    <!-- MENÚ LATERAL IZQUIERDO (FIJO O AUTO-OCULTABLE) -->
     <aside id="appSidebar" class="app-sidebar" aria-label="Navegación principal del estudio">
+        <div class="sidebar-mode-header">
+            <span class="sidebar-mode-label">Navegación</span>
+            <button type="button" id="sidebarInnerPinBtn" class="sidebar-inner-pin-btn" title="Alternar entre Fijo y Auto-ocultar">📌 Dejar fijo</button>
+        </div>
         <div class="sidebar-group-label">Talleres</div>
         <nav class="sidebar-nav-list">
             <div class="sidebar-step-group" data-group="mesaInteractiva">
@@ -71,9 +82,9 @@
                     <span class="sidebar-label-text">Mesa de Trabajo</span>
                 </button>
                 <div class="sidebar-sublist">
-                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-pizarra" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra')">🎨 Pizarra y Marcado Bíblico</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-herramientas" onclick="goToShortcut('mesaInteractiva', 'mesa-herramientas')">📐 Fraseo y Notas (DIALS)</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-ai" onclick="goToShortcut('mesaInteractiva', 'mesa-ai')">🧠 Asistente Exegético IA</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-pizarra" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra')">🎨 1. Pizarra y Markup (Lentes)</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-herramientas" onclick="goToShortcut('mesaInteractiva', 'mesa-herramientas')">📐 2. Fraseo DIALS, Colores y Notas</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-ai" onclick="goToShortcut('mesaInteractiva', 'mesa-ai')">🧠 3. Asistente Exegético IA</button>
                 </div>
             </div>
 
@@ -93,12 +104,10 @@
                     <span class="sidebar-label-text">Paso 1: Observación y Markup</span>
                 </button>
                 <div class="sidebar-sublist">
-                    <button type="button" class="sidebar-sub-btn active-sub" data-subtab="paso1-intro" onclick="goToShortcut('paso1', 'paso1-intro')">🎯 1.1 Introducción y Mapa EBI</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso1-basica" onclick="goToShortcut('paso1', 'paso1-basica')">🔍 1.2 Observación Básica</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso1-teoria" onclick="goToShortcut('paso1', 'paso1-teoria')">📚 1.3 Teoría Gramatical</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso1-colores" onclick="goToShortcut('paso1', 'paso1-colores')">🎨 1.4 Guía de Colores</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso1-explicacion-markup" onclick="goToShortcut('paso1', 'paso1-explicacion-markup')">🧬 1.5 Método Markup (2 Capas)</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso1-markup" onclick="goToShortcut('paso1', 'paso1-markup')">💻 1.6 Guía Visual: 7 Lentes</button>
+                    <button type="button" class="sidebar-sub-btn active-sub" data-subtab="paso1-intro" onclick="goToShortcut('paso1', 'paso1-intro')">🎯 1.1 Fundamentos y Observación</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso1-teoria" onclick="goToShortcut('paso1', 'paso1-teoria')">📚 1.2 Teoría Gramatical</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso1-colores" onclick="goToShortcut('paso1', 'paso1-colores')">🎨 1.3 Guía de 9 Colores</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso1-explicacion-markup" onclick="goToShortcut('paso1', 'paso1-explicacion-markup')">🔭 1.4 Módulo Markup (2 Capas / 7 Lentes)</button>
                 </div>
             </div>
 
@@ -108,12 +117,10 @@
                     <span class="sidebar-label-text">Paso 2: Fraseo (DIALS)</span>
                 </button>
                 <div class="sidebar-sublist">
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso2-dials" onclick="goToShortcut('paso2', 'paso2-dials')">🛠️ 2.1 Los 5 Pases y Flechas</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso2-frases" onclick="goToShortcut('paso2', 'paso2-frases')">🔤 2.2 Los 9 Tipos de Frases</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso2-27rels" onclick="goToShortcut('paso2', 'paso2-27rels')">📊 2.3 Las 27 Relaciones</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso2-biblearc" onclick="goToShortcut('paso2', 'paso2-biblearc')">💻 2.4 Phrasing y 19 Genitivos</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso2-curso" onclick="goToShortcut('paso2', 'paso2-curso')">🎓 2.5 Curso Oficial EQUIP</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso2-pdfs" onclick="goToShortcut('paso2', 'paso2-pdfs')">📑 2.6 Biblioteca PDF Oficial</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso2-dials" onclick="goToShortcut('paso2', 'paso2-dials')">🎓 2.1 Método DIALS y Curso EQUIP</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso2-frases" onclick="goToShortcut('paso2', 'paso2-frases')">🔤 2.2 Los 9 Tipos y Compatibilidad</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso2-27rels" onclick="goToShortcut('paso2', 'paso2-27rels')">🏷️ 2.3 27 Relaciones y 19 Genitivos</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso2-pdfs" onclick="goToShortcut('paso2', 'paso2-pdfs')">📑 2.4 Biblioteca PDF Oficial</button>
                 </div>
             </div>
 
@@ -198,11 +205,11 @@
             <div class="sub-tabs-container"
                 style="justify-content: flex-start; margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px;">
                 <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn active"
-                    onclick="openSubTab(event, 'mesa-pizarra', 'mesa-tab')">🎨 Pizarra y Marcado Bíblico</button>
+                    onclick="openSubTab(event, 'mesa-pizarra', 'mesa-tab')">🎨 1. Pizarra y Markup (Observación / 7 Lentes)</button>
                 <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
-                    onclick="openSubTab(event, 'mesa-herramientas', 'mesa-tab')">📐 Fraseo y Notas (DIALS)</button>
+                    onclick="openSubTab(event, 'mesa-herramientas', 'mesa-tab')">📐 2. Fraseo DIALS, 9 Colores y Notas</button>
                 <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
-                    onclick="openSubTab(event, 'mesa-ai', 'mesa-tab')">🧠 Asistente Exegético IA</button>
+                    onclick="openSubTab(event, 'mesa-ai', 'mesa-tab')">🧠 3. Asistente Exegético IA (5 Etapas)</button>
             </div>
 
             <!-- PESTAÑA 1: PIZARRA INTERACTIVA COMPLETA (9 BIBLIAS + 14 MARCAS + CANVAS + PDF) -->
@@ -447,96 +454,9 @@
                     </div>
                 </div>
 
-                <!-- CONMUTADOR DE MODO EN FRASEO Y NOTAS (ESTUDIO GUIADO PASO A PASO vs. LIENZO LIBRE DE COLORES/STRONG/PDF) -->
-                <div id="phrasingModeSwitcher" class="phrasing-mode-switcher" role="tablist" aria-label="Modos de trabajo en Fraseo y Notas">
-                    <button type="button" id="btnModeGuidedPhrasing" class="phrasing-mode-pill active" onclick="window.switchPhrasingWorkspaceMode('guided')">
-                        <strong>🧭 Estudio Guiado DIALS (Pases 1–5 · Offline + IA)</strong>
-                        <span>División por clic, extracción con «…», flechas SVG 🟦🟩🟨, 27 Rels / 19 Genitivos, Gramática Griega y Tutor</span>
-                    </button>
-                    <button type="button" id="btnModeFreePhrasing" class="phrasing-mode-pill" onclick="window.switchPhrasingWorkspaceMode('free')">
-                        <strong>🎨 Lienzo Libre: 9 Colores, Strong, Notas y Exportación PDF/PNG</strong>
-                        <span>Coloreado morfológico palabra por palabra, clic derecho Strong/Interlineal, notas exegéticas y exportación</span>
-                    </button>
-                </div>
-
-                <!-- SUB-VISTA A: ESTUDIO GUIADO DIALS INTERACTIVO -->
-                <div id="phrasingGuidedView" class="phrasing-subview active">
-                    <div id="phrasingGuidedStudioMount"></div>
-                </div>
-
-                <!-- SUB-VISTA B: LIENZO LIBRE DE FRASEO, 9 COLORES, STRONG, NOTAS Y EXPORTACIÓN -->
-                <div id="phrasingFreeCanvasView" class="phrasing-subview" style="display:none;">
-                <div class="workspace-controls">
-                    <div class="lens-toggles">
-                        <label class="lens-toggle"><input type="checkbox" id="toggleGrammar" checked> 🎨 Ver
-                            Gramática</label>
-                        <label class="lens-toggle"><input type="checkbox" id="toggleNotes" checked> 📝 Ver Notas</label>
-                        <label class="lens-toggle"><input type="checkbox" id="toggleStructure" checked> 📐 Ver
-                            Estructura</label>
-                    </div>
-                    <button type="button" id="exportWorkspaceBtn" class="shortcut-btn" style="background:#007bff; color:#fff;">📸
-                        Exportar Análisis (PNG)</button>
-                    <button type="button" id="exportPdfPortraitBtn" class="shortcut-btn" style="background:#e74c3c; color:#fff;">📄
-                        PDF Vertical</button>
-                    <button type="button" id="exportPdfLandscapeBtn" class="shortcut-btn" style="background:#c0392b; color:#fff;">📄
-                        PDF Horizontal</button>
-                </div>
-
-                <div class="interactive-toolbar">
-                    <button type="button" class="color-tool" data-color="#dc3545" title="Sustantivos (Rojo)">
-                        <span class="color-dot" style="background-color: #dc3545"></span> Sustantivos
-                    </button>
-                    <button type="button" class="color-tool" data-color="#28a745" title="Verbos (Verde)">
-                        <span class="color-dot" style="background-color: #28a745"></span> Verbos
-                    </button>
-                    <button type="button" class="color-tool" data-color="#6f42c1" title="Pronombres (Morado)">
-                        <span class="color-dot" style="background-color: #6f42c1"></span> Pronombres
-                    </button>
-                    <button type="button" class="color-tool" data-color="#fd7e14" title="Artículos (Naranja)">
-                        <span class="color-dot" style="background-color: #fd7e14"></span> Artículos
-                    </button>
-                    <button type="button" class="color-tool" data-color="#007bff" title="Genitivos (Azul)">
-                        <span class="color-dot" style="background-color: #007bff"></span> Genitivos
-                    </button>
-                    <button type="button" class="color-tool" data-color="#ffc107" title="Preposiciones (Amarillo)">
-                        <span class="color-dot" style="background-color: #ffc107"></span> Preposiciones
-                    </button>
-                    <button type="button" class="color-tool" data-color="#e91e63" title="Adjetivos (Rosado)">
-                        <span class="color-dot" style="background-color: #e91e63"></span> Adjetivos
-                    </button>
-                    <button type="button" class="color-tool" data-color="#6c757d" title="Adverbios / Conj. (Gris)">
-                        <span class="color-dot" style="background-color: #6c757d"></span> Adverbios / Conj.
-                    </button>
-                    <button type="button" class="color-tool" data-color="#b19cd9" title="Secundarios (Lila)">
-                        <span class="color-dot" style="background-color: #b19cd9"></span> Secundarios
-                    </button>
-                    <button type="button" class="color-tool clear-tool" id="clearHighlight" title="Borrar Formato">🧹
-                        Borrador</button>
-                    <button type="button" class="color-tool clear-all-tool" id="clearAllWorkspace" title="Limpiar todo el panel"
-                        style="background: #dc3545; color: white;">🗑️ Limpiar Todo</button>
-                </div>
-
-                <!-- BARRA DE CONTROL ESTRUCTURAL DIALS (Divide, Indent, Arrows, Label, Savor) -->
-                <div class="dials-helper-bar">
-                    <div class="dials-helper-actions">
-                        <span class="dials-helper-label">📐 DIALS:</span>
-                        <button type="button" id="btnDialsAddLine" class="dials-btn" title="Añadir nueva línea de frase (también puedes pulsar Enter en mitad de una línea para dividirla)">➕ Línea (Enter)</button>
-                        <button type="button" id="btnDialsOutdent" class="dials-btn" title="Reducir sangría (Shift + Tab)">⇤ Menos sangría</button>
-                        <button type="button" id="btnDialsIndent" class="dials-btn" title="Aumentar sangría subordinada y activar flecha (Tab)">⇥ Sangrar (Tab)</button>
-                        <button type="button" class="dials-btn" onclick="openRefDrawer('rels27')" title="Consultar las 27 relaciones subordinadas">📊 27 Rels</button>
-                        <button type="button" class="dials-btn" onclick="openRefDrawer('gen19')" title="Consultar las 19 relaciones genitivas">📘 19 Genitivos</button>
-                        <button type="button" class="dials-btn" onclick="window.sendFreeCanvasToGuidedStudio()" title="Enviar las líneas actuales al Estudio Guiado DIALS">🧭 Llevar a Estudio Guiado</button>
-                    </div>
-                    <div class="dials-legend">
-                        <span title="Frase Genitiva [GEN]: Flecha azul + 19 relaciones de genitivo"><strong style="color:#2563eb;">🟦 └─▶</strong> Genitiva (19)</span>
-                        <span title="Frase Relativa [REL]: Flecha verde apuntando al antecedente (nunca lleva etiqueta)"><strong style="color:#16a34a;">🟩 └─▶</strong> Relativa (sin etiq.)</span>
-                        <span title="Frases Subordinadas [PR, PA, INF, AP, SUB]: Flecha amarilla + 27 relaciones subordinadas"><strong style="color:#ca8a04;">🟨 └─▶</strong> Subordinada (27)</span>
-                    </div>
-                </div>
-
-                <div class="interactive-workspace" contenteditable="true"
-                    aria-placeholder="Pega aquí el texto bíblico o cárgalo arriba para dividir (Enter), sangrar (Tab) y etiquetar (DIALS)..."></div>
-                </div>
+                <!-- HERRAMIENTA UNIFICADA DE FRASEO DIALS + 9 COLORES + STRONG + NOTAS + EXPORTACIÓN PDF/PNG -->
+                <div id="phrasingGuidedStudioMount"></div>
+                <div class="interactive-workspace" style="display:none;" aria-hidden="true"></div>
             </div>
 
             <!-- PESTAÑA 3: ASISTENTE IA -->
@@ -761,6 +681,19 @@
                                     </label>
                                 </div>
                             </div>
+                            <div class="config-item flex-row-between">
+                                <div>
+                                    <label class="config-label" for="sidebarAutoHideConfigToggle">Ocultar Menú Lateral Automáticamente</label>
+                                    <p class="config-sub-label">Aprovecha el 100% del ancho y despliega el menú acercando el mouse al borde izquierdo.</p>
+                                </div>
+                                <div class="toggle-container">
+                                    <span id="sidebarAutoHideConfigLabel" class="toggle-status">Fijo</span>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="sidebarAutoHideConfigToggle">
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                </div>
+                            </div>
                             <div class="config-item">
                                 <label class="config-label" for="workspaceFontSize">Tamaño del Texto Relativo: <span id="fontSizeValue"
                                         class="highlight-val">16</span>px</label>
@@ -891,12 +824,10 @@
             <h2>🔍 Paso 1: Observación y Marcado (Markup: Gramática y 7 Lentes)</h2>
 
             <div class="sub-tabs-container">
-                <button type="button" class="sub-tab-btn paso1-btn active" onclick="openSubTab(event, 'paso1-intro', 'paso1')">🎯 1. Introducción y Mapa EBI</button>
-                <button type="button" class="sub-tab-btn paso1-btn" onclick="openSubTab(event, 'paso1-basica', 'paso1')">🔍 2. Observación Básica</button>
-                <button type="button" class="sub-tab-btn paso1-btn" onclick="openSubTab(event, 'paso1-teoria', 'paso1')">📚 3. Teoría Gramatical (Morfología)</button>
-                <button type="button" class="sub-tab-btn paso1-btn" onclick="openSubTab(event, 'paso1-colores', 'paso1')">🎨 4. Guía de Colores (Capa 1)</button>
-                <button type="button" class="sub-tab-btn paso1-btn" onclick="openSubTab(event, 'paso1-explicacion-markup', 'paso1')">🧬 5. Método Markup (2 Capas + Práctica)</button>
-                <button type="button" class="sub-tab-btn paso1-btn" onclick="openSubTab(event, 'paso1-markup', 'paso1')">💻 6. Guía Visual: Los 7 Lentes</button>
+                <button type="button" class="sub-tab-btn paso1-btn active" onclick="openSubTab(event, 'paso1-intro', 'paso1')">🎯 1. Fundamentos, Mapa EBI y Observación</button>
+                <button type="button" class="sub-tab-btn paso1-btn" onclick="openSubTab(event, 'paso1-teoria', 'paso1')">📚 2. Teoría Gramatical (Morfología)</button>
+                <button type="button" class="sub-tab-btn paso1-btn" onclick="openSubTab(event, 'paso1-colores', 'paso1')">🎨 3. Guía Progresiva de Colores</button>
+                <button type="button" class="sub-tab-btn paso1-btn" onclick="openSubTab(event, 'paso1-explicacion-markup', 'paso1')">🔭 4. Módulo Markup: 2 Capas y 7 Lentes Visuales</button>
             </div>
 
             <!-- SUB-PESTAÑA 1.1: INTRODUCCIÓN Y MAPA MAESTRO EBI -->
@@ -984,52 +915,31 @@
                         </tbody>
                     </table>
                 </div>
-            </div>
 
-            <!-- SUB-PESTAÑA 1.2: OBSERVACIÓN BÁSICA -->
-            <div id="paso1-basica" class="sub-tab-content paso1-content">
+                <!-- UNIFICADO DESDE OBSERVACIÓN BÁSICA Y READ WELL -->
+                <h3 style="margin-top: 28px;">📖 Las 5 Estrategias de Observación Básica («Leer Bien» — <em>Read Well</em>)</h3>
                 <p class="intro-text">
-                    La Observación nos enseña a ver exactamente lo que dice el pasaje sin añadir nuestras propias ideas.
-                    De ella parten la interpretación precisa y la aplicación correcta. Antes de marcar la gramática,
-                    debemos seguir estos sub-pasos metodológicos:
+                    Como enfatiza Biblearc: <em>«Lo que está en juego es toda la vida»</em>. Antes de marcar gramática o trazar relaciones, la Observación pura exige acercarse al texto siguiendo estos 5 hábitos esenciales:
                 </p>
-
                 <div class="highlight-box">
-                    <h4>1. Comience con Oración</h4>
-                    <p>La oración es a menudo el elemento que falta; es el Espíritu Santo quien nos guía a toda la
-                        verdad y nos revela la Palabra. Siempre que abra su Biblia, pídale a Dios que le enseñe.</p>
+                    <h4>1. 🙏 Comience en Oración</h4>
+                    <p>Depender del Espíritu Santo para la iluminación espiritual, no solo del intelecto humano. Siempre que abras la Escritura, pide a Dios ojos para ver maravillas en su ley (Sal 119:18).</p>
                 </div>
-
                 <div class="highlight-box">
-                    <h4>2. Lectura Repetitiva</h4>
-                    <p>El primer paso práctico consiste en leer el pasaje entero varias veces. Esta lectura repetida
-                        permitirá una saturación del contenido y la observación progresiva de datos y conceptos que no
-                        se captan durante las primeras lecturas.</p>
+                    <h4>2. 🔄 Lectura Repetitiva</h4>
+                    <p>Leer el pasaje entero varias veces seguidas produce saturación textual y revela patrones, repeticiones y contrastes que una primera lectura superficial siempre omite.</p>
                 </div>
-
                 <div class="highlight-box">
-                    <h4>3. Hacer las Seis Preguntas Clave (Se realiza con la herramienta Markup)</h4>
-                    <p>Al estudiar cualquier pasaje, cultive el hábito de preguntar constantemente al texto: ¿Quién?,
-                        ¿Qué?, ¿Cuándo?, ¿Dónde?, ¿Por qué? y ¿Cómo? Estas preguntas son los elementos básicos de la
-                        observación precisa y son esenciales para evitar errores interpretativos. <strong>Nota: En
-                            Biblearc, este paso se realiza de manera 100% textual y visual utilizando el Lente 2 (Preguntas) dentro de Markup.</strong></p>
+                    <h4>3. ❓ Hacer las Seis Preguntas Inductivas Clave (Lente 2: Preguntas)</h4>
+                    <p>Interroga directamente al texto: <strong>¿Quién?, ¿Qué?, ¿Cuándo?, ¿Dónde?, ¿Por qué? y ¿Cómo?</strong> En Biblearc este hábito se plasma de forma 100% visual mediante el <strong>Lente 2 (Preguntas)</strong> de <em>Markup</em>.</p>
                 </div>
-
                 <div class="highlight-box">
-                    <h4>4. Identificar el Contexto (Se realiza con la herramienta Markup)</h4>
-                    <p>Observe cuidadosamente la relación del pasaje con los versículos que lo preceden y lo siguen. Lea
-                        la introducción del libro para entender al autor, la fecha, los destinatarios, el propósito y el
-                        tema general de la obra. <strong>Nota: En Biblearc, el reconocimiento de estas estructuras
-                            contextuales se aplica directamente utilizando el Lente 5 (Contexto) dentro de Markup para no divagar.</strong></p>
+                    <h4>4. 🧭 Identificar el Contexto Literario e Histórico (Lente 5: Contexto)</h4>
+                    <p>El significado de un versículo está gobernado por los párrafos que lo rodean y por el propósito global del libro (autor, destinatarios, ocasión). Se documenta directamente con el <strong>Lente 5 (Contexto)</strong>.</p>
                 </div>
-
                 <div class="highlight-box">
-                    <h4>5. Asignar Títulos Tentativos (Se realiza con la herramienta Markup)</h4>
-                    <p>Para esto se necesita pensar y leer el capítulo varias veces, metiéndose de lleno en el libro
-                        para poder extraer su mensaje central. El título que asigne debe ser corto, utilizar palabras
-                        textuales del capítulo, dar un sentido claro del texto y respetar escrupulosamente la idea del
-                        autor. <strong>Nota: Sintetizamos esto visualmente mediante la asignación estricta del Tópico
-                            Principal usando el Lente 3 (Tópicos) de Markup.</strong></p>
+                    <h4>5. 🏷️ Lectura Textual Neutral y Títulos Tentativos (Lente 3: Tópicos)</h4>
+                    <p>Permite que el texto hable por sí mismo sin eiségesis, sintetizando el tema central con palabras textuales del pasaje mediante el <strong>Lente 3 (Tópicos)</strong>.</p>
                 </div>
             </div>
 
@@ -1368,11 +1278,17 @@
                 <p>"Siervo <code>de Cristo</code>"</p>
             </div>
         </div>
-    
+        <div class="info-box" style="margin-top: 14px;">
+            <strong>📘 ¿Buscas las 19 categorías completas de Biblearc con sus fórmulas de comprobación?</strong>
+            <button type="button" class="shortcut-btn" style="margin-left:8px;" onclick="goToConcept('paso2','paso2-27rels','def-19-genitivos')">↗ Ir al Catálogo Maestro de 19 Genitivos (Paso 2.3)</button>
+        </div>
             </div>
 
-            <!-- SUB-PESTAÑA 1.4: GUÍA DE COLORES (100% INTACTA) -->
+            <!-- SUB-PESTAÑA 1.3: GUÍA DE COLORES PROGRESIVA -->
             <div id="paso1-colores" class="sub-tab-content paso1-content">
+                <div class="info-box" style="margin-bottom: 16px;">
+                    <strong>🎨 Nota de Armonización Oficial:</strong> Recuerda que en nuestro flujo de 2 Capas, estos colores corresponden exclusivamente a la <strong>Capa 1 (Morfología Gramatical palabra por palabra)</strong>, mientras que la <strong>Capa 2</strong> usa los trazos y figuras de los <strong>7 Lentes Oficiales</strong> (siguiente pestaña).
+                </div>
 
         <div style="text-align:center; margin-bottom: 20px;">
             <h2>🎨 Guía de Colores BibleArc</h2>
@@ -2230,11 +2146,10 @@
                         <li><label style="cursor:pointer;"><input type="checkbox"> <strong>¿Vinculé cada mandato con su Ancla?</strong> No marqué imperativos aislados sin identificar su fundamento teológico, propósito, medio y manera.</label></li>
                     </ul>
                 </div>
-            </div>
 
-            <!-- SUB-PESTAÑA 1.6: GUÍA VISUAL DE LOS 7 LENTES (IFRAME AUTOCONTENIDO) -->
-            <div id="paso1-markup" class="sub-tab-content paso1-content">
-                <iframe id="markup-iframe" style="width: 100%; height: 2450px; border: none; border-radius: 12px; background: transparent; box-shadow: 0 4px 15px rgba(0,0,0,0.1);"></iframe>
+                <!-- UNIFICADO CON LA GUÍA VISUAL INTERACTIVA DE PANELES BIBLEARC, TABLA DE TRAZOS Y CAPTURAS REALES -->
+                <h3 style="margin-top: 30px;">💻 Simulador Visual de Paneles en Biblearc, Tabla de Trazos y Capturas Reales</h3>
+                <iframe id="markup-iframe" style="width: 100%; height: 2250px; border: none; border-radius: 12px; background: transparent; box-shadow: 0 4px 15px rgba(0,0,0,0.08);"></iframe>
                 <template id="markup-raw-content"><!DOCTYPE html>
 <html lang="es">
 <head>
@@ -2244,37 +2159,10 @@
     <link rel="stylesheet" href="./iframe-style.css">
 </head>
 <body>
-
-
 <div class="container">
-    <h1>GUÍA VISUAL: MARCAJE EXEGÉTICO CON LENTES BIBLEARC</h1>
-    
     <p class="instruction">
-        Esta guía simula la interfaz de usuario de Biblearc para estructurar visualmente el proceso de marcaje exegético de un texto, sin requerir imágenes externas. Utiliza HTML estilizado para replicar las herramientas y sus flujos de datos.
+        Simulación paso a paso de la interfaz real del módulo <strong>Markup</strong> en Biblearc (orden oficial secuencial de los 7 Lentes), seguida de la Tabla Maestra de trazos y las capturas de referencia.
     </p>
-
-    <!-- INICIO COMPLEMENTO: CURSO READ WELL -->
-    <div style="background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 25px; margin-bottom: 40px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
-        <h2 style="color: #2c3e50; border-bottom: 2px solid #e67e22; padding-bottom: 10px; margin-top: 0;">Fase Preparatoria: Estrategias para Leer Bien (Read Well)</h2>
-        <p style="font-size: 1.05em; color: #555;">Antes de usar el módulo de Marcaje (Markup), debemos cultivar el hábito de la lectura profunda y atenta. Como establece el curso: <strong>"Lo que está en juego es toda la vida" (What's at Stake: All of Life).</strong> Toma y lee la Palabra aplicando estas cinco estrategias fundamentales:</p>
-        
-        <div class="objective" style="border-left-color: #e67e22; background-color: #fdf2e9; margin-top: 20px;">
-            <strong style="color: #d35400; font-size: 1.1em;">Las 5 Estrategias para una Mejor Lectura:</strong>
-            <ol style="margin-top: 10px; margin-bottom: 0; padding-left: 20px; line-height: 1.7;">
-                <li><strong>Leer en Oración:</strong> Depender del Espíritu Santo para la iluminación, no solo del intelecto humano.</li>
-                <li><strong>Leer Repetidamente:</strong> La familiaridad con el texto revela detalles precisos que una primera pasada superficial siempre omite.</li>
-                <li><strong>Leer Detenidamente:</strong> Hacer las seis grandes preguntas directamente al texto (¿Quién?, ¿Qué?, ¿Cuándo?, ¿Dónde?, ¿Por qué?, ¿Cómo?).</li>
-                <li><strong>Leer Contextualmente:</strong> Recordar siempre que el significado de un versículo está gobernado y delimitado por los versículos y párrafos que lo rodean.</li>
-                <li><strong>Leer Neutral y Textualmente:</strong> Permitir que el texto hable por sí mismo exactamente como está escrito, sin imponerle presuposiciones doctrinales o alegorías externas (evitar la eiségesis).</li>
-            </ol>
-        </div>
-        
-        <div style="margin-top: 30px; text-align: center; border-bottom: 1px dashed #ddd; padding-bottom: 20px;">
-            <h3 style="color: #3498db; font-size: 1.5em; margin-bottom: 5px;">El Módulo Markup (Marcaje)</h3>
-            <p style="color: #7f8c8d; margin-top: 0;">Aplicando "Leer Bien" directamente en la herramienta visual de Lentes</p>
-        </div>
-    </div>
-    <!-- FIN COMPLEMENTO -->
 
     <div class="step" style="background: #f8f9fa; padding: 20px; border-radius: 10px; border-left: 5px solid #6f42c1;">
         <div class="step-content">
@@ -2628,51 +2516,51 @@
         <summary>📸 Ver Capturas Reales de Referencia en BibleArc (Los 7 Lentes)</summary>
         <div class="lenses-grid">
             <div class="lens-card">
-                <div class="lens-header"><div class="lens-number">1</div><h3>LENS: Puntos de Atención</h3></div>
+                <div class="lens-header"><div class="lens-number">1</div><h3>LENS: Llamadores de Atención</h3></div>
                 <div class="lens-content">
-                    <div class="lens-image"><img src="./Images/puntos de atencion.jpeg" alt="Lente Puntos de Atención"></div>
+                    <div class="lens-image"><img src="./Images/puntos de atencion.jpeg" alt="Lente Llamadores de Atención"></div>
                     <div class="lens-text"><p><strong>Observación visual pura.</strong> Mapea el énfasis del autor aislando repeticiones exactas, repeticiones conceptuales (sinónimos), contrastes y palabras de énfasis principal.</p></div>
                 </div>
             </div>
             <div class="lens-card">
-                <div class="lens-header"><div class="lens-number">2</div><h3>LENS: Commands+</h3></div>
+                <div class="lens-header"><div class="lens-number">2</div><h3>LENS: Preguntas (Questions)</h3></div>
                 <div class="lens-content">
-                    <div class="lens-image"><img src="./Images/commands+.jpeg" alt="Lente Commands+"></div>
+                    <div class="lens-image"><img src="./Images/questions.jpeg" alt="Lente Preguntas"></div>
+                    <div class="lens-text"><p><strong>Interrogación exegética.</strong> Marca preguntas inductivas (¿Por qué?, ¿Cómo?, ¿Para qué?) para dejar que el mismo contexto las responda.</p></div>
+                </div>
+            </div>
+            <div class="lens-card">
+                <div class="lens-header"><div class="lens-number">3</div><h3>LENS: Tópicos (Topics)</h3></div>
+                <div class="lens-content">
+                    <div class="lens-image"><img src="./Images/topics.jpeg" alt="Lente Tópicos"></div>
+                    <div class="lens-text"><p><strong>Observación detallada de temas.</strong> Identifica los actores y temas clave explícitos del pasaje y distingue el Tópico Principal.</p></div>
+                </div>
+            </div>
+            <div class="lens-card">
+                <div class="lens-header"><div class="lens-number">4</div><h3>LENS: Mandatos+ (Commands+)</h3></div>
+                <div class="lens-content">
+                    <div class="lens-image"><img src="./Images/commands+.jpeg" alt="Lente Mandatos+"></div>
                     <div class="lens-text"><p><strong>Desglose de imperativos.</strong> Separa la instrucción pura de todo lo que la rodea: Mandato, Ancla/Razón, Propósito, Medios y Maneras.</p></div>
                 </div>
             </div>
             <div class="lens-card">
-                <div class="lens-header"><div class="lens-number">3</div><h3>LENS: Transiciones</h3></div>
-                <div class="lens-content">
-                    <div class="lens-image"><img src="./Images/transicions.jpeg" alt="Lente Transiciones"></div>
-                    <div class="lens-text"><p><strong>Flujo y giros de cámara.</strong> Mapea los cambios de escenario del autor: Tema/Sujeto, Acción, Tiempo y Lugar.</p></div>
-                </div>
-            </div>
-            <div class="lens-card">
-                <div class="lens-header"><div class="lens-number">4</div><h3>LENS: Contexto</h3></div>
+                <div class="lens-header"><div class="lens-number">5</div><h3>LENS: Contexto (Context)</h3></div>
                 <div class="lens-content">
                     <div class="lens-image"><img src="./Images/context.jpeg" alt="Lente Contexto"></div>
                     <div class="lens-text"><p><strong>Autoridad y tuberías lógicas.</strong> Ancla el texto a su entorno (antes, después, ambos) e identifica citas del Antiguo Testamento.</p></div>
                 </div>
             </div>
             <div class="lens-card">
-                <div class="lens-header"><div class="lens-number">5</div><h3>LENS: Mis Dudas (Questions)</h3></div>
+                <div class="lens-header"><div class="lens-number">6</div><h3>LENS: Transiciones (Transitions)</h3></div>
                 <div class="lens-content">
-                    <div class="lens-image"><img src="./Images/questions.jpeg" alt="Lente Mis Dudas"></div>
-                    <div class="lens-text"><p><strong>Interrogación exegética.</strong> Marca preguntas inductivas (¿Por qué?, ¿Cómo?, ¿Para qué?) para dejar que el mismo contexto las responda.</p></div>
+                    <div class="lens-image"><img src="./Images/transicions.jpeg" alt="Lente Transiciones"></div>
+                    <div class="lens-text"><p><strong>Flujo y giros de cámara.</strong> Mapea los cambios de escenario del autor: Tema/Sujeto, Acción, Tiempo y Lugar.</p></div>
                 </div>
             </div>
             <div class="lens-card">
-                <div class="lens-header"><div class="lens-number">6</div><h3>LENS: Topics (Tópicos)</h3></div>
+                <div class="lens-header"><div class="lens-number">7</div><h3>LENS: Teología (Theology)</h3></div>
                 <div class="lens-content">
-                    <div class="lens-image"><img src="./Images/topics.jpeg" alt="Lente Topics"></div>
-                    <div class="lens-text"><p><strong>Observación detallada de temas.</strong> Identifica los actores y temas clave explícitos del pasaje y distingue el Tópico Principal.</p></div>
-                </div>
-            </div>
-            <div class="lens-card">
-                <div class="lens-header"><div class="lens-number">7</div><h3>LENS: Theology (Teología)</h3></div>
-                <div class="lens-content">
-                    <div class="lens-image"><img src="./Images/theology.jpeg" alt="Lente Theology"></div>
+                    <div class="lens-image"><img src="./Images/theology.jpeg" alt="Lente Teología"></div>
                     <div class="lens-text"><p><strong>Síntesis doctrinal final.</strong> Clasificación que emerge después del análisis textual: Dios Padre, Jesucristo, Espíritu Santo, Evangelio/Salvación y demás doctrinas.</p></div>
                 </div>
             </div>
@@ -2695,15 +2583,25 @@
             </p>
 
             <div class="sub-tabs-container">
-                <button type="button" class="sub-tab-btn paso2-btn active" onclick="openSubTab(event, 'paso2-dials', 'paso2')">🛠️ 1. Los 5 Pases (DIALS) y Flechas</button>
-                <button type="button" class="sub-tab-btn paso2-btn" onclick="openSubTab(event, 'paso2-frases', 'paso2')">🔤 2. Los 9 Tipos de Frases</button>
-                <button type="button" class="sub-tab-btn paso2-btn" onclick="openSubTab(event, 'paso2-27rels', 'paso2')">📊 3. Las 27 Relaciones (Flechas Amarillas)</button>
-                <button type="button" class="sub-tab-btn paso2-btn" onclick="openSubTab(event, 'paso2-biblearc', 'paso2')">💻 4. Módulo Phrasing y 19 Genitivos</button>
-                <button type="button" class="sub-tab-btn paso2-btn" data-subtarget="paso2-curso" onclick="openSubTab(event, 'paso2-curso', 'paso2')">🎓 5. Curso Oficial EQUIP (10 Lecciones)</button>
-                <button type="button" class="sub-tab-btn paso2-btn" data-subtarget="paso2-pdfs" onclick="openSubTab(event, 'paso2-pdfs', 'paso2')">📑 6. Biblioteca PDF Oficial (9 Guías)</button>
+                <button type="button" class="sub-tab-btn paso2-btn active" onclick="openSubTab(event, 'paso2-dials', 'paso2')">🎓 1. Método DIALS y Curso EQUIP (10 Lecciones)</button>
+                <button type="button" class="sub-tab-btn paso2-btn" onclick="openSubTab(event, 'paso2-frases', 'paso2')">🔤 2. Los 9 Tipos y Compatibilidad</button>
+                <button type="button" class="sub-tab-btn paso2-btn" onclick="openSubTab(event, 'paso2-27rels', 'paso2')">🏷️ 3. Las 27 Relaciones y 19 Genitivos</button>
+                <button type="button" class="sub-tab-btn paso2-btn" data-subtarget="paso2-pdfs" onclick="openSubTab(event, 'paso2-pdfs', 'paso2')">📑 4. Biblioteca PDF Oficial (9 Guías)</button>
             </div>
 
             <div id="paso2-dials" class="sub-tab-content paso2-content active">
+                <div class="phrasing-mode-switcher" id="paso2DialsViewBar">
+                    <button type="button" id="btnPaso2SummaryView" class="phrasing-mode-pill active" onclick="window.switchPaso2DialsView('summary')">
+                        <strong>⚡ Mapa Visual Sintético (Diagramas SVG, 5 Pases y Ejemplos)</strong>
+                        <span>Síntesis ilustrada rápida: jerarquía textual, reglas de oro, 3 flechas 🟦🟩🟨 y pasajes resueltos</span>
+                    </button>
+                    <button type="button" id="btnPaso2CourseView" class="phrasing-mode-pill" onclick="window.switchPaso2DialsView('course')">
+                        <strong>📚 Curso Oficial EQUIP Completo (10 Lecciones Paso a Paso)</strong>
+                        <span>Las 10 lecciones oficiales de Biblearc con buscador, capturas, casos resueltos y prácticas en 2 Tesalonicenses</span>
+                    </button>
+                </div>
+
+                <div id="paso2DialsSummaryPane">
                 <h3 id="def-dials">🛠️ 2.1 El Fraseo Estructural (Fundamentos, 5 Pasadas DIALS y Flechas)</h3>
 
                 <!-- FUNDAMENTOS DEL CURSO: DEFINICIÓN, COMPARATIVA Y JERARQUÍA -->
@@ -2975,6 +2873,11 @@
                         <li style="margin-bottom: 5px;"><strong>¿Hay adjetivos, adverbios o aposición (App)?</strong></li>
                         <li><strong>¿Cómo se conectan las cláusulas?</strong> (Busca las conjunciones para establecer la dependencia lógica).</li>
                     </ol>
+                </div>
+                </div><!-- /#paso2DialsSummaryPane -->
+
+                <div id="paso2DialsCoursePane" style="display:none;">
+                    <div id="equipCourseRoot"></div>
                 </div>
             </div>
 
@@ -3252,64 +3155,25 @@
                         frases</strong>."</em> Si no sabemos qué tipo de frase estamos viendo, podemos perder
                 proposiciones importantes del argumento del autor bíblico.</p>
         </div>
-    
+
+        <div id="equipPhraseCompatibilityMount"></div>
             </div>
 
             <div id="paso2-27rels" class="sub-tab-content paso2-content">
+                <h3 id="def-27-relaciones">🏷️ 2.3 Sistema de 3 Flechas, las 27 Relaciones Subordinadas y los 19 Genitivos</h3>
 
-        <h3 id="def-27-relaciones">🔍 2.3 Relaciones Detalladas de Fraseo (Flechas Amarillas):</h3>
-        <div class="info-box">
-            <p>Piper también desarrolló un sistema más detallado con subcategorías específicas que corresponden a las 18
-                relaciones básicas:</p>
-        </div>
+                <div class="highlight-box" style="margin-bottom: 18px;">
+                    <h4>1. Los 3 Colores de Flechas de Conexión en Biblearc (Pase 3: Arrows)</h4>
+                    <ul style="margin-left: 20px; margin-top: 8px;">
+                        <li><strong style="color: #ca8a04;">🟨 Flecha Amarilla (Subordinate Phrase Arrow):</strong> Conecta cláusulas y frases subordinadas (preposicionales, participiales, infinitivas, conjuntivas, aposicionales, sustantivales) con su frase ancla. Se etiqueta con las <strong>27 relaciones subordinadas</strong> (15 de Reiteración, 11 de Declaración Distinta y 1 Contraria).</li>
+                        <li><strong style="color: #2563eb;">🟦 Flecha Azul (Genitive Modifier Arrow):</strong> Conecta una frase genitiva directamente con el <strong>sustantivo cabeza (<em>head noun</em>)</strong> al que modifica. Se etiqueta con los <strong>19 genitivos</strong>.</li>
+                        <li><strong style="color: #16a34a;">🟩 Flecha Verde (Relative Pronoun Arrow):</strong> Conecta el pronombre relativo (<em>que, quien, el cual, cuyo</em>) con su antecedente. <strong>Nunca lleva etiqueta</strong>.</li>
+                    </ul>
+                </div>
 
-        <div class="types-grid">
-            <div class="simple-list">
-                <h4>📋 Apoyo por Reiteración (Restatement):</h4>
-                <ul>
-                    <li><strong>ACCOMPANIMENT:</strong> Compañía</li>
-                    <li><strong>AGENCY:</strong> Agencia/Agente</li>
-                    <li><strong>ANSWER:</strong> Respuesta</li>
-                    <li><strong>COMPARISON:</strong> Comparación</li>
-                    <li><strong>CONTENT:</strong> Contenido</li>
-                    <li><strong>CONTEXT:</strong> Contexto</li>
-                    <li><strong>DISTINCTION:</strong> Distinción</li>
-                    <li><strong>EXAMPLE:</strong> Ejemplo</li>
-                    <li><strong>EXPLANATION:</strong> Explicación</li>
-                    <li><strong>MANNER:</strong> Manera</li>
-                    <li><strong>MEANS:</strong> Medios</li>
-                    <li><strong>NEGATIVE:</strong> Negativo</li>
-                    <li><strong>REFERENCE:</strong> Referencia</li>
-                    <li><strong>STANDARD:</strong> Estándar</li>
-                    <li><strong>SUBSTITUTION:</strong> Sustitución</li>
-                </ul>
-            </div>
-            <div class="simple-list">
-                <h4>📋 Apoyo por Declaración Distinta:</h4>
-                <ul>
-                    <li><strong>ADVANTAGE:</strong> Ventaja</li>
-                    <li><strong>CONDITION:</strong> Condición</li>
-                    <li><strong>DESTINATION:</strong> Destino</li>
-                    <li><strong>DISADVANTAGE:</strong> Desventaja</li>
-                    <li><strong>GROUND:</strong> Fundamento</li>
-                    <li><strong>LOCATIVE:</strong> Locativo</li>
-                    <li><strong>PURPOSE:</strong> Propósito</li>
-                    <li><strong>RESULT:</strong> Resultado</li>
-                    <li><strong>SEPARATION:</strong> Separación</li>
-                    <li><strong>SOURCE:</strong> Fuente</li>
-                    <li><strong>TEMPORAL:</strong> Temporal</li>
-                </ul>
-                <h4 style="margin-top:20px;">📋 Declaración Contraria:</h4>
-                <ul>
-                    <li><strong>CONCESSIVE:</strong> Concesiva</li>
-                </ul>
-            </div>
-        </div>
-
-        <h3>📊 2.4 Tabla Extendida de las 27 Relaciones de Fraseo (Biblearc)</h3>
+        <h4>🟨 2. Tabla Maestra de las 27 Relaciones Subordinadas (Flechas Amarillas)</h4>
         <p class="intro-text">
-            Esta tabla complementa el modelo base de las 18 relaciones, ofreciendo la definición precisa de cada
-            subcategoría y su correspondencia con los tipos de frases identificados en la pestaña anterior (9 Tipos de Frases).
+            Definición precisa de cada una de las 27 relaciones subordinadas y su correspondencia con los tipos de frases compatibles.
         </p>
 
         <div class="subcategory-note">
@@ -3519,73 +3383,11 @@
                 </tr>
             </table>
         </div>
-    
-            </div>
 
-            <div id="paso2-biblearc" class="sub-tab-content paso2-content">
-                <h3 id="def-19-genitivos">💻 2.5 Herramientas del Módulo <code>Phrasing</code> y las 19 Relaciones Genitivas</h3>
-                <p class="intro-text">El módulo <strong>Phrasing</strong> de Biblearc desglosa el pasaje mediante sangrías, tres colores de flechas y dos menús de etiquetas sintácticas:</p>
+                <div id="equipGenitivesUnifiedMount"></div>
 
-                <div class="highlight-box">
-                    <h4>1. Los 3 Colores de Flechas de Conexión (Pase 3: Arrows)</h4>
-                    <p>Estos tres colores corresponden a las <strong>flechas que conectan una frase subordinada con su ancla</strong> (no a resaltados de palabras):</p>
-                    <ul style="margin-left: 20px; margin-top: 10px;">
-                        <li><strong style="color: #d39e00;">Subordinate Phrase Arrow (Flecha Amarilla):</strong> Conecta cláusulas y frases subordinadas (preposicionales, participiales, infinitivas, conjuntivas, etc.) con su frase ancla. Se etiqueta usando las <strong>27 relaciones subordinadas</strong>.</li>
-                        <li><strong style="color: #004085;">Genitive Modifier Arrow (Flecha Azul):</strong> Conecta una frase genitiva directamente con el <strong>sustantivo principal (<em>head noun</em>)</strong> al que modifica. Se etiqueta usando las <strong>19 relaciones genitivas</strong>.</li>
-                        <li><strong style="color: #155724;">Relative Pronoun Arrow (Flecha Verde curva):</strong> Conecta el pronombre relativo (<em>que, quien, el cual, cuyo</em>) con su antecedente. <strong>No lleva etiqueta</strong>.</li>
-                    </ul>
-                </div>
-
-                <div class="example-box">
-                    <h4>2. Menú de Relaciones Subordinadas (Flechas Amarillas — 27 Relaciones)</h4>
-                    <p>Se activa al hacer clic sobre una <strong>flecha amarilla</strong> para clasificar su apoyo sintáctico en tres grupos:</p>
-                    <ul style="margin-left: 20px; margin-top: 8px;">
-                        <li><strong>Apoyo por Reiteración (15 relaciones):</strong> <em>Manner, Means, Agency, Comparison, Standard, Negative, Substitution, Explanation, Content, Context, Distinction, Example, Accompaniment, Reference, Answer</em>.</li>
-                        <li><strong>Apoyo por Declaración Distinta (11 relaciones):</strong> <em>Ground, Result, Purpose, Advantage, Disadvantage, Condition, Temporal, Locative, Source, Destination, Separation</em>.</li>
-                        <li><strong>Apoyo por Declaración Contraria (1 relación):</strong> <em>Concessive</em>.</li>
-                    </ul>
-                </div>
-
-                <div class="info-box">
-                    <h4>3. Menú de Relaciones Genitivas (Flechas Azules — Las 19 Relaciones de Biblearc)</h4>
-                    <p>Se activa sobre una <strong>flecha azul</strong> para precisar cómo modifica el genitivo al sustantivo cabeza:</p>
-                </div>
-
-                <div class="table-container">
-                    <table class="standard-table">
-                        <thead>
-                            <tr>
-                                <th>#</th>
-                                <th>Relación Genitiva (Inglés)</th>
-                                <th>Definición y Ejemplo Exegético</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr><td>1</td><td><strong>Possessive</strong> (Posesivo)</td><td>Indica propiedad o pertenencia directa (<em>La casa de Pedro</em>).</td></tr>
-                            <tr><td>2</td><td><strong>Relationship</strong> (Relación)</td><td>Vínculo interpersonal o familiar (<em>Pablo, apóstol de Jesucristo; hermano de Jacobo</em>).</td></tr>
-                            <tr><td>3</td><td><strong>Partitive</strong> (Partitivo)</td><td>Designa el todo del cual el sustantivo cabeza es una parte (<em>Algunos de los discípulos</em>).</td></tr>
-                            <tr><td>4</td><td><strong>Attributive</strong> (Atributivo)</td><td>El genitivo actúa como adjetivo calificando al sustantivo cabeza (<em>Palabra de verdad</em> = palabra verdadera).</td></tr>
-                            <tr><td>5</td><td><strong>Attributed</strong> (Atribuido)</td><td>El sustantivo cabeza expresa una cualidad atribuida al genitivo (<em>La riqueza de su gracia</em>).</td></tr>
-                            <tr><td>6</td><td><strong>Producer</strong> (Productor)</td><td>El genitivo produce o genera el sustantivo cabeza (<em>El fruto del Espíritu</em>).</td></tr>
-                            <tr><td>7</td><td><strong>Product</strong> (Producto)</td><td>El sustantivo cabeza produce lo nombrado en el genitivo (<em>El evangelio de la paz</em>).</td></tr>
-                            <tr><td>8</td><td><strong>Material</strong> (Material)</td><td>Indica la sustancia de la que algo está hecho (<em>Vaso de barro; altar de piedra</em>).</td></tr>
-                            <tr><td>9</td><td><strong>Contents</strong> (Contenido)</td><td>Indica aquello de lo que está lleno o compuesto el sustantivo cabeza (<em>Copa de vino; lleno de gozo</em>).</td></tr>
-                            <tr><td>10</td><td><strong>Subordination</strong> (Subordinación)</td><td>Indica dominio, autoridad o sujeción sobre algo (<em>Señor de señores; siervo de Cristo</em>).</td></tr>
-                            <tr><td>11</td><td><strong>Separation</strong> (Separación)</td><td>Indica distanciamiento o liberación respecto a algo (<em>Libre del pecado; lejos de la verdad</em>).</td></tr>
-                            <tr><td>12</td><td><strong>Origin / Source</strong> (Origen / Fuente)</td><td>Indica procedencia o fuente de la cual emana algo (<em>Jesús de Nazaret; la paz de Dios</em>).</td></tr>
-                            <tr><td>13</td><td><strong>Reference</strong> (Referencia)</td><td>Indica aquello con respecto a lo cual es verdad el sustantivo cabeza (<em>Celo de Dios</em> = celo respecto a Dios).</td></tr>
-                            <tr><td>14</td><td><strong>Apposition / Epexegetical</strong> (Aposición)</td><td>El genitivo define o identifica exactamente qué es el sustantivo cabeza (<em>El don del Espíritu</em> = el don es el Espíritu).</td></tr>
-                            <tr><td>15</td><td><strong>Subjective</strong> (Subjetivo)</td><td>El genitivo realiza la acción verbal implícita (<em>El amor de Dios</em> = Dios ama).</td></tr>
-                            <tr><td>16</td><td><strong>Objective</strong> (Objetivo)</td><td>El genitivo recibe la acción verbal implícita (<em>El amor de Dios</em> = amor hacia Dios).</td></tr>
-                            <tr><td>17</td><td><strong>Time / Temporal</strong> (Tiempo)</td><td>Sitúa cuándo ocurre el sustantivo cabeza (<em>En los días de Herodes</em>).</td></tr>
-                            <tr><td>18</td><td><strong>Location / Place</strong> (Lugar)</td><td>Sitúa dónde ocurre o pertenece el sustantivo cabeza (<em>La iglesia de Corinto</em>).</td></tr>
-                            <tr><td>19</td><td><strong>Descriptive</strong> (Descriptivo)</td><td>Categoría general usada <strong>únicamente como último recurso</strong> cuando ninguna de las 18 anteriores encaja.</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <div class="connection-box">
-                    <h4>📖 Ejemplo de Fraseo DIALS: 2 Corintios 5:21</h4>
+                <div class="connection-box" style="margin-top: 22px;">
+                    <h4>📖 Ejemplo Integral de Fraseo DIALS con 3 Flechas: 2 Corintios 5:21</h4>
                     <pre style="background: #1e293b; color: #f8fafc; padding: 15px; border-radius: 8px; overflow-x: auto; font-family: 'Roboto Mono', monospace; font-size: 0.9em; line-height: 1.6;">[U] Al que no conoció pecado,
 [U] lo hizo pecado
     └─▶🟨 por nosotros,                [Label: Advantage / Ventaja]
@@ -3593,23 +3395,11 @@
         └─▶🟦 de Dios                  [Head noun: "justicia" | Label: Origin / Source]
         └─▶🟨 en Él.                    [Label: Context / Spheric]</pre>
                 </div>
-
-                <!-- MATRIZ DE COMPATIBILIDAD (L7-L9) Y PRUEBAS DIAGNÓSTICAS DE 19 GENITIVOS -->
-                <div id="equipDiagnosticsMount"></div>
             </div>
 
-            <!-- SUB-PESTAÑA 5: VISOR INTEGRADO DEL CURSO OFICIAL EQUIP (10 LECCIONES COMPLETO) -->
-            <div id="paso2-curso" class="sub-tab-content paso2-content">
-                <h3 id="def-curso-equip">🎓 2.5 Curso Oficial Completo: <em>Phrasing — Trazando los Argumentos Bíblicos</em> (10 Lecciones)</h3>
-                <p class="intro-text">
-                    Guía exhaustiva en español de las <strong>10 Lecciones oficiales de Biblearc EQUIP</strong>: los 5 Pases DIALS, profundización en frases verbales y no verbales, matrices de compatibilidad, ejemplos ilustrados y modelos resueltos del instructor sobre <em>2 Tesalonicenses</em>. Conectado directamente con el <strong>Estudio Guiado DIALS</strong> de nuestra Mesa de Trabajo y las <strong>9 Biblias Locales</strong>.
-                </p>
-                <div id="equipCourseRoot"></div>
-            </div>
-
-            <!-- SUB-PESTAÑA 6: BIBLIOTECA OFICIAL DE 9 PDFs DE REFERENCIA -->
+            <!-- SUB-PESTAÑA 4: BIBLIOTECA OFICIAL DE 9 PDFs DE REFERENCIA -->
             <div id="paso2-pdfs" class="sub-tab-content paso2-content">
-                <h3 id="def-pdfs-equip">📑 2.6 Biblioteca de Hojas de Referencia y Guías PDF Oficiales</h3>
+                <h3 id="def-pdfs-equip">📑 2.4 Biblioteca de Hojas de Referencia y Guías PDF Oficiales</h3>
                 <p class="intro-text">
                     Consulta o descarga sin conexión las <strong>9 guías oficiales en PDF</strong> del método de Fraseo (Los 5 Pases, Los 9 Tipos de Frases, Las 27 Relaciones, Los 19 Genitivos, Hoja de Conjunciones, Cabeza-Corazón-Manos, Bosquejo de 2 Tesalonicenses, Sílabo y <em>The Minister and His Greek NT</em>).
                 </p>
@@ -4222,7 +4012,8 @@
 
             <!-- SUB-PESTAÑA 5.2: SABOREAR Y APLICACIÓN PRÁCTICA -->
             <div id="paso5-savor" class="sub-tab-content paso5-content">
-                <h3 id="def-savor">🔥 5.2 Saborear (<code>Savor</code>) y Aplicación Inductiva Fiel</h3>
+                <h3 id="def-savor">🔥 5.2 Saborear (<code>Savor</code>) y Aplicación Inductiva Integral</h3>
+                <div id="liveSavorSyncMount" class="info-box" style="display:none; margin-bottom:16px;"></div>
                 <div class="types-grid">
                     <div class="type-card" style="border-top-color: #2a5298;">
                         <h4>🧠 1. Cabeza (Mente)</h4>
@@ -4329,8 +4120,13 @@
     <div id="refDrawerBackdrop" class="ref-drawer-backdrop" onclick="closeRefDrawer()"></div>
     <aside id="refDrawer" class="ref-drawer" aria-label="Consulta rápida exegética">
         <div class="ref-drawer-header">
-            <strong style="font-size:0.95em;">📚 Consulta Rápida Paralela</strong>
+            <strong style="font-size:0.95em;">📚 Guía y Buscador Gramatical Flotante</strong>
             <button type="button" class="shortcut-btn" onclick="closeRefDrawer()">✕ Cerrar</button>
+        </div>
+        <div style="padding:8px 14px; border-bottom:1px solid rgba(148,163,184,0.22);">
+            <input type="text" id="refDrawerSearchInput" placeholder="🔎 Buscar conector, preposición griega, relación o genitivo..."
+                style="width:100%; padding:7px 10px; border-radius:7px; border:1px solid #cbd5e1; font-size:0.83rem; background:inherit; color:inherit;"
+                oninput="window.onRefDrawerSearch(this.value)" />
         </div>
         <div class="ref-drawer-tabs" role="tablist">
             <button type="button" class="ref-drawer-tab active" data-dtab="colores" onclick="renderDrawerTab('colores')">9 Colores</button>
