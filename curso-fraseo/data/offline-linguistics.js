@@ -177,7 +177,8 @@ window.ExegesisLinguistics = (function () {
     // poder / deber / querer
     'puedo', 'puedes', 'puede', 'podemos', 'podéis', 'pueden', 'podía', 'podían', 'pude', 'pudo', 'pudieron', 'podré', 'podrá', 'podrán', 'pueda', 'puedan',
     'debo', 'debes', 'debe', 'debemos', 'debéis', 'deben', 'debía', 'debían', 'debió', 'debería',
-    'quiero', 'quieres', 'quiere', 'queremos', 'queréis', 'quieren', 'quería', 'querían', 'quise', 'quisiste', 'quiso', 'quisieron', 'quiera', 'quieran',
+    'quiero', 'quieres', 'quiere', 'queremos', 'queréis', 'quieren', 'quería', 'querían', 'quise', 'quisiste', 'quiso', 'quisieron', 'quiera', 'quieran', 'querré', 'querrás', 'querrá', 'querremos', 'querrán', 'querría', 'querrían',
+    'habré', 'habrás', 'habrá', 'habremos', 'habrán', 'podrán', 'pondrán', 'saldrán', 'vendrán', 'tendrán', 'harán', 'dirán', 'sabrán', 'valdrá', 'valdrán', 'cabrá', 'cabrán',
     // otros verbos bíblicos y generales clave en presente/pretérito
     'amo', 'amas', 'ama', 'amamos', 'amáis', 'aman', 'amó', 'amaron', 'amad',
     'creo', 'crees', 'cree', 'creemos', 'creéis', 'creen', 'creyó', 'creyeron', 'creed',
@@ -284,8 +285,8 @@ window.ExegesisLinguistics = (function () {
   // --------------------------------------------------------------------------
   function cleanToken(w) {
     return String(w || '')
-      .replace(/^[«"“‘'¿¡(\[{•\-–—]+/, '')
-      .replace(/[,.;:!?»"”’')\]}]+$/g, '')
+      .replace(/^[«»"“”‘’'¿¡(\[{•\-–—]+/, '')
+      .replace(/[,.;:!?«»"“”‘’')\]}]+$/g, '')
       .trim();
   }
 

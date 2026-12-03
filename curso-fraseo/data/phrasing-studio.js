@@ -1822,23 +1822,14 @@ window.PhrasingStudio = (function () {
     if (state.currentPass === 0) return '';
     const pal = getPalette();
     const lenses = state.lenses || { grammar: true, notes: true, structure: true };
+    const hasEngine = !!window.ExegesisLinguistics;
     return `
-      <div class="st-chromatic-bar">
-        <div class="st-chromatic-top">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.toggleColorBar()">
-              🎨 ${showColorBar ? 'Ocultar Pinceles (9 Colores)' : 'Mostrar Pinceles (9 Colores)'}
-            </button>
-            <span style="font-size:0.76rem;opacity:0.8;">🖱️ <strong>Clic derecho</strong> en cualquier palabra → Strong, Interlineal, Gramática o Nota Exegética</span>
-          </div>
-          <div class="st-lenses-inline">
-            <label title="Mostrar u ocultar colores gramaticales"><input type="checkbox" ${lenses.grammar ? 'checked' : ''} onchange="PhrasingStudio.toggleLens('grammar', this.checked)" /> 🎨 Colores</label>
-            <label title="Mostrar u ocultar notas exegéticas"><input type="checkbox" ${lenses.notes ? 'checked' : ''} onchange="PhrasingStudio.toggleLens('notes', this.checked)" /> 📝 Notas</label>
-            <label title="Mostrar u ocultar sangrías, flechas y etiquetas DIALS"><input type="checkbox" ${lenses.structure ? 'checked' : ''} onchange="PhrasingStudio.toggleLens('structure', this.checked)" /> 📐 Estructura</label>
-          </div>
-        </div>
-        ${showColorBar ? `
-          <div class="st-brushes-row">
+      <div class="st-ribbon">
+        <div class="st-ribbon-group st-ribbon-brushes">
+          <button type="button" class="st-ribbon-toggle" onclick="PhrasingStudio.toggleColorBar()" title="${showColorBar ? 'Ocultar' : 'Mostrar'} los 9 pinceles gramaticales">
+            🎨 <span>${showColorBar ? '9 Colores' : 'Mostrar 9 Colores'}</span> <em>${showColorBar ? '▾' : '▸'}</em>
+          </button>
+          ${showColorBar ? `
             ${pal.map(c => {
               const isAct = activeBrush && activeBrush.id === c.id;
               return `
@@ -1849,14 +1840,42 @@ window.PhrasingStudio = (function () {
                 </button>
               `;
             }).join('')}
+            <span class="st-ribbon-sep"></span>
             <button type="button" class="st-brush-pill ${activeBrush === 'eraser' ? 'active eraser' : ''}"
-              onclick="PhrasingStudio.selectBrush('eraser')" title="Quitar color de una palabra">🧹 Borrador</button>
-            ${activeBrush ? `<button type="button" class="st-brush-pill" onclick="PhrasingStudio.selectBrush(null)">✋ Soltar pincel</button>` : ''}
-            <button type="button" class="st-brush-pill" onclick="PhrasingStudio.clearAllColorsAndNotes()" title="Limpiar solo colores y notas conservando frases">🗑️ Limpiar marcas</button>
-          </div>
-        ` : ''}
+              onclick="PhrasingStudio.selectBrush('eraser')" title="Borrador: quitar color de una palabra">🧹</button>
+            ${activeBrush ? `<button type="button" class="st-brush-pill" onclick="PhrasingStudio.selectBrush(null)" title="Soltar pincel activo">✋</button>` : ''}
+            ${hasEngine ? `
+              <button type="button" class="st-brush-pill st-auto-color" onclick="PhrasingStudio.autoColorLines('all', false)" title="Colorear automáticamente (motor morfológico offline) todas las palabras sin color del pasaje visible">🪄 Auto-colorear</button>
+              <button type="button" class="st-brush-pill" onclick="PhrasingStudio.autoColorLines('line', true)" title="Recolorear solo la frase seleccionada con el motor offline">🪄 Frase</button>
+            ` : ''}
+            <button type="button" class="st-brush-pill" onclick="PhrasingStudio.clearAllColorsAndNotes()" title="Limpiar solo colores y notas conservando frases">🗑️</button>
+          ` : ''}
+        </div>
+        <div class="st-ribbon-group st-lenses-inline" title="Clic derecho en cualquier palabra → Strong, Interlineal, Gramática o Nota Exegética">
+          <span class="st-ribbon-label">Lentes</span>
+          <label class="st-switch ${lenses.grammar ? 'on' : ''}"><input type="checkbox" ${lenses.grammar ? 'checked' : ''} onchange="PhrasingStudio.toggleLens('grammar', this.checked)" /> 🎨 Colores</label>
+          <label class="st-switch ${lenses.notes ? 'on' : ''}"><input type="checkbox" ${lenses.notes ? 'checked' : ''} onchange="PhrasingStudio.toggleLens('notes', this.checked)" /> 📝 Notas</label>
+          <label class="st-switch ${lenses.structure ? 'on' : ''}"><input type="checkbox" ${lenses.structure ? 'checked' : ''} onchange="PhrasingStudio.toggleLens('structure', this.checked)" /> 📐 Estructura</label>
+        </div>
       </div>
     `;
+  }
+
+  function getPassCompletion(n) {
+    const L = state.lines || [];
+    if (!L.length) return false;
+    if (n === 0) return true;
+    if (n === 1) return L.every(l => !!l.type);
+    if (n === 2) return L.some(l => (l.indent || 0) === 0) && L.some(l => (l.indent || 0) > 0) && L.every(l => !(['Genitive', 'Relative', 'Appositional'].includes(l.type) && (l.indent || 0) === 0));
+    if (n === 3) return L.every(l => (l.indent || 0) === 0 || l.isList || !!l.anchorId);
+    if (n === 4) return L.every(l => {
+      if ((l.indent || 0) === 0 || l.isList) return true;
+      if (l.type === 'Genitive') return !!l.genRel;
+      if (l.type === 'Relative') return true;
+      return !!l.rel;
+    });
+    if (n === 5) return !!(state.savor && state.savor.head && state.savor.heart && state.savor.hands);
+    return false;
   }
 
   function render() {
@@ -1870,7 +1889,7 @@ window.PhrasingStudio = (function () {
           goal: 'Edita, divide, sangra, conecta flechas 🟦🟩🟨, etiqueta relaciones y colorea palabras en un único lienzo sin cambiar de etapa.',
           goldenRules: [
             'Pasa el cursor entre palabras y pulsa | para dividir una nueva frase conservando colores y notas.',
-            'Selecciona cualquiera de los 9 pinceles arriba y haz clic sobre las palabras para aplicar cromatismo morfológico.',
+            'Selecciona cualquiera de los 9 pinceles arriba (o pulsa 🪄 Auto-colorear) para aplicar cromatismo morfológico.',
             'Haz clic derecho sobre cualquier palabra para consultar Strong Griego/Hebreo, abrir el Interlineal o guardar una Nota Exegética.'
           ],
           lessonLinks: [
@@ -1882,76 +1901,68 @@ window.PhrasingStudio = (function () {
       : (K.PASSES[state.currentPass] || K.PASSES[0]);
 
     let html = `
-      <div class="st-shell">
-        <div class="st-header">
-          <div>
-            <div class="st-kicker">Taller Unificado Paso 2 • DIALS + 9 Colores + Strong + Notas + IA</div>
-            <h3 class="st-main-title">📐 Mesa y Estudio de Fraseo Estructural (${esc(state.passageRef)})</h3>
-            <div class="st-sub-meta">${state.verses.length} versículo${state.verses.length === 1 ? '' : 's'} • ${state.lines.length} frase${state.lines.length === 1 ? '' : 's'} ${activeBrush ? `• 🖌️ Pincel activo: <strong>${esc(activeBrush === 'eraser' ? 'Borrador' : activeBrush.label)}</strong>` : ''}</div>
+      <div class="st-shell st-exec" onclick="if(!event.target.closest('.st-dropdown')) PhrasingStudio.closeExportMenu()">
+        <div class="st-header st-exec-header">
+          <div class="st-exec-title">
+            <div class="st-kicker">Paso 2 · Estudio DIALS · 9 Colores · Strong · Notas</div>
+            <h3 class="st-main-title">📐 ${esc(state.passageRef)}</h3>
+            <div class="st-sub-meta">
+              <span class="st-meta-chip">📖 ${state.verses.length} versículo${state.verses.length === 1 ? '' : 's'}</span>
+              <span class="st-meta-chip">☰ ${state.lines.length} frase${state.lines.length === 1 ? '' : 's'}</span>
+              ${window.ExegesisLinguistics ? '<span class="st-meta-chip ok" title="Motor morfosintáctico offline profundo activo">🧠 Motor Offline Pro</span>' : ''}
+              ${activeBrush ? `<span class="st-meta-chip brush">🖌️ ${esc(activeBrush === 'eraser' ? 'Borrador' : activeBrush.label)}</span>` : ''}
+            </div>
           </div>
-          <div class="st-top-controls">
-            <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.undo()" ${undoStack.length ? '' : 'disabled'} title="Deshacer último cambio">↶ Deshacer</button>
-            <button type="button" class="st-btn primary st-sm" onclick="PhrasingStudio.exportDocument('png')" ${exportBusy ? 'disabled' : ''} title="Descargar diagrama completo con colores y notas en imagen PNG">📸 PNG</button>
-            <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.exportDocument('pdf-portrait')" ${exportBusy ? 'disabled' : ''} title="Exportar reporte multipágina en PDF Vertical">📄 PDF Vert.</button>
-            <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.exportDocument('pdf-landscape')" ${exportBusy ? 'disabled' : ''} title="Exportar reporte multipágina en PDF Horizontal">📄 PDF Horiz.</button>
-            <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.sendStudyToMainAiAssistant()" title="Enviar diagrama al Asistente Exegético IA de 5 Etapas">🧠 IA 5 Etapas</button>
-            <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.openSavedModal()">📂 Estudios (${getSavedStudies().length})</button>
-            <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.openAiModal()">
-              ⚙️ IA: <span style="color:${aiReady ? '#16a34a' : 'inherit'};font-weight:700;">${esc(getAiStatusBadgeText())}</span>
-            </button>
+          <div class="st-exec-right">
+            <div class="st-seg" role="tablist" aria-label="Modo de estudio">
+              <button type="button" class="st-seg-btn ${state.mode === 'offline' ? 'active' : ''}" onclick="PhrasingStudio.setMode('offline')" title="Modo A: motor morfosintáctico local, 9 Biblias, auto-división, auto-coloreado y reglas del curso (100% offline)">🧭 Modo A · Offline</button>
+              <button type="button" class="st-seg-btn ${state.mode === 'copilot' ? 'active' : ''}" onclick="PhrasingStudio.setMode('copilot')" title="Modo B1: tú fraseas y el Tutor IA te da pistas socráticas y evalúa">🤝 B1 · Co-piloto IA</button>
+              <button type="button" class="st-seg-btn ${state.mode === 'autopilot' ? 'active' : ''}" onclick="PhrasingStudio.setMode('autopilot')" title="Modo B2: la IA ejecuta los 5 pases y te explica cada decisión">🤖 B2 · Demo IA</button>
+            </div>
+            <div class="st-top-controls">
+              <button type="button" class="st-icon-btn" onclick="PhrasingStudio.undo()" ${undoStack.length ? '' : 'disabled'} title="Deshacer último cambio">↶</button>
+              <div class="st-dropdown ${exportMenuOpen ? 'open' : ''}">
+                <button type="button" class="st-btn primary st-sm" onclick="event.stopPropagation(); PhrasingStudio.toggleExportMenu()" ${exportBusy ? 'disabled' : ''}>📤 Exportar ▾</button>
+                ${exportMenuOpen ? `
+                  <div class="st-dropdown-menu" onclick="event.stopPropagation(); PhrasingStudio.closeExportMenu()">
+                    <button type="button" onclick="PhrasingStudio.exportDocument('png')">📸 Imagen PNG (colores y notas)</button>
+                    <button type="button" onclick="PhrasingStudio.exportDocument('pdf-portrait')">📄 PDF Vertical (A4)</button>
+                    <button type="button" onclick="PhrasingStudio.exportDocument('pdf-landscape')">📄 PDF Horizontal (A4)</button>
+                    <button type="button" onclick="PhrasingStudio.copyPlainDiagram()">📋 Copiar como texto</button>
+                    <button type="button" onclick="PhrasingStudio.exportJson()">⬇ Archivo JSON</button>
+                    <div class="st-dropdown-sep"></div>
+                    <button type="button" onclick="PhrasingStudio.sendStudyToMainAiAssistant()">🧠 Enviar al Asistente IA de 5 Etapas</button>
+                  </div>
+                ` : ''}
+              </div>
+              <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.openSavedModal()" title="Mis estudios guardados">📂 Estudios (${getSavedStudies().length})</button>
+              <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.openAiModal()" title="Configurar IA (opcional)">
+                ⚙️ <span class="st-ai-dot ${aiReady ? 'on' : ''}"></span>${esc(getAiStatusBadgeText())}
+              </button>
+            </div>
           </div>
         </div>
 
-        <div class="st-mode-bar">
-          <button type="button" class="st-mode-btn ${state.mode === 'offline' ? 'active' : ''}" onclick="PhrasingStudio.setMode('offline')">
-            <strong>🧭 Modo A: 100% Offline Guiado</strong>
-            <span>Motor gramatical local, 9 Biblias, colores y reglas del curso</span>
-          </button>
-          <button type="button" class="st-mode-btn ${state.mode === 'copilot' ? 'active' : ''}" onclick="PhrasingStudio.setMode('copilot')">
-            <strong>🤝 Modo B1: Co-piloto Estudiante + IA</strong>
-            <span>Tú fraseas y el Tutor IA te da pistas socráticas y evalúa</span>
-          </button>
-          <button type="button" class="st-mode-btn ${state.mode === 'autopilot' ? 'active' : ''}" onclick="PhrasingStudio.setMode('autopilot')">
-            <strong>🤖 Modo B2: Demostración Completa por IA</strong>
-            <span>La IA ejecuta los 5 pases y te explica cada decisión paso a paso</span>
-          </button>
-        </div>
-
-        <div class="st-stepper">
-          ${K.PASSES.map(p => `
-            <button type="button" class="st-step-tab ${state.currentPass === p.num ? 'active' : ''} ${state.currentPass > p.num && state.currentPass !== 6 ? 'done' : ''}"
-              onclick="PhrasingStudio.goToPass(${p.num})">
-              <span>${esc(p.shortTitle)}</span>
+        <div class="st-stepper st-pipeline">
+          ${K.PASSES.map(p => {
+            const isDone = p.num > 0 && getPassCompletion(p.num);
+            const label = String(p.shortTitle || '').replace(/^\d+\.\s*/, '');
+            return `
+            <button type="button" class="st-step-tab ${state.currentPass === p.num ? 'active' : ''} ${isDone ? 'done' : ''}"
+              onclick="PhrasingStudio.goToPass(${p.num})" title="${esc(p.title)}">
+              <span class="st-step-num">${isDone && state.currentPass !== p.num ? '✓' : p.num}</span>
+              <span class="st-step-lbl">${esc(label)}</span>
             </button>
-          `).join('')}
+          `;
+          }).join('<span class="st-step-link"></span>')}
           <button type="button" class="st-step-tab all-in-one ${state.currentPass === 6 ? 'active' : ''}"
             onclick="PhrasingStudio.goToPass(6)" title="Ver y editar simultáneamente división, sangría, flechas, etiquetas, 9 colores y notas">
-            <span>⚡ 6. Vista Integral Libre</span>
+            <span class="st-step-num">⚡</span><span class="st-step-lbl">Vista Integral</span>
           </button>
         </div>
 
         ${renderChromaticAndLensBar()}
     `;
-
-    if (state.currentPass >= 1 && state.currentPass <= 4 && state.verses.length > 1) {
-      html += `
-        <div class="st-verse-bar">
-          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-            <span style="font-size:0.8rem; font-weight:700;">Versículos:</span>
-            <button type="button" class="st-v-pill ${state.activeVerse === 'all' ? 'active' : ''}" onclick="PhrasingStudio.setActiveVerse('all')">Todos (${esc(state.verses[0].verse)}–${esc(state.verses[state.verses.length - 1].verse)})</button>
-            ${state.verses.map(v => `
-              <button type="button" class="st-v-pill ${state.activeVerse === v.verse ? 'active' : ''}" onclick="PhrasingStudio.setActiveVerse('${esc(v.verse)}')">v. ${esc(v.verse)}</button>
-            `).join('')}
-          </div>
-          ${state.activeVerse !== 'all' && state.currentPass >= 2 ? `
-            <label style="font-size:0.79rem; cursor:pointer; display:flex; align-items:center; gap:5px;">
-              <input type="checkbox" ${state.showPrevContext ? 'checked' : ''} onchange="PhrasingStudio.togglePrevContext(this.checked)" />
-              Ver versículos previos como contexto de anclaje
-            </label>
-          ` : ''}
-        </div>
-      `;
-    }
 
     if (state.currentPass === 4) {
       const genCount = state.lines.filter(l => l.type === 'Genitive').length;
@@ -2144,16 +2155,34 @@ window.PhrasingStudio = (function () {
       }
     }
 
+    const verseSelectorInline = (state.currentPass >= 1 && state.currentPass <= 4 && state.verses.length > 1) ? `
+      <div class="st-verse-inline">
+        <span class="st-ribbon-label">Versículo</span>
+        <button type="button" class="st-v-pill ${state.activeVerse === 'all' ? 'active' : ''}" onclick="PhrasingStudio.setActiveVerse('all')">Todos (${esc(state.verses[0].verse)}–${esc(state.verses[state.verses.length - 1].verse)})</button>
+        ${state.verses.map(v => `
+          <button type="button" class="st-v-pill ${state.activeVerse === v.verse ? 'active' : ''}" onclick="PhrasingStudio.setActiveVerse('${esc(v.verse)}')">v.${esc(v.verse)}</button>
+        `).join('')}
+        ${state.activeVerse !== 'all' && state.currentPass >= 2 ? `
+          <label class="st-switch ${state.showPrevContext ? 'on' : ''}" title="Mostrar versículos previos como contexto de anclaje">
+            <input type="checkbox" ${state.showPrevContext ? 'checked' : ''} onchange="PhrasingStudio.togglePrevContext(this.checked)" /> Contexto previo
+          </label>
+        ` : ''}
+      </div>
+    ` : '';
+
     const coachBtns = `
-      <div class="st-canvas-toolbar">
-        <div style="font-size:0.81rem; opacity:0.88;">
-          ${state.currentPass === 1 ? '💡 Clic en la barra roja <strong>|</strong> entre palabras para dividir, o elige un pincel arriba para colorear.' : ''}
-          ${state.currentPass === 2 ? '💡 Usa <strong>◀ / ▶</strong> para sangrar subordinadas y <strong>☰</strong> para alinear listas.' : ''}
-          ${state.currentPass === 3 ? '💡 Conecta cada frase sangrada: 🟦 Genitiva, 🟩 Relativa y 🟨 Subordinada.' : ''}
-          ${state.currentPass === 4 ? (state.subStage4 === 'genitives' ? '💡 Etiqueta los <strong>19 Genitivos (🟦)</strong>.' : '💡 Etiqueta las <strong>27 Subordinadas (🟨)</strong>.') : ''}
-          ${state.currentPass === 6 ? '⚡ <strong>Vista Integral Libre:</strong> divide con <strong>|</strong>, sangra con <strong>◀/▶</strong>, conecta flechas, etiqueta y pinta colores todo en un mismo lugar.' : ''}
+      <div class="st-canvas-toolbar st-exec-canvas-bar">
+        <div class="st-canvas-bar-left">
+          ${verseSelectorInline}
+          <div class="st-canvas-tip">
+            ${state.currentPass === 1 ? '💡 Pasa entre palabras y pulsa <strong>|</strong> para dividir, o usa <strong>Clic derecho</strong> → Strong / Notas.' : ''}
+            ${state.currentPass === 2 ? '💡 Usa <strong>◀ / ▶</strong> para sangrar subordinadas y <strong>☰</strong> para alinear listas.' : ''}
+            ${state.currentPass === 3 ? '💡 Conecta cada frase sangrada: 🟦 Genitiva, 🟩 Relativa y 🟨 Subordinada.' : ''}
+            ${state.currentPass === 4 ? (state.subStage4 === 'genitives' ? '💡 Etiqueta los <strong>19 Genitivos (🟦)</strong> usando las pruebas del panel derecho.' : '💡 Etiqueta las <strong>27 Subordinadas (🟨)</strong>.') : ''}
+            ${state.currentPass === 6 ? '⚡ <strong>Vista Integral:</strong> divide con <strong>|</strong>, sangra, conecta flechas, etiqueta y pinta 9 colores en un solo lienzo.' : ''}
+          </div>
         </div>
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <div style="display:flex; gap:6px; flex-wrap:wrap; flex-shrink:0;">
           <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.runOfflineReview()">✅ Revisar (Offline)</button>
           ${(state.mode !== 'offline' || hasAiReady()) ? `
             <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.askAiCoach('hint')" ${aiBusy ? 'disabled' : ''}>💡 Pista IA</button>
@@ -2175,13 +2204,29 @@ window.PhrasingStudio = (function () {
       })();
 
       const dotCls = ln.type === 'Genitive' ? 'blue' : (ln.type === 'Relative' ? 'green' : (effIndent > 0 ? 'yellow' : ''));
+      let diagDot = '';
+      if (!isContext && (state.currentPass === 1 || state.currentPass === 6) && window.ExegesisLinguistics) {
+        const dRow = getDeepDiagnosis(ln);
+        if (dRow && (dRow.goldenRuleAlert || dRow.mismatchAlert)) {
+          diagDot = `<span class="st-diag-dot warn" title="${esc(dRow.goldenRuleAlert ? dRow.goldenRuleAlert.message : dRow.mismatchAlert.message)}">!</span>`;
+        } else if (dRow && dRow.splitPlan && dRow.splitPlan.segments && dRow.splitPlan.segments.length > 1) {
+          diagDot = `<span class="st-diag-dot split" title="Contiene ${dRow.splitPlan.segments.length} sub-frases divisibles (ver panel Diagnóstico)">✂</span>`;
+        }
+      }
+
+      let railsHtml = '';
+      for (let g = 1; g <= effIndent; g++) {
+        railsHtml += `<span class="st-indent-rail" style="left:${20 + (g - 1) * 28}px;"></span>`;
+      }
 
       rowsHtml += `
         <div class="st-row ${isSelected ? 'selected' : ''} ${isContext ? 'is-context' : ''}" data-id="${esc(ln.id)}"
           onclick="PhrasingStudio.selectLine('${esc(ln.id)}')">
+          ${railsHtml}
           <div class="st-row-main" style="padding-left:${34 + effIndent * 28}px;">
             <span class="st-node-dot ${dotCls} ${effIndent === 0 && state.currentPass >= 2 ? 'main-dot' : ''}"></span>
             <span class="st-v-tag">v.${esc(ln.verse)}</span>
+            ${diagDot}
             ${showStruct && ln.isExtracted ? '<span class="st-badge extracted">Extraída</span>' : ''}
             ${showStruct && state.currentPass >= 2 && ln.isList ? '<span class="st-badge list-b">☰ Lista</span>' : ''}
             <div class="st-phrase-text">${renderPhraseWords(ln, isContext, isWordTargetRow)}</div>
@@ -2540,36 +2585,134 @@ window.PhrasingStudio = (function () {
 
   function renderRightPanel(passInfo) {
     const selLn = state.lines.find(l => l.id === state.selectedLineId) || state.lines[0] || null;
-    const prevLn = selLn ? state.lines[state.lines.indexOf(selLn) - 1] : null;
-    const liveHint = selLn ? Engine.detectPhraseHint(selLn.text, prevLn) : null;
+    const selIdx = selLn ? state.lines.indexOf(selLn) : -1;
+    const prevLn = selIdx > 0 ? state.lines[selIdx - 1] : null;
+    const nextLn = (selIdx >= 0 && selIdx + 1 < state.lines.length) ? state.lines[selIdx + 1] : null;
+    const deep = selLn ? getDeepDiagnosis(selLn) : null;
+    const liveHint = deep || (selLn ? Engine.detectPhraseHint(selLn.text, prevLn, nextLn, selLn) : null);
 
     let body = '';
     if (state.rightTab === 'learn') {
       if (selLn && state.currentPass >= 1) {
         const pt = K.getPhraseType(selLn.type);
+        const sugPt = liveHint ? K.getPhraseType(liveHint.suggestedType) : null;
+        const sugRelObj = (liveHint && liveHint.suggestedRel) ? K.getRelationship(liveHint.suggestedRel) : null;
+        const sugGenObj = (liveHint && liveHint.suggestedGen) ? K.getGenitive(liveHint.suggestedGen) : null;
         const rel = K.getRelationship(selLn.rel);
         const gen = K.getGenitive(selLn.genRel);
+        const canApplySug = !!(liveHint && liveHint.suggestedType && (
+          selLn.type !== liveHint.suggestedType ||
+          (liveHint.suggestedType === 'Genitive' && liveHint.suggestedGen && !selLn.genRel) ||
+          (liveHint.suggestedType !== 'Genitive' && liveHint.suggestedType !== 'Relative' && liveHint.suggestedRel && !selLn.rel)
+        ));
+
         body += `
-          <div class="st-side-box highlight">
-            <div style="font-size:0.75rem; text-transform:uppercase; font-weight:700; color:#b45309;">Frase Seleccionada (v.${esc(selLn.verse)})</div>
-            <div style="font-weight:700; margin:4px 0 8px;">«${esc(selLn.text)}»</div>
+          <div class="st-side-box highlight st-diag-card">
+            <div class="st-diag-head">
+              <span class="st-diag-kicker">Frase Seleccionada · v.${esc(selLn.verse)}</span>
+              ${liveHint && liveHint.greekHint ? `<span class="st-greek-pill" title="Equivalente aproximado en Griego Koiné">🏛️ ${esc(liveHint.greekHint)}</span>` : ''}
+            </div>
+            <div class="st-diag-quote">«${esc(selLn.text)}»</div>
+
+            ${deep && deep.mismatchAlert ? `
+              <div class="st-alert-box danger">
+                <div class="st-alert-title">⚠️ Discrepancia gramatical detectada</div>
+                <div class="st-alert-body">${esc(deep.mismatchAlert.message)}</div>
+                <button type="button" class="st-btn primary st-xs" style="margin-top:6px;" onclick="PhrasingStudio.applyOfflineSuggestion('${esc(selLn.id)}')">
+                  ✓ Corregir a ${esc(sugPt ? sugPt.es : liveHint.suggestedType)}
+                </button>
+              </div>
+            ` : ''}
+
+            ${deep && deep.goldenRuleAlert ? `
+              <div class="st-alert-box warn">
+                <div class="st-alert-title">📏 Alerta Regla de Oro (L1.6)</div>
+                <div class="st-alert-body">${esc(deep.goldenRuleAlert.message)}</div>
+                <button type="button" class="st-btn primary st-xs" style="margin-top:6px;" onclick="PhrasingStudio.mergeGoldenRule('${esc(selLn.id)}')">
+                  ⤴ Reunir Sujeto y Verbo («${esc(deep.goldenRuleAlert.verbFound)}»)
+                </button>
+              </div>
+            ` : ''}
+
+            ${deep && deep.frontedAlert ? `
+              <div class="st-alert-box warn">
+                <div class="st-alert-title">📐 Frase Preposicional Antepuesta</div>
+                <div class="st-alert-body">${esc(deep.frontedAlert.message)}</div>
+                <button type="button" class="st-btn primary st-xs" style="margin-top:6px;" onclick="PhrasingStudio.applyOfflineSplitPlan('${esc(selLn.id)}')">
+                  ✂️ Separar frase antepuesta y proposición principal
+                </button>
+              </div>
+            ` : ''}
+
+            ${liveHint ? `
+              <div class="st-diag-summary">
+                <div class="st-diag-badges">
+                  ${sugPt ? `<span class="st-diag-badge" style="border-color:${sugPt.color};color:${sugPt.color};">Sugerido: <strong>${esc(sugPt.es)}</strong></span>` : ''}
+                  ${sugRelObj ? `<span class="st-diag-badge rel">🟨 ${esc(sugRelObj.es)}</span>` : ''}
+                  ${sugGenObj ? `<span class="st-diag-badge gen">🟦 Gen. ${esc(sugGenObj.es.replace(/^\d+\.\s*/, ''))}</span>` : ''}
+                  ${deep && deep.finiteVerbs && deep.finiteVerbs.length ? `<span class="st-diag-badge verb">🟢 Verbo: ${esc(deep.finiteVerbs.join(', '))}</span>` : ''}
+                </div>
+                <div class="st-diag-reason">${esc(deep ? deep.reason : liveHint.reason)}</div>
+                ${canApplySug && !(deep && deep.mismatchAlert) ? `
+                  <button type="button" class="st-btn secondary st-xs" style="margin-top:6px;" onclick="PhrasingStudio.applyOfflineSuggestion('${esc(selLn.id)}')">
+                    ✓ Aplicar sugerencia offline${sugPt ? ` (${esc(sugPt.es)})` : ''}
+                  </button>
+                ` : ''}
+              </div>
+            ` : ''}
+
+            ${deep && deep.genitiveTest ? `
+              <div class="st-live-test-box">
+                <strong>🧪 Prueba Diagnóstica en Vivo:</strong>
+                <div>${esc(deep.genitiveTest)}</div>
+              </div>
+            ` : ''}
+
+            ${deep && deep.splitPlan && deep.splitPlan.segments && deep.splitPlan.segments.length > 1 && !deep.frontedAlert ? `
+              <div class="st-split-card">
+                <div class="st-split-head">
+                  <strong>✂️ ${deep.splitPlan.segments.length} sub-frases detectadas en esta línea</strong>
+                </div>
+                <ol class="st-split-list">
+                  ${deep.splitPlan.segments.map(seg => `<li><span>${esc(seg.text)}</span></li>`).join('')}
+                </ol>
+                <button type="button" class="st-btn primary st-xs" onclick="PhrasingStudio.applyOfflineSplitPlan('${esc(selLn.id)}')">
+                  ✂️ Dividir en ${deep.splitPlan.segments.length} frases sugeridas
+                </button>
+              </div>
+            ` : ''}
+
+            ${deep && deep.tokens && deep.tokens.length ? `
+              <details class="st-morph-details">
+                <summary>
+                  <span>🎨 Desglose Morfológico (${deep.tokens.filter(t => t.catId).length} palabras)</span>
+                  <button type="button" class="st-link-btn" onclick="event.preventDefault(); event.stopPropagation(); PhrasingStudio.autoColorLines('line', true)">🪄 Pintar frase</button>
+                </summary>
+                <div class="st-morph-chips">
+                  ${deep.tokens.filter(t => t.catId).map(t => {
+                    const darkTxt = (t.hex && (t.hex.toLowerCase() === '#eab308' || t.hex.toLowerCase() === '#ffc107'));
+                    return `<span class="st-morph-chip" title="${esc(t.detail)}" style="border-color:${t.hex};"><span class="st-morph-w" style="background:${t.hex};color:${darkTxt ? '#0f172a' : '#fff'};">${esc(t.clean)}</span><small>${esc(t.catLabel)}</small></span>`;
+                  }).join('')}
+                </div>
+              </details>
+            ` : ''}
+
             ${selLn.note ? `<div class="st-note-chip">👨‍🏫 <strong>Nota:</strong> ${esc(selLn.note)}</div>` : ''}
-            ${liveHint ? `<div style="font-size:0.81rem; opacity:0.86; margin-top:6px;">🔎 <strong>Análisis local:</strong> ${esc(liveHint.reason)}</div>` : ''}
             ${pt ? `
-              <div style="margin-top:8px; padding-top:8px; border-top:1px dashed rgba(148,163,184,0.35); font-size:0.81rem;">
-                <strong>Tipo: ${esc(pt.es)}</strong> — ${esc(pt.shortDesc)}<br>
+              <div class="st-diag-ref">
+                <strong>Tipo actual: ${esc(pt.es)}</strong> — ${esc(pt.shortDesc)}<br>
                 <button type="button" class="st-link-btn" onclick="PhrasingStudio.jumpToCourseStep(${pt.lessonLink.lessonId}, '${pt.lessonLink.stepNum}')">📖 Ir a ${esc(pt.lessonLink.label)} →</button>
               </div>
             ` : ''}
             ${rel && state.currentPass >= 4 ? `
-              <div style="margin-top:8px; padding-top:8px; border-top:1px dashed rgba(148,163,184,0.35); font-size:0.81rem;">
+              <div class="st-diag-ref">
                 <strong>🟨 Relación: ${esc(rel.es)} (${esc(rel.en)})</strong><br>
                 ${esc(rel.summary)}<br>
                 <em>🧪 Prueba:</em> ${esc(rel.testQuestion)}
               </div>
             ` : ''}
             ${gen && state.currentPass >= 4 ? `
-              <div style="margin-top:8px; padding-top:8px; border-top:1px dashed rgba(148,163,184,0.35); font-size:0.81rem;">
+              <div class="st-diag-ref">
                 <strong>🟦 Genitivo: ${esc(gen.es)}</strong><br>
                 ${esc(gen.summary)}<br>
                 <em>🧪 Prueba diagnóstica:</em> ${esc(gen.diagnosticTest)}
@@ -2745,8 +2888,8 @@ window.PhrasingStudio = (function () {
 
     return `
       <div class="st-side-tabs">
-        <button type="button" class="st-side-tab ${state.rightTab === 'learn' ? 'active' : ''}" onclick="PhrasingStudio.setRightTab('learn')">📚 Aula</button>
-        <button type="button" class="st-side-tab ${state.rightTab === 'grammar' ? 'active' : ''}" onclick="PhrasingStudio.setRightTab('grammar')">🔎 Gramática</button>
+        <button type="button" class="st-side-tab ${state.rightTab === 'learn' ? 'active' : ''}" onclick="PhrasingStudio.setRightTab('learn')">🧠 Diagnóstico</button>
+        <button type="button" class="st-side-tab ${state.rightTab === 'grammar' ? 'active' : ''}" onclick="PhrasingStudio.setRightTab('grammar')">🔎 Léxico</button>
         <button type="button" class="st-side-tab ${state.rightTab === 'tutor' ? 'active' : ''}" onclick="PhrasingStudio.setRightTab('tutor')">🧑‍🏫 Tutor</button>
       </div>
       ${body}
