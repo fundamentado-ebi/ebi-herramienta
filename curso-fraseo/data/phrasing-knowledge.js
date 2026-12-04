@@ -615,11 +615,62 @@ window.PHRASING_KNOWLEDGE = (function () {
     }
   ];
 
+  const COORDINATE_3 = [
+    {
+      id: 'Series',
+      es: 'Serie (S)',
+      en: 'Series',
+      shortCode: 'S',
+      family: 'coordinada',
+      familyEs: '4. Coordinadas — Puente a Arqueo (Paso 3)',
+      parent: null,
+      isCoordinate: true,
+      summary: 'Proposiciones coordinadas de igual peso donde cada una aporta una contribución paralela al todo (relación de Arqueo/Discurso, Paso 3).',
+      keywordsEs: 'y, e, ni, también, además, del mismo modo',
+      keywordsEn: 'and, nor, also, likewise',
+      testQuestion: '¿Las frases tienen el mismo peso gramatical y se suman en paralelo sin orden ascendente obligatorio?',
+      lessonLink: { lessonId: 2, stepNum: '2.5', label: 'L2.5 Listas y Coordinación' }
+    },
+    {
+      id: 'Progression',
+      es: 'Progresión (P)',
+      en: 'Progression',
+      shortCode: 'P',
+      family: 'coordinada',
+      familyEs: '4. Coordinadas — Puente a Arqueo (Paso 3)',
+      parent: null,
+      isCoordinate: true,
+      summary: 'Serie coordinada donde cada proposición avanza un paso más hacia un clímax lógico, temporal o retórico (ej. Sal 1:1; Ro 8:30).',
+      keywordsEs: 'primero… luego… y después…, y, entonces, además',
+      keywordsEn: 'first… then… and…, even more',
+      testQuestion: '¿Cada miembro escala en intensidad, secuencia o clímax respecto del anterior?',
+      lessonLink: { lessonId: 2, stepNum: '2.5', label: 'L2.5 Listas y Progresión' }
+    },
+    {
+      id: 'Alternative',
+      es: 'Alternativa (A)',
+      en: 'Alternative',
+      shortCode: 'A',
+      family: 'coordinada',
+      familyEs: '4. Coordinadas — Puente a Arqueo (Paso 3)',
+      parent: null,
+      isCoordinate: true,
+      summary: 'Proposiciones coordinadas que presentan opciones distintas o posibilidades alternativas (relación de Arqueo/Discurso, Paso 3).',
+      keywordsEs: 'o, u, o bien, ya sea… o…, mientras tanto',
+      keywordsEn: 'or, either… or…, otherwise',
+      testQuestion: '¿Presenta una posibilidad u opción distinta frente a la cláusula coordinada anterior?',
+      lessonLink: { lessonId: 2, stepNum: '2.5', label: 'L2.5 Listas y Alternativa' }
+    }
+  ];
+
   function getPhraseType(id) {
     return PHRASE_TYPES.find(t => t.id === id) || null;
   }
+  function getCoordinate(id) {
+    return COORDINATE_3.find(c => c.id === id) || null;
+  }
   function getRelationship(id) {
-    return RELATIONSHIPS_27.find(r => r.id === id) || null;
+    return RELATIONSHIPS_27.find(r => r.id === id) || COORDINATE_3.find(c => c.id === id) || null;
   }
   function getGenitive(id) {
     return GENITIVES_19.find(g => g.id === id) || null;
@@ -656,10 +707,12 @@ window.PHRASING_KNOWLEDGE = (function () {
     PASSES,
     PHRASE_TYPES,
     RELATIONSHIPS_27,
+    COORDINATE_3,
     GENITIVES_19,
     SAMPLE_PASSAGES,
     getPhraseType,
     getRelationship,
+    getCoordinate,
     getGenitive,
     getCourseAssignments
   };
@@ -1168,11 +1221,11 @@ window.PhrasingOfflineEngine = (function () {
     } else if (passNum === 3) {
       lines.forEach(ln => {
         const globalIdx = allLines.indexOf(ln) + 1;
-        if ((ln.indent || 0) === 0 && ln.anchorId) {
+        if ((ln.indent || 0) === 0 && ln.anchorId && !ln.arrowGroupId) {
           items.push({
-            level: 'warn',
+            level: 'tip',
             lineId: ln.id,
-            message: `Línea #${globalIdx}: Está en el margen izquierdo (frase principal, nivel 0), por lo que no debe disparar flecha de subordinación.`,
+            message: `Línea #${globalIdx}: Está en nivel 0 pero conectada con flecha a otra frase. Si subordina o apoya al ancla (ej. bloque Negativo–Positivo o Fundamento–Conclusión), evalúa sangrarla un nivel en el Pase 2 o agruparla con sus paralelas.`,
             lessonLink: { lessonId: 3, stepNum: '3.2', label: 'L3.2 Flechas' }
           });
         }
@@ -1184,11 +1237,11 @@ window.PhrasingOfflineEngine = (function () {
             lessonLink: { lessonId: 3, stepNum: '3.2', label: 'L3.2 Conectar flechas' }
           });
         }
-        if (ln.isList && ln.anchorId) {
+        if (ln.isList && ln.anchorId && !ln.arrowGroupId) {
           items.push({
             level: 'tip',
             lineId: ln.id,
-            message: `Línea #${globalIdx}: Está marcada como continuación de Lista (☰) y además tiene flecha externa. Recuerda L2.5: solo el primer miembro de la lista necesita flecha hacia el ancla.`,
+            message: `Línea #${globalIdx}: Está marcada como continuación de Lista (☰) y además tiene flecha individual. Si forma un bloque con varias ramas hacia el mismo ancla, usa «🔗 Agrupar en 1 flecha» para trazar un tronco compartido.`,
             lessonLink: { lessonId: 2, stepNum: '2.5', label: 'L2.5 Regla de Listas' }
           });
         }
@@ -1196,7 +1249,7 @@ window.PhrasingOfflineEngine = (function () {
           items.push({
             level: 'tip',
             lineId: ln.id,
-            message: `Línea #${globalIdx} (${ln.type}): Flecha azul conectada. Si quieres máxima precisión (L3.2), escribe o haz clic en el sustantivo exacto de la frase ancla al que modifica.`,
+            message: `Línea #${globalIdx} (${ln.type}): Flecha conectada. Si quieres máxima precisión (L3.2), haz clic en «Sustantivo» y selecciona el núcleo exacto al que modifica.`,
             lessonLink: { lessonId: 3, stepNum: '3.2', label: 'L3.2 Dos frases únicas' }
           });
         }
@@ -1205,48 +1258,18 @@ window.PhrasingOfflineEngine = (function () {
         items.unshift({
           level: 'ok',
           lineId: null,
-          message: '¡Flechas completas! Todas las frases subordinadas están conectadas correctamente a sus frases ancla.'
+          message: '¡Flechas completas! Todas las frases subordinadas y bloques agrupados están conectados a sus frases ancla.'
         });
       }
     } else if (passNum === 4) {
-      if (subStage4 === 'genitives') {
-        const gens = lines.filter(l => l.type === 'Genitive');
-        if (!gens.length) {
-          items.push({ level: 'ok', lineId: null, message: 'No hay frases clasificadas como Genitiva en esta vista. ¡Puedes avanzar al Quinto Pase!' });
-        } else {
-          gens.forEach(ln => {
-            const globalIdx = allLines.indexOf(ln) + 1;
-            let liveTip = '';
-            if (window.ExegesisLinguistics) {
-              try {
-                const anchor = ln.anchorId ? allLines.find(a => a.id === ln.anchorId) : allLines[globalIdx - 2];
-                const g = window.ExegesisLinguistics.classifyGenitiveDeep(ln.text, anchor ? anchor.text : '', ln.targetWord);
-                if (g) liveTip = ` 🧪 Sugerencia offline: ${g.genId} — ${g.liveTest}`;
-              } catch (e) {}
-            }
-            if (!ln.genRel) {
-              items.push({
-                level: 'warn',
-                lineId: ln.id,
-                message: `Línea #${globalIdx} («${ln.text}»): Falta elegir cuál de las 19 relaciones de Genitivo describe su vínculo con ${ln.targetWord ? '«' + ln.targetWord + '»' : 'su sustantivo núcleo'}.${liveTip}`,
-                lessonLink: { lessonId: 5, stepNum: '5.2', label: 'L5.2 19 Genitivos' }
-              });
-            } else {
-              const gObj = K.getGenitive(ln.genRel);
-              if (gObj) {
-                items.push({
-                  level: 'ok',
-                  lineId: ln.id,
-                  message: `Línea #${globalIdx} → ${gObj.es}: Verifica con su prueba diagnóstica: ${gObj.diagnosticTest}`
-                });
-              }
-            }
-          });
-        }
-      } else {
+      const checkRels = subStage4 !== 'genitives';
+      const checkGens = subStage4 !== 'rels';
+
+      if (checkRels) {
         lines.forEach(ln => {
           const globalIdx = allLines.indexOf(ln) + 1;
-          if ((ln.indent || 0) === 0 || ln.type === 'Genitive' || ln.type === 'Relative' || ln.isList) return;
+          const needsSubRel = ((ln.indent || 0) > 0 || !!ln.anchorId) && ln.type !== 'Genitive' && ln.type !== 'Relative' && !ln.isList;
+          if (!needsSubRel) return;
           if (!ln.rel) {
             items.push({
               level: 'warn',
@@ -1255,24 +1278,60 @@ window.PhrasingOfflineEngine = (function () {
               lessonLink: { lessonId: 4, stepNum: '4.2', label: 'L4.2 Las 27 Relaciones' }
             });
           } else {
-            const pt = K.getPhraseType(ln.type);
-            if (pt && pt.allowedRels.length && !pt.allowedRels.includes(ln.rel)) {
+            const coordObj = K.getCoordinate ? K.getCoordinate(ln.rel) : null;
+            if (!coordObj) {
+              const pt = K.getPhraseType(ln.type);
+              if (pt && pt.allowedRels.length && !pt.allowedRels.includes(ln.rel)) {
+                items.push({
+                  level: 'tip',
+                  lineId: ln.id,
+                  message: `Línea #${globalIdx}: Elegiste «${ln.rel}» para una frase de tipo ${pt.es}. Según ${pt.lessonLink.label}, las relaciones habituales para este tipo son: ${pt.allowedRels.join(', ')}. Verifica si el contexto realmente exige esta excepción.`,
+                  lessonLink: pt.lessonLink
+                });
+              }
+            }
+          }
+        });
+      }
+
+      if (checkGens) {
+        const gens = lines.filter(l => l.type === 'Genitive');
+        gens.forEach(ln => {
+          const globalIdx = allLines.indexOf(ln) + 1;
+          let liveTip = '';
+          if (window.ExegesisLinguistics) {
+            try {
+              const anchor = ln.anchorId ? allLines.find(a => a.id === ln.anchorId) : allLines[globalIdx - 2];
+              const g = window.ExegesisLinguistics.classifyGenitiveDeep(ln.text, anchor ? anchor.text : '', ln.targetWord);
+              if (g) liveTip = ` 🧪 Sugerencia offline: ${g.genId} — ${g.liveTest}`;
+            } catch (e) {}
+          }
+          if (!ln.genRel) {
+            items.push({
+              level: 'warn',
+              lineId: ln.id,
+              message: `Línea #${globalIdx} («${ln.text}»): Falta elegir cuál de las 19 relaciones de Genitivo describe su vínculo con ${ln.targetWord ? '«' + ln.targetWord + '»' : 'su sustantivo núcleo'}.${liveTip}`,
+              lessonLink: { lessonId: 5, stepNum: '5.2', label: 'L5.2 19 Genitivos' }
+            });
+          } else {
+            const gObj = K.getGenitive(ln.genRel);
+            if (gObj) {
               items.push({
-                level: 'tip',
+                level: 'ok',
                 lineId: ln.id,
-                message: `Línea #${globalIdx}: Elegiste «${ln.rel}» para una frase de tipo ${pt.es}. Según ${pt.lessonLink.label}, las relaciones habituales para este tipo son: ${pt.allowedRels.join(', ')}. Verifica si el contexto realmente exige esta excepción.`,
-                lessonLink: pt.lessonLink
+                message: `Línea #${globalIdx} → Genitivo ${gObj.es}: Verifica con su prueba: ${gObj.diagnosticTest}`
               });
             }
           }
         });
-        if (!items.some(i => i.level === 'warn')) {
-          items.unshift({
-            level: 'ok',
-            lineId: null,
-            message: '¡Fase 4A completada! Pasa ahora a la sub-pestaña «4B: Genitivos (19)» para etiquetar las frases genitivas.'
-          });
-        }
+      }
+
+      if (!items.some(i => i.level === 'warn')) {
+        items.unshift({
+          level: 'ok',
+          lineId: null,
+          message: '¡Cuarto Pase completo! Todas las relaciones subordinadas (27) y los genitivos (19) están etiquetados. Ya puedes pasar a Saborear (Pase 5).'
+        });
       }
     } else if (passNum === 5) {
       if (!savor || (!savor.head && !savor.heart && !savor.hands)) {

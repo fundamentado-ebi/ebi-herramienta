@@ -1790,3 +1790,57 @@ body.dark-mode .st-live-test-box {
   font-size: 0.79rem;
   line-height: 1.45;
 }
+
+
+/* ============================================================================
+   AJUSTES: TÍTULO MODO OSCURO, PÍLDORA COORDINADA, FLECHA GRUPAL Y SELECTS
+   ============================================================================ */
+.st-shell h3.st-main-title,
+.section .st-shell h3.st-main-title,
+body.dark-mode .section .st-shell h3.st-main-title {
+  background: transparent !important;
+  border-left: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  margin: 2px 0 6px !important;
+  font-size: 1.18rem !important;
+  color: var(--fs-primary) !important;
+}
+body.dark-mode .st-shell h3.st-main-title,
+body.dark-mode .section .st-shell h3.st-main-title {
+  color: #f1f5f9 !important;
+}
+
+.st-row.group-picked {
+  background: rgba(79, 70, 229, 0.12) !important;
+  box-shadow: inset 3px 0 0 #4f46e5;
+}
+body.dark-mode .st-row.group-picked {
+  background: rgba(129, 140, 248, 0.18) !important;
+  box-shadow: inset 3px 0 0 #818cf8;
+}
+
+.st-rel-pill.coord {
+  background: #ede9fe;
+  color: #5b21b6;
+  border: 1px solid rgba(124, 58, 237, 0.35);
+}
+body.dark-mode .st-rel-pill.coord {
+  background: rgba(124, 58, 237, 0.24);
+  color: #ddd6fe;
+  border-color: rgba(167, 139, 250, 0.45);
+}
+
+.st-sel.st-sel-gen {
+  border-color: rgba(37, 99, 235, 0.55);
+}
+body.dark-mode .st-sel.st-sel-gen {
+  border-color: rgba(96, 165, 250, 0.65);
+}
+.st-sel.st-sel-coord {
+  border-color: rgba(124, 58, 237, 0.5);
+  max-width: 175px;
+}
+body.dark-mode .st-sel.st-sel-coord {
+  border-color: rgba(167, 139, 250, 0.6);
+}

@@ -33,6 +33,7 @@ window.PhrasingStudio = (function () {
   let undoStack = [];
   let pickingAnchorForId = null;
   let pickingTargetWordForId = null;
+  let groupArrowMode = null; // null | { stage: 'select' | 'anchor', ids: [] }
   let extractState = null;
   let editingTextLineId = null;
   let activeBrush = null; // null | 'eraser' | { id, hex }
@@ -62,7 +63,7 @@ window.PhrasingStudio = (function () {
     activeVerse: 'all',
     showPrevContext: true,
     currentPass: 1,           // 0..5 + 6 ('Vista Integral Libre')
-    subStage4: 'rels',        // 'rels' | 'genitives'
+    subStage4: 'all',         // 'all' (unificado) | 'rels' | 'genitives' (filtro opcional)
     lenses: { grammar: true, notes: true, structure: true },
     selectedLineId: null,
     rightTab: 'learn',        // 'learn' | 'grammar' | 'tutor'
@@ -123,6 +124,7 @@ window.PhrasingStudio = (function () {
         if (!state.lenses) {
           state.lenses = { grammar: true, notes: true, structure: true };
         }
+        state.subStage4 = 'all';
         (state.lines || []).forEach(ensureWordMarks);
       }
     } catch (e) {}
@@ -163,6 +165,7 @@ window.PhrasingStudio = (function () {
     extractState = null;
     pickingAnchorForId = null;
     pickingTargetWordForId = null;
+    groupArrowMode = null;
     editingTextLineId = null;
     saveStorage();
     render();
@@ -714,6 +717,7 @@ window.PhrasingStudio = (function () {
   }
 
   function startPickAnchor(lineId) {
+    groupArrowMode = null;
     pickingTargetWordForId = null;
     pickingAnchorForId = (pickingAnchorForId === lineId) ? null : lineId;
     render();
@@ -726,12 +730,59 @@ window.PhrasingStudio = (function () {
     pushUndo();
     src.anchorId = anchorId;
     src.isList = false;
+    src.arrowGroupId = '';
     const finishedId = pickingAnchorForId;
     pickingAnchorForId = null;
     if (src.type === 'Genitive' || src.type === 'Relative') {
       pickingTargetWordForId = finishedId;
     }
     saveStorage();
+    render();
+  }
+
+  function startGroupArrow() {
+    pickingAnchorForId = null;
+    pickingTargetWordForId = null;
+    groupArrowMode = null;
+    extractState = null;
+    groupArrowMode = groupArrowMode ? null : { stage: 'select', ids: [] };
+    render();
+  }
+
+  function toggleGroupArrowLine(lineId) {
+    if (!groupArrowMode || groupArrowMode.stage !== 'select') return;
+    const idx = groupArrowMode.ids.indexOf(lineId);
+    if (idx >= 0) groupArrowMode.ids.splice(idx, 1);
+    else groupArrowMode.ids.push(lineId);
+    render();
+  }
+
+  function proceedGroupArrowAnchor() {
+    if (!groupArrowMode || groupArrowMode.ids.length < 2) return;
+    groupArrowMode.stage = 'anchor';
+    render();
+  }
+
+  function confirmGroupArrowAnchor(anchorId) {
+    if (!groupArrowMode || !groupArrowMode.ids.length) return;
+    if (groupArrowMode.ids.includes(anchorId)) return;
+    pushUndo();
+    const grpId = 'grp_' + Math.random().toString(36).slice(2, 8);
+    groupArrowMode.ids.forEach(id => {
+      const ln = state.lines.find(l => l.id === id);
+      if (ln) {
+        ln.anchorId = anchorId;
+        ln.isList = false;
+        ln.arrowGroupId = grpId;
+      }
+    });
+    groupArrowMode = null;
+    saveStorage();
+    render();
+  }
+
+  function cancelGroupArrow() {
+    groupArrowMode = null;
     render();
   }
 
@@ -753,8 +804,19 @@ window.PhrasingStudio = (function () {
     pushUndo();
     ln.anchorId = null;
     ln.targetWord = '';
+    ln.arrowGroupId = '';
     saveStorage();
     render();
+  }
+
+  function getBranchIndexSuffix(ln) {
+    if (!ln || !ln.anchorId || !ln.rel) return '';
+    const relObj = K.getRelationship(ln.rel);
+    if (relObj && relObj.isCoordinate) return '';
+    const siblings = state.lines.filter(x => x.anchorId === ln.anchorId && x.rel === ln.rel && !x.isList);
+    if (siblings.length < 2) return '';
+    const pos = siblings.indexOf(ln);
+    return pos >= 0 ? ` #${pos + 1}` : '';
   }
 
   // ==========================================================================
@@ -1129,7 +1191,12 @@ window.PhrasingStudio = (function () {
           metaBadges += `<span style="font-size:10px;font-weight:700;padding:1px 7px;border-radius:5px;background:#dbeafe;color:#1e40af;margin-left:4px;">Gen: ${esc(g ? g.es.replace(/^\d+\.\s*/, '') : ln.genRel)}</span>`;
         } else if (ln.rel) {
           const r = K.getRelationship(ln.rel);
-          metaBadges += `<span style="font-size:10px;font-weight:700;padding:1px 7px;border-radius:5px;background:#fef3c7;color:#92400e;margin-left:4px;">${esc(r ? r.es : ln.rel)}</span>`;
+          const suf = getBranchIndexSuffix(ln);
+          if (r && r.isCoordinate) {
+            metaBadges += `<span style="font-size:10px;font-weight:700;padding:1px 7px;border-radius:5px;background:#ede9fe;color:#5b21b6;margin-left:4px;">🔗 ${esc(r.es)}</span>`;
+          } else {
+            metaBadges += `<span style="font-size:10px;font-weight:700;padding:1px 7px;border-radius:5px;background:#fef3c7;color:#92400e;margin-left:4px;">${esc(r ? r.es : ln.rel)}${esc(suf)}</span>`;
+          }
         }
       }
 
@@ -1739,7 +1806,7 @@ window.PhrasingStudio = (function () {
   }
 
   // ==========================================================================
-  // DIBUJO DE FLECHAS SVG EN TIEMPO REAL — SISTEMA EBI 3 COLORES (🟦 / 🟩 / 🟨)
+  // DIBUJO DE FLECHAS SVG ORTOGONALES TIPO BIBLEARC (🟦 / 🟩 / 🟨 + TRONCO COMPARTIDO)
   // ==========================================================================
   function drawSvgArrows() {
     const svg = document.getElementById('studio-arrows-svg');
@@ -1772,8 +1839,10 @@ window.PhrasingStudio = (function () {
       </defs>
     `;
 
+    // Agrupar conexiones por (anchorId + color) para dibujar tronco vertical compartido tipo Biblearc (Salmo 1:1–2)
+    const groupsMap = new Map();
     state.lines.forEach(ln => {
-      if (!ln.anchorId || ln.isList || (ln.indent || 0) === 0) return;
+      if (!ln.anchorId || ln.isList) return;
       const srcRow = wrap.querySelector(`.st-row[data-id="${ln.id}"] .st-node-dot`);
       const dstRow = wrap.querySelector(`.st-row[data-id="${ln.anchorId}"] .st-node-dot`);
       if (!srcRow || !dstRow) return;
@@ -1785,17 +1854,55 @@ window.PhrasingStudio = (function () {
       const x2 = r2.left - wrapRect.left + r2.width / 2;
       const y2 = r2.top - wrapRect.top + r2.height / 2;
 
-      let stroke = '#ca8a04', marker = 'url(#st-arrow-yellow)';
-      if (ln.type === 'Genitive') { stroke = '#2563eb'; marker = 'url(#st-arrow-blue)'; }
-      else if (ln.type === 'Relative') { stroke = '#16a34a'; marker = 'url(#st-arrow-green)'; }
+      let colorKey = 'yellow', stroke = '#ca8a04', marker = 'url(#st-arrow-yellow)';
+      if (ln.type === 'Genitive') { colorKey = 'blue'; stroke = '#2563eb'; marker = 'url(#st-arrow-blue)'; }
+      else if (ln.type === 'Relative') { colorKey = 'green'; stroke = '#16a34a'; marker = 'url(#st-arrow-green)'; }
 
-      const curveLeft = Math.max(10, Math.min(x1, x2) - (16 + Math.min(24, Math.abs(y2 - y1) * 0.12)));
-      const dash = ln.isExtracted ? 'stroke-dasharray="4,3"' : '';
-      const isSelected = state.selectedLineId === ln.id;
-      const sw = isSelected ? '2.6' : '1.9';
-      const op = isSelected ? '1' : '0.84';
+      const gKey = ln.arrowGroupId ? `grp:${ln.arrowGroupId}:${ln.anchorId}` : `${ln.anchorId}:${colorKey}`;
+      if (!groupsMap.has(gKey)) {
+        groupsMap.set(gKey, { anchorId: ln.anchorId, x2, y2, stroke, marker, items: [] });
+      }
+      groupsMap.get(gKey).items.push({ ln, x1, y1 });
+    });
 
-      pathsHtml += `<path d="M ${x1} ${y1} C ${curveLeft} ${y1}, ${curveLeft} ${y2}, ${x2} ${y2}" fill="none" stroke="${stroke}" stroke-width="${sw}" opacity="${op}" ${dash} marker-end="${marker}"></path>`;
+    // Asignar carriles verticales sin colisiones para troncos
+    const usedLanes = [];
+    groupsMap.forEach(grp => {
+      const minX = Math.min(grp.x2, ...grp.items.map(it => it.x1));
+      const allYs = [grp.y2, ...grp.items.map(it => it.y1)];
+      const minY = Math.min(...allYs);
+      const maxY = Math.max(...allYs);
+      const anySelected = grp.items.some(it => state.selectedLineId === it.ln.id) || state.selectedLineId === grp.anchorId;
+      const isMulti = grp.items.length > 1;
+
+      let trunkX = Math.max(8, minX - (isMulti ? 18 : 14));
+      // Separar levemente si otro tronco cruza el mismo tramo vertical en la misma X
+      let guard = 0;
+      while (guard < 6 && usedLanes.some(u => Math.abs(u.x - trunkX) < 5 && !(maxY < u.minY || minY > u.maxY))) {
+        trunkX = Math.max(5, trunkX - 6);
+        guard++;
+      }
+      usedLanes.push({ x: trunkX, minY, maxY });
+
+      const sw = anySelected ? (isMulti ? '2.7' : '2.4') : (isMulti ? '2.2' : '1.85');
+      const op = anySelected ? '1' : '0.88';
+      const targetX = grp.x2 - 5;
+
+      if (!isMulti) {
+        const it = grp.items[0];
+        const dash = it.ln.isExtracted ? 'stroke-dasharray="4,3"' : '';
+        const d = `M ${it.x1 - 4} ${it.y1} L ${trunkX} ${it.y1} L ${trunkX} ${grp.y2} L ${targetX} ${grp.y2}`;
+        pathsHtml += `<path d="${d}" fill="none" stroke="${grp.stroke}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round" opacity="${op}" ${dash} marker-end="${grp.marker}"></path>`;
+      } else {
+        // Tronco vertical compartido tipo Biblearc (múltiples ramas paralelas -> 1 sola flecha al ancla)
+        pathsHtml += `<line x1="${trunkX}" y1="${minY}" x2="${trunkX}" y2="${maxY}" stroke="${grp.stroke}" stroke-width="${sw}" stroke-linecap="round" opacity="${op}"></line>`;
+        grp.items.forEach(it => {
+          const dash = it.ln.isExtracted ? 'stroke-dasharray="4,3"' : '';
+          pathsHtml += `<line x1="${it.x1 - 4}" y1="${it.y1}" x2="${trunkX}" y2="${it.y1}" stroke="${grp.stroke}" stroke-width="${sw}" stroke-linecap="round" opacity="${op}" ${dash}></line>`;
+          pathsHtml += `<circle cx="${trunkX}" cy="${it.y1}" r="2.6" fill="${grp.stroke}" opacity="${op}"></circle>`;
+        });
+        pathsHtml += `<line x1="${trunkX}" y1="${grp.y2}" x2="${targetX}" y2="${grp.y2}" stroke="${grp.stroke}" stroke-width="${sw}" stroke-linecap="round" opacity="${op}" marker-end="${grp.marker}"></line>`;
+      }
     });
 
     svg.innerHTML = pathsHtml;
@@ -1964,20 +2071,6 @@ window.PhrasingStudio = (function () {
         ${renderChromaticAndLensBar()}
     `;
 
-    if (state.currentPass === 4) {
-      const genCount = state.lines.filter(l => l.type === 'Genitive').length;
-      html += `
-        <div class="st-subtabs">
-          <button type="button" class="st-btn ${state.subStage4 === 'rels' ? 'primary' : 'secondary'} st-sm" onclick="PhrasingStudio.setSubStage4('rels')">
-            🟨 Parte 4A: Las 27 Relaciones Subordinadas (Lección 4)
-          </button>
-          <button type="button" class="st-btn ${state.subStage4 === 'genitives' ? 'primary' : 'secondary'} st-sm" onclick="PhrasingStudio.setSubStage4('genitives')">
-            🟦 Parte 4B: Las 19 Relaciones de Genitivo (${genCount} frase${genCount === 1 ? '' : 's'} «de/of» — Lección 5)
-          </button>
-        </div>
-      `;
-    }
-
     html += `<div class="st-workspace">`;
     html += `<div class="st-main-col">`;
 
@@ -2100,7 +2193,27 @@ window.PhrasingStudio = (function () {
     const showStruct = !state.lenses || state.lenses.structure;
     let banner = '';
 
-    if (pickingAnchorForId) {
+    if (groupArrowMode) {
+      if (groupArrowMode.stage === 'select') {
+        const cnt = groupArrowMode.ids.length;
+        banner = `
+          <div class="st-action-banner" style="border-color:#2563eb;">
+            <span>🔗 <strong>Agrupar varias frases en 1 flecha (Paso 1/2):</strong> Marca 2 o más frases paralelas o independientes (${cnt} seleccionada${cnt === 1 ? '' : 's'}) y luego elige el ancla destino.</span>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="st-btn primary st-sm" onclick="PhrasingStudio.proceedGroupArrowAnchor()" ${cnt < 2 ? 'disabled' : ''}>Elegir Ancla destino (${cnt}) →</button>
+              <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.cancelGroupArrow()">Cancelar</button>
+            </div>
+          </div>
+        `;
+      } else {
+        banner = `
+          <div class="st-action-banner" style="border-color:#16a34a;">
+            <span>🎯 <strong>Agrupar en 1 flecha (Paso 2/2):</strong> Haz clic en <strong>«⚓ Anclar bloque aquí»</strong> en la frase destino (arriba ↑ o abajo ↓) para unir las ${groupArrowMode.ids.length} frases con un solo tronco vertical.</span>
+            <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.cancelGroupArrow()">Cancelar</button>
+          </div>
+        `;
+      }
+    } else if (pickingAnchorForId) {
       const src = state.lines.find(l => l.id === pickingAnchorForId);
       banner = `
         <div class="st-action-banner">
@@ -2170,19 +2283,36 @@ window.PhrasingStudio = (function () {
       </div>
     ` : '';
 
+    const genTotalCount = state.lines.filter(l => l.type === 'Genitive').length;
+    const subTotalCount = state.lines.filter(l => ((l.indent || 0) > 0 || !!l.anchorId) && l.type !== 'Genitive' && l.type !== 'Relative' && !l.isList).length;
+    const pass4FilterInline = state.currentPass === 4 ? `
+      <div class="st-verse-inline" style="margin-top:2px;">
+        <span class="st-ribbon-label">Vista</span>
+        <button type="button" class="st-v-pill ${state.subStage4 === 'all' ? 'active' : ''}" onclick="PhrasingStudio.setSubStage4('all')">Todas (27 + 19)</button>
+        <button type="button" class="st-v-pill ${state.subStage4 === 'rels' ? 'active' : ''}" onclick="PhrasingStudio.setSubStage4('rels')">🟨 Subordinadas (${subTotalCount})</button>
+        <button type="button" class="st-v-pill ${state.subStage4 === 'genitives' ? 'active' : ''}" onclick="PhrasingStudio.setSubStage4('genitives')">🟦 Genitivos (${genTotalCount})</button>
+      </div>
+    ` : '';
+
     const coachBtns = `
       <div class="st-canvas-toolbar st-exec-canvas-bar">
         <div class="st-canvas-bar-left">
           ${verseSelectorInline}
+          ${pass4FilterInline}
           <div class="st-canvas-tip">
             ${state.currentPass === 1 ? '💡 Pasa entre palabras y pulsa <strong>|</strong> para dividir, o usa <strong>Clic derecho</strong> → Strong / Notas.' : ''}
             ${state.currentPass === 2 ? '💡 Usa <strong>◀ / ▶</strong> para sangrar subordinadas y <strong>☰</strong> para alinear listas.' : ''}
-            ${state.currentPass === 3 ? '💡 Conecta cada frase sangrada: 🟦 Genitiva, 🟩 Relativa y 🟨 Subordinada.' : ''}
-            ${state.currentPass === 4 ? (state.subStage4 === 'genitives' ? '💡 Etiqueta los <strong>19 Genitivos (🟦)</strong> usando las pruebas del panel derecho.' : '💡 Etiqueta las <strong>27 Subordinadas (🟨)</strong>.') : ''}
-            ${state.currentPass === 6 ? '⚡ <strong>Vista Integral:</strong> divide con <strong>|</strong>, sangra, conecta flechas, etiqueta y pinta 9 colores en un solo lienzo.' : ''}
+            ${state.currentPass === 3 ? '💡 Conecta cada frase a su ancla (🟦 Genitiva, 🟩 Relativa, 🟨 Subordinada) o usa <strong>🔗 Agrupar en 1 flecha</strong> para bloques paralelos.' : ''}
+            ${state.currentPass === 4 ? '💡 Etiqueta en una sola vista las <strong>27 Subordinadas (🟨)</strong>, los <strong>19 Genitivos (🟦)</strong> y, si deseas, <strong>Coordinadas (🔗 Puente a Arqueo)</strong>.' : ''}
+            ${state.currentPass === 6 ? '⚡ <strong>Vista Integral:</strong> divide con <strong>|</strong>, sangra, agrupa flechas, etiqueta 27/19/Coordinadas y pinta 9 colores.' : ''}
           </div>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap; flex-shrink:0;">
+          ${(state.currentPass === 3 || state.currentPass === 6) ? `
+            <button type="button" class="st-btn ${groupArrowMode ? 'primary' : 'secondary'} st-sm" onclick="PhrasingStudio.startGroupArrow()" title="Seleccionar 2 o más frases paralelas/independientes y unirlas en una sola flecha troncal tipo Biblearc">
+              🔗 ${groupArrowMode ? 'Agrupando…' : 'Agrupar en 1 flecha'}
+            </button>
+          ` : ''}
           <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.runOfflineReview()">✅ Revisar (Offline)</button>
           ${(state.mode !== 'offline' || hasAiReady()) ? `
             <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.askAiCoach('hint')" ${aiBusy ? 'disabled' : ''}>💡 Pista IA</button>
@@ -2198,12 +2328,14 @@ window.PhrasingStudio = (function () {
       const isSelected = state.selectedLineId === ln.id;
       const effIndent = (showStruct && state.currentPass >= 2) ? (ln.indent || 0) : 0;
       const isAnchorCandidate = pickingAnchorForId && pickingAnchorForId !== ln.id;
+      const isGroupPicked = !!(groupArrowMode && groupArrowMode.ids.includes(ln.id));
+      const isGroupAnchorCandidate = !!(groupArrowMode && groupArrowMode.stage === 'anchor' && !isGroupPicked);
       const isWordTargetRow = pickingTargetWordForId && (() => {
         const src = state.lines.find(x => x.id === pickingTargetWordForId);
         return src && src.anchorId === ln.id;
       })();
 
-      const dotCls = ln.type === 'Genitive' ? 'blue' : (ln.type === 'Relative' ? 'green' : (effIndent > 0 ? 'yellow' : ''));
+      const dotCls = ln.type === 'Genitive' ? 'blue' : (ln.type === 'Relative' ? 'green' : ((effIndent > 0 || ln.anchorId) ? 'yellow' : ''));
       let diagDot = '';
       if (!isContext && (state.currentPass === 1 || state.currentPass === 6) && window.ExegesisLinguistics) {
         const dRow = getDeepDiagnosis(ln);
@@ -2219,9 +2351,13 @@ window.PhrasingStudio = (function () {
         railsHtml += `<span class="st-indent-rail" style="left:${20 + (g - 1) * 28}px;"></span>`;
       }
 
+      const rowClick = (groupArrowMode && groupArrowMode.stage === 'select' && !isContext)
+        ? `PhrasingStudio.toggleGroupArrowLine('${esc(ln.id)}')`
+        : (isGroupAnchorCandidate ? `PhrasingStudio.confirmGroupArrowAnchor('${esc(ln.id)}')` : `PhrasingStudio.selectLine('${esc(ln.id)}')`);
+
       rowsHtml += `
-        <div class="st-row ${isSelected ? 'selected' : ''} ${isContext ? 'is-context' : ''}" data-id="${esc(ln.id)}"
-          onclick="PhrasingStudio.selectLine('${esc(ln.id)}')">
+        <div class="st-row ${isSelected ? 'selected' : ''} ${isGroupPicked ? 'group-picked' : ''} ${isContext ? 'is-context' : ''}" data-id="${esc(ln.id)}"
+          onclick="${rowClick}">
           ${railsHtml}
           <div class="st-row-main" style="padding-left:${34 + effIndent * 28}px;">
             <span class="st-node-dot ${dotCls} ${effIndent === 0 && state.currentPass >= 2 ? 'main-dot' : ''}"></span>
@@ -2233,7 +2369,9 @@ window.PhrasingStudio = (function () {
             ${showStruct ? renderInlineBadges(ln) : ''}
           </div>
           ${!isContext ? `<div class="st-row-controls" onclick="event.stopPropagation()">${renderRowControls(ln, globalIdx, isAnchorCandidate)}</div>` : (
-            isAnchorCandidate ? `<div class="st-row-controls" onclick="event.stopPropagation()"><button type="button" class="st-btn success st-xs" onclick="PhrasingStudio.selectAnchorTarget('${esc(ln.id)}')">⚓ Anclar aquí (v.${esc(ln.verse)})</button></div>` : ''
+            isGroupAnchorCandidate
+              ? `<div class="st-row-controls" onclick="event.stopPropagation()"><button type="button" class="st-btn success st-xs" onclick="PhrasingStudio.confirmGroupArrowAnchor('${esc(ln.id)}')">⚓ Anclar bloque aquí (v.${esc(ln.verse)})</button></div>`
+              : (isAnchorCandidate ? `<div class="st-row-controls" onclick="event.stopPropagation()"><button type="button" class="st-btn success st-xs" onclick="PhrasingStudio.selectAnchorTarget('${esc(ln.id)}')">⚓ Anclar aquí (v.${esc(ln.verse)})</button></div>` : '')
           )}
         </div>
       `;
@@ -2337,13 +2475,29 @@ window.PhrasingStudio = (function () {
         b += `<span class="st-rel-pill gen">🟦 Gen: ${esc(g ? g.es.replace(/^\d+\.\s*/, '') : ln.genRel)}</span>`;
       } else if (ln.rel) {
         const r = K.getRelationship(ln.rel);
-        b += `<span class="st-rel-pill">🟨 ${esc(r ? r.es : ln.rel)}</span>`;
+        const suf = getBranchIndexSuffix(ln);
+        if (r && r.isCoordinate) {
+          b += `<span class="st-rel-pill coord">🔗 ${esc(r.es)}</span>`;
+        } else {
+          b += `<span class="st-rel-pill">🟨 ${esc(r ? r.es : ln.rel)}${esc(suf)}</span>`;
+        }
       }
     }
     return b;
   }
 
   function renderRowControls(ln, globalIdx, isAnchorCandidate) {
+    if (groupArrowMode) {
+      const gPos = groupArrowMode.ids.indexOf(ln.id);
+      if (groupArrowMode.stage === 'select') {
+        return `<button type="button" class="st-btn ${gPos >= 0 ? 'primary' : 'secondary'} st-xs" onclick="PhrasingStudio.toggleGroupArrowLine('${esc(ln.id)}')">
+          ${gPos >= 0 ? `☑️ Rama #${gPos + 1}` : '☐ Incluir'}
+        </button>`;
+      }
+      if (gPos >= 0) return `<span class="st-rel-pill coord">Rama #${gPos + 1}</span>`;
+      return `<button type="button" class="st-btn success st-xs" onclick="PhrasingStudio.confirmGroupArrowAnchor('${esc(ln.id)}')">⚓ Anclar bloque aquí</button>`;
+    }
+
     if (isAnchorCandidate) {
       return `<button type="button" class="st-btn success st-xs" onclick="PhrasingStudio.selectAnchorTarget('${esc(ln.id)}')">⚓ Anclar aquí</button>`;
     }
@@ -2370,7 +2524,6 @@ window.PhrasingStudio = (function () {
     }
 
     if (state.currentPass === 3) {
-      if ((ln.indent || 0) === 0) return `<span class="st-main-tag">Principal (sin flecha)</span>`;
       if (ln.isList) {
         return `
           <span style="font-size:0.75rem; opacity:0.8;">☰ Lista</span>
@@ -2379,29 +2532,31 @@ window.PhrasingStudio = (function () {
       }
       const anchorIdx = ln.anchorId ? state.lines.findIndex(x => x.id === ln.anchorId) : -1;
       const arrowIcon = ln.type === 'Genitive' ? '🟦' : (ln.type === 'Relative' ? '🟩' : '🟨');
+      const isMain = (ln.indent || 0) === 0;
       return `
-        <button type="button" class="st-btn ${ln.anchorId ? 'secondary' : 'primary'} st-xs" onclick="PhrasingStudio.startPickAnchor('${esc(ln.id)}')">
+        ${isMain && !ln.anchorId ? '<span class="st-main-tag">Principal</span>' : ''}
+        <button type="button" class="st-btn ${ln.anchorId ? 'secondary' : (isMain ? 'secondary' : 'primary')} st-xs" onclick="PhrasingStudio.startPickAnchor('${esc(ln.id)}')" title="${isMain ? 'Conectar opcionalmente a un ancla (p. ej. bloque hacia conclusión)' : 'Elegir frase ancla'}">
           ${arrowIcon} ${anchorIdx >= 0 ? `Ancla #${anchorIdx + 1}` : 'Conectar'}
         </button>
         ${(ln.type === 'Genitive' || ln.type === 'Relative') && ln.anchorId ? `
           <button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.pickWordFor('${esc(ln.id)}')">Sustantivo</button>
         ` : ''}
-        ${ln.anchorId ? `<button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.clearAnchor('${esc(ln.id)}')">✕</button>` : ''}
+        ${ln.anchorId ? `<button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.clearAnchor('${esc(ln.id)}')" title="Quitar flecha">✕</button>` : ''}
       `;
     }
 
     if (state.currentPass === 4) {
-      if (state.subStage4 === 'genitives') {
-        if (ln.type !== 'Genitive') return `<span style="font-size:0.74rem; opacity:0.68;">No es Genitiva</span>`;
-        const gOpts = K.GENITIVES_19.map(g => `<option value="${g.id}" ${ln.genRel === g.id ? 'selected' : ''}>${esc(g.es)}</option>`).join('');
-        return `
-          <select class="st-sel" onchange="PhrasingStudio.setLineField('${esc(ln.id)}', 'genRel', this.value)">
-            <option value="">-- 19 Genitivos --</option>
-            ${gOpts}
-          </select>
-        `;
+      // Pase 4 UNIFICADO: 19 Genitivos + 27 Subordinadas + 3 Coordinadas (Puente a Arqueo) en una sola pantalla
+      if (state.subStage4 === 'genitives' && ln.type !== 'Genitive') {
+        return `<span style="font-size:0.73rem; opacity:0.55;">No es Genitiva</span>`;
       }
-      return renderSubordinateSelect(ln);
+      if (state.subStage4 === 'rels' && ln.type === 'Genitive') {
+        return `<span style="font-size:0.73rem; color:#2563eb; opacity:0.8;">🟦 Genitiva</span>`;
+      }
+      if (ln.type === 'Genitive') {
+        return renderGenitiveSelect(ln, false);
+      }
+      return renderSubordinateSelect(ln, false);
     }
 
     // PASE 6: VISTA INTEGRAL LIBRE (TODO EN UNO)
@@ -2409,11 +2564,10 @@ window.PhrasingStudio = (function () {
       const typeOpts = K.PHRASE_TYPES.map(t => `<option value="${t.id}" ${ln.type === t.id ? 'selected' : ''}>${esc(t.es)}</option>`).join('');
       let relControl = '';
       if (ln.type === 'Genitive') {
-        const gOpts = K.GENITIVES_19.map(g => `<option value="${g.id}" ${ln.genRel === g.id ? 'selected' : ''}>🟦 ${esc(g.es.replace(/^\d+\.\s*/, ''))}</option>`).join('');
-        relControl = `<select class="st-sel st-sel-compact" onchange="PhrasingStudio.setLineField('${esc(ln.id)}', 'genRel', this.value)"><option value="">🟦 19 Genitivos</option>${gOpts}</select>`;
+        relControl = renderGenitiveSelect(ln, true);
       } else if (ln.type === 'Relative') {
         relControl = `<span class="st-rel-pill green">🟩 Relativa</span>`;
-      } else if ((ln.indent || 0) > 0) {
+      } else {
         relControl = renderSubordinateSelect(ln, true);
       }
 
@@ -2425,7 +2579,7 @@ window.PhrasingStudio = (function () {
           ${typeOpts}
         </select>
         ${relControl}
-        ${(ln.indent || 0) > 0 ? `<button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.startPickAnchor('${esc(ln.id)}')" title="Cambiar frase ancla de la flecha">⚓</button>` : ''}
+        <button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.startPickAnchor('${esc(ln.id)}')" title="Conectar o cambiar frase ancla de la flecha">⚓</button>
         <button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.startEditLine('${esc(ln.id)}')" title="Editar texto de esta frase">✎</button>
         <button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.addBlankOrSplitLineAfter('${esc(ln.id)}')" title="Añadir línea debajo">➕</button>
         ${globalIdx > 0 ? `<button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.mergeWithPrev('${esc(ln.id)}')" title="Unir con la superior">⤴</button>` : ''}
@@ -2435,10 +2589,55 @@ window.PhrasingStudio = (function () {
     return '';
   }
 
+  function renderGenitiveSelect(ln, compact) {
+    const gOpts = K.GENITIVES_19.map(g => `<option value="${g.id}" ${ln.genRel === g.id ? 'selected' : ''}>${compact ? '🟦 ' + esc(g.es.replace(/^\d+\.\s*/, '')) : esc(g.es)}</option>`).join('');
+    return `
+      <select class="st-sel st-sel-gen ${compact ? 'st-sel-compact' : ''}" onchange="PhrasingStudio.setLineField('${esc(ln.id)}', 'genRel', this.value)">
+        <option value="">${compact ? '🟦 19 Genitivos' : '🟦 -- 19 Genitivos --'}</option>
+        ${gOpts}
+      </select>
+    `;
+  }
+
+  function formatRelOptionLabel(r, availableIdsSet) {
+    if (!r.parent) return r.es;
+    const shortChild = r.es.includes(': ') ? r.es.split(': ').slice(1).join(': ') : r.es;
+    // Si su padre está justo arriba en el mismo bloque, indentar visualmente con espacio fijo + ↳
+    if (!availableIdsSet || availableIdsSet.has(r.parent)) {
+      return `\u00A0\u00A0\u00A0↳ ${shortChild}`;
+    }
+    const parentObj = K.getRelationship(r.parent);
+    const parentShort = parentObj ? parentObj.es.split(' ')[0] : '';
+    return `${parentShort ? parentShort + ' ▸ ' : ''}${shortChild}`;
+  }
+
+  function renderCoordinateSelect(ln, compact) {
+    const coords = K.COORDINATE_3 || [];
+    if (!coords.length) return '';
+    return `
+      <select class="st-sel st-sel-coord ${compact ? 'st-sel-compact' : ''}" onchange="PhrasingStudio.setLineField('${esc(ln.id)}', 'rel', this.value)" title="Opcional: relación coordinada (Puente a Arqueo / Paso 3)">
+        <option value="">${compact ? '🔗 Coord.' : '🔗 Coordinada (opcional)'}</option>
+        ${coords.map(c => `<option value="${c.id}" ${ln.rel === c.id ? 'selected' : ''}>🔗 ${esc(c.es)}</option>`).join('')}
+      </select>
+    `;
+  }
+
   function renderSubordinateSelect(ln, compact) {
-    if ((ln.indent || 0) === 0) return `<span class="st-main-tag">Principal</span>`;
-    if (ln.type === 'Genitive') return `<span style="font-size:0.75rem; color:#2563eb; font-weight:600;">🟦 En 4B →</span>`;
-    if (ln.type === 'Relative') return `<span style="font-size:0.75rem; color:#16a34a; font-weight:600;">🟩 Sin etiq.</span>`;
+    if (ln.type === 'Genitive') return renderGenitiveSelect(ln, compact);
+    if (ln.type === 'Relative') return `<span style="font-size:0.75rem; color:#16a34a; font-weight:600;">🟩 Relativa</span>`;
+
+    const isMainUnanchored = (ln.indent || 0) === 0 && !ln.anchorId;
+    if (isMainUnanchored) {
+      const looksCoord = ln.type === 'Conjunction' || /^(y|e|ni|o|u|and|or|nor)\b/i.test((ln.text || '').trim()) || !!(ln.rel && K.getCoordinate && K.getCoordinate(ln.rel));
+      if (looksCoord) {
+        return `<span class="st-main-tag">Principal</span>${renderCoordinateSelect(ln, true)}`;
+      }
+      return `<span class="st-main-tag">Principal</span>`;
+    }
+
+    if (ln.isList) {
+      return `<span style="font-size:0.74rem; opacity:0.8;">☰ Lista</span>${renderCoordinateSelect(ln, true)}`;
+    }
 
     const pt = K.getPhraseType(ln.type);
     const recSet = new Set(pt ? pt.allowedRels : []);
@@ -2446,22 +2645,26 @@ window.PhrasingStudio = (function () {
     const fam1 = K.RELATIONSHIPS_27.filter(r => r.family === 'distinta');
     const fam2 = K.RELATIONSHIPS_27.filter(r => r.family === 'reiteracion');
     const fam3 = K.RELATIONSHIPS_27.filter(r => r.family === 'contraria');
+    const coords = K.COORDINATE_3 || [];
 
     return `
       <select class="st-sel ${compact ? 'st-sel-compact' : ''}" onchange="PhrasingStudio.setLineField('${esc(ln.id)}', 'rel', this.value)">
-        <option value="">${compact ? '🟨 27 Relaciones' : '-- Relación subordinada (27) --'}</option>
+        <option value="">${compact ? '🟨 27 Relaciones' : '🟨 -- 27 Relaciones Subordinadas --'}</option>
         ${recommended.length ? `<optgroup label="⭐ Recomendadas (${esc(pt.es)})">
-          ${recommended.map(r => `<option value="${r.id}" ${ln.rel === r.id ? 'selected' : ''}>${esc(r.es)}</option>`).join('')}
+          ${recommended.map(r => `<option value="${r.id}" ${ln.rel === r.id ? 'selected' : ''}>${esc(formatRelOptionLabel(r, recSet))}</option>`).join('')}
         </optgroup>` : ''}
         <optgroup label="1. Declaración Distinta (11)">
-          ${fam1.map(r => `<option value="${r.id}" ${ln.rel === r.id ? 'selected' : ''}>${esc(r.es)}</option>`).join('')}
+          ${fam1.map(r => `<option value="${r.id}" ${ln.rel === r.id ? 'selected' : ''}>${esc(formatRelOptionLabel(r))}</option>`).join('')}
         </optgroup>
         <optgroup label="2. Reiteración (15)">
-          ${fam2.map(r => `<option value="${r.id}" ${ln.rel === r.id ? 'selected' : ''}>${esc(r.es)}</option>`).join('')}
+          ${fam2.map(r => `<option value="${r.id}" ${ln.rel === r.id ? 'selected' : ''}>${esc(formatRelOptionLabel(r))}</option>`).join('')}
         </optgroup>
-        <optgroup label="3. Contraria (1)">
-          ${fam3.map(r => `<option value="${r.id}" ${ln.rel === r.id ? 'selected' : ''}>${esc(r.es)}</option>`).join('')}
+        <optgroup label="3. Declaración Contraria (1)">
+          ${fam3.map(r => `<option value="${r.id}" ${ln.rel === r.id ? 'selected' : ''}>${esc(formatRelOptionLabel(r))}</option>`).join('')}
         </optgroup>
+        ${coords.length ? `<optgroup label="4. Coordinadas — Puente a Arqueo / Paso 3 (3)">
+          ${coords.map(c => `<option value="${c.id}" ${ln.rel === c.id ? 'selected' : ''}>🔗 ${esc(c.es)}</option>`).join('')}
+        </optgroup>` : ''}
       </select>
     `;
   }
@@ -2911,8 +3114,7 @@ window.PhrasingStudio = (function () {
     const hasNextVerse = state.activeVerse !== 'all' && vIdx >= 0 && vIdx + 1 < state.verses.length && state.currentPass <= 4;
 
     let nextBtnLabel = 'Siguiente Pase →';
-    if (state.currentPass === 4 && state.subStage4 === 'rels') nextBtnLabel = 'Ir a Fase 4B: Genitivos (🟦) →';
-    else if (state.currentPass === 5) nextBtnLabel = '🔄 Cambiar / Nuevo Pasaje';
+    if (state.currentPass === 5) nextBtnLabel = '🔄 Cambiar / Nuevo Pasaje';
 
     return `
       <div class="st-footer-nav">
@@ -3038,25 +3240,21 @@ window.PhrasingStudio = (function () {
   function goToPass(n) {
     pickingAnchorForId = null;
     pickingTargetWordForId = null;
+    groupArrowMode = null;
+    groupArrowMode = null;
     extractState = null;
     editingTextLineId = null;
     state.currentPass = n;
+    if (n === 4) state.subStage4 = 'all';
     state.feedback = null;
     saveStorage();
     render();
   }
 
   function stepNext() {
-    if (state.currentPass === 4 && state.subStage4 === 'rels') {
-      state.subStage4 = 'genitives';
-      state.feedback = null;
-      saveStorage();
-      render();
-      return;
-    }
     if (state.currentPass < 5) {
       state.currentPass++;
-      if (state.currentPass === 4) state.subStage4 = 'rels';
+      if (state.currentPass === 4) state.subStage4 = 'all';
       if (state.pacing === 'verse' && state.verses.length > 1 && state.currentPass <= 4) {
         state.activeVerse = state.verses[0].verse;
       }
@@ -3071,14 +3269,9 @@ window.PhrasingStudio = (function () {
   }
 
   function stepPrev() {
-    if (state.currentPass === 4 && state.subStage4 === 'genitives') {
-      state.subStage4 = 'rels';
-      saveStorage();
-      render();
-      return;
-    }
     if (state.currentPass > 0) {
       state.currentPass--;
+      if (state.currentPass === 4) state.subStage4 = 'all';
       saveStorage();
       render();
     }
@@ -3149,6 +3342,11 @@ window.PhrasingStudio = (function () {
     toggleListMember,
     startPickAnchor,
     selectAnchorTarget,
+    startGroupArrow,
+    toggleGroupArrowLine,
+    proceedGroupArrowAnchor,
+    confirmGroupArrowAnchor,
+    cancelGroupArrow,
     pickWordFor: id => { pickingTargetWordForId = id; render(); },
     selectTargetWord,
     skipTargetWord: () => { pickingTargetWordForId = null; render(); },
