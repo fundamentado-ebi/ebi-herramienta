@@ -1,0 +1,114 @@
+/* ============================================================================
+   ESTILOS DEL TALLER DE ARQUEO BÍBLICO (ARCING STUDIO — ARCOS CURVOS SVG)
+   Modo Claro y Modo Oscuro unificados con fraseo-studio.css
+   ============================================================================ */
+.arc-canvas-wrap {
+  position: relative;
+  min-height: 120px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  padding-right: 10px;
+  overflow-x: auto;
+}
+
+.arc-canvas-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  overflow: visible;
+}
+
+body.dark-mode .arc-svg-pill:not(.selected) rect {
+  fill: #151b28;
+}
+
+.arc-prop-row {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 10px;
+  border-bottom: 1px dashed var(--fs-border);
+  cursor: pointer;
+  border-radius: 7px;
+  transition: background 0.14s ease;
+}
+.arc-prop-row:last-child {
+  border-bottom: none;
+}
+.arc-prop-row:hover {
+  background: var(--fs-surface-alt);
+}
+.arc-prop-row.selected {
+  background: rgba(37, 99, 235, 0.08);
+  box-shadow: inset 3px 0 0 #2563eb;
+}
+.arc-prop-row.arc-picked {
+  background: rgba(99, 102, 241, 0.14) !important;
+  box-shadow: inset 3px 0 0 #6366f1;
+}
+.arc-prop-row.is-main-winner {
+  background: rgba(234, 179, 8, 0.11);
+}
+body.dark-mode .arc-prop-row.is-main-winner {
+  background: rgba(234, 179, 8, 0.14);
+}
+
+.arc-prop-left {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.arc-prop-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  background: var(--fs-surface-alt);
+  border: 1px solid var(--fs-border);
+  color: var(--fs-muted);
+  flex-shrink: 0;
+}
+.arc-prop-badge.winner {
+  background: #eab308;
+  border-color: #ca8a04;
+  color: #0f172a;
+}
+
+.arc-prop-text {
+  font-size: 1rem;
+  line-height: 1.72;
+  color: var(--fs-ink);
+  flex: 1;
+}
+.arc-prop-row.is-main-winner .arc-prop-text {
+  font-weight: 700;
+}
+
+.arc-prop-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  opacity: 0.78;
+  transition: opacity 0.15s ease;
+}
+.arc-prop-row:hover .arc-prop-actions,
+.arc-prop-row.selected .arc-prop-actions {
+  opacity: 1;
+}
+
+.arc-quick-btn {
+  font-weight: 700;
+}
