@@ -1,29 +1,26 @@
 # Despliegue en Contabo + Coolify (`ebi.fundamentados.org`)
 
-Esta aplicación incluye un servidor ligero en Node.js puro (`server.js`, cero dependencias `npm`) y un `Dockerfile` listo para desplegar en Coolify manteniendo persistentes todos los estudios en `./estudios/`.
+Esta aplicación incluye un servidor ligero en Node.js puro (`server.js`, cero dependencias `npm`) y un `Dockerfile` listo para desplegar en Coolify desde tu repositorio GitHub **`fundamentado-ebi/ebi-herramienta`**.
 
 ## Pasos en Coolify
 
-1. **Crear recurso nuevo** en tu proyecto de Coolify:
-   - Selecciona tu repositorio Git (o carpeta del proyecto).
-   - En **Build Pack**, elige **`Dockerfile`** (detectará `./Dockerfile` automáticamente).
-2. **Dominio y Puerto:**
+1. **Crear recurso nuevo** en tu proyecto de Coolify conectado a `fundamentado-ebi/ebi-herramienta`:
+   - **Build Pack:** `Dockerfile`
    - **Domains:** `https://ebi.fundamentados.org`
    - **Ports Exposes:** `3000`
-3. **Almacenamiento Persistente (MUY IMPORTANTE para no perder estudios al redesplegar):**
-   - Ve a la pestaña **Storages** del recurso en Coolify.
-   - Añade un **Volume Mount**:
+2. **Almacenamiento Persistente (para recordar tu contraseña y config entre redespliegues):**
+   - En la pestaña **Storages**, añade un **Volume Mount**:
      - **Name:** `ebi-estudios`
-     - **Destination Path (en contenedor):** `/app/estudios`
-4. **Contraseña de Acceso Privado (recomendado):**
-   - En la pestaña **Environment Variables**, agrega:
-     - `EBI_ACCESS_PASSWORD` = `tu-contraseña-inicial`
-   - Con esto, desde el primer segundo que despliegues nadie podrá entrar a `https://ebi.fundamentados.org` ni ver tus estudios sin ingresar tu contraseña.
-   - **Cambiar la contraseña desde la app:** una vez dentro, ve a **`⚙️ Configuración → 🔐 Acceso y Contraseña`**; el cambio se guarda cifrado (`scrypt`) en `/app/estudios/.auth.json` (persistente entre redespliegues) y expulsa automáticamente cualquier sesión abierta en otros dispositivos.
-   - *(Opcional)* También puedes definir `EBI_STUDIES_PIN` si deseas un PIN adicional solo para guardar/borrar en `./estudios/`.
-5. **Deploy:** pulsa **Deploy**. Al abrir `https://ebi.fundamentados.org`, la barra de la Mesa de Trabajo mostrará automáticamente **`☁️ Servidor (./estudios/)`** y cualquier estudio que guardes estará disponible desde cualquier PC o dispositivo.
+     - **Destination Path:** `/app/estudios`
+3. **Variables de Entorno en Coolify (pestaña Environment Variables):**
+   - **`EBI_ACCESS_PASSWORD`** = `tu-contraseña-de-acceso` *(bloquea toda la herramienta desde el primer segundo; luego puedes cambiarla desde `⚙️ Configuración → 🔐 Acceso y Contraseña`)*
+   - **`GITHUB_TOKEN`** = `github_pat_...` *(Fine-grained token de GitHub con permiso `Contents: Read and write` sobre `fundamentado-ebi/ebi-herramienta` para guardar y borrar estudios directamente en `estudios/`)*
+   - *(Opcionales — ya vienen configuradas por defecto y también se pueden cambiar en `⚙️ Configuración → 💾 Sesión y Data`):*
+     - `GITHUB_REPO` = `fundamentado-ebi/ebi-herramienta`
+     - `GITHUB_BRANCH` = `main`
+     - `GITHUB_FOLDER` = `estudios`
+4. **Deploy:** pulsa **Deploy**. Tus estudios se guardan directamente como commits `.json` en `fundamentado-ebi/ebi-herramienta/estudios/` (con `[skip ci]` en el mensaje) y podrás abrirlos desde cualquier PC o celular.
 
-## Uso en tu PC local
+## Uso en tu PC local (`file://` o `node server.js`)
 
-- **Con servidor local (igual que en el VPS):** abre una terminal en la carpeta del proyecto y ejecuta `node server.js`, luego abre `http://localhost:3000`. Todo se guarda directamente en `./estudios/`.
-- **Sin servidor (doble clic en `index.html` o `unificado.html`):** funciona 100% offline usando `localStorage`, y en Chrome/Edge puedes pulsar **`📁 Vincular carpeta local ./estudios/`** dentro de **`📂 Mis Estudios`** para leer y escribir directo en tu carpeta `./estudios/` del disco.
+- Al abrir `index.html` directo en tu navegador, ve a **`⚙️ Configuración → 💾 Sesión y Data`**, pega tu `GitHub Token` (y deja el repo por defecto `fundamentado-ebi/ebi-herramienta` o cambia a otro) y tus estudios se guardarán y leerán directo en GitHub igual que en el VPS.

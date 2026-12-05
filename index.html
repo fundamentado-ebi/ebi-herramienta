@@ -217,11 +217,11 @@
             <div class="mesa-topbar-row">
                 <h2 style="margin:0;">🛠️ Mesa de Trabajo Interactiva</h2>
                 <div class="mesa-topbar-actions">
-                    <span id="ebiStudiesModeBadge" class="mesa-cloud-badge" title="Estado de sincronización de ./estudios/">💻 Estudios Locales</span>
-                    <button type="button" class="st-btn primary st-sm" onclick="EBIStudiesStore.openModal('all')" title="Abrir o guardar estudios en la carpeta ./estudios/ (VPS o local)">📂 Estudios (./estudios/)</button>
-                    <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.saveStudy('packs')" title="Guardar todo el pasaje actual (Pizarra + Markup + Fraseo + Arcing + Diagramming)">💾 Guardar Pasaje</button>
+                    <button type="button" id="ebiStudiesModeBadge" class="mesa-cloud-badge" style="cursor:pointer;" onclick="goToShortcut('configGeneral', 'config-session')" title="Configurar repositorio y token de GitHub">🐙 fundamentado-ebi/ebi-herramienta/estudios</button>
+                    <button type="button" class="st-btn primary st-sm" onclick="EBIStudiesStore.openModal('all')" title="Abrir o guardar estudios en GitHub (carpeta estudios/)">📂 Estudios (GitHub)</button>
+                    <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.saveStudy('packs')" title="Guardar todo el pasaje actual en GitHub (Pizarra + Markup + Fraseo + Arcing + Diagramming)">💾 Guardar en GitHub</button>
                     <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.clearCurrentTab()" title="Limpiar únicamente la pestaña actual">🧹 Limpiar pestaña</button>
-                    <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="EBIStudiesStore.clearEntireMesa()" title="Borrar el trabajo activo de TODA la Mesa (no borra tus estudios guardados)">🗑️ Borrar Todo</button>
+                    <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="EBIStudiesStore.clearEntireMesa()" title="Borrar el trabajo activo de TODA la Mesa (no borra tus estudios guardados en GitHub)">🗑️ Borrar Todo</button>
                 </div>
             </div>
 
@@ -774,6 +774,9 @@
 
             <div id="config-session" class="sub-tab-content config-content configGeneral-content">
                 <div class="config-cards-grid">
+                    <!-- PANEL GITHUB: ALMACENAMIENTO DE ESTUDIOS EN REPOSITORIO -->
+                    <div id="configGithubStudiesMount" style="grid-column: 1 / -1;"></div>
+
                     <!-- PANEL 3: AUTO-GUARDADO -->
                     <div class="config-panel-card glass-card">
                         <div class="config-panel-header">

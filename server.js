@@ -2,13 +2,15 @@
 // SERVIDOR LIGERO PARA CONTABO / COOLIFY (https://ebi.fundamentados.org) Y LOCAL
 // Node.js puro (cero dependencias npm).
 //  - Autenticación real con contraseña (hash scrypt + cookies HttpOnly firmadas),
-//    editable desde ⚙️ Configuración -> 🔐 Acceso y Contraseña, persistente en
-//    /app/estudios/.auth.json (y contraseña inicial opcional vía EBI_ACCESS_PASSWORD).
-//  - API REST /api/estudios persistiendo cada estudio en ./estudios/ (volumen Coolify).
+//    editable en ⚙️ Configuración -> 🔐 Acceso y Contraseña (/app/estudios/.auth.json).
+//  - Almacenamiento de Estudios directamente en GitHub (por defecto:
+//    fundamentado-ebi/ebi-herramienta · rama main · carpeta estudios/),
+//    configurable en ⚙️ Configuración -> 💾 Sesión y Data o variables Coolify.
 // ============================================================================
 'use strict';
 
 const http = require('http');
+const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -17,15 +19,20 @@ const { URL } = require('url');
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
 const ROOT_DIR = path.resolve(__dirname);
-const STUDIES_DIR = path.resolve(process.env.EBI_STUDIES_DIR || path.join(ROOT_DIR, 'estudios'));
-const AUTH_FILE = path.join(STUDIES_DIR, '.auth.json');
+const DATA_DIR = path.resolve(process.env.EBI_STUDIES_DIR || path.join(ROOT_DIR, 'estudios'));
+const AUTH_FILE = path.join(DATA_DIR, '.auth.json');
+const GITHUB_CFG_FILE = path.join(DATA_DIR, '.github.json');
 const INIT_ACCESS_PASSWORD = (process.env.EBI_ACCESS_PASSWORD || '').trim();
-const SERVER_PIN = (process.env.EBI_STUDIES_PIN || '').trim();
 const MAX_BODY_BYTES = 16 * 1024 * 1024; // 16 MB
 const SESSION_COOKIE = 'ebi_session';
 
+const DEFAULT_GH_REPO = (process.env.GITHUB_REPO || 'fundamentado-ebi/ebi-herramienta').trim();
+const DEFAULT_GH_BRANCH = (process.env.GITHUB_BRANCH || 'main').trim();
+const DEFAULT_GH_FOLDER = (process.env.GITHUB_FOLDER || 'estudios').trim().replace(/^\/+|\/+$/g, '');
+const ENV_GH_TOKEN = (process.env.GITHUB_TOKEN || '').trim();
+
 const ALLOWED_MODULES = new Set(['packs', 'markup', 'phrasing', 'arcing', 'diagramming', 'pizarra']);
-const loginAttempts = new Map(); // ip -> { count, resetAt }
+const loginAttempts = new Map();
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -51,13 +58,8 @@ function ensureDir(dir) {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 }
 
-function initStudiesDirs() {
-  ensureDir(STUDIES_DIR);
-  ALLOWED_MODULES.forEach(m => ensureDir(path.join(STUDIES_DIR, m)));
-}
-
 // ============================================================================
-// AUTENTICACIÓN SCRYPT + COOKIES HTTPONLY FIRMADAS (PERSISTENTE EN .auth.json)
+// AUTENTICACIÓN SCRYPT + COOKIES HTTPONLY FIRMADAS (.auth.json)
 // ============================================================================
 function hashPasswordScrypt(password, saltHex) {
   const salt = saltHex || crypto.randomBytes(16).toString('hex');
@@ -74,7 +76,7 @@ function verifyPasswordScrypt(password, saltHex, expectedHashHex) {
 }
 
 function loadAuthConfig() {
-  initStudiesDirs();
+  ensureDir(DATA_DIR);
   if (fs.existsSync(AUTH_FILE)) {
     try {
       const parsed = JSON.parse(fs.readFileSync(AUTH_FILE, 'utf8'));
@@ -92,7 +94,7 @@ function loadAuthConfig() {
 }
 
 function saveAuthConfig(cfg) {
-  initStudiesDirs();
+  ensureDir(DATA_DIR);
   fs.writeFileSync(AUTH_FILE, JSON.stringify(cfg, null, 2), 'utf8');
 }
 
@@ -101,9 +103,7 @@ function parseCookies(req) {
   const raw = String(req.headers.cookie || '');
   raw.split(';').forEach(part => {
     const idx = part.indexOf('=');
-    if (idx > 0) {
-      out[part.slice(0, idx).trim()] = decodeURIComponent(part.slice(idx + 1).trim());
-    }
+    if (idx > 0) out[part.slice(0, idx).trim()] = decodeURIComponent(part.slice(idx + 1).trim());
   });
   return out;
 }
@@ -117,8 +117,7 @@ function signSessionToken(cfg, maxAgeSec) {
 
 function isRequestAuthenticated(req, cfg) {
   if (!cfg.enabled) return true;
-  const cookies = parseCookies(req);
-  const tok = cookies[SESSION_COOKIE];
+  const tok = parseCookies(req)[SESSION_COOKIE];
   if (!tok) return false;
   const parts = tok.split('.');
   if (parts.length !== 3) return false;
@@ -130,15 +129,13 @@ function isRequestAuthenticated(req, cfg) {
     const a = Buffer.from(sig, 'hex');
     const b = Buffer.from(expectedSig, 'hex');
     return a.length === b.length && crypto.timingSafeEqual(a, b);
-  } catch (e) {
-    return false;
-  }
+  } catch (e) { return false; }
 }
 
 function buildCookieHeader(req, token, remember) {
   const isHttps = String(req.headers['x-forwarded-proto'] || '').includes('https');
   const attrs = [`${SESSION_COOKIE}=${encodeURIComponent(token)}`, 'Path=/', 'HttpOnly', 'SameSite=Lax'];
-  if (remember) attrs.push('Max-Age=2592000'); // 30 días
+  if (remember) attrs.push('Max-Age=2592000');
   if (isHttps) attrs.push('Secure');
   return attrs.join('; ');
 }
@@ -153,7 +150,6 @@ function buildClearCookieHeader(req) {
 function getClientIp(req) {
   return String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'local').split(',')[0].trim();
 }
-
 function checkRateLimit(ip) {
   const now = Date.now();
   const rec = loginAttempts.get(ip);
@@ -161,24 +157,143 @@ function checkRateLimit(ip) {
   if (rec.count >= 6) return { blocked: true, waitSec: Math.ceil((rec.resetAt - now) / 1000) };
   return { blocked: false };
 }
-
 function recordFailedLogin(ip) {
   const now = Date.now();
   const rec = loginAttempts.get(ip);
-  if (!rec || now > rec.resetAt) {
-    loginAttempts.set(ip, { count: 1, resetAt: now + 60000 });
-  } else {
-    rec.count += 1;
-    rec.resetAt = now + 60000;
-  }
-}
-
-function clearLoginAttempts(ip) {
-  loginAttempts.delete(ip);
+  if (!rec || now > rec.resetAt) loginAttempts.set(ip, { count: 1, resetAt: now + 60000 });
+  else { rec.count += 1; rec.resetAt = now + 60000; }
 }
 
 // ============================================================================
-// UTILIDADES HTTP Y ESTUDIOS
+// CONFIGURACIÓN Y CLIENTE GITHUB CONTENTS API (HTTPS NATIVO, ZERO-DEPS)
+// ============================================================================
+function normalizeRepo(raw) {
+  const clean = String(raw || '').trim()
+    .replace(/^https?:\/\/github\.com\//i, '')
+    .replace(/\.git$/i, '')
+    .replace(/^\/+|\/+$/g, '');
+  const parts = clean.split('/').filter(Boolean);
+  if (parts.length >= 2) return `${parts[0]}/${parts[1]}`;
+  return DEFAULT_GH_REPO;
+}
+
+function loadGithubConfig() {
+  ensureDir(DATA_DIR);
+  let fileCfg = {};
+  if (fs.existsSync(GITHUB_CFG_FILE)) {
+    try { fileCfg = JSON.parse(fs.readFileSync(GITHUB_CFG_FILE, 'utf8')) || {}; } catch (e) {}
+  }
+  return {
+    repo: normalizeRepo(fileCfg.repo || DEFAULT_GH_REPO),
+    branch: String(fileCfg.branch || DEFAULT_GH_BRANCH || 'main').trim(),
+    folder: String(fileCfg.folder !== undefined ? fileCfg.folder : DEFAULT_GH_FOLDER).trim().replace(/^\/+|\/+$/g, '') || 'estudios',
+    token: String(fileCfg.token || ENV_GH_TOKEN || '').trim()
+  };
+}
+
+function saveGithubConfig(next) {
+  ensureDir(DATA_DIR);
+  const cur = loadGithubConfig();
+  const merged = {
+    repo: normalizeRepo(next.repo || cur.repo),
+    branch: String(next.branch || cur.branch || 'main').trim(),
+    folder: String(next.folder !== undefined ? next.folder : cur.folder).trim().replace(/^\/+|\/+$/g, '') || 'estudios',
+    token: (next.token !== undefined && String(next.token).trim() !== '') ? String(next.token).trim() : (next.clearToken ? '' : cur.token)
+  };
+  fs.writeFileSync(GITHUB_CFG_FILE, JSON.stringify(merged, null, 2), 'utf8');
+  return merged;
+}
+
+function githubApiRequest(method, apiPath, token, bodyObj) {
+  return new Promise((resolve, reject) => {
+    const body = bodyObj ? JSON.stringify(bodyObj) : null;
+    const headers = {
+      'User-Agent': 'EBI-Exegesis-Herramienta/1.0',
+      'Accept': 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28'
+    };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    if (body) {
+      headers['Content-Type'] = 'application/json; charset=utf-8';
+      headers['Content-Length'] = Buffer.byteLength(body);
+    }
+    const req = https.request({ hostname: 'api.github.com', port: 443, path: apiPath, method, headers }, res => {
+      let data = '';
+      res.on('data', c => data += c);
+      res.on('end', () => {
+        let parsed = null;
+        try { parsed = data ? JSON.parse(data) : null; } catch (e) {}
+        resolve({ status: res.statusCode, data: parsed, raw: data });
+      });
+    });
+    req.on('error', reject);
+    if (body) req.write(body);
+    req.end();
+  });
+}
+
+function encodeGitHubPath(p) {
+  return String(p || '').split('/').filter(Boolean).map(encodeURIComponent).join('/');
+}
+
+async function listStudiesFromGithub(ghCfg, moduleFilter) {
+  const mods = (!moduleFilter || moduleFilter === 'all')
+    ? Array.from(ALLOWED_MODULES)
+    : (ALLOWED_MODULES.has(moduleFilter) ? [moduleFilter] : []);
+  const items = [];
+  const branchQ = `?ref=${encodeURIComponent(ghCfg.branch)}`;
+
+  // 1. Buscar también archivos .json en subcarpetas de módulos
+  for (const mod of mods) {
+    const relPath = `${ghCfg.folder}/${mod}`;
+    const res = await githubApiRequest('GET', `/repos/${ghCfg.repo}/contents/${encodeGitHubPath(relPath)}${branchQ}`, ghCfg.token);
+    if (res.status === 200 && Array.isArray(res.data)) {
+      res.data.forEach(entry => {
+        if (entry.type === 'file' && entry.name.endsWith('.json')) {
+          const baseName = entry.name.replace(/\.json$/i, '');
+          items.push({
+            id: baseName,
+            module: mod,
+            title: baseName.replace(/_/g, ' '),
+            passageRef: '',
+            fileName: entry.name,
+            path: entry.path,
+            sha: entry.sha,
+            sizeBytes: entry.size,
+            htmlUrl: entry.html_url || ''
+          });
+        }
+      });
+    }
+  }
+  // 2. Si filtramos 'all' o 'packs', también revisar archivos .json sueltos en la raíz de estudios/
+  if (!moduleFilter || moduleFilter === 'all' || moduleFilter === 'packs') {
+    const rootRes = await githubApiRequest('GET', `/repos/${ghCfg.repo}/contents/${encodeGitHubPath(ghCfg.folder)}${branchQ}`, ghCfg.token);
+    if (rootRes.status === 200 && Array.isArray(rootRes.data)) {
+      rootRes.data.forEach(entry => {
+        if (entry.type === 'file' && entry.name.endsWith('.json') && !entry.name.startsWith('.')) {
+          const baseName = entry.name.replace(/\.json$/i, '');
+          items.push({
+            id: baseName,
+            module: 'packs',
+            title: baseName.replace(/_/g, ' '),
+            passageRef: '',
+            fileName: entry.name,
+            path: entry.path,
+            sha: entry.sha,
+            sizeBytes: entry.size,
+            htmlUrl: entry.html_url || ''
+          });
+        }
+      });
+    }
+  }
+  items.sort((a, b) => String(b.fileName).localeCompare(String(a.fileName)));
+  return items;
+}
+
+// ============================================================================
+// UTILIDADES HTTP
 // ============================================================================
 function sanitizeId(raw) {
   return String(raw || '')
@@ -189,12 +304,11 @@ function sanitizeId(raw) {
 }
 
 function sendJson(res, status, obj, extraHeaders) {
-  const body = JSON.stringify(obj);
   res.writeHead(status, Object.assign({
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store'
   }, extraHeaders || {}));
-  res.end(body);
+  res.end(JSON.stringify(obj));
 }
 
 function readJsonBody(req) {
@@ -214,52 +328,10 @@ function readJsonBody(req) {
       try {
         const raw = Buffer.concat(chunks).toString('utf8');
         resolve(raw ? JSON.parse(raw) : {});
-      } catch (e) {
-        reject(new Error('JSON inválido en el cuerpo de la petición.'));
-      }
+      } catch (e) { reject(new Error('JSON inválido.')); }
     });
     req.on('error', reject);
   });
-}
-
-function checkWritePin(req, res) {
-  if (!SERVER_PIN) return true;
-  const provided = String(req.headers['x-ebi-pin'] || '').trim();
-  if (provided === SERVER_PIN) return true;
-  sendJson(res, 401, { ok: false, error: 'PIN requerido o incorrecto para guardar/borrar estudios.', authRequired: true });
-  return false;
-}
-
-function listStudies(moduleFilter) {
-  initStudiesDirs();
-  const mods = (!moduleFilter || moduleFilter === 'all')
-    ? Array.from(ALLOWED_MODULES)
-    : (ALLOWED_MODULES.has(moduleFilter) ? [moduleFilter] : []);
-  const items = [];
-  mods.forEach(mod => {
-    const dir = path.join(STUDIES_DIR, mod);
-    if (!fs.existsSync(dir)) return;
-    fs.readdirSync(dir).forEach(fn => {
-      if (!fn.endsWith('.json')) return;
-      const fp = path.join(dir, fn);
-      try {
-        const stat = fs.statSync(fp);
-        const parsed = JSON.parse(fs.readFileSync(fp, 'utf8'));
-        items.push({
-          id: parsed.id || fn.replace(/\.json$/i, ''),
-          module: mod,
-          title: parsed.title || parsed.passageRef || fn.replace(/\.json$/i, ''),
-          passageRef: parsed.passageRef || '',
-          savedAt: parsed.savedAt || new Date(stat.mtimeMs).toLocaleString(),
-          updatedAt: parsed.updatedAt || stat.mtimeMs,
-          sizeBytes: stat.size,
-          fileName: fn
-        });
-      } catch (e) {}
-    });
-  });
-  items.sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
-  return items;
 }
 
 // ============================================================================
@@ -270,38 +342,25 @@ async function handleAuthApi(req, res, urlObj) {
   const cfg = loadAuthConfig();
 
   if (pathname === '/api/auth/status' && req.method === 'GET') {
-    const authed = isRequestAuthenticated(req, cfg);
-    return sendJson(res, 200, {
-      ok: true,
-      mode: 'server',
-      enabled: Boolean(cfg.enabled),
-      authenticated: authed
-    });
+    return sendJson(res, 200, { ok: true, mode: 'server', enabled: Boolean(cfg.enabled), authenticated: isRequestAuthenticated(req, cfg) });
   }
 
   if (pathname === '/api/auth/login' && req.method === 'POST') {
     const ip = getClientIp(req);
     const rl = checkRateLimit(ip);
-    if (rl.blocked) {
-      return sendJson(res, 429, { ok: false, error: `Demasiados intentos fallidos. Espera ${rl.waitSec} segundos.` });
-    }
+    if (rl.blocked) return sendJson(res, 429, { ok: false, error: `Demasiados intentos. Espera ${rl.waitSec}s.` });
     try {
       const body = await readJsonBody(req);
-      if (!cfg.enabled) {
-        return sendJson(res, 200, { ok: true, authenticated: true });
-      }
-      const pass = String(body.password || '');
-      if (!verifyPasswordScrypt(pass, cfg.salt, cfg.hash)) {
+      if (!cfg.enabled) return sendJson(res, 200, { ok: true, authenticated: true });
+      if (!verifyPasswordScrypt(String(body.password || ''), cfg.salt, cfg.hash)) {
         recordFailedLogin(ip);
         return sendJson(res, 401, { ok: false, error: 'Contraseña incorrecta.' });
       }
-      clearLoginAttempts(ip);
+      loginAttempts.delete(ip);
       const remember = body.remember !== false;
       const token = signSessionToken(cfg, remember ? 86400 * 30 : 86400);
       return sendJson(res, 200, { ok: true, authenticated: true }, { 'Set-Cookie': buildCookieHeader(req, token, remember) });
-    } catch (e) {
-      return sendJson(res, 400, { ok: false, error: e.message });
-    }
+    } catch (e) { return sendJson(res, 400, { ok: false, error: e.message }); }
   }
 
   if (pathname === '/api/auth/logout' && req.method === 'POST') {
@@ -312,103 +371,126 @@ async function handleAuthApi(req, res, urlObj) {
     try {
       const body = await readJsonBody(req);
       if (cfg.enabled) {
-        if (!isRequestAuthenticated(req, cfg)) {
-          return sendJson(res, 401, { ok: false, error: 'Debes iniciar sesión primero para cambiar la contraseña.' });
-        }
-        const curPass = String(body.currentPassword || '');
-        if (!verifyPasswordScrypt(curPass, cfg.salt, cfg.hash)) {
+        if (!isRequestAuthenticated(req, cfg)) return sendJson(res, 401, { ok: false, error: 'Debes iniciar sesión primero.' });
+        if (!verifyPasswordScrypt(String(body.currentPassword || ''), cfg.salt, cfg.hash)) {
           return sendJson(res, 401, { ok: false, error: 'La contraseña actual no es correcta.' });
         }
       }
-
       if (body.disable === true) {
-        cfg.enabled = false;
-        cfg.salt = '';
-        cfg.hash = '';
-        cfg.epoch = (Number(cfg.epoch) || 1) + 1;
-        cfg.updatedAt = Date.now();
+        cfg.enabled = false; cfg.salt = ''; cfg.hash = ''; cfg.epoch = (Number(cfg.epoch) || 1) + 1; cfg.updatedAt = Date.now();
         saveAuthConfig(cfg);
         return sendJson(res, 200, { ok: true, enabled: false, authenticated: true }, { 'Set-Cookie': buildClearCookieHeader(req) });
       }
-
       const newPass = String(body.newPassword || '').trim();
-      if (newPass.length < 4) {
-        return sendJson(res, 400, { ok: false, error: 'La nueva contraseña debe tener al menos 4 caracteres.' });
-      }
+      if (newPass.length < 4) return sendJson(res, 400, { ok: false, error: 'La contraseña debe tener al menos 4 caracteres.' });
       const h = hashPasswordScrypt(newPass);
-      cfg.enabled = true;
-      cfg.salt = h.salt;
-      cfg.hash = h.hash;
-      cfg.epoch = (Number(cfg.epoch) || 1) + 1; // Invalida sesiones previas en otros navegadores
-      cfg.updatedAt = Date.now();
+      cfg.enabled = true; cfg.salt = h.salt; cfg.hash = h.hash; cfg.epoch = (Number(cfg.epoch) || 1) + 1; cfg.updatedAt = Date.now();
       saveAuthConfig(cfg);
-
       const token = signSessionToken(cfg, 86400 * 30);
       return sendJson(res, 200, { ok: true, enabled: true, authenticated: true }, { 'Set-Cookie': buildCookieHeader(req, token, true) });
-    } catch (e) {
-      return sendJson(res, 400, { ok: false, error: e.message });
-    }
+    } catch (e) { return sendJson(res, 400, { ok: false, error: e.message }); }
   }
 
-  return sendJson(res, 404, { ok: false, error: 'Endpoint de autenticación no encontrado.' });
+  return sendJson(res, 404, { ok: false, error: 'Endpoint auth no encontrado.' });
 }
 
 // ============================================================================
-// ENDPOINTS DE ESTUDIOS (/api/estudios/*) — PROTEGIDOS POR SESIÓN SI HAY CLAVE
+// ENDPOINTS DE GITHUB Y ESTUDIOS (/api/github/* y /api/estudios/*)
 // ============================================================================
-async function handleStudiesApi(req, res, urlObj) {
+async function handleGithubAndStudiesApi(req, res, urlObj) {
   const pathname = urlObj.pathname;
-  const cfg = loadAuthConfig();
+  const authCfg = loadAuthConfig();
+  const ghCfg = loadGithubConfig();
 
   if (pathname === '/api/estudios/health' && req.method === 'GET') {
-    const authed = isRequestAuthenticated(req, cfg);
+    const authed = isRequestAuthenticated(req, authCfg);
     return sendJson(res, 200, {
       ok: true,
-      mode: 'server',
-      authRequired: Boolean(SERVER_PIN),
-      accessProtected: Boolean(cfg.enabled),
-      authenticated: authed,
-      studiesCount: authed ? listStudies('all').length : 0
+      mode: 'github-server',
+      repo: ghCfg.repo,
+      branch: ghCfg.branch,
+      folder: ghCfg.folder,
+      hasToken: Boolean(ghCfg.token),
+      accessProtected: Boolean(authCfg.enabled),
+      authenticated: authed
     });
   }
 
-  if (!isRequestAuthenticated(req, cfg)) {
-    return sendJson(res, 401, { ok: false, error: 'Acceso restringido. Inicia sesión con tu contraseña.', loginRequired: true });
+  if (!isRequestAuthenticated(req, authCfg)) {
+    return sendJson(res, 401, { ok: false, error: 'Acceso restringido. Inicia sesión primero.', loginRequired: true });
   }
 
-  if (pathname === '/api/estudios' && req.method === 'GET') {
-    const mod = urlObj.searchParams.get('module') || 'all';
-    const items = listStudies(mod);
-    return sendJson(res, 200, { ok: true, items, authRequired: Boolean(SERVER_PIN) });
+  // Configuración GitHub en el servidor
+  if (pathname === '/api/github/config' && req.method === 'GET') {
+    return sendJson(res, 200, { ok: true, repo: ghCfg.repo, branch: ghCfg.branch, folder: ghCfg.folder, hasToken: Boolean(ghCfg.token) });
   }
 
-  if (pathname === '/api/estudios/item' && req.method === 'GET') {
-    const mod = urlObj.searchParams.get('module') || '';
-    const id = sanitizeId(urlObj.searchParams.get('id') || '');
-    if (!ALLOWED_MODULES.has(mod)) return sendJson(res, 400, { ok: false, error: 'Módulo inválido.' });
-    const fp = path.join(STUDIES_DIR, mod, `${id}.json`);
-    if (!fp.startsWith(STUDIES_DIR) || !fs.existsSync(fp)) {
-      return sendJson(res, 404, { ok: false, error: 'Estudio no encontrado.' });
-    }
+  if (pathname === '/api/github/config' && req.method === 'POST') {
     try {
-      const data = JSON.parse(fs.readFileSync(fp, 'utf8'));
-      return sendJson(res, 200, { ok: true, study: data });
-    } catch (e) {
-      return sendJson(res, 500, { ok: false, error: 'No se pudo leer el archivo JSON.' });
-    }
+      const body = await readJsonBody(req);
+      const saved = saveGithubConfig(body);
+      return sendJson(res, 200, { ok: true, repo: saved.repo, branch: saved.branch, folder: saved.folder, hasToken: Boolean(saved.token) });
+    } catch (e) { return sendJson(res, 400, { ok: false, error: e.message }); }
   }
 
+  if (pathname === '/api/github/test' && req.method === 'POST') {
+    try {
+      const body = await readJsonBody(req);
+      const testRepo = normalizeRepo(body.repo || ghCfg.repo);
+      const testToken = String(body.token || ghCfg.token || '').trim();
+      const r = await githubApiRequest('GET', `/repos/${testRepo}`, testToken);
+      if (r.status !== 200) {
+        return sendJson(res, r.status, { ok: false, error: (r.data && r.data.message) || `GitHub devolvió HTTP ${r.status}` });
+      }
+      const canPush = Boolean(r.data && r.data.permissions && r.data.permissions.push);
+      return sendJson(res, 200, {
+        ok: true,
+        fullName: r.data.full_name,
+        private: Boolean(r.data.private),
+        defaultBranch: r.data.default_branch,
+        canWrite: canPush || Boolean(testToken)
+      });
+    } catch (e) { return sendJson(res, 500, { ok: false, error: e.message }); }
+  }
+
+  // Listar estudios desde GitHub
+  if (pathname === '/api/estudios' && req.method === 'GET') {
+    try {
+      const mod = urlObj.searchParams.get('module') || 'all';
+      const items = await listStudiesFromGithub(ghCfg, mod);
+      return sendJson(res, 200, { ok: true, items, repo: ghCfg.repo, branch: ghCfg.branch, folder: ghCfg.folder, hasToken: Boolean(ghCfg.token) });
+    } catch (e) { return sendJson(res, 502, { ok: false, error: 'Error consultando GitHub: ' + e.message }); }
+  }
+
+  // Leer un estudio específico desde GitHub
+  if (pathname === '/api/estudios/item' && req.method === 'GET') {
+    const filePath = String(urlObj.searchParams.get('path') || '').trim();
+    const mod = urlObj.searchParams.get('module') || 'packs';
+    const id = sanitizeId(urlObj.searchParams.get('id') || '');
+    const targetPath = filePath || `${ghCfg.folder}/${ALLOWED_MODULES.has(mod) ? mod : 'packs'}/${id}.json`;
+    try {
+      const r = await githubApiRequest('GET', `/repos/${ghCfg.repo}/contents/${encodeGitHubPath(targetPath)}?ref=${encodeURIComponent(ghCfg.branch)}`, ghCfg.token);
+      if (r.status !== 200 || !r.data || !r.data.content) {
+        return sendJson(res, r.status || 404, { ok: false, error: (r.data && r.data.message) || 'Estudio no encontrado en GitHub.' });
+      }
+      const jsonStr = Buffer.from(String(r.data.content).replace(/\n/g, ''), 'base64').toString('utf8');
+      const study = JSON.parse(jsonStr);
+      return sendJson(res, 200, { ok: true, study, sha: r.data.sha, path: r.data.path });
+    } catch (e) { return sendJson(res, 500, { ok: false, error: 'Error leyendo estudio desde GitHub: ' + e.message }); }
+  }
+
+  // Guardar estudio directamente en GitHub (commit)
   if (pathname === '/api/estudios' && req.method === 'POST') {
-    if (!checkWritePin(req, res)) return;
+    if (!ghCfg.token) {
+      return sendJson(res, 400, { ok: false, error: 'Falta configurar tu GitHub Token en «⚙️ Configuración → 💾 Sesión y Data» (o variable GITHUB_TOKEN en Coolify).' });
+    }
     try {
       const body = await readJsonBody(req);
       const mod = ALLOWED_MODULES.has(body.module) ? body.module : 'packs';
-      const baseSlug = sanitizeId(body.id || `${body.passageRef || body.title || 'estudio'}_${Date.now().toString(36)}`);
-      initStudiesDirs();
-      const fp = path.join(STUDIES_DIR, mod, `${baseSlug}.json`);
-      if (!fp.startsWith(STUDIES_DIR)) return sendJson(res, 400, { ok: false, error: 'Ruta inválida.' });
+      const slug = sanitizeId(body.id || `${body.passageRef || body.title || 'estudio'}_${Date.now().toString(36)}`);
+      const targetPath = `${ghCfg.folder}/${mod}/${slug}.json`;
       const record = {
-        id: baseSlug,
+        id: slug,
         module: mod,
         title: String(body.title || body.passageRef || 'Estudio Bíblico').trim(),
         passageRef: String(body.passageRef || '').trim(),
@@ -416,22 +498,57 @@ async function handleStudiesApi(req, res, urlObj) {
         updatedAt: Date.now(),
         data: body.data || {}
       };
-      fs.writeFileSync(fp, JSON.stringify(record, null, 2), 'utf8');
-      return sendJson(res, 200, { ok: true, id: baseSlug, module: mod, fileName: `${baseSlug}.json`, item: record });
-    } catch (e) {
-      return sendJson(res, 400, { ok: false, error: e.message });
-    }
+
+      // Verificar si ya existe para obtener su SHA (actualización)
+      let existingSha = undefined;
+      const cur = await githubApiRequest('GET', `/repos/${ghCfg.repo}/contents/${encodeGitHubPath(targetPath)}?ref=${encodeURIComponent(ghCfg.branch)}`, ghCfg.token);
+      if (cur.status === 200 && cur.data && cur.data.sha) existingSha = cur.data.sha;
+
+      const contentB64 = Buffer.from(JSON.stringify(record, null, 2), 'utf8').toString('base64');
+      const putBody = {
+        message: `Guardar estudio (${mod}): ${record.title} [skip ci]`,
+        content: contentB64,
+        branch: ghCfg.branch
+      };
+      if (existingSha) putBody.sha = existingSha;
+
+      const putRes = await githubApiRequest('PUT', `/repos/${ghCfg.repo}/contents/${encodeGitHubPath(targetPath)}`, ghCfg.token, putBody);
+      if (putRes.status !== 200 && putRes.status !== 201) {
+        return sendJson(res, putRes.status || 502, { ok: false, error: (putRes.data && putRes.data.message) || 'GitHub rechazó el guardado.' });
+      }
+      return sendJson(res, 200, {
+        ok: true,
+        id: slug,
+        module: mod,
+        path: targetPath,
+        fileName: `${slug}.json`,
+        htmlUrl: putRes.data?.content?.html_url || ''
+      });
+    } catch (e) { return sendJson(res, 400, { ok: false, error: e.message }); }
   }
 
+  // Eliminar estudio de GitHub
   if (pathname === '/api/estudios' && req.method === 'DELETE') {
-    if (!checkWritePin(req, res)) return;
-    const mod = urlObj.searchParams.get('module') || '';
+    if (!ghCfg.token) return sendJson(res, 400, { ok: false, error: 'Falta GitHub Token para eliminar archivos.' });
+    const filePath = String(urlObj.searchParams.get('path') || '').trim();
+    const mod = urlObj.searchParams.get('module') || 'packs';
     const id = sanitizeId(urlObj.searchParams.get('id') || '');
-    if (!ALLOWED_MODULES.has(mod)) return sendJson(res, 400, { ok: false, error: 'Módulo inválido.' });
-    const fp = path.join(STUDIES_DIR, mod, `${id}.json`);
-    if (!fp.startsWith(STUDIES_DIR)) return sendJson(res, 400, { ok: false, error: 'Ruta inválida.' });
-    if (fs.existsSync(fp)) fs.unlinkSync(fp);
-    return sendJson(res, 200, { ok: true, deleted: id });
+    const targetPath = filePath || `${ghCfg.folder}/${ALLOWED_MODULES.has(mod) ? mod : 'packs'}/${id}.json`;
+    try {
+      const cur = await githubApiRequest('GET', `/repos/${ghCfg.repo}/contents/${encodeGitHubPath(targetPath)}?ref=${encodeURIComponent(ghCfg.branch)}`, ghCfg.token);
+      if (cur.status !== 200 || !cur.data || !cur.data.sha) {
+        return sendJson(res, 404, { ok: false, error: 'Archivo no encontrado en GitHub.' });
+      }
+      const delRes = await githubApiRequest('DELETE', `/repos/${ghCfg.repo}/contents/${encodeGitHubPath(targetPath)}`, ghCfg.token, {
+        message: `Eliminar estudio: ${targetPath} [skip ci]`,
+        sha: cur.data.sha,
+        branch: ghCfg.branch
+      });
+      if (delRes.status !== 200) {
+        return sendJson(res, delRes.status || 502, { ok: false, error: (delRes.data && delRes.data.message) || 'No se pudo eliminar en GitHub.' });
+      }
+      return sendJson(res, 200, { ok: true, deleted: targetPath });
+    } catch (e) { return sendJson(res, 500, { ok: false, error: e.message }); }
   }
 
   return sendJson(res, 404, { ok: false, error: 'Endpoint no encontrado.' });
@@ -439,56 +556,38 @@ async function handleStudiesApi(req, res, urlObj) {
 
 function serveStatic(req, res, urlObj) {
   let reqPath;
-  try {
-    reqPath = decodeURIComponent(urlObj.pathname);
-  } catch (e) {
-    res.writeHead(400); res.end('Bad Request'); return;
-  }
+  try { reqPath = decodeURIComponent(urlObj.pathname); } catch (e) { res.writeHead(400); res.end('Bad Request'); return; }
   if (reqPath === '/' || reqPath === '') reqPath = '/index.html';
 
-  // Bloquear archivos internos del servidor, docker, ocultos y carpeta privada /estudios/
   const lower = reqPath.toLowerCase();
-  if (
-    lower === '/server.js' ||
-    lower === '/dockerfile' ||
-    lower.startsWith('/.') ||
-    lower.includes('/.') ||
-    lower === '/estudios' ||
-    lower.startsWith('/estudios/')
-  ) {
+  if (lower === '/server.js' || lower === '/dockerfile' || lower.startsWith('/.') || lower.includes('/.') || lower === '/estudios' || lower.startsWith('/estudios/')) {
     res.writeHead(403); res.end('Forbidden'); return;
   }
 
   const fullPath = path.resolve(ROOT_DIR, '.' + reqPath);
-  if (!fullPath.startsWith(ROOT_DIR)) {
-    res.writeHead(403); res.end('Forbidden'); return;
-  }
+  if (!fullPath.startsWith(ROOT_DIR)) { res.writeHead(403); res.end('Forbidden'); return; }
 
   fs.stat(fullPath, (err, stat) => {
-    if (err || !stat.isFile()) {
-      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end('404 Not Found');
-      return;
-    }
+    if (err || !stat.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('404 Not Found'); return; }
     const ext = path.extname(fullPath).toLowerCase();
-    const mime = MIME_TYPES[ext] || 'application/octet-stream';
     res.writeHead(200, {
-      'Content-Type': mime,
+      'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
       'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=3600'
     });
     fs.createReadStream(fullPath).pipe(res);
   });
 }
 
-initStudiesDirs();
-const bootCfg = loadAuthConfig();
+ensureDir(DATA_DIR);
+const bootAuth = loadAuthConfig();
+const bootGh = loadGithubConfig();
 
 const server = http.createServer((req, res) => {
   const urlObj = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
   if (urlObj.pathname.startsWith('/api/auth')) {
     handleAuthApi(req, res, urlObj).catch(err => sendJson(res, 500, { ok: false, error: err.message }));
-  } else if (urlObj.pathname.startsWith('/api/estudios')) {
-    handleStudiesApi(req, res, urlObj).catch(err => sendJson(res, 500, { ok: false, error: err.message }));
+  } else if (urlObj.pathname.startsWith('/api/estudios') || urlObj.pathname.startsWith('/api/github')) {
+    handleGithubAndStudiesApi(req, res, urlObj).catch(err => sendJson(res, 500, { ok: false, error: err.message }));
   } else {
     serveStatic(req, res, urlObj);
   }
@@ -496,6 +595,6 @@ const server = http.createServer((req, res) => {
 
 server.listen(PORT, HOST, () => {
   console.log(`[EBI Exegesis] Servidor activo en http://${HOST}:${PORT}`);
-  console.log(`[EBI Exegesis] Carpeta de estudios: ${STUDIES_DIR}`);
-  console.log(`[EBI Exegesis] Contraseña de acceso: ${bootCfg.enabled ? 'ACTIVADA (scrypt)' : 'Desactivada (configurable en ⚙️ Configuración)'}`);
+  console.log(`[EBI Exegesis] GitHub Estudios: ${bootGh.repo}/${bootGh.folder} (rama: ${bootGh.branch}, token: ${bootGh.token ? 'OK' : 'sin token'})`);
+  console.log(`[EBI Exegesis] Contraseña de acceso: ${bootAuth.enabled ? 'ACTIVADA' : 'Desactivada'}`);
 });

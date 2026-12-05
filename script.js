@@ -87,6 +87,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (tabId === 'config-security' && window.EBIAuthGate && typeof window.EBIAuthGate.renderConfigPanel === 'function') {
             setTimeout(() => window.EBIAuthGate.renderConfigPanel(), 30);
         }
+        if (tabId === 'config-session' && window.EBIStudiesStore && typeof window.EBIStudiesStore.renderConfigPanel === 'function') {
+            setTimeout(() => window.EBIStudiesStore.renderConfigPanel(), 30);
+        }
         if (tabId === 'paso1-explicacion-markup') {
             if (window.MarkupCourseViewer && typeof window.MarkupCourseViewer.render === 'function') {
                 setTimeout(() => window.MarkupCourseViewer.render(), 40);
