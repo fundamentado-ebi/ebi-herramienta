@@ -717,7 +717,7 @@ window.MarkupStudio = (function () {
   function jumpToCourseStep(lessonId, stepNum) {
     returnToStudioFlag = true;
     if (typeof window.goToShortcut === 'function') {
-      window.goToShortcut('paso1', 'paso1-explicacion-markup');
+      window.goToShortcut('pasoMarkup', 'paso1-explicacion-markup');
     }
     if (window.MarkupCourseViewer && typeof window.MarkupCourseViewer.openStepByNum === 'function') {
       setTimeout(() => window.MarkupCourseViewer.openStepByNum(lessonId, stepNum), 80);
