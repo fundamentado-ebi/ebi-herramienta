@@ -2195,11 +2195,13 @@ function mkResetCaso2() {
 const STEP_TITLES = {
     mesaInteractiva: '🛠️ Mesa de Trabajo Interactiva',
     herramientaGramatical: '🔍 Búsqueda Gramatical',
-    paso1: 'Paso 1: Observación y Markup',
-    paso2: 'Paso 2: Fraseo (DIALS)',
-    paso3: 'Paso 3: Arqueo y Enmarcado',
-    paso4: 'Paso 4: Profundización y Verificación',
-    paso5: 'Paso 5: Consolidación y My Bible',
+    paso1: 'Paso 1: Fundamentos, Morfología y 9 Colores',
+    pasoMarkup: 'Paso 2: Markup (Los 7 Lentes)',
+    paso2: 'Paso 3: Fraseo (DIALS)',
+    paso3: 'Paso 4: Arqueo y Enmarcado (Arcing)',
+    paso4: 'Paso 5: Sintaxis y Diagramming (Grammar)',
+    pasoVerificacion: 'Paso 6: Léxico Original, Correlación y Paráfrasis',
+    paso5: 'Paso 7: Consolidación, My Bible y Vida',
     documentosSoporte: '📂 Documentos / Formatos',
     configGeneral: '⚙️ Configuración'
 };
@@ -2253,11 +2255,27 @@ function selectMainSection(targetId, btnEl) {
     if (targetId === 'documentosSoporte' && typeof window.ensureDriveDocsLoaded === 'function') {
         window.ensureDriveDocsLoaded();
     }
+    if (targetId === 'pasoMarkup') {
+        if (window.MarkupCourseViewer && typeof window.MarkupCourseViewer.render === 'function') {
+            setTimeout(() => window.MarkupCourseViewer.render(), 40);
+        }
+        setTimeout(() => {
+            const ifr = document.getElementById('markup-iframe');
+            if (ifr && ifr.contentWindow && ifr.contentWindow.document && ifr.contentWindow.document.body) {
+                const h = Math.max(ifr.contentWindow.document.documentElement.scrollHeight || 0, ifr.contentWindow.document.body.scrollHeight || 0);
+                if (h > 400) ifr.style.height = (h + 40) + 'px';
+            }
+        }, 80);
+    }
     updateBreadcrumb();
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 window.goToShortcut = function(stepId, tabId) {
+    // Mapeo retrocompatible automático para enlaces internos hacia el nuevo flujo de 7 Pasos
+    if (tabId === 'paso1-explicacion-markup') stepId = 'pasoMarkup';
+    if (tabId === 'paso4-correlacion' || tabId === 'paso4-paraphrase') stepId = 'pasoVerificacion';
+
     selectMainSection(stepId);
     if (document.body.classList.contains('sidebar-autohide')) {
         document.body.classList.remove('sidebar-peek-open');
@@ -2428,23 +2446,23 @@ const CMD_TARGETS = [
     { label: '🧠 6. Asistente Exegético IA (5 Etapas)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-ai' },
     { label: '🔍 Búsqueda Gramatical y Referencia', tag: 'Buscador', step: 'herramientaGramatical', sub: '' },
     { label: '🎯 1.1 Fundamentos, Mapa EBI y Observación Básica', tag: 'Paso 1', step: 'paso1', sub: 'paso1-intro' },
-    { label: '📚 1.2 Teoría Gramatical (Morfología)', tag: 'Paso 1', step: 'paso1', sub: 'paso1-teoria' },
+    { label: '📚 1.2 Morfología (Categorías Gramaticales)', tag: 'Paso 1', step: 'paso1', sub: 'paso1-teoria' },
     { label: '🎨 1.3 Guía Progresiva de 9 Colores', tag: 'Paso 1', step: 'paso1', sub: 'paso1-colores' },
-    { label: '🔭 1.4 Módulo Markup y Curso Oficial EQUIP (11 Lecciones · 7 Lentes)', tag: 'Paso 1', step: 'paso1', sub: 'paso1-explicacion-markup' },
-    { label: '🎓 2.1 Método DIALS y Curso EQUIP (10 Lecciones)', tag: 'Paso 2', step: 'paso2', sub: 'paso2-dials' },
-    { label: '🔤 2.2 Los 9 Tipos de Frases y Compatibilidad', tag: 'Paso 2', step: 'paso2', sub: 'paso2-frases' },
-    { label: '🏷️ 2.3 Las 27 Relaciones y 19 Genitivos', tag: 'Paso 2', step: 'paso2', sub: 'paso2-27rels' },
-    { label: '📑 2.4 Biblioteca PDF Oficial (9 Guías)', tag: 'Paso 2', step: 'paso2', sub: 'paso2-pdfs' },
-    { label: '🤝 3.1 Las 18 Relaciones + 4 Extendidas y Curso Oficial EQUIP Arcing (11 Lecciones)', tag: 'Paso 3', step: 'paso3', sub: 'paso3-18rels' },
-    { label: '📐 3.2 Arcing vs. Bracketing y Niveles de Lógica', tag: 'Paso 3', step: 'paso3', sub: 'paso3-discourse' },
-    { label: '🧩 3.3 Conexiones Gramática → Lógica', tag: 'Paso 3', step: 'paso3', sub: 'paso3-aplicacion' },
-    { label: '🧩 4.1 Sintaxis y Patrones de Oración', tag: 'Paso 4', step: 'paso4', sub: 'paso4-sintaxis' },
-    { label: '🔬 4.2 Módulo Diagramming y Curso Oficial EQUIP Grammar (6 Lecciones + BASDIAG/QUICKR)', tag: 'Paso 4', step: 'paso4', sub: 'paso4-diagramming' },
-    { label: '🔎 4.3 Léxico Original y Correlación (Searching)', tag: 'Paso 4', step: 'paso4', sub: 'paso4-correlacion' },
-    { label: '✍️ 4.4 Paráfrasis y Contraste Bibliográfico', tag: 'Paso 4', step: 'paso4', sub: 'paso4-paraphrase' },
-    { label: '📖 5.1 Guía Permanente para My Bible', tag: 'Paso 5', step: 'paso5', sub: 'paso5-mybible' },
-    { label: '🔥 5.2 Saborear (Savor: Cabeza, Corazón, Manos)', tag: 'Paso 5', step: 'paso5', sub: 'paso5-savor' },
-    { label: '🎤 5.3 Bosquejo y Enseñanza (Notes)', tag: 'Paso 5', step: 'paso5', sub: 'paso5-notes' },
+    { label: '🔭 2. Módulo Markup y Curso Oficial EQUIP (11 Lecciones · 7 Lentes)', tag: 'Paso 2', step: 'pasoMarkup', sub: 'paso1-explicacion-markup' },
+    { label: '🎓 3.1 Método DIALS y Curso EQUIP (10 Lecciones)', tag: 'Paso 3', step: 'paso2', sub: 'paso2-dials' },
+    { label: '🔤 3.2 Los 9 Tipos de Frases y Compatibilidad', tag: 'Paso 3', step: 'paso2', sub: 'paso2-frases' },
+    { label: '🏷️ 3.3 Las 27 Relaciones y 19 Genitivos', tag: 'Paso 3', step: 'paso2', sub: 'paso2-27rels' },
+    { label: '📑 3.4 Biblioteca PDF Oficial (9 Guías)', tag: 'Paso 3', step: 'paso2', sub: 'paso2-pdfs' },
+    { label: '🤝 4.1 Las 18 Relaciones + 4 Extendidas y Curso Oficial EQUIP Arcing (11 Lecciones)', tag: 'Paso 4', step: 'paso3', sub: 'paso3-18rels' },
+    { label: '📐 4.2 Arcing vs. Bracketing y Niveles de Lógica', tag: 'Paso 4', step: 'paso3', sub: 'paso3-discourse' },
+    { label: '🧩 4.3 Conexiones Gramática → Lógica', tag: 'Paso 4', step: 'paso3', sub: 'paso3-aplicacion' },
+    { label: '🧩 5.1 Sintaxis y Patrones de Oración', tag: 'Paso 5', step: 'paso4', sub: 'paso4-sintaxis' },
+    { label: '🔬 5.2 Módulo Diagramming y Curso Oficial EQUIP Grammar (6 Lecciones + BASDIAG/QUICKR)', tag: 'Paso 5', step: 'paso4', sub: 'paso4-diagramming' },
+    { label: '🔎 6.1 Léxico Original y Correlación (Searching)', tag: 'Paso 6', step: 'pasoVerificacion', sub: 'paso4-correlacion' },
+    { label: '✍️ 6.2 Paráfrasis y Contraste Bibliográfico', tag: 'Paso 6', step: 'pasoVerificacion', sub: 'paso4-paraphrase' },
+    { label: '📖 7.1 Guía Permanente para My Bible', tag: 'Paso 7', step: 'paso5', sub: 'paso5-mybible' },
+    { label: '🔥 7.2 Saborear (Savor: Cabeza, Corazón, Manos)', tag: 'Paso 7', step: 'paso5', sub: 'paso5-savor' },
+    { label: '🎤 7.3 Bosquejo y Enseñanza (Notes)', tag: 'Paso 7', step: 'paso5', sub: 'paso5-notes' },
     { label: '📂 Documentos y Formatos (Drive)', tag: 'Utilidad', step: 'documentosSoporte', sub: '' },
     { label: '⚙️ Configuración Global', tag: 'Utilidad', step: 'configGeneral', sub: 'config-ai' },
     { label: '🔐 Acceso Privado y Contraseña', tag: 'Configuración', step: 'configGeneral', sub: 'config-security' }
@@ -2754,21 +2772,21 @@ document.addEventListener('DOMContentLoaded', function() {
     };
 
     const orderedFlow = [
-        ['paso1', 'paso1-intro', 'Ir a Teoría Gramatical →', 'paso1', 'paso1-teoria'],
+        ['paso1', 'paso1-intro', 'Ir a Morfología (Categorías Gramaticales) →', 'paso1', 'paso1-teoria'],
         ['paso1', 'paso1-teoria', 'Ir a Guía Progresiva de 9 Colores →', 'paso1', 'paso1-colores'],
-        ['paso1', 'paso1-colores', 'Ir a Módulo Markup: 2 Capas y 7 Lentes →', 'paso1', 'paso1-explicacion-markup'],
-        ['paso1', 'paso1-explicacion-markup', 'Avanzar al Paso 2: Fraseo (DIALS) →', 'paso2', 'paso2-dials'],
+        ['paso1', 'paso1-colores', 'Avanzar al Paso 2: Markup (7 Lentes) →', 'pasoMarkup', 'paso1-explicacion-markup'],
+        ['pasoMarkup', 'paso1-explicacion-markup', 'Avanzar al Paso 3: Fraseo (DIALS) →', 'paso2', 'paso2-dials'],
         ['paso2', 'paso2-dials', 'Ir a Los 9 Tipos y Compatibilidad →', 'paso2', 'paso2-frases'],
         ['paso2', 'paso2-frases', 'Ir a 27 Relaciones y 19 Genitivos →', 'paso2', 'paso2-27rels'],
         ['paso2', 'paso2-27rels', 'Ir a Biblioteca PDF Oficial →', 'paso2', 'paso2-pdfs'],
-        ['paso2', 'paso2-pdfs', 'Avanzar al Paso 3: Arqueo y Enmarcado →', 'paso3', 'paso3-18rels'],
+        ['paso2', 'paso2-pdfs', 'Avanzar al Paso 4: Arqueo y Enmarcado →', 'paso3', 'paso3-18rels'],
         ['paso3', 'paso3-18rels', 'Ir a Arcing vs. Bracketing →', 'paso3', 'paso3-discourse'],
         ['paso3', 'paso3-discourse', 'Ir a Conexiones y Filtro →', 'paso3', 'paso3-aplicacion'],
-        ['paso3', 'paso3-aplicacion', 'Avanzar al Paso 4: Profundización →', 'paso4', 'paso4-sintaxis'],
-        ['paso4', 'paso4-sintaxis', 'Ir a Módulo Diagramming →', 'paso4', 'paso4-diagramming'],
-        ['paso4', 'paso4-diagramming', 'Ir a Léxico y Correlación →', 'paso4', 'paso4-correlacion'],
-        ['paso4', 'paso4-correlacion', 'Ir a Paráfrasis y Contraste →', 'paso4', 'paso4-paraphrase'],
-        ['paso4', 'paso4-paraphrase', 'Avanzar al Paso 5: My Bible y Vida →', 'paso5', 'paso5-mybible'],
+        ['paso3', 'paso3-aplicacion', 'Avanzar al Paso 5: Sintaxis y Diagramming →', 'paso4', 'paso4-sintaxis'],
+        ['paso4', 'paso4-sintaxis', 'Ir a Módulo Diagramming y Curso Grammar →', 'paso4', 'paso4-diagramming'],
+        ['paso4', 'paso4-diagramming', 'Avanzar al Paso 6: Léxico Original y Correlación →', 'pasoVerificacion', 'paso4-correlacion'],
+        ['pasoVerificacion', 'paso4-correlacion', 'Ir a Paráfrasis y Contraste →', 'pasoVerificacion', 'paso4-paraphrase'],
+        ['pasoVerificacion', 'paso4-paraphrase', 'Avanzar al Paso 7: My Bible y Vida →', 'paso5', 'paso5-mybible'],
         ['paso5', 'paso5-mybible', 'Ir a Saborear (Savor) →', 'paso5', 'paso5-savor'],
         ['paso5', 'paso5-savor', 'Ir a Bosquejo (Notes) →', 'paso5', 'paso5-notes']
     ];

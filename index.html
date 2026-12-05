@@ -37,7 +37,7 @@
                 <span>Exégesis &amp; Biblearc</span>
             </div>
             <div id="topbarBreadcrumb" class="topbar-breadcrumb" aria-live="polite">
-                <span>Ruta:</span> <strong>Paso 1: Observación y Markup</strong> <span>› 1. Fundamentos, Mapa EBI y Observación</span>
+                <span>Ruta:</span> <strong>Paso 1: Fundamentos, Morfología y 9 Colores</strong> <span>› 1. Fundamentos, Mapa EBI y Observación</span>
             </div>
         </div>
 
@@ -60,13 +60,14 @@
         <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-arcing'); closeQuickJumps();"><span>🏹 Arqueo / Arcing (Arcos Curvos)</span><span>Taller</span></button>
         <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-diagramming'); closeQuickJumps();"><span>🔬 Diagramming (Gramática)</span><span>Taller</span></button>
         <button type="button" class="quick-jump-item" onclick="goToShortcut('paso1', 'paso1-colores'); closeQuickJumps();"><span>🎨 Guía de Colores</span><span>Paso 1.3</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso1', 'paso1-explicacion-markup'); closeQuickJumps();"><span>🔭 Curso Markup (11 Lecc. / 7 Lentes)</span><span>Paso 1.4</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso2', 'paso2-dials'); closeQuickJumps();"><span>🎓 Curso DIALS (10 Lecc.)</span><span>Paso 2.1</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso2', 'paso2-frases'); closeQuickJumps();"><span>🔤 Tipos de Frases</span><span>Paso 2.2</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso2', 'paso2-27rels'); closeQuickJumps();"><span>🏷️ 27 Relaciones y 19 Gen.</span><span>Paso 2.3</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso3', 'paso3-18rels'); closeQuickJumps();"><span>🏹 Curso Arcing y 18 Rels (11 Lecc.)</span><span>Paso 3.1</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso4', 'paso4-diagramming'); closeQuickJumps();"><span>🔬 Curso Grammar &amp; Diagramming (6 Lecc.)</span><span>Paso 4.2</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso5', 'paso5-mybible'); closeQuickJumps();"><span>📘 Guía My Bible</span><span>Paso 5.1</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('pasoMarkup', 'paso1-explicacion-markup'); closeQuickJumps();"><span>🔭 Curso Markup (11 Lecc. / 7 Lentes)</span><span>Paso 2</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso2', 'paso2-dials'); closeQuickJumps();"><span>🎓 Curso DIALS (10 Lecc.)</span><span>Paso 3.1</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso2', 'paso2-frases'); closeQuickJumps();"><span>🔤 Tipos de Frases</span><span>Paso 3.2</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso2', 'paso2-27rels'); closeQuickJumps();"><span>🏷️ 27 Relaciones y 19 Gen.</span><span>Paso 3.3</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso3', 'paso3-18rels'); closeQuickJumps();"><span>🏹 Curso Arcing y 18 Rels (11 Lecc.)</span><span>Paso 4.1</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso4', 'paso4-diagramming'); closeQuickJumps();"><span>🔬 Curso Grammar &amp; Diagramming (6 Lecc.)</span><span>Paso 5.2</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('pasoVerificacion', 'paso4-correlacion'); closeQuickJumps();"><span>🔎 Léxico Original y Correlación</span><span>Paso 6.1</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso5', 'paso5-mybible'); closeQuickJumps();"><span>📘 Guía My Bible</span><span>Paso 7.1</span></button>
         <button type="button" class="quick-jump-item" onclick="goToShortcut('herramientaGramatical', ''); closeQuickJumps();"><span>🔍 Búsqueda Gramatical</span><span>Buscador</span></button>
     </div>
 
@@ -106,68 +107,87 @@
             </div>
         </nav>
 
-        <div class="sidebar-group-label">Flujo EBI (5 Pasos)</div>
+        <div class="sidebar-group-label">Flujo EBI (7 Pasos)</div>
         <nav class="sidebar-nav-list">
             <div class="sidebar-step-group expanded" data-group="paso1">
                 <button type="button" class="sidebar-nav-btn active" data-target="paso1" onclick="selectMainSection('paso1', this)">
                     <span class="sidebar-icon">1️⃣</span>
-                    <span class="sidebar-label-text">Paso 1: Observación y Markup</span>
+                    <span class="sidebar-label-text">Paso 1: Morfología y 9 Colores</span>
                 </button>
                 <div class="sidebar-sublist">
-                    <button type="button" class="sidebar-sub-btn active-sub" data-subtab="paso1-intro" onclick="goToShortcut('paso1', 'paso1-intro')">🎯 1.1 Fundamentos y Observación</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso1-teoria" onclick="goToShortcut('paso1', 'paso1-teoria')">📚 1.2 Teoría Gramatical</button>
+                    <button type="button" class="sidebar-sub-btn active-sub" data-subtab="paso1-intro" onclick="goToShortcut('paso1', 'paso1-intro')">🎯 1.1 Fundamentos y Mapa EBI</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso1-teoria" onclick="goToShortcut('paso1', 'paso1-teoria')">📚 1.2 Morfología (Categorías)</button>
                     <button type="button" class="sidebar-sub-btn" data-subtab="paso1-colores" onclick="goToShortcut('paso1', 'paso1-colores')">🎨 1.3 Guía de 9 Colores</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso1-explicacion-markup" onclick="goToShortcut('paso1', 'paso1-explicacion-markup')">🔭 1.4 Markup y Curso EQUIP (7 Lentes)</button>
+                </div>
+            </div>
+
+            <div class="sidebar-step-group" data-group="pasoMarkup">
+                <button type="button" class="sidebar-nav-btn" data-target="pasoMarkup" onclick="selectMainSection('pasoMarkup', this)">
+                    <span class="sidebar-icon">2️⃣</span>
+                    <span class="sidebar-label-text">Paso 2: Markup (7 Lentes)</span>
+                </button>
+                <div class="sidebar-sublist">
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso1-explicacion-markup" onclick="goToShortcut('pasoMarkup', 'paso1-explicacion-markup'); if(window.switchPaso1MarkupView) window.switchPaso1MarkupView('summary');">⚡ 2.1 Mapa 2 Capas y 7 Lentes</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso1-explicacion-markup-course" onclick="goToShortcut('pasoMarkup', 'paso1-explicacion-markup'); setTimeout(function(){ if(window.switchPaso1MarkupView) window.switchPaso1MarkupView('course'); }, 70);">🎓 2.2 Curso EQUIP Markup (11 Lecc.)</button>
                 </div>
             </div>
 
             <div class="sidebar-step-group" data-group="paso2">
                 <button type="button" class="sidebar-nav-btn" data-target="paso2" onclick="selectMainSection('paso2', this)">
-                    <span class="sidebar-icon">2️⃣</span>
-                    <span class="sidebar-label-text">Paso 2: Fraseo (DIALS)</span>
+                    <span class="sidebar-icon">3️⃣</span>
+                    <span class="sidebar-label-text">Paso 3: Fraseo (DIALS)</span>
                 </button>
                 <div class="sidebar-sublist">
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso2-dials" onclick="goToShortcut('paso2', 'paso2-dials')">🎓 2.1 Método DIALS y Curso EQUIP</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso2-frases" onclick="goToShortcut('paso2', 'paso2-frases')">🔤 2.2 Los 9 Tipos y Compatibilidad</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso2-27rels" onclick="goToShortcut('paso2', 'paso2-27rels')">🏷️ 2.3 27 Relaciones y 19 Genitivos</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso2-pdfs" onclick="goToShortcut('paso2', 'paso2-pdfs')">📑 2.4 Biblioteca PDF Oficial</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso2-dials" onclick="goToShortcut('paso2', 'paso2-dials')">🎓 3.1 Método DIALS y Curso EQUIP</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso2-frases" onclick="goToShortcut('paso2', 'paso2-frases')">🔤 3.2 Los 9 Tipos y Compatibilidad</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso2-27rels" onclick="goToShortcut('paso2', 'paso2-27rels')">🏷️ 3.3 27 Relaciones y 19 Genitivos</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso2-pdfs" onclick="goToShortcut('paso2', 'paso2-pdfs')">📑 3.4 Biblioteca PDF Oficial</button>
                 </div>
             </div>
 
             <div class="sidebar-step-group" data-group="paso3">
                 <button type="button" class="sidebar-nav-btn" data-target="paso3" onclick="selectMainSection('paso3', this)">
-                    <span class="sidebar-icon">3️⃣</span>
-                    <span class="sidebar-label-text">Paso 3: Arqueo y Enmarcado</span>
+                    <span class="sidebar-icon">4️⃣</span>
+                    <span class="sidebar-label-text">Paso 4: Arqueo y Enmarcado</span>
                 </button>
                 <div class="sidebar-sublist">
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso3-18rels" onclick="goToShortcut('paso3', 'paso3-18rels')">🤝 3.1 18 Rels y Curso EQUIP Arcing</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso3-discourse" onclick="goToShortcut('paso3', 'paso3-discourse')">📐 3.2 Arcing vs. Bracketing</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso3-aplicacion" onclick="goToShortcut('paso3', 'paso3-aplicacion')">🧩 3.3 Conexiones y Filtro</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso3-18rels" onclick="goToShortcut('paso3', 'paso3-18rels')">🤝 4.1 18 Rels y Curso EQUIP Arcing</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso3-discourse" onclick="goToShortcut('paso3', 'paso3-discourse')">📐 4.2 Arcing vs. Bracketing</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso3-aplicacion" onclick="goToShortcut('paso3', 'paso3-aplicacion')">🧩 4.3 Conexiones y Filtro</button>
                 </div>
             </div>
 
             <div class="sidebar-step-group" data-group="paso4">
                 <button type="button" class="sidebar-nav-btn" data-target="paso4" onclick="selectMainSection('paso4', this)">
-                    <span class="sidebar-icon">4️⃣</span>
-                    <span class="sidebar-label-text">Paso 4: Profundización</span>
+                    <span class="sidebar-icon">5️⃣</span>
+                    <span class="sidebar-label-text">Paso 5: Sintaxis y Diagramming</span>
                 </button>
                 <div class="sidebar-sublist">
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso4-sintaxis" onclick="goToShortcut('paso4', 'paso4-sintaxis')">🧩 4.1 Sintaxis y Patrones</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso4-diagramming" onclick="goToShortcut('paso4', 'paso4-diagramming')">🔬 4.2 Diagramming y Curso EQUIP Grammar</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso4-correlacion" onclick="goToShortcut('paso4', 'paso4-correlacion')">🔎 4.3 Léxico y Correlación</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso4-paraphrase" onclick="goToShortcut('paso4', 'paso4-paraphrase')">✍️ 4.4 Paráfrasis y Contraste</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso4-sintaxis" onclick="goToShortcut('paso4', 'paso4-sintaxis')">🧩 5.1 Sintaxis y Patrones</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso4-diagramming" onclick="goToShortcut('paso4', 'paso4-diagramming')">🔬 5.2 Diagramming y Curso EQUIP Grammar</button>
+                </div>
+            </div>
+
+            <div class="sidebar-step-group" data-group="pasoVerificacion">
+                <button type="button" class="sidebar-nav-btn" data-target="pasoVerificacion" onclick="selectMainSection('pasoVerificacion', this)">
+                    <span class="sidebar-icon">6️⃣</span>
+                    <span class="sidebar-label-text">Paso 6: Léxico y Verificación</span>
+                </button>
+                <div class="sidebar-sublist">
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso4-correlacion" onclick="goToShortcut('pasoVerificacion', 'paso4-correlacion')">🔎 6.1 Léxico Original y Correlación</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso4-paraphrase" onclick="goToShortcut('pasoVerificacion', 'paso4-paraphrase')">✍️ 6.2 Paráfrasis y Comentarios</button>
                 </div>
             </div>
 
             <div class="sidebar-step-group" data-group="paso5">
                 <button type="button" class="sidebar-nav-btn" data-target="paso5" onclick="selectMainSection('paso5', this)">
-                    <span class="sidebar-icon">5️⃣</span>
-                    <span class="sidebar-label-text">Paso 5: My Bible y Vida</span>
+                    <span class="sidebar-icon">7️⃣</span>
+                    <span class="sidebar-label-text">Paso 7: My Bible y Vida</span>
                 </button>
                 <div class="sidebar-sublist">
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso5-mybible" onclick="goToShortcut('paso5', 'paso5-mybible')">📖 5.1 Guía My Bible</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso5-savor" onclick="goToShortcut('paso5', 'paso5-savor')">🔥 5.2 Saborear (Savor)</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso5-notes" onclick="goToShortcut('paso5', 'paso5-notes')">🎤 5.3 Bosquejo (Notes)</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso5-mybible" onclick="goToShortcut('paso5', 'paso5-mybible')">📖 7.1 Guía My Bible</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso5-savor" onclick="goToShortcut('paso5', 'paso5-savor')">🔥 7.2 Saborear (Savor)</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso5-notes" onclick="goToShortcut('paso5', 'paso5-notes')">🎤 7.3 Bosquejo (Notes)</button>
                 </div>
             </div>
         </nav>
@@ -201,7 +221,7 @@
         <div class="header">
             <div>
                 <h1>📖 Guía de Exégesis Bíblica</h1>
-                <p>Mesa de Trabajo y Flujo Inductivo de 5 Pasos (Método John Piper &amp; Biblearc)</p>
+                <p>Mesa de Trabajo y Flujo Inductivo de 7 Pasos (Método John Piper &amp; Biblearc)</p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra')">🎨 Pizarra</button>
@@ -874,13 +894,12 @@
         </section>
 
         <section id="paso1" class="section">
-            <h2>🔍 Paso 1: Observación y Marcado (Markup: Gramática y 7 Lentes)</h2>
+            <h2>🔍 Paso 1: Fundamentos, Morfología y Guía de 9 Colores</h2>
 
             <div class="sub-tabs-container">
                 <button type="button" class="sub-tab-btn paso1-btn active" onclick="openSubTab(event, 'paso1-intro', 'paso1')">🎯 1. Fundamentos, Mapa EBI y Observación</button>
-                <button type="button" class="sub-tab-btn paso1-btn" onclick="openSubTab(event, 'paso1-teoria', 'paso1')">📚 2. Teoría Gramatical (Morfología)</button>
-                <button type="button" class="sub-tab-btn paso1-btn" onclick="openSubTab(event, 'paso1-colores', 'paso1')">🎨 3. Guía Progresiva de Colores</button>
-                <button type="button" class="sub-tab-btn paso1-btn" onclick="openSubTab(event, 'paso1-explicacion-markup', 'paso1')">🔭 4. Módulo Markup y Curso EQUIP (11 Lecciones · 7 Lentes)</button>
+                <button type="button" class="sub-tab-btn paso1-btn" onclick="openSubTab(event, 'paso1-teoria', 'paso1')">📚 2. Morfología (Categorías Gramaticales)</button>
+                <button type="button" class="sub-tab-btn paso1-btn" onclick="openSubTab(event, 'paso1-colores', 'paso1')">🎨 3. Guía Progresiva de 9 Colores</button>
             </div>
 
             <!-- SUB-PESTAÑA 1.1: INTRODUCCIÓN Y MAPA MAESTRO EBI -->
@@ -2117,9 +2136,16 @@
         </div>
     
             </div>
+        </section>
 
-            <!-- SUB-PESTAÑA 1.4: MÉTODO MARKUP (CONMUTADOR SÍNTESIS 2 CAPAS / 7 LENTES + CURSO OFICIAL EQUIP 11 LECCIONES) -->
-            <div id="paso1-explicacion-markup" class="sub-tab-content paso1-content">
+        <!-- PASO 2: MÉTODO MARKUP (LOS 7 LENTES Y CURSO OFICIAL EQUIP 11 LECCIONES) -->
+        <section id="pasoMarkup" class="section" style="display: none;">
+            <h2>🔭 Paso 2: Observación — Método Markup (Los 7 Lentes y Curso EQUIP)</h2>
+            <p class="intro-text">
+                Mientras el <strong>Paso 1</strong> identifica las categorías gramaticales (<em>qué tipo de palabra es</em> mediante los 9 Colores), el método <strong>Markup</strong> de Biblearc usa <strong>Los 7 Lentes</strong> para observar <em>qué está comunicando el autor</em> (asunto central, mandatos, anclas, medios, contexto, estructura y teología).
+            </p>
+
+            <div id="paso1-explicacion-markup" class="sub-tab-content pasoMarkup-content active">
                 <div class="phrasing-mode-switcher" id="paso1MarkupViewBar">
                     <button type="button" id="btnPaso1MarkupSummary" class="phrasing-mode-pill active" onclick="window.switchPaso1MarkupView('summary')">
                         <strong>⚡ Mapa Visual Sintético (2 Capas, 7 Lentes y Práctica 1 Jn 1)</strong>
@@ -2653,7 +2679,7 @@
         </section>
 
         <section id="paso2" class="section">
-            <h2>✂️ Paso 2: Fraseo Estructural (Phrasing / Block Diagramming — DIALS)</h2>
+            <h2>✂️ Paso 3: Fraseo Estructural (Phrasing / Block Diagramming — DIALS)</h2>
 
             <p class="intro-text">
                 En Biblearc, <strong>Phrasing</strong> es una herramienta orientada a la <strong>gramática</strong> que trabaja a nivel de <strong>frase</strong> (unidad más pequeña que la proposición), conserva intacto el orden de las palabras y revela la subordinación sintáctica con menos margen de conjetura interpretativa.
@@ -3485,7 +3511,7 @@
         </section>
 
         <section id="paso3" class="section">
-            <h2>🔗 Paso 3: Arqueo y Enmarcado (Arcing y Bracketing — Módulo Discourse)</h2>
+            <h2>🔗 Paso 4: Arqueo y Enmarcado (Arcing y Bracketing — Módulo Discourse)</h2>
 
             <p class="intro-text">
                 Mientras <em>Phrasing</em> analiza frases gramaticales, el módulo <strong>Discourse</strong> (que integra <strong>Arcing</strong> y <strong>Bracketing</strong>) trabaja sobre <strong>proposiciones completas</strong> (ideas verbales) para descubrir el flujo lógico del argumento hasta aislar la tesis central del párrafo.
@@ -3820,23 +3846,21 @@
         </section>
 
         <section id="paso4" class="section">
-            <h2>🔬 Paso 4: Profundización y Verificación (Diagramming, Léxico, Correlación y Paráfrasis)</h2>
+            <h2>🔬 Paso 5: Sintaxis y Diagramming (Microscopio — Curso EQUIP Grammar)</h2>
 
             <p class="intro-text">
-                Con la estructura de frases (Paso 2) y el mapa lógico del argumento (Paso 3) ya trazados, esta etapa profundiza en los versículos difíciles mediante <strong>Sintaxis y Diagramming</strong>, verifica las palabras clave en <strong>griego y hebreo (Searching)</strong>, comprueba el sentido con toda la Escritura (<strong>Correlación</strong>) y valida el conjunto mediante una <strong>Paráfrasis</strong> antes de consultar comentarios.
+                Aquí retomamos las <strong>categorías gramaticales (Morfología) del Paso 1</strong> y las llevamos al siguiente nivel: la <strong>Sintaxis (Parsing)</strong> identifica qué <em>función</em> cumple cada palabra (Sujeto, Verbo, DO, IO, PN/PA) y <strong>Diagramming</strong> la dibuja sobre líneas y terrazas Reed-Kellogg para resolver versículos complejos con precisión quirúrgica.
             </p>
 
             <div class="sub-tabs-container">
                 <button type="button" class="sub-tab-btn paso4-btn active" onclick="openSubTab(event, 'paso4-sintaxis', 'paso4')">🧩 1. Sintaxis y Patrones de Oración</button>
                 <button type="button" class="sub-tab-btn paso4-btn" onclick="openSubTab(event, 'paso4-diagramming', 'paso4')">🔬 2. Diagramming y Curso EQUIP Grammar (6 Lecciones)</button>
-                <button type="button" class="sub-tab-btn paso4-btn" onclick="openSubTab(event, 'paso4-correlacion', 'paso4')">🔎 3. Léxico Original y Correlación (Searching)</button>
-                <button type="button" class="sub-tab-btn paso4-btn" onclick="openSubTab(event, 'paso4-paraphrase', 'paso4')">✍️ 4. Paráfrasis y Contraste Bibliográfico</button>
             </div>
 
-            <!-- SUB-PESTAÑA 4.1: SINTAXIS Y PATRONES DE ORACIÓN (100% ÍNTEGRO) -->
+            <!-- SUB-PESTAÑA 5.1: SINTAXIS Y PATRONES DE ORACIÓN (100% ÍNTEGRO) -->
             <div id="paso4-sintaxis" class="sub-tab-content paso4-content active">
 
-        <h3 id="def-sintaxis">🧩 4.1 Sintaxis y Funciones en la Oración</h3>
+        <h3 id="def-sintaxis">🧩 5.1 Sintaxis y Funciones en la Oración</h3>
         <p class="intro-text">Para un análisis infalible, no solo debemos saber qué <em>tipo</em> de palabra es
             (morfología), sino qué <em>hace</em> en la oración (sintaxis). Entender la estructura ósea nos permite
             trazar arcos precisos.</p>
@@ -4026,10 +4050,23 @@
                     <div id="grammarCourseViewerMount"></div>
                 </div>
             </div>
+        </section>
 
-            <!-- SUB-PESTAÑA 4.3: LÉXICO ORIGINAL, APARATO TEXTUAL Y CORRELACIÓN -->
-            <div id="paso4-correlacion" class="sub-tab-content paso4-content">
-                <h3 id="def-searching">🔎 4.3 Léxico Original, Aparato Textual y Correlación (<code>Searching</code>)</h3>
+        <!-- PASO 6: VERIFICACIÓN — LÉXICO ORIGINAL, CORRELACIÓN Y PARÁFRASIS -->
+        <section id="pasoVerificacion" class="section" style="display: none;">
+            <h2>🔎 Paso 6: Verificación — Léxico Original, Correlación y Paráfrasis</h2>
+            <p class="intro-text">
+                Con la estructura y el argumento ya descubiertos en los Pasos 1 al 5, esta etapa verifica las palabras clave en <strong>griego y hebreo (Searching)</strong>, comprueba la armonía con <strong>toda la Escritura (Correlación)</strong> y valida tu comprensión mediante una <strong>Paráfrasis</strong> antes de contrastar con comentarios.
+            </p>
+
+            <div class="sub-tabs-container">
+                <button type="button" class="sub-tab-btn pasoVerificacion-btn active" onclick="openSubTab(event, 'paso4-correlacion', 'pasoVerificacion')">🔎 1. Léxico Original y Correlación (Searching)</button>
+                <button type="button" class="sub-tab-btn pasoVerificacion-btn" onclick="openSubTab(event, 'paso4-paraphrase', 'pasoVerificacion')">✍️ 2. Paráfrasis y Contraste Bibliográfico</button>
+            </div>
+
+            <!-- SUB-PESTAÑA 6.1: LÉXICO ORIGINAL, APARATO TEXTUAL Y CORRELACIÓN -->
+            <div id="paso4-correlacion" class="sub-tab-content pasoVerificacion-content active">
+                <h3 id="def-searching">🔎 6.1 Léxico Original, Aparato Textual y Correlación (<code>Searching</code>)</h3>
                 <p class="intro-text">El estudio inductivo clásico exige confirmar tres pilares antes de cerrar la interpretación: tener un <strong>texto fiable</strong>, definir correctamente las <strong>palabras clave</strong> en su contexto y verificar que nuestra conclusión armoniza con <strong>toda la Escritura (Correlación)</strong>.</p>
 
                 <div class="example-box">
@@ -4063,9 +4100,9 @@
                 </div>
             </div>
 
-            <!-- SUB-PESTAÑA 4.4: PARÁFRASIS Y CONTRASTE BIBLIOGRÁFICO -->
-            <div id="paso4-paraphrase" class="sub-tab-content paso4-content">
-                <h3 id="def-paraphrase">✍️ 4.4 Comprobación (<code>Paraphrase</code>) y Contraste Bibliográfico</h3>
+            <!-- SUB-PESTAÑA 6.2: PARÁFRASIS Y CONTRASTE BIBLIOGRÁFICO -->
+            <div id="paso4-paraphrase" class="sub-tab-content pasoVerificacion-content">
+                <h3 id="def-paraphrase">✍️ 6.2 Comprobación (<code>Paraphrase</code>) y Contraste Bibliográfico</h3>
                 <div class="example-box">
                     <h4>1. La Prueba de Fuego: Módulo <code>Paraphrase</code></h4>
                     <p>Después de terminar tu arco o corchete, redacta una <strong>paráfrasis ampliada</strong> del pasaje con tus propias palabras explicitando cada relación lógica (<em>«Puesto que... con el propósito de que...»</em>). Si te atascas al redactar una transición, vuelve al texto original: ahí hay una relación que aún no has comprendido del todo.</p>
@@ -4093,7 +4130,7 @@
         </section>
 
         <section id="paso5" class="section">
-            <h2>📘 Paso 5: Consolidación Permanente, My Bible y Aplicación</h2>
+            <h2>📘 Paso 7: Consolidación Permanente, My Bible y Aplicación</h2>
 
             <p class="intro-text">
                 Un estudio inductivo profundo no termina en un diagrama técnico ni en una pantalla saturada de colores. En esta etapa final consolidamos nuestros hallazgos definitivos en <strong>My Bible</strong>, dejamos que la verdad transforme mente, corazón y manos (<strong>Savor</strong>), y preparamos su comunicación fiel (<strong>Notes / Didactics</strong>).
