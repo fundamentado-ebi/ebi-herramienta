@@ -1,0 +1,773 @@
+{
+  "id": "Salmos_96_11_13_LBLA__2026-12-05",
+  "module": "packs",
+  "title": "Salmos 96:11–13 (LBLA)",
+  "passageRef": "Salmos 96:11–13 (LBLA)",
+  "savedAt": "4/12/2026, 9:47:02 p.m.",
+  "updatedAt": 1796438822778,
+  "data": {
+    "sharedPassage": {
+      "ref": "Colosenses 1:13-16 (LBLA)",
+      "rawText": "13 Porque Él nos libró del dominio de las tinieblas y nos trasladó al reino de su Hijo amado,\n14 en quien tenemos redención: el perdón de los pecados.\n15 Él es la imagen del Dios invisible, el primogénito de toda creación.\n16 Porque en Él fueron creadas todas las cosas, tanto en los cielos como en la tierra, visibles e invisibles; ya sean tronos o dominios o poderes o autoridades; todo ha sido creado por medio de Él y para Él.",
+      "bibleMeta": {
+        "bookName": "Colosenses",
+        "testament": "NT",
+        "abbrev": "Col",
+        "chapter": 1,
+        "vStart": 13,
+        "vEnd": 16,
+        "version": "LBLA"
+      },
+      "updatedAt": 1796436590964
+    },
+    "pizarra": {
+      "verses": []
+    },
+    "markup": {
+      "mode": "offline",
+      "currentStep": 1,
+      "activeLensToggles": {
+        "attention": true,
+        "questions": true,
+        "topics": true,
+        "commands": true,
+        "context": true,
+        "transitions": true,
+        "theology": true
+      },
+      "rightTab": "diag",
+      "passageRef": "Colosenses 1:13-16 (LBLA)",
+      "bibleMeta": {
+        "bookName": "Colosenses",
+        "testament": "NT",
+        "abbrev": "Col",
+        "chapter": 1,
+        "vStart": 13,
+        "vEnd": 16,
+        "version": "LBLA"
+      },
+      "rawText": "13 Porque Él nos libró del dominio de las tinieblas y nos trasladó al reino de su Hijo amado,\n14 en quien tenemos redención: el perdón de los pecados.\n15 Él es la imagen del Dios invisible, el primogénito de toda creación.\n16 Porque en Él fueron creadas todas las cosas, tanto en los cielos como en la tierra, visibles e invisibles; ya sean tronos o dominios o poderes o autoridades; todo ha sido creado por medio de Él y para Él.",
+      "verses": [
+        {
+          "verse": "13",
+          "text": "Porque Él nos libró del dominio de las tinieblas y nos trasladó al reino de su Hijo amado,"
+        },
+        {
+          "verse": "14",
+          "text": "en quien tenemos redención: el perdón de los pecados."
+        },
+        {
+          "verse": "15",
+          "text": "Él es la imagen del Dios invisible, el primogénito de toda creación."
+        },
+        {
+          "verse": "16",
+          "text": "Porque en Él fueron creadas todas las cosas, tanto en los cielos como en la tierra, visibles e invisibles; ya sean tronos o dominios o poderes o autoridades; todo ha sido creado por medio de Él y para Él."
+        }
+      ],
+      "marks": {},
+      "wordNotes": {},
+      "questions": [],
+      "lensNotes": {
+        "attention": "",
+        "questions": "",
+        "topics": "",
+        "commands": "",
+        "context": "",
+        "transitions": "",
+        "theology": ""
+      },
+      "selectedToken": null,
+      "feedback": null,
+      "tutorChat": [],
+      "savedModalOpen": false
+    },
+    "phrasing": {
+      "mode": "offline",
+      "pacing": "verse",
+      "activeVerse": "all",
+      "showPrevContext": true,
+      "currentPass": 6,
+      "subStage4": "all",
+      "lenses": {
+        "grammar": true,
+        "notes": true,
+        "structure": true
+      },
+      "selectedLineId": "ln_yl4nac3",
+      "rightTab": "learn",
+      "passageRef": "Salmos 96:11–13 (LBLA)",
+      "bibleMeta": {
+        "bookName": "Salmos",
+        "testament": "AT",
+        "abbrev": "Sal",
+        "chapter": 96,
+        "vStart": 11,
+        "vEnd": 13,
+        "version": "LBLA"
+      },
+      "rawText": "11 ¶ Alégrense los cielos y regocíjese la tierra; ruja el mar y cuanto contiene;\n12 gócese el campo y todo lo que en él hay. Entonces todos los árboles del bosque cantarán con gozo\n13 delante del Señor, porque Él viene; porque Él viene a juzgar la tierra: juzgará al mundo con justicia y a los pueblos con su fidelidad.",
+      "verses": [
+        {
+          "verse": "11",
+          "text": "¶ Alégrense los cielos y regocíjese la tierra; ruja el mar y cuanto contiene;"
+        },
+        {
+          "verse": "12",
+          "text": "gócese el campo y todo lo que en él hay. Entonces todos los árboles del bosque cantarán con gozo"
+        },
+        {
+          "verse": "13",
+          "text": "delante del Señor, porque Él viene; porque Él viene a juzgar la tierra: juzgará al mundo con justicia y a los pueblos con su fidelidad."
+        }
+      ],
+      "lines": [
+        {
+          "id": "v_1",
+          "verse": "11",
+          "text": "¶ Alégrense los cielos",
+          "type": "Unmarked",
+          "indent": 0,
+          "isExtracted": false,
+          "isList": false,
+          "anchorId": null,
+          "targetWord": "",
+          "rel": "",
+          "genRel": "",
+          "outline": "",
+          "note": "",
+          "wordMarks": {
+            "0": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo"
+            },
+            "1": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo propio"
+            },
+            "2": {
+              "color": "#fd7e14",
+              "catId": "determinante",
+              "autoDetail": "Artículo determinante"
+            },
+            "3": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo"
+            }
+          }
+        },
+        {
+          "id": "ln_2tesnwy",
+          "verse": "11",
+          "text": "y regocíjese la tierra;",
+          "type": "Conjunction",
+          "indent": 1,
+          "isExtracted": false,
+          "isList": false,
+          "anchorId": "v_1",
+          "targetWord": "",
+          "rel": "Series",
+          "genRel": "",
+          "outline": "",
+          "note": "",
+          "wordMarks": {
+            "0": {
+              "color": "#6c757d",
+              "catId": "adverbio",
+              "autoDetail": "Conjunción / Conector lógico"
+            },
+            "1": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo"
+            },
+            "2": {
+              "color": "#fd7e14",
+              "catId": "determinante",
+              "autoDetail": "Artículo determinante"
+            },
+            "3": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo"
+            }
+          }
+        },
+        {
+          "id": "ln_2iqf6c8",
+          "verse": "11",
+          "text": "ruja el mar",
+          "type": "Appositional",
+          "indent": 0,
+          "isExtracted": false,
+          "isList": false,
+          "anchorId": null,
+          "targetWord": "",
+          "rel": "Explanation",
+          "genRel": "",
+          "outline": "",
+          "note": "",
+          "wordMarks": {
+            "0": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo"
+            },
+            "1": {
+              "color": "#fd7e14",
+              "catId": "determinante",
+              "autoDetail": "Artículo determinante"
+            },
+            "2": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo"
+            }
+          }
+        },
+        {
+          "id": "ln_04vu0sf",
+          "verse": "11",
+          "text": "y cuanto contiene;",
+          "type": "Conjunction",
+          "indent": 1,
+          "isExtracted": false,
+          "isList": false,
+          "anchorId": "ln_2iqf6c8",
+          "targetWord": "",
+          "rel": "Series",
+          "genRel": "",
+          "outline": "",
+          "note": "",
+          "wordMarks": {
+            "0": {
+              "color": "#6c757d",
+              "catId": "adverbio",
+              "autoDetail": "Conjunción / Conector lógico"
+            },
+            "1": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo"
+            },
+            "2": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo"
+            }
+          }
+        },
+        {
+          "id": "v_2",
+          "verse": "12",
+          "text": "gócese el campo",
+          "type": "Appositional",
+          "indent": 0,
+          "isExtracted": false,
+          "isList": false,
+          "anchorId": null,
+          "targetWord": "",
+          "rel": "Explanation",
+          "genRel": "",
+          "outline": "",
+          "note": "",
+          "wordMarks": {
+            "0": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo"
+            },
+            "1": {
+              "color": "#fd7e14",
+              "catId": "determinante",
+              "autoDetail": "Artículo determinante"
+            },
+            "2": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo"
+            }
+          }
+        },
+        {
+          "id": "ln_o6plbt7",
+          "verse": "12",
+          "text": "y todo lo que en él hay.",
+          "type": "Conjunction",
+          "indent": 1,
+          "isExtracted": false,
+          "isList": false,
+          "anchorId": "v_2",
+          "targetWord": "",
+          "rel": "Series",
+          "genRel": "",
+          "outline": "",
+          "note": "",
+          "wordMarks": {
+            "0": {
+              "color": "#6c757d",
+              "catId": "adverbio",
+              "autoDetail": "Conjunción / Conector lógico"
+            },
+            "1": {
+              "color": "#fd7e14",
+              "catId": "determinante",
+              "autoDetail": "Determinante"
+            },
+            "2": {
+              "color": "#fd7e14",
+              "catId": "determinante",
+              "autoDetail": "Artículo determinante"
+            },
+            "3": {
+              "color": "#6f42c1",
+              "catId": "pronombre",
+              "autoDetail": "Pronombre relativo"
+            },
+            "4": {
+              "color": "#ffc107",
+              "catId": "preposicion",
+              "autoDetail": "Preposición"
+            },
+            "5": {
+              "color": "#6f42c1",
+              "catId": "pronombre",
+              "autoDetail": "Pronombre personal"
+            },
+            "6": {
+              "color": "#28a745",
+              "catId": "verbo",
+              "autoDetail": "Verbo conjugado"
+            }
+          }
+        },
+        {
+          "id": "ln_r7kru9n",
+          "verse": "12",
+          "text": "Entonces todos los árboles del bosque cantarán con gozo delante del Señor,",
+          "type": "Unmarked",
+          "indent": 0,
+          "isExtracted": false,
+          "isList": false,
+          "anchorId": null,
+          "targetWord": "",
+          "rel": "",
+          "genRel": "",
+          "outline": "",
+          "note": "",
+          "wordMarks": {
+            "0": {
+              "color": "#6c757d",
+              "catId": "adverbio",
+              "autoDetail": "Adverbio"
+            },
+            "1": {
+              "color": "#fd7e14",
+              "catId": "determinante",
+              "autoDetail": "Determinante"
+            },
+            "2": {
+              "color": "#fd7e14",
+              "catId": "determinante",
+              "autoDetail": "Artículo determinante"
+            },
+            "3": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo"
+            },
+            "4": {
+              "color": "#007bff",
+              "catId": "genitivo",
+              "autoDetail": "Contracción Genitiva (de + el)"
+            },
+            "5": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo"
+            },
+            "6": {
+              "color": "#28a745",
+              "catId": "verbo",
+              "autoDetail": "Verbo conjugado (Futuro)"
+            },
+            "7": {
+              "color": "#ffc107",
+              "catId": "preposicion",
+              "autoDetail": "Preposición"
+            },
+            "8": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo"
+            },
+            "9": {
+              "color": "#6c757d",
+              "catId": "adverbio",
+              "autoDetail": "Adverbio"
+            },
+            "10": {
+              "color": "#ffc107",
+              "catId": "preposicion",
+              "autoDetail": "Preposición"
+            },
+            "11": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo propio"
+            }
+          }
+        },
+        {
+          "id": "ln_nohvw8m",
+          "verse": "13",
+          "text": "porque Él viene;",
+          "type": "Conjunction",
+          "indent": 1,
+          "isExtracted": false,
+          "isList": false,
+          "anchorId": "ln_r7kru9n",
+          "targetWord": "",
+          "rel": "Purpose",
+          "genRel": "",
+          "outline": "",
+          "note": "",
+          "wordMarks": {
+            "0": {
+              "color": "#6c757d",
+              "catId": "adverbio",
+              "autoDetail": "Conjunción / Conector lógico"
+            },
+            "1": {
+              "color": "#6f42c1",
+              "catId": "pronombre",
+              "autoDetail": "Pronombre personal"
+            },
+            "2": {
+              "color": "#28a745",
+              "catId": "verbo",
+              "autoDetail": "Verbo conjugado"
+            }
+          }
+        },
+        {
+          "id": "ln_p30acwm",
+          "verse": "13",
+          "text": "porque Él viene a juzgar la tierra:",
+          "type": "Conjunction",
+          "indent": 2,
+          "isExtracted": false,
+          "isList": false,
+          "anchorId": "ln_nohvw8m",
+          "targetWord": "",
+          "rel": "Purpose",
+          "genRel": "",
+          "outline": "",
+          "note": "",
+          "wordMarks": {
+            "0": {
+              "color": "#6c757d",
+              "catId": "adverbio",
+              "autoDetail": "Conjunción / Conector lógico"
+            },
+            "1": {
+              "color": "#6f42c1",
+              "catId": "pronombre",
+              "autoDetail": "Pronombre personal"
+            },
+            "2": {
+              "color": "#28a745",
+              "catId": "verbo",
+              "autoDetail": "Verbo conjugado"
+            },
+            "3": {
+              "color": "#ffc107",
+              "catId": "preposicion",
+              "autoDetail": "Preposición"
+            },
+            "4": {
+              "color": "#28a745",
+              "catId": "verbo",
+              "autoDetail": "Infinitivo verbal"
+            },
+            "5": {
+              "color": "#fd7e14",
+              "catId": "determinante",
+              "autoDetail": "Artículo determinante"
+            },
+            "6": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo"
+            }
+          }
+        },
+        {
+          "id": "ln_oon45aj",
+          "verse": "13",
+          "text": "juzgará al mundo con justicia",
+          "type": "Unmarked",
+          "indent": 3,
+          "isExtracted": false,
+          "isList": false,
+          "anchorId": "ln_p30acwm",
+          "targetWord": "",
+          "rel": "Content",
+          "genRel": "",
+          "outline": "",
+          "note": "",
+          "wordMarks": {
+            "0": {
+              "color": "#28a745",
+              "catId": "verbo",
+              "autoDetail": "Verbo conjugado"
+            },
+            "1": {
+              "color": "#ffc107",
+              "catId": "preposicion",
+              "autoDetail": "Contracción Preposicional (a + el)"
+            },
+            "2": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo"
+            },
+            "3": {
+              "color": "#ffc107",
+              "catId": "preposicion",
+              "autoDetail": "Preposición"
+            },
+            "4": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo"
+            }
+          }
+        },
+        {
+          "id": "ln_yl4nac3",
+          "verse": "13",
+          "text": "y a los pueblos con su fidelidad.",
+          "type": "Conjunction",
+          "indent": 3,
+          "isExtracted": false,
+          "isList": false,
+          "anchorId": "ln_p30acwm",
+          "targetWord": "",
+          "rel": "Series",
+          "genRel": "",
+          "outline": "",
+          "note": "",
+          "wordMarks": {
+            "0": {
+              "color": "#6c757d",
+              "catId": "adverbio",
+              "autoDetail": "Conjunción / Conector lógico"
+            },
+            "1": {
+              "color": "#ffc107",
+              "catId": "preposicion",
+              "autoDetail": "Preposición"
+            },
+            "2": {
+              "color": "#fd7e14",
+              "catId": "determinante",
+              "autoDetail": "Artículo determinante"
+            },
+            "3": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo"
+            },
+            "4": {
+              "color": "#ffc107",
+              "catId": "preposicion",
+              "autoDetail": "Preposición"
+            },
+            "5": {
+              "color": "#fd7e14",
+              "catId": "determinante",
+              "autoDetail": "Determinante"
+            },
+            "6": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo"
+            }
+          }
+        }
+      ],
+      "savor": {
+        "mainIdea": "",
+        "head": "",
+        "heart": "",
+        "hands": ""
+      },
+      "instructorRefText": "",
+      "walkthroughNotes": null,
+      "feedback": null,
+      "tutorChat": [],
+      "savedModalOpen": false
+    },
+    "arcing": {
+      "mode": "offline",
+      "currentStep": 1,
+      "showExtended": false,
+      "rightTab": "diag",
+      "passageRef": "Santiago 1:2–4 (LBLA)",
+      "bibleMeta": {
+        "bookName": "Santiago",
+        "testament": "NT",
+        "abbrev": "Stg",
+        "chapter": 1,
+        "vStart": 2,
+        "vEnd": 4,
+        "version": "LBLA"
+      },
+      "rawText": "2 Tened por sumo gozo, hermanos míos, el que os halléis en diversas pruebas,\n3 sabiendo que la prueba de vuestra fe produce paciencia,\n4 y que la paciencia tenga su perfecto resultado, para que seáis perfectos y completos, sin que os falte nada.",
+      "propositions": [
+        {
+          "id": "p1",
+          "verse": "2",
+          "label": "2",
+          "text": "Tened por sumo gozo, hermanos míos, el que os halléis en diversas pruebas,"
+        },
+        {
+          "id": "p2",
+          "verse": "3",
+          "label": "3",
+          "text": "sabiendo que la prueba de vuestra fe produce paciencia,"
+        },
+        {
+          "id": "p3",
+          "verse": "4",
+          "label": "4a",
+          "text": "y que la paciencia tenga su perfecto resultado,"
+        },
+        {
+          "id": "p4",
+          "verse": "4",
+          "label": "4b",
+          "text": "para que seáis perfectos y completos, sin que os falte nada."
+        }
+      ],
+      "arcs": [],
+      "selectedArcId": null,
+      "selectedPropId": "p1",
+      "mainSummary": "",
+      "application": "",
+      "feedback": null,
+      "tutorChat": [],
+      "savedModalOpen": false
+    },
+    "diagramming": {
+      "mode": "offline",
+      "currentStep": 1,
+      "paletteGroup": "base",
+      "rightTab": "inspector",
+      "showTags": true,
+      "showGrid": true,
+      "colorByRole": false,
+      "zoom": 1,
+      "passageRef": "Juan 3:16a (LBLA)",
+      "bibleMeta": {
+        "bookName": "Juan",
+        "testament": "NT",
+        "abbrev": "Jn",
+        "chapter": 3,
+        "vStart": 16,
+        "vEnd": 16,
+        "version": "LBLA"
+      },
+      "rawText": "Porque de tal manera amó Dios al mundo, que dio a su Hijo unigénito.",
+      "nodes": [
+        {
+          "id": "n1",
+          "type": "shelf",
+          "x": 72,
+          "y": 48,
+          "width": 132,
+          "slots": [
+            "Porque"
+          ],
+          "tags": [
+            "Conj"
+          ],
+          "note": "Conjunción causal en estante superior conectado a la línea base (QUICKR p.1)."
+        },
+        {
+          "id": "n2",
+          "type": "clause-svo",
+          "x": 72,
+          "y": 108,
+          "width": 420,
+          "slots": [
+            "Dios",
+            "amó",
+            "al mundo"
+          ],
+          "tags": [
+            "S",
+            "Vt",
+            "DO"
+          ],
+          "note": "Núcleo S-Vt-DO: Dios (S) | amó (Vt) | al mundo (DO)."
+        },
+        {
+          "id": "n3",
+          "type": "left-terrace",
+          "x": 240,
+          "y": 108,
+          "width": 180,
+          "slots": [
+            "de tal manera"
+          ],
+          "tags": [
+            "Adv"
+          ],
+          "note": "Modificador adverbial de intensidad/manera colgando del verbo «amó»."
+        },
+        {
+          "id": "n4",
+          "type": "right-terrace",
+          "x": 216,
+          "y": 168,
+          "width": 372,
+          "slots": [
+            "que",
+            "(Dios)",
+            "dio a su Hijo"
+          ],
+          "tags": [
+            "Conj",
+            "S",
+            "Vt"
+          ],
+          "note": "Cláusula subordinada de resultado (verbo finito «dio») sobre terraza derecha."
+        },
+        {
+          "id": "n5",
+          "type": "left-terrace",
+          "x": 468,
+          "y": 228,
+          "width": 156,
+          "slots": [
+            "unigénito"
+          ],
+          "tags": [
+            "Adj"
+          ],
+          "note": "Adjetivo calificativo colgando bajo «Hijo»."
+        }
+      ],
+      "selectedNodeId": "n2",
+      "selectedSlotIdx": 0,
+      "summaryNote": "",
+      "feedback": null,
+      "savedModalOpen": false
+    }
+  }
+}
