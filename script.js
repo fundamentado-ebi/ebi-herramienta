@@ -63,10 +63,34 @@ document.addEventListener('DOMContentLoaded', () => {
         document.querySelectorAll('.sidebar-sub-btn').forEach(sb => {
             sb.classList.toggle('active-sub', sb.getAttribute('data-subtab') === tabId);
         });
+        if (tabId === 'mesa-markup' && window.MarkupStudio && typeof window.MarkupStudio.render === 'function') {
+            setTimeout(() => window.MarkupStudio.render(), 40);
+        }
         if (tabId === 'mesa-herramientas' && window.PhrasingStudio && typeof window.PhrasingStudio.redrawArrows === 'function') {
             setTimeout(() => window.PhrasingStudio.redrawArrows(), 60);
         }
+        if (tabId === 'mesa-arcing' && window.ArcingStudio) {
+            setTimeout(() => {
+                if (typeof window.ArcingStudio.render === 'function') window.ArcingStudio.render();
+                if (typeof window.ArcingStudio.redrawArcs === 'function') window.ArcingStudio.redrawArcs();
+            }, 50);
+        }
+        if (tabId === 'paso3-18rels' && window.ArcingCourseViewer && typeof window.ArcingCourseViewer.render === 'function') {
+            setTimeout(() => window.ArcingCourseViewer.render(), 40);
+        }
+        if (tabId === 'mesa-diagramming' && window.DiagrammingStudio && typeof window.DiagrammingStudio.render === 'function') {
+            setTimeout(() => window.DiagrammingStudio.render(), 40);
+        }
+        if (tabId === 'paso4-diagramming' && window.GrammarCourseViewer && typeof window.GrammarCourseViewer.render === 'function') {
+            setTimeout(() => window.GrammarCourseViewer.render(), 40);
+        }
+        if (tabId === 'config-security' && window.EBIAuthGate && typeof window.EBIAuthGate.renderConfigPanel === 'function') {
+            setTimeout(() => window.EBIAuthGate.renderConfigPanel(), 30);
+        }
         if (tabId === 'paso1-explicacion-markup') {
+            if (window.MarkupCourseViewer && typeof window.MarkupCourseViewer.render === 'function') {
+                setTimeout(() => window.MarkupCourseViewer.render(), 40);
+            }
             setTimeout(() => {
                 const ifr = document.getElementById('markup-iframe');
                 if (ifr && ifr.contentWindow && ifr.contentWindow.document && ifr.contentWindow.document.body) {
@@ -2393,30 +2417,34 @@ function renderDrawerTab(tabKey) {
 }
 
 const CMD_TARGETS = [
-    { label: '🎨 1. Pizarra y Markup (Observación y 7 Lentes)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-pizarra' },
-    { label: '📐 2. Fraseo DIALS, 9 Colores, Strong y Notas', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-herramientas' },
-    { label: '🧠 3. Asistente Exegético IA (5 Etapas)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-ai' },
+    { label: '🎨 1. Pizarra Libre (Biblias, PDF y Dibujo)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-pizarra' },
+    { label: '🔭 2. Estudio Markup (Los 7 Lentes — Offline e IA)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-markup' },
+    { label: '📐 3. Fraseo DIALS, 9 Colores, Strong y Notas', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-herramientas' },
+    { label: '🏹 4. Arqueo / Arcing (Arcos Curvos — Offline e IA)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-arcing' },
+    { label: '🔬 5. Diagramming (Gramática Reed-Kellogg / BASDIAG)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-diagramming' },
+    { label: '🧠 6. Asistente Exegético IA (5 Etapas)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-ai' },
     { label: '🔍 Búsqueda Gramatical y Referencia', tag: 'Buscador', step: 'herramientaGramatical', sub: '' },
     { label: '🎯 1.1 Fundamentos, Mapa EBI y Observación Básica', tag: 'Paso 1', step: 'paso1', sub: 'paso1-intro' },
     { label: '📚 1.2 Teoría Gramatical (Morfología)', tag: 'Paso 1', step: 'paso1', sub: 'paso1-teoria' },
     { label: '🎨 1.3 Guía Progresiva de 9 Colores', tag: 'Paso 1', step: 'paso1', sub: 'paso1-colores' },
-    { label: '🔭 1.4 Módulo Markup: 2 Capas y 7 Lentes Visuales', tag: 'Paso 1', step: 'paso1', sub: 'paso1-explicacion-markup' },
+    { label: '🔭 1.4 Módulo Markup y Curso Oficial EQUIP (11 Lecciones · 7 Lentes)', tag: 'Paso 1', step: 'paso1', sub: 'paso1-explicacion-markup' },
     { label: '🎓 2.1 Método DIALS y Curso EQUIP (10 Lecciones)', tag: 'Paso 2', step: 'paso2', sub: 'paso2-dials' },
     { label: '🔤 2.2 Los 9 Tipos de Frases y Compatibilidad', tag: 'Paso 2', step: 'paso2', sub: 'paso2-frases' },
     { label: '🏷️ 2.3 Las 27 Relaciones y 19 Genitivos', tag: 'Paso 2', step: 'paso2', sub: 'paso2-27rels' },
     { label: '📑 2.4 Biblioteca PDF Oficial (9 Guías)', tag: 'Paso 2', step: 'paso2', sub: 'paso2-pdfs' },
-    { label: '🤝 3.1 Las 18 Relaciones + Sit/R + 4 Extendidas', tag: 'Paso 3', step: 'paso3', sub: 'paso3-18rels' },
+    { label: '🤝 3.1 Las 18 Relaciones + 4 Extendidas y Curso Oficial EQUIP Arcing (11 Lecciones)', tag: 'Paso 3', step: 'paso3', sub: 'paso3-18rels' },
     { label: '📐 3.2 Arcing vs. Bracketing y Niveles de Lógica', tag: 'Paso 3', step: 'paso3', sub: 'paso3-discourse' },
     { label: '🧩 3.3 Conexiones Gramática → Lógica', tag: 'Paso 3', step: 'paso3', sub: 'paso3-aplicacion' },
     { label: '🧩 4.1 Sintaxis y Patrones de Oración', tag: 'Paso 4', step: 'paso4', sub: 'paso4-sintaxis' },
-    { label: '🔬 4.2 Módulo Diagramming (Reed-Kellogg)', tag: 'Paso 4', step: 'paso4', sub: 'paso4-diagramming' },
+    { label: '🔬 4.2 Módulo Diagramming y Curso Oficial EQUIP Grammar (6 Lecciones + BASDIAG/QUICKR)', tag: 'Paso 4', step: 'paso4', sub: 'paso4-diagramming' },
     { label: '🔎 4.3 Léxico Original y Correlación (Searching)', tag: 'Paso 4', step: 'paso4', sub: 'paso4-correlacion' },
     { label: '✍️ 4.4 Paráfrasis y Contraste Bibliográfico', tag: 'Paso 4', step: 'paso4', sub: 'paso4-paraphrase' },
     { label: '📖 5.1 Guía Permanente para My Bible', tag: 'Paso 5', step: 'paso5', sub: 'paso5-mybible' },
     { label: '🔥 5.2 Saborear (Savor: Cabeza, Corazón, Manos)', tag: 'Paso 5', step: 'paso5', sub: 'paso5-savor' },
     { label: '🎤 5.3 Bosquejo y Enseñanza (Notes)', tag: 'Paso 5', step: 'paso5', sub: 'paso5-notes' },
     { label: '📂 Documentos y Formatos (Drive)', tag: 'Utilidad', step: 'documentosSoporte', sub: '' },
-    { label: '⚙️ Configuración Global', tag: 'Utilidad', step: 'configGeneral', sub: 'config-ai' }
+    { label: '⚙️ Configuración Global', tag: 'Utilidad', step: 'configGeneral', sub: 'config-ai' },
+    { label: '🔐 Acceso Privado y Contraseña', tag: 'Configuración', step: 'configGeneral', sub: 'config-security' }
 ];
 
 function openCmdPalette() {
@@ -2758,3 +2786,160 @@ document.addEventListener('DOMContentLoaded', function() {
 
     updateBreadcrumb();
 });
+
+// ============================================================================
+// PUENTE UNIFICADO DE PASAJE ACTIVO EN LA MESA DE TRABAJO
+// Conecta Pizarra Libre ↔ Markup ↔ Fraseo DIALS ↔ Arcing ↔ Diagramming ↔ IA
+// ============================================================================
+window.EBIWorkspaceBridge = (function () {
+    const SHARED_KEY = 'ebi_shared_passage_v1';
+
+    function showToast(msg) {
+        let el = document.getElementById('ebiBridgeToast');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'ebiBridgeToast';
+            el.style.cssText = 'position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:99999;background:#0f172a;color:#f8fafc;border:1px solid rgba(56,189,248,0.45);padding:9px 18px;border-radius:999px;font-size:0.84rem;font-weight:700;box-shadow:0 10px 28px rgba(0,0,0,0.35);transition:opacity 0.25s;pointer-events:none;';
+            document.body.appendChild(el);
+        }
+        el.textContent = msg;
+        el.style.opacity = '1';
+        clearTimeout(el._t);
+        el._t = setTimeout(() => { el.style.opacity = '0'; }, 2800);
+    }
+
+    function saveShared(payload) {
+        if (!payload || !payload.rawText) return;
+        try {
+            localStorage.setItem(SHARED_KEY, JSON.stringify({
+                ref: payload.ref || 'Pasaje Bíblico',
+                rawText: String(payload.rawText || '').trim(),
+                bibleMeta: payload.bibleMeta || null,
+                updatedAt: Date.now()
+            }));
+        } catch (e) {}
+    }
+
+    function getShared() {
+        try {
+            const raw = localStorage.getItem(SHARED_KEY);
+            return raw ? JSON.parse(raw) : null;
+        } catch (e) { return null; }
+    }
+
+    function getPassageFromSource(sourceId) {
+        try {
+            if (sourceId === 'markup' && window.MarkupStudio && window.MarkupStudio.getState) {
+                const s = window.MarkupStudio.getState();
+                if (s && s.rawText) return { ref: s.passageRef, rawText: s.rawText, bibleMeta: s.bibleMeta || null };
+            }
+            if (sourceId === 'phrasing' && window.PhrasingStudio && window.PhrasingStudio.getState) {
+                const s = window.PhrasingStudio.getState();
+                if (s && s.rawText) return { ref: s.passageRef, rawText: s.rawText, bibleMeta: s.bibleMeta || null };
+            }
+            if (sourceId === 'arcing' && window.ArcingStudio && window.ArcingStudio.getState) {
+                const s = window.ArcingStudio.getState();
+                if (s && s.rawText) return { ref: s.passageRef, rawText: s.rawText, bibleMeta: s.bibleMeta || null };
+            }
+            if (sourceId === 'diagramming' && window.DiagrammingStudio && window.DiagrammingStudio.getState) {
+                const s = window.DiagrammingStudio.getState();
+                if (s && s.rawText) return { ref: s.passageRef, rawText: s.rawText, bibleMeta: s.bibleMeta || null };
+            }
+        } catch (e) {}
+        return getShared();
+    }
+
+    function sendPassage(targetTab, sourceOrPayload) {
+        const payload = (typeof sourceOrPayload === 'string')
+            ? getPassageFromSource(sourceOrPayload)
+            : sourceOrPayload;
+        if (!payload || !payload.rawText) {
+            alert('No hay un pasaje activo para transferir todavía. Carga un versículo primero.');
+            return;
+        }
+        const ref = payload.ref || 'Pasaje Bíblico';
+        const rawText = String(payload.rawText || '').trim();
+        const bm = payload.bibleMeta || {};
+        saveShared({ ref, rawText, bibleMeta: bm });
+
+        const boardOv = document.getElementById('pzBoardOverlay');
+        if (boardOv && boardOv.classList.contains('open')) {
+            const closeBtn = document.getElementById('pzBtnCloseBoard');
+            if (closeBtn) closeBtn.click();
+        }
+
+        if (targetTab === 'mesa-markup') {
+            if (window.MarkupStudio && typeof window.MarkupStudio.loadExternalPassage === 'function') {
+                window.MarkupStudio.loadExternalPassage({ ref, rawText, bibleMeta: bm, autoPreMark: false });
+            }
+            if (typeof window.goToShortcut === 'function') window.goToShortcut('mesaInteractiva', 'mesa-markup');
+            showToast(`🔭 «${ref}» cargado en Estudio Markup (7 Lentes)`);
+        } else if (targetTab === 'mesa-herramientas') {
+            if (window.PhrasingStudio && typeof window.PhrasingStudio.loadExternalPassage === 'function') {
+                window.PhrasingStudio.loadExternalPassage({
+                    ref,
+                    rawText,
+                    bookName: bm.bookName || '',
+                    testament: bm.testament || 'NT',
+                    abbrev: bm.abbrev || '',
+                    chapter: bm.chapter || 1,
+                    vStart: bm.vStart || 1,
+                    vEnd: bm.vEnd || bm.vStart || 1,
+                    version: bm.version || 'LBLA'
+                });
+            }
+            if (typeof window.goToShortcut === 'function') window.goToShortcut('mesaInteractiva', 'mesa-herramientas');
+            showToast(`📐 «${ref}» cargado en Fraseo DIALS`);
+        } else if (targetTab === 'mesa-arcing') {
+            if (window.ArcingStudio && typeof window.ArcingStudio.loadExternalPassage === 'function') {
+                window.ArcingStudio.loadExternalPassage({ ref, rawText, bibleMeta: bm, autoBuild: false });
+            }
+            if (typeof window.goToShortcut === 'function') window.goToShortcut('mesaInteractiva', 'mesa-arcing');
+            showToast(`🏹 «${ref}» cargado en Arqueo / Arcing (Arcos Curvos)`);
+        } else if (targetTab === 'mesa-diagramming') {
+            if (window.DiagrammingStudio && typeof window.DiagrammingStudio.loadExternalPassage === 'function') {
+                window.DiagrammingStudio.loadExternalPassage({ ref, rawText, bibleMeta: bm, autoBuild: false });
+            }
+            if (typeof window.goToShortcut === 'function') window.goToShortcut('mesaInteractiva', 'mesa-diagramming');
+            showToast(`🔬 «${ref}» cargado en Diagramming (listo para diagramar)`);
+        } else if (targetTab === 'mesa-ai') {
+            const aiInput = document.getElementById('aiInput');
+            if (aiInput) {
+                aiInput.value = `${ref}\n\n${rawText}`;
+                aiInput.focus();
+            }
+            if (typeof window.goToShortcut === 'function') window.goToShortcut('mesaInteractiva', 'mesa-ai');
+            showToast(`🧠 «${ref}» enviado al Asistente Exegético IA`);
+        }
+    }
+
+    function renderFlowBar(currentKey) {
+        const steps = [
+            { key: 'markup', tab: 'mesa-markup', label: '🔭 Markup' },
+            { key: 'phrasing', tab: 'mesa-herramientas', label: '📐 Fraseo DIALS' },
+            { key: 'arcing', tab: 'mesa-arcing', label: '🏹 Arcing' },
+            { key: 'diagramming', tab: 'mesa-diagramming', label: '🔬 Diagramming' },
+            { key: 'ai', tab: 'mesa-ai', label: '🧠 Asistente IA' }
+        ];
+        return `
+          <div class="st-flow-bar" role="navigation" aria-label="Flujo continuo del pasaje en la Mesa de Trabajo">
+            <span class="st-flow-lbl">🔗 Llevar este pasaje a:</span>
+            <div class="st-flow-pills">
+              ${steps.map(st => st.key === currentKey
+                ? `<span class="st-flow-pill current">${st.label} (Aquí)</span>`
+                : `<button type="button" class="st-flow-pill" onclick="EBIWorkspaceBridge.sendPassage('${st.tab}', '${currentKey}')">${st.label} →</button>`
+              ).join('')}
+            </div>
+          </div>
+        `;
+    }
+
+    return {
+        saveShared,
+        getShared,
+        getPassageFromSource,
+        sendPassage,
+        renderFlowBar,
+        showToast
+    };
+})();

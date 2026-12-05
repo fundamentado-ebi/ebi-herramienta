@@ -11,6 +11,9 @@
     <link rel="stylesheet" href="./style.css">
     <link rel="stylesheet" href="./pizarra.css">
     <link rel="stylesheet" href="./curso-fraseo/fraseo-studio.css">
+    <link rel="stylesheet" href="./curso-markup/markup-studio.css">
+    <link rel="stylesheet" href="./curso-arcing/arcing-studio.css">
+    <link rel="stylesheet" href="./curso-grammar/diagramming-studio.css">
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -44,6 +47,7 @@
             <button type="button" id="openRefDrawerBtn" class="topbar-action-btn primary-accent" title="Abrir consulta paralela de reglas y colores">📚 Consulta Rápida</button>
             <button type="button" id="cycleReadingScaleBtn" class="topbar-action-btn" title="Ajustar escala de lectura">A/A+</button>
             <button type="button" id="quickDarkModeBtn" class="topbar-action-btn" title="Alternar Modo Oscuro">🌙</button>
+            <button type="button" id="btnLockAppSession" class="topbar-action-btn" style="display:none;" onclick="EBIAuthGate.logout()" title="Bloquear pantalla y cerrar sesión">🔒</button>
         </div>
     </header>
 
@@ -51,14 +55,17 @@
     <div id="quickJumpsPopover" class="quick-jumps-popover" role="menu">
         <div class="quick-jumps-title">⚡ Accesos Directos</div>
         <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra'); closeQuickJumps();"><span>🎨 Pizarra Bíblica</span><span>Taller</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-markup'); closeQuickJumps();"><span>🔭 Estudio Markup (7 Lentes)</span><span>Taller</span></button>
         <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-herramientas'); closeQuickJumps();"><span>📐 Fraseo (DIALS)</span><span>Taller</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-arcing'); closeQuickJumps();"><span>🏹 Arqueo / Arcing (Arcos Curvos)</span><span>Taller</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-diagramming'); closeQuickJumps();"><span>🔬 Diagramming (Gramática)</span><span>Taller</span></button>
         <button type="button" class="quick-jump-item" onclick="goToShortcut('paso1', 'paso1-colores'); closeQuickJumps();"><span>🎨 Guía de Colores</span><span>Paso 1.3</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso1', 'paso1-explicacion-markup'); closeQuickJumps();"><span>🔭 2 Capas y 7 Lentes Markup</span><span>Paso 1.4</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso1', 'paso1-explicacion-markup'); closeQuickJumps();"><span>🔭 Curso Markup (11 Lecc. / 7 Lentes)</span><span>Paso 1.4</span></button>
         <button type="button" class="quick-jump-item" onclick="goToShortcut('paso2', 'paso2-dials'); closeQuickJumps();"><span>🎓 Curso DIALS (10 Lecc.)</span><span>Paso 2.1</span></button>
         <button type="button" class="quick-jump-item" onclick="goToShortcut('paso2', 'paso2-frases'); closeQuickJumps();"><span>🔤 Tipos de Frases</span><span>Paso 2.2</span></button>
         <button type="button" class="quick-jump-item" onclick="goToShortcut('paso2', 'paso2-27rels'); closeQuickJumps();"><span>🏷️ 27 Relaciones y 19 Gen.</span><span>Paso 2.3</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso3', 'paso3-18rels'); closeQuickJumps();"><span>🔗 18 Relaciones Arqueo</span><span>Paso 3.1</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso4', 'paso4-diagramming'); closeQuickJumps();"><span>🔬 Diagramming</span><span>Paso 4.2</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso3', 'paso3-18rels'); closeQuickJumps();"><span>🏹 Curso Arcing y 18 Rels (11 Lecc.)</span><span>Paso 3.1</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso4', 'paso4-diagramming'); closeQuickJumps();"><span>🔬 Curso Grammar &amp; Diagramming (6 Lecc.)</span><span>Paso 4.2</span></button>
         <button type="button" class="quick-jump-item" onclick="goToShortcut('paso5', 'paso5-mybible'); closeQuickJumps();"><span>📘 Guía My Bible</span><span>Paso 5.1</span></button>
         <button type="button" class="quick-jump-item" onclick="goToShortcut('herramientaGramatical', ''); closeQuickJumps();"><span>🔍 Búsqueda Gramatical</span><span>Buscador</span></button>
     </div>
@@ -82,9 +89,12 @@
                     <span class="sidebar-label-text">Mesa de Trabajo</span>
                 </button>
                 <div class="sidebar-sublist">
-                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-pizarra" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra')">🎨 1. Pizarra y Markup (Lentes)</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-herramientas" onclick="goToShortcut('mesaInteractiva', 'mesa-herramientas')">📐 2. Fraseo DIALS, Colores y Notas</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-ai" onclick="goToShortcut('mesaInteractiva', 'mesa-ai')">🧠 3. Asistente Exegético IA</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-pizarra" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra')">🎨 1. Pizarra Libre (Biblias/PDF)</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-markup" onclick="goToShortcut('mesaInteractiva', 'mesa-markup')">🔭 2. Estudio Markup (7 Lentes)</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-herramientas" onclick="goToShortcut('mesaInteractiva', 'mesa-herramientas')">📐 3. Fraseo DIALS, Colores y Notas</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-arcing" onclick="goToShortcut('mesaInteractiva', 'mesa-arcing')">🏹 4. Arqueo / Arcing (Arcos Curvos)</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-diagramming" onclick="goToShortcut('mesaInteractiva', 'mesa-diagramming')">🔬 5. Diagramming (Gramática)</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-ai" onclick="goToShortcut('mesaInteractiva', 'mesa-ai')">🧠 6. Asistente Exegético IA</button>
                 </div>
             </div>
 
@@ -107,7 +117,7 @@
                     <button type="button" class="sidebar-sub-btn active-sub" data-subtab="paso1-intro" onclick="goToShortcut('paso1', 'paso1-intro')">🎯 1.1 Fundamentos y Observación</button>
                     <button type="button" class="sidebar-sub-btn" data-subtab="paso1-teoria" onclick="goToShortcut('paso1', 'paso1-teoria')">📚 1.2 Teoría Gramatical</button>
                     <button type="button" class="sidebar-sub-btn" data-subtab="paso1-colores" onclick="goToShortcut('paso1', 'paso1-colores')">🎨 1.3 Guía de 9 Colores</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso1-explicacion-markup" onclick="goToShortcut('paso1', 'paso1-explicacion-markup')">🔭 1.4 Módulo Markup (2 Capas / 7 Lentes)</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso1-explicacion-markup" onclick="goToShortcut('paso1', 'paso1-explicacion-markup')">🔭 1.4 Markup y Curso EQUIP (7 Lentes)</button>
                 </div>
             </div>
 
@@ -130,7 +140,7 @@
                     <span class="sidebar-label-text">Paso 3: Arqueo y Enmarcado</span>
                 </button>
                 <div class="sidebar-sublist">
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso3-18rels" onclick="goToShortcut('paso3', 'paso3-18rels')">🤝 3.1 18 Relaciones + 4 Ext.</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso3-18rels" onclick="goToShortcut('paso3', 'paso3-18rels')">🤝 3.1 18 Rels y Curso EQUIP Arcing</button>
                     <button type="button" class="sidebar-sub-btn" data-subtab="paso3-discourse" onclick="goToShortcut('paso3', 'paso3-discourse')">📐 3.2 Arcing vs. Bracketing</button>
                     <button type="button" class="sidebar-sub-btn" data-subtab="paso3-aplicacion" onclick="goToShortcut('paso3', 'paso3-aplicacion')">🧩 3.3 Conexiones y Filtro</button>
                 </div>
@@ -143,7 +153,7 @@
                 </button>
                 <div class="sidebar-sublist">
                     <button type="button" class="sidebar-sub-btn" data-subtab="paso4-sintaxis" onclick="goToShortcut('paso4', 'paso4-sintaxis')">🧩 4.1 Sintaxis y Patrones</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso4-diagramming" onclick="goToShortcut('paso4', 'paso4-diagramming')">🔬 4.2 Módulo Diagramming</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso4-diagramming" onclick="goToShortcut('paso4', 'paso4-diagramming')">🔬 4.2 Diagramming y Curso EQUIP Grammar</button>
                     <button type="button" class="sidebar-sub-btn" data-subtab="paso4-correlacion" onclick="goToShortcut('paso4', 'paso4-correlacion')">🔎 4.3 Léxico y Correlación</button>
                     <button type="button" class="sidebar-sub-btn" data-subtab="paso4-paraphrase" onclick="goToShortcut('paso4', 'paso4-paraphrase')">✍️ 4.4 Paráfrasis y Contraste</button>
                 </div>
@@ -180,6 +190,7 @@
                     <button type="button" class="sidebar-sub-btn" data-subtab="config-ui" onclick="goToShortcut('configGeneral', 'config-ui')">👁️ Interfaz y Vista</button>
                     <button type="button" class="sidebar-sub-btn" data-subtab="config-session" onclick="goToShortcut('configGeneral', 'config-session')">💾 Sesión y Data</button>
                     <button type="button" class="sidebar-sub-btn" data-subtab="config-colors" onclick="goToShortcut('configGeneral', 'config-colors')">🎨 Colores Analíticos</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="config-security" onclick="goToShortcut('configGeneral', 'config-security')">🔐 Acceso y Contraseña</button>
                 </div>
             </div>
         </nav>
@@ -193,23 +204,41 @@
                 <p>Mesa de Trabajo y Flujo Inductivo de 5 Pasos (Método John Piper &amp; Biblearc)</p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra')">🎨 Abrir Pizarra Bíblica</button>
+                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra')">🎨 Pizarra</button>
+                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-markup')">🔭 Markup (7 Lentes)</button>
                 <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-herramientas')">📐 Fraseo (DIALS)</button>
+                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-arcing')">🏹 Arcing (Curvas)</button>
+                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-diagramming')">🔬 Diagramming</button>
                 <button type="button" class="shortcut-btn" onclick="openRefDrawer('colores')">📚 Chuleta de Referencia</button>
             </div>
         </div>
 
         <section id="mesaInteractiva" class="section" style="display: none;">
-            <h2>🛠️ Mesa de Trabajo Interactiva</h2>
+            <div class="mesa-topbar-row">
+                <h2 style="margin:0;">🛠️ Mesa de Trabajo Interactiva</h2>
+                <div class="mesa-topbar-actions">
+                    <span id="ebiStudiesModeBadge" class="mesa-cloud-badge" title="Estado de sincronización de ./estudios/">💻 Estudios Locales</span>
+                    <button type="button" class="st-btn primary st-sm" onclick="EBIStudiesStore.openModal('all')" title="Abrir o guardar estudios en la carpeta ./estudios/ (VPS o local)">📂 Estudios (./estudios/)</button>
+                    <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.saveStudy('packs')" title="Guardar todo el pasaje actual (Pizarra + Markup + Fraseo + Arcing + Diagramming)">💾 Guardar Pasaje</button>
+                    <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.clearCurrentTab()" title="Limpiar únicamente la pestaña actual">🧹 Limpiar pestaña</button>
+                    <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="EBIStudiesStore.clearEntireMesa()" title="Borrar el trabajo activo de TODA la Mesa (no borra tus estudios guardados)">🗑️ Borrar Todo</button>
+                </div>
+            </div>
 
             <div class="sub-tabs-container"
                 style="justify-content: flex-start; margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px;">
                 <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn active"
-                    onclick="openSubTab(event, 'mesa-pizarra', 'mesa-tab')">🎨 1. Pizarra y Markup (Observación / 7 Lentes)</button>
+                    onclick="openSubTab(event, 'mesa-pizarra', 'mesa-tab')">🎨 1. Pizarra Libre (Biblias, PDF y Dibujo)</button>
                 <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
-                    onclick="openSubTab(event, 'mesa-herramientas', 'mesa-tab')">📐 2. Fraseo DIALS, 9 Colores y Notas</button>
+                    onclick="openSubTab(event, 'mesa-markup', 'mesa-tab')">🔭 2. Estudio Markup (Los 7 Lentes)</button>
                 <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
-                    onclick="openSubTab(event, 'mesa-ai', 'mesa-tab')">🧠 3. Asistente Exegético IA (5 Etapas)</button>
+                    onclick="openSubTab(event, 'mesa-herramientas', 'mesa-tab')">📐 3. Fraseo DIALS, 9 Colores y Notas</button>
+                <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
+                    onclick="openSubTab(event, 'mesa-arcing', 'mesa-tab')">🏹 4. Arqueo / Arcing (Arcos Curvos)</button>
+                <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
+                    onclick="openSubTab(event, 'mesa-diagramming', 'mesa-tab')">🔬 5. Diagramming (Gramática Reed-Kellogg)</button>
+                <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
+                    onclick="openSubTab(event, 'mesa-ai', 'mesa-tab')">🧠 6. Asistente Exegético IA (5 Etapas)</button>
             </div>
 
             <!-- PESTAÑA 1: PIZARRA INTERACTIVA COMPLETA (9 BIBLIAS + 14 MARCAS + CANVAS + PDF) -->
@@ -340,7 +369,12 @@
                 </div>
             </div>
 
-            <!-- PESTAÑA 2: FRASEO Y NOTAS (DIALS) — CONMUTADOR ESTUDIO GUIADO + LIENZO LIBRE -->
+            <!-- PESTAÑA 2: ESTUDIO GUIADO MARKUP — LOS 7 LENTES (OFFLINE + IA + 9 BIBLIAS) -->
+            <div id="mesa-markup" class="sub-tab-content mesa-tab-content mesaInteractiva-content">
+                <div id="markupGuidedStudioMount"></div>
+            </div>
+
+            <!-- PESTAÑA 3: FRASEO Y NOTAS (DIALS) — CONMUTADOR ESTUDIO GUIADO + LIENZO LIBRE -->
             <div id="mesa-herramientas" class="sub-tab-content mesa-tab-content mesaInteractiva-content">
                 <!-- SELECTOR COMPARTIDO DE PASAJE BÍBLICO (9 BIBLIAS LOCALES + FALLBACK ONLINE) -->
                 <div id="passageSelectorBar" class="passage-selector-bar">
@@ -459,7 +493,17 @@
                 <div class="interactive-workspace" style="display:none;" aria-hidden="true"></div>
             </div>
 
-            <!-- PESTAÑA 3: ASISTENTE IA -->
+            <!-- PESTAÑA 4: TALLER DE ARQUEO / ARCING (ARCOS CURVOS BÉZIER MULTINIVEL) -->
+            <div id="mesa-arcing" class="sub-tab-content mesa-tab-content mesaInteractiva-content">
+                <div id="arcingGuidedStudioMount"></div>
+            </div>
+
+            <!-- PESTAÑA 5: TALLER DE DIAGRAMACIÓN GRAMATICAL (REED-KELLOGG / BASDIAG / QUICKR) -->
+            <div id="mesa-diagramming" class="sub-tab-content mesa-tab-content mesaInteractiva-content">
+                <div id="diagrammingStudioMount"></div>
+            </div>
+
+            <!-- PESTAÑA 6: ASISTENTE IA -->
             <div id="mesa-ai" class="sub-tab-content mesa-tab-content mesaInteractiva-content">
                 <div id="aiPanel" class="ai-panel" style="margin-top: 0;">
                     <div class="ai-header" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
@@ -515,6 +559,8 @@
                     y Data</button>
                 <button type="button" class="sub-tab-btn config-btn configGeneral-btn" onclick="openSubTab(event, 'config-colors', 'config')">🎨 Colores
                     Analíticos</button>
+                <button type="button" class="sub-tab-btn config-btn configGeneral-btn" onclick="openSubTab(event, 'config-security', 'config')">🔐 Acceso y
+                    Contraseña</button>
             </div>
 
             <div id="config-ai" class="sub-tab-content config-content configGeneral-content active">
@@ -794,6 +840,10 @@
                     </div>
                 </div>
             </div>
+
+            <div id="config-security" class="sub-tab-content config-content configGeneral-content">
+                <div class="config-cards-grid" id="configSecurityMount"></div>
+            </div>
         </section>
 
         <section id="documentosSoporte" class="section" style="display: none;">
@@ -827,7 +877,7 @@
                 <button type="button" class="sub-tab-btn paso1-btn active" onclick="openSubTab(event, 'paso1-intro', 'paso1')">🎯 1. Fundamentos, Mapa EBI y Observación</button>
                 <button type="button" class="sub-tab-btn paso1-btn" onclick="openSubTab(event, 'paso1-teoria', 'paso1')">📚 2. Teoría Gramatical (Morfología)</button>
                 <button type="button" class="sub-tab-btn paso1-btn" onclick="openSubTab(event, 'paso1-colores', 'paso1')">🎨 3. Guía Progresiva de Colores</button>
-                <button type="button" class="sub-tab-btn paso1-btn" onclick="openSubTab(event, 'paso1-explicacion-markup', 'paso1')">🔭 4. Módulo Markup: 2 Capas y 7 Lentes Visuales</button>
+                <button type="button" class="sub-tab-btn paso1-btn" onclick="openSubTab(event, 'paso1-explicacion-markup', 'paso1')">🔭 4. Módulo Markup y Curso EQUIP (11 Lecciones · 7 Lentes)</button>
             </div>
 
             <!-- SUB-PESTAÑA 1.1: INTRODUCCIÓN Y MAPA MAESTRO EBI -->
@@ -2065,8 +2115,20 @@
     
             </div>
 
-            <!-- SUB-PESTAÑA 1.5: MÉTODO MARKUP (2 CAPAS + PRÁCTICA) -->
+            <!-- SUB-PESTAÑA 1.4: MÉTODO MARKUP (CONMUTADOR SÍNTESIS 2 CAPAS / 7 LENTES + CURSO OFICIAL EQUIP 11 LECCIONES) -->
             <div id="paso1-explicacion-markup" class="sub-tab-content paso1-content">
+                <div class="phrasing-mode-switcher" id="paso1MarkupViewBar">
+                    <button type="button" id="btnPaso1MarkupSummary" class="phrasing-mode-pill active" onclick="window.switchPaso1MarkupView('summary')">
+                        <strong>⚡ Mapa Visual Sintético (2 Capas, 7 Lentes y Práctica 1 Jn 1)</strong>
+                        <span>Síntesis rápida: separación de capas, tarjetas de los 7 Lentes, casos en 1 Juan 1 y simulador de trazos Biblearc</span>
+                    </button>
+                    <button type="button" id="btnPaso1MarkupCourse" class="phrasing-mode-pill" onclick="window.switchPaso1MarkupView('course')">
+                        <strong>🎓 Curso Oficial EQUIP Completo (11 Lecciones · Los 7 Lentes)</strong>
+                        <span>Las 11 lecciones oficiales de Biblearc con buscador, progreso, 86 imágenes locales y puente al Taller de Markup</span>
+                    </button>
+                </div>
+
+                <div id="paso1MarkupSummaryPane">
                 <h3>🧬 El Secreto de las Dos Capas en Markup (Gramática + 7 Lentes)</h3>
                 <p class="intro-text">
                     El error más común al usar <strong>Markup</strong> es hacer competir la morfología con la función exegética dentro del mismo lente. Para resolverlo sin perder tu análisis gramatical palabra por palabra, trabaja en <strong>dos módulos separados de Markup dentro de tu proyecto</strong>:
@@ -2090,11 +2152,15 @@
                     <p>En Biblearc <em>Markup</em> <strong>sí puedes subrayar o enmarcar frases y cláusulas completas</strong> con un Lente (por ejemplo, todo un mandato o toda una cláusula de propósito), y también puedes anclar la marca en la palabra detonante cuando ayude a localizar la bisagra exacta del argumento.</p>
                 </div>
 
-                <h3>🎨 Explorador Interactivo de tus 9 Colores Gramaticales (Capa 1)</h3>
-                <p style="font-size: 0.95em; color: #555; margin-bottom: 12px;">Haz clic en cualquier color de tu paleta para repasar su metáfora, función y ejemplos:</p>
-                <div id="markup-palette-buttons" style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px;"></div>
-                <div id="markup-gramatica-detail" class="example-box" style="background: white; border-left: 5px solid #dc3545;">
-                    <p style="color: #666;">Selecciona un botón de color arriba para ver el detalle de esa categoría gramatical.</p>
+                <div class="info-box" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+                    <div>
+                        <h4 style="margin:0 0 4px;">🎨 Capa 1 (Tus 9 Colores Gramaticales)</h4>
+                        <p style="margin:0;font-size:0.92em;">Para evitar duplicar contenido, la matriz completa, metáforas y ejemplos de tus 9 colores viven en <strong>1.3 Guía Progresiva de Colores</strong>.</p>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button type="button" class="shortcut-btn" onclick="goToShortcut('paso1', 'paso1-colores')">🎨 Ir a 1.3 Guía de 9 Colores →</button>
+                        <button type="button" class="shortcut-btn" style="background:#1e3c72;color:#fff;" onclick="window.openMarkupStudioInMesa(1)">🔭 Abrir Taller Markup (7 Lentes) →</button>
+                    </div>
                 </div>
 
                 <h3 id="def-7-lentes">🔭 Los 7 Lentes Oficiales de Biblearc (En Orden Secuencial)</h3>
@@ -2147,9 +2213,11 @@
                     </ul>
                 </div>
 
-                <!-- UNIFICADO CON LA GUÍA VISUAL INTERACTIVA DE PANELES BIBLEARC, TABLA DE TRAZOS Y CAPTURAS REALES -->
-                <h3 style="margin-top: 30px;">💻 Simulador Visual de Paneles en Biblearc, Tabla de Trazos y Capturas Reales</h3>
-                <iframe id="markup-iframe" style="width: 100%; height: 2250px; border: none; border-radius: 12px; background: transparent; box-shadow: 0 4px 15px rgba(0,0,0,0.08);"></iframe>
+                <!-- SIMULADOR VISUAL DE PANELES BIBLEARC, TABLA DE TRAZOS Y CAPTURAS REALES (PLEGABLE PARA EVITAR DUPLICACIÓN VISUAL) -->
+                <details style="margin-top:24px;border:1px solid var(--fs-border,#dce3ec);border-radius:12px;padding:12px 16px;background:var(--fs-surface-alt,#f8fafc);">
+                    <summary style="cursor:pointer;font-weight:800;font-size:1.05rem;color:var(--fs-primary,#1e3c72);">💻 Simulador Visual de Paneles en Biblearc, Tabla Maestra de Trazos y Capturas Reales (clic para desplegar)</summary>
+                    <iframe id="markup-iframe" style="width: 100%; height: 2250px; border: none; border-radius: 12px; background: transparent; box-shadow: 0 4px 15px rgba(0,0,0,0.08); margin-top: 14px;"></iframe>
+                </details>
                 <template id="markup-raw-content"><!DOCTYPE html>
 <html lang="es">
 <head>
@@ -2572,6 +2640,12 @@
 <script src="./iframe-script.js"></script>
 </body>
 </html></template>
+                </div>
+
+                <!-- PANE 2: CURSO OFICIAL COMPLETO EQUIP DE MARKUP (11 LECCIONES · 104 PASOS · 2 COLUMNAS) -->
+                <div id="paso1MarkupCoursePane" style="display:none;">
+                    <div id="markupCourseViewerMount"></div>
+                </div>
             </div>
         </section>
 
@@ -3415,12 +3489,24 @@
             </p>
 
             <div class="sub-tabs-container">
-                <button type="button" class="sub-tab-btn paso3-btn active" onclick="openSubTab(event, 'paso3-18rels', 'paso3')">🤝 1. Las 18 Relaciones + 4 Extendidas</button>
+                <button type="button" class="sub-tab-btn paso3-btn active" onclick="openSubTab(event, 'paso3-18rels', 'paso3')">🤝 1. Las 18 Relaciones y Curso EQUIP Arcing (11 Lecciones)</button>
                 <button type="button" class="sub-tab-btn paso3-btn" onclick="openSubTab(event, 'paso3-discourse', 'paso3')">📐 2. Arcing vs. Bracketing y Géneros</button>
                 <button type="button" class="sub-tab-btn paso3-btn" onclick="openSubTab(event, 'paso3-aplicacion', 'paso3')">🧩 3. Conexiones y Filtro Teológico</button>
             </div>
 
             <div id="paso3-18rels" class="sub-tab-content paso3-content active">
+                <div class="phrasing-mode-switcher" id="paso3ArcingViewBar">
+                    <button type="button" id="btnPaso3ArcingSummary" class="phrasing-mode-pill active" onclick="window.switchPaso3ArcingView('summary')">
+                        <strong>⚡ Guía Sintética: Las 18 Relaciones + 4 Extendidas</strong>
+                        <span>Referencia rápida de las 3 coordinadas, 15 subordinadas, Regla del Polo Primario y 4 relaciones extendidas</span>
+                    </button>
+                    <button type="button" id="btnPaso3ArcingCourse" class="phrasing-mode-pill" onclick="window.switchPaso3ArcingView('course')">
+                        <strong>🎓 Curso Oficial EQUIP Completo: Arcing (11 Lecciones · Santiago 1)</strong>
+                        <span>Las 11 lecciones oficiales de Biblearc paso a paso con buscador, progreso, 21 figuras, 6 guías PDF y práctica en taller</span>
+                    </button>
+                </div>
+
+                <div id="paso3ArcingSummaryPane">
 
         <div class="types-grid">
             <div class="type-card">
@@ -3589,6 +3675,22 @@
             </div>
         </div>
 
+                <div class="info-box" style="margin-top: 22px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                    <div>
+                        <h4 style="margin:0 0 4px 0;">🏹 ¿Listo para trazar arcos curvos en un pasaje bíblico?</h4>
+                        <p style="margin:0; font-size:0.92rem;">Abre el <strong>Taller de Arqueo / Arcing</strong> en la Mesa de Trabajo (arcos Bézier multinivel, 9 Biblias locales, Motor Offline Pro e IA) o estudia las <strong>11 lecciones de Santiago 1</strong> en el Curso Oficial EQUIP.</p>
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button type="button" class="shortcut-btn" onclick="window.switchPaso3ArcingView('course')">🎓 Abrir Curso Arcing (11 Lecc.)</button>
+                        <button type="button" class="shortcut-btn" style="background:linear-gradient(135deg,#0f766e,#0d9488);color:#fff;border:none;" onclick="window.openArcingStudioInMesa()">🏹 Ir al Taller de Arcing →</button>
+                    </div>
+                </div>
+                </div><!-- /#paso3ArcingSummaryPane -->
+
+                <div id="paso3ArcingCoursePane" style="display:none;">
+                    <div id="arcingCourseViewerMount"></div>
+                </div>
+
             </div>
 
             <div id="paso3-discourse" class="sub-tab-content paso3-content">
@@ -3723,7 +3825,7 @@
 
             <div class="sub-tabs-container">
                 <button type="button" class="sub-tab-btn paso4-btn active" onclick="openSubTab(event, 'paso4-sintaxis', 'paso4')">🧩 1. Sintaxis y Patrones de Oración</button>
-                <button type="button" class="sub-tab-btn paso4-btn" onclick="openSubTab(event, 'paso4-diagramming', 'paso4')">🔬 2. Módulo Diagramming (Microscopio)</button>
+                <button type="button" class="sub-tab-btn paso4-btn" onclick="openSubTab(event, 'paso4-diagramming', 'paso4')">🔬 2. Diagramming y Curso EQUIP Grammar (6 Lecciones)</button>
                 <button type="button" class="sub-tab-btn paso4-btn" onclick="openSubTab(event, 'paso4-correlacion', 'paso4')">🔎 3. Léxico Original y Correlación (Searching)</button>
                 <button type="button" class="sub-tab-btn paso4-btn" onclick="openSubTab(event, 'paso4-paraphrase', 'paso4')">✍️ 4. Paráfrasis y Contraste Bibliográfico</button>
             </div>
@@ -3831,8 +3933,20 @@
     
             </div>
 
-            <!-- SUB-PESTAÑA 4.2: MÓDULO DIAGRAMMING -->
+            <!-- SUB-PESTAÑA 4.2: MÓDULO DIAGRAMMING + CURSO OFICIAL EQUIP GRAMMAR (6 LECCIONES) -->
             <div id="paso4-diagramming" class="sub-tab-content paso4-content">
+                <div class="phrasing-mode-switcher" id="paso4DiagramViewBar">
+                    <button type="button" id="btnPaso4DiagramSummary" class="phrasing-mode-pill active" onclick="window.switchPaso4DiagramView('summary')">
+                        <strong>⚡ Guía Sintética: Diagramming Reed-Kellogg + BASDIAG / QUICKR</strong>
+                        <span>Referencia rápida de piezas (S|V, DO, PN/PA, Terrazas, Horquillas, Pedestal ⏊), manuales PDF locales y regla quirúrgica</span>
+                    </button>
+                    <button type="button" id="btnPaso4GrammarCourse" class="phrasing-mode-pill" onclick="window.switchPaso4DiagramView('course')">
+                        <strong>🎓 Curso Oficial EQUIP Completo: Grammar (6 Lecciones · 81 Pasos)</strong>
+                        <span>Las 6 lecciones oficiales de análisis sintáctico y diagramación con cuestionarios interactivos, figuras y 13 PDFs locales</span>
+                    </button>
+                </div>
+
+                <div id="paso4DiagramSummaryPane">
                 <h3 id="def-diagramming">🔬 4.2 El Módulo <code>Diagramming</code> en Biblearc (Sistema Reed-Kellogg)</h3>
                 <p class="intro-text">En Biblearc EQUIP, el curso complementario <strong>Grammar</strong> (<em>6th Grade English Grammar for Adults</em>) enseña a analizar (<em>parse</em>) y diagramar (<em>diagram</em>) oraciones palabra por palabra utilizando el módulo <strong>Diagramming</strong>.</p>
 
@@ -3889,6 +4003,24 @@
                 <div class="warning-box">
                     <h4>⚠️ Regla de Uso Quirúrgico</h4>
                     <p>No intentes diagramar capítulos completos en <code>Diagramming</code> (consumiría demasiado tiempo y el módulo <em>Phrasing</em> ya resuelve la jerarquía de frases). Úsalo <strong>únicamente como microscopio</strong> cuando en un versículo complejo necesites comprobar sin margen de duda cuál es el sujeto, el verbo principal o a qué palabra modifica un adjetivo o genitivo.</p>
+                </div>
+
+                <div class="info-box" style="margin-top: 20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                    <div>
+                        <h4 style="margin:0 0 4px 0;">🔬 Manuales PDF Locales (BASDIAG / QUICKR) y Taller Interactivo</h4>
+                        <p style="margin:0; font-size:0.9rem;">Consulta la hoja rápida <strong>QUICKR.pdf</strong>, el manual <strong>BASDIAG.pdf</strong>, estudia las <strong>6 lecciones del Curso Grammar</strong> o construye tus diagramas vectoriales en la Mesa de Trabajo.</p>
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <a class="shortcut-btn" style="text-decoration:none;" href="./curso-grammar/pdf/QUICKR.pdf" target="_blank">⚡ QUICKR.pdf</a>
+                        <a class="shortcut-btn" style="text-decoration:none;" href="./curso-grammar/pdf/BASDIAG.pdf" target="_blank">📘 BASDIAG.pdf</a>
+                        <button type="button" class="shortcut-btn" onclick="window.switchPaso4DiagramView('course')">🎓 Curso Grammar (6 Lecc.)</button>
+                        <button type="button" class="shortcut-btn" style="background:linear-gradient(135deg,#0f766e,#0d9488);color:#fff;border:none;" onclick="window.openDiagrammingStudioInMesa()">🔬 Ir al Taller de Diagramming →</button>
+                    </div>
+                </div>
+                </div><!-- /#paso4DiagramSummaryPane -->
+
+                <div id="paso4GrammarCoursePane" style="display:none;">
+                    <div id="grammarCourseViewerMount"></div>
                 </div>
             </div>
 
@@ -4201,7 +4333,10 @@
                 <button type="button" class="pz-bt-btn active-mode" id="pzBtnAutoHideToggle" title="Modo Look at the Book: oculta barras automáticamente al subrayar">🎯 Auto</button>
                 <div class="pz-bt-sep"></div>
 
+                <button type="button" class="pz-bt-btn" id="pzBtnBoardToMarkup" title="Enviar este pasaje a Estudio Markup (7 Lentes)">🔭 Markup</button>
                 <button type="button" class="pz-bt-btn" id="pzBtnBoardToPhrasing" title="Enviar este pasaje a Fraseo y Notas (DIALS)">📐 Fraseo</button>
+                <button type="button" class="pz-bt-btn" id="pzBtnBoardToArcing" title="Enviar este pasaje a Arqueo / Arcing (Arcos Curvos)">🏹 Arcing</button>
+                <button type="button" class="pz-bt-btn" id="pzBtnBoardToDiagram" title="Enviar este pasaje a Diagramming (Gramática)">🔬 Diagram</button>
                 <button type="button" class="pz-bt-btn" id="pzBtnBoardToAI" title="Enviar este pasaje al Asistente Exegético IA">🧠 IA</button>
                 <button type="button" class="pz-bt-btn" id="pzBtnCopyVerse" title="Copiar texto">📋</button>
                 <button type="button" class="pz-bt-btn" id="pzBtnSavePng" title="Guardar como imagen PNG">⬇ PNG</button>
@@ -4306,6 +4441,53 @@
     <script src="./script.js"></script>
     <script src="./curso-fraseo/data/phrasing-studio.js"></script>
     <script src="./curso-fraseo/data/course-viewer.js"></script>
+    <!-- CURSO OFICIAL EQUIP DE MARKUP (11 LECCIONES) + TALLER PRÁCTICO LOS 7 LENTES -->
+    <script src="./curso-markup/data/meta.js"></script>
+    <script src="./curso-markup/data/leccion-01.js"></script>
+    <script src="./curso-markup/data/leccion-02.js"></script>
+    <script src="./curso-markup/data/leccion-03.js"></script>
+    <script src="./curso-markup/data/leccion-04.js"></script>
+    <script src="./curso-markup/data/leccion-05.js"></script>
+    <script src="./curso-markup/data/leccion-06.js"></script>
+    <script src="./curso-markup/data/leccion-07.js"></script>
+    <script src="./curso-markup/data/leccion-08.js"></script>
+    <script src="./curso-markup/data/leccion-09.js"></script>
+    <script src="./curso-markup/data/leccion-10.js"></script>
+    <script src="./curso-markup/data/leccion-11.js"></script>
+    <script src="./curso-markup/data/markup-knowledge.js"></script>
+    <script src="./curso-markup/data/markup-studio.js"></script>
+    <script src="./curso-markup/data/markup-course-viewer.js"></script>
+    <!-- CURSO OFICIAL EQUIP DE ARCING (11 LECCIONES · SANTIAGO 1) + TALLER DE ARCOS CURVOS -->
+    <script src="./curso-arcing/data/meta.js"></script>
+    <script src="./curso-arcing/data/leccion-01.js"></script>
+    <script src="./curso-arcing/data/leccion-02.js"></script>
+    <script src="./curso-arcing/data/leccion-03.js"></script>
+    <script src="./curso-arcing/data/leccion-04.js"></script>
+    <script src="./curso-arcing/data/leccion-05.js"></script>
+    <script src="./curso-arcing/data/leccion-06.js"></script>
+    <script src="./curso-arcing/data/leccion-07.js"></script>
+    <script src="./curso-arcing/data/leccion-08.js"></script>
+    <script src="./curso-arcing/data/leccion-09.js"></script>
+    <script src="./curso-arcing/data/leccion-10.js"></script>
+    <script src="./curso-arcing/data/leccion-11.js"></script>
+    <script src="./curso-arcing/data/arcing-knowledge.js"></script>
+    <script src="./curso-arcing/data/arcing-studio.js"></script>
+    <script src="./curso-arcing/data/arcing-course-viewer.js"></script>
+    <!-- CURSO OFICIAL EQUIP DE GRAMMAR (6 LECCIONES · 81 PASOS) + TALLER DIAGRAMMING SVG -->
+    <script src="./curso-grammar/data/meta.js"></script>
+    <script src="./curso-grammar/data/leccion-01.js"></script>
+    <script src="./curso-grammar/data/leccion-02.js"></script>
+    <script src="./curso-grammar/data/leccion-03.js"></script>
+    <script src="./curso-grammar/data/leccion-04.js"></script>
+    <script src="./curso-grammar/data/leccion-05.js"></script>
+    <script src="./curso-grammar/data/leccion-06.js"></script>
+    <script src="./curso-grammar/data/grammar-knowledge.js"></script>
+    <script src="./curso-grammar/data/diagramming-studio.js"></script>
+    <script src="./curso-grammar/data/grammar-course-viewer.js"></script>
+    <!-- GESTOR UNIFICADO DE ESTUDIOS (./estudios/ VPS Coolify + Local) Y LIMPIADOR GLOBAL -->
+    <script src="./js/ebi-studies-store.js"></script>
+    <!-- CONTROL DE ACCESO PRIVADO CON CONTRASEÑA (SERVIDOR SCRYPT + LOCAL) -->
+    <script src="./js/ebi-auth-gate.js"></script>
 
 </body>
 

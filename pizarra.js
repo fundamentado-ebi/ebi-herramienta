@@ -850,6 +850,35 @@
                 .replace(/"/g, '&quot;');
         }
 
+        function buildBridgePayload(v) {
+            const bookEntry = v.canonBookId ? BOOK_BY_ID[v.canonBookId] : (parseBibleRefHeader(v.ref)?.book || null);
+            const ver = v.version || activeBibleVersion;
+            const fullRef = ver && !String(v.ref || '').includes(`(${ver})`) ? `${v.ref} (${ver})` : v.ref;
+            const rawText = v.verseNum && !/^\s*\d+\s+/.test(String(v.text || '')) ? `${v.verseNum} ${v.text}` : v.text;
+            return {
+                ref: fullRef,
+                rawText,
+                bibleMeta: {
+                    bookName: bookEntry ? bookEntry.display : '',
+                    testament: bookEntry ? bookEntry.testament : 'NT',
+                    abbrev: bookEntry ? bookEntry.abbrev : '',
+                    chapter: v.chapter || 1,
+                    vStart: v.vStart || 1,
+                    vEnd: v.vEnd || v.vStart || 1,
+                    version: ver
+                }
+            };
+        }
+
+        function sendVerseToStudio(v, targetTab) {
+            if (!v || !v.text) return;
+            const payload = buildBridgePayload(v);
+            if (window.EBIWorkspaceBridge && typeof window.EBIWorkspaceBridge.sendPassage === 'function') {
+                if (boardOverlay.classList.contains('open')) closeBoard();
+                window.EBIWorkspaceBridge.sendPassage(targetTab, payload);
+            }
+        }
+
         // Puente directo a Fraseo (DIALS) y Asistente IA
         function sendVerseToPhrasing(v) {
             if (!v || !v.text) return;
@@ -940,8 +969,11 @@
                         <div class="pz-vc-footer">
                             <span>🖍️ Clic para abrir Pizarra</span>
                             <div class="pz-vc-actions">
-                                <button type="button" class="pz-vc-mini-btn" data-to-phrasing="${idx}" title="Enviar este bloque al motor de Fraseo (DIALS)">📐 Fraseo</button>
-                                <button type="button" class="pz-vc-mini-btn" data-to-ai="${idx}" title="Enviar este bloque al Asistente Exegético IA">🧠 IA</button>
+                                <button type="button" class="pz-vc-mini-btn" data-to-markup="${idx}" title="Enviar a Estudio Markup (7 Lentes)">🔭 Markup</button>
+                                <button type="button" class="pz-vc-mini-btn" data-to-phrasing="${idx}" title="Enviar a Fraseo (DIALS)">📐 Fraseo</button>
+                                <button type="button" class="pz-vc-mini-btn" data-to-arcing="${idx}" title="Enviar a Arqueo / Arcing (Arcos Curvos)">🏹 Arcing</button>
+                                <button type="button" class="pz-vc-mini-btn" data-to-diagram="${idx}" title="Enviar a Diagramming (Gramática Reed-Kellogg)">🔬 Diagram</button>
+                                <button type="button" class="pz-vc-mini-btn" data-to-ai="${idx}" title="Enviar al Asistente Exegético IA">🧠 IA</button>
                                 <button type="button" class="pz-vc-del" data-del="${idx}" title="Eliminar bloque">✕</button>
                             </div>
                         </div>
@@ -959,10 +991,28 @@
                 renderList();
                 return;
             }
+            const mkBtn = e.target.closest('[data-to-markup]');
+            if (mkBtn) {
+                e.stopPropagation();
+                sendVerseToStudio(verses[parseInt(mkBtn.dataset.toMarkup, 10)], 'mesa-markup');
+                return;
+            }
             const phrBtn = e.target.closest('[data-to-phrasing]');
             if (phrBtn) {
                 e.stopPropagation();
                 sendVerseToPhrasing(verses[parseInt(phrBtn.dataset.toPhrasing, 10)]);
+                return;
+            }
+            const arcBtn = e.target.closest('[data-to-arcing]');
+            if (arcBtn) {
+                e.stopPropagation();
+                sendVerseToStudio(verses[parseInt(arcBtn.dataset.toArcing, 10)], 'mesa-arcing');
+                return;
+            }
+            const dgBtn = e.target.closest('[data-to-diagram]');
+            if (dgBtn) {
+                e.stopPropagation();
+                sendVerseToStudio(verses[parseInt(dgBtn.dataset.toDiagram, 10)], 'mesa-diagramming');
                 return;
             }
             const aiBtn = e.target.closest('[data-to-ai]');
@@ -1700,8 +1750,17 @@
         document.getElementById('pzBtnPrevVerse').addEventListener('click', () => { if (activeIndex > 0) openBoard(activeIndex - 1); });
         document.getElementById('pzBtnNextVerse').addEventListener('click', () => { if (activeIndex < verses.length - 1) openBoard(activeIndex + 1); });
 
+        document.getElementById('pzBtnBoardToMarkup')?.addEventListener('click', () => {
+            if (activeIndex >= 0) sendVerseToStudio(verses[activeIndex], 'mesa-markup');
+        });
         document.getElementById('pzBtnBoardToPhrasing')?.addEventListener('click', () => {
             if (activeIndex >= 0) sendVerseToPhrasing(verses[activeIndex]);
+        });
+        document.getElementById('pzBtnBoardToArcing')?.addEventListener('click', () => {
+            if (activeIndex >= 0) sendVerseToStudio(verses[activeIndex], 'mesa-arcing');
+        });
+        document.getElementById('pzBtnBoardToDiagram')?.addEventListener('click', () => {
+            if (activeIndex >= 0) sendVerseToStudio(verses[activeIndex], 'mesa-diagramming');
         });
         document.getElementById('pzBtnBoardToAI')?.addEventListener('click', () => {
             if (activeIndex >= 0) sendVerseToAI(verses[activeIndex]);
