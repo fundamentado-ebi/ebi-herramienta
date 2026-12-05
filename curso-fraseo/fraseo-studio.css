@@ -1844,3 +1844,22 @@ body.dark-mode .st-sel.st-sel-gen {
 body.dark-mode .st-sel.st-sel-coord {
   border-color: rgba(167, 139, 250, 0.6);
 }
+
+
+/* Fix global .section h3 override inside Course Viewers (Phrasing & Markup) */
+.section .ecv-content h3,
+.section .ecv-content h3.ecv-step-title,
+.section .ecv-content .ecv-h,
+body.dark-mode .section .ecv-content h3,
+body.dark-mode .section .ecv-content h3.ecv-step-title,
+body.dark-mode .section .ecv-content .ecv-h {
+  background: transparent !important;
+  border-left: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  margin: 6px 0 6px !important;
+  color: var(--fs-primary) !important;
+}
+body.dark-mode .section .ecv-content h3.ecv-step-title {
+  color: #f1f5f9 !important;
+}

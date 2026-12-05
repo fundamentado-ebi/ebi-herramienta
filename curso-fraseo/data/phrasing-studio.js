@@ -2050,6 +2050,8 @@ window.PhrasingStudio = (function () {
           </div>
         </div>
 
+        ${window.EBIWorkspaceBridge ? window.EBIWorkspaceBridge.renderFlowBar('phrasing') : ''}
+
         <div class="st-stepper st-pipeline">
           ${K.PASSES.map(p => {
             const isDone = p.num > 0 && getPassCompletion(p.num);
