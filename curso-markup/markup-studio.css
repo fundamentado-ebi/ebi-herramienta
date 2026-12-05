@@ -1,0 +1,152 @@
+/* ============================================================================
+   ESTILOS DEL TALLER PRÁCTICO MARKUP (LOS 7 LENTES) — MODO CLARO Y OSCURO
+   Complementa fraseo-studio.css manteniendo identidad ejecutiva unificada
+   ============================================================================ */
+.mk-pipeline .st-step-tab {
+  flex: 1 1 82px;
+  padding: 5px 7px;
+  font-size: 0.75rem;
+}
+
+.mk-preset-card {
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--fs-border);
+  background: var(--fs-surface-alt);
+}
+
+.mk-canvas {
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+
+.mk-verse-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 4px;
+  border-bottom: 1px dashed var(--fs-border);
+}
+.mk-verse-row:last-child {
+  border-bottom: none;
+}
+
+.mk-v-num {
+  margin-top: 5px;
+  min-width: 34px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.mk-verse-text {
+  font-size: 1.04rem;
+  line-height: 2.05;
+  color: var(--fs-ink);
+  flex: 1;
+}
+
+.mk-word {
+  display: inline-block;
+  padding: 1px 4px;
+  margin: 1px 1px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.12s ease;
+  border-bottom: 2px solid transparent;
+  position: relative;
+}
+.mk-word:hover {
+  background: rgba(56, 189, 248, 0.14);
+}
+.mk-word.brush-on:hover {
+  transform: translateY(-1px);
+}
+.mk-word.sel {
+  outline: 2px solid var(--fs-primary);
+  outline-offset: 1px;
+}
+.mk-word.has-note {
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
+}
+
+.mk-multi-dots {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: 3px;
+  vertical-align: super;
+}
+.mk-multi-dots i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.mk-notebook {
+  margin-top: 10px;
+}
+
+.mk-q-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.mk-q-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.mk-q-item {
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--fs-border);
+  background: var(--fs-surface-alt);
+}
+
+.mk-q-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+
+.mk-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.mk-sum-item {
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--fs-border);
+  border-left: 4px solid var(--fs-primary);
+  background: var(--fs-surface-alt);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+.mk-sum-item:hover {
+  transform: translateY(-1px);
+  border-color: var(--fs-primary);
+}
+
+
+/* Neutralizar .section h3 dentro de modales de MarkupStudio/PhrasingStudio en Modo Oscuro */
+.section .st-modal h3,
+body.dark-mode .section .st-modal h3 {
+  background: transparent !important;
+  border-left: none !important;
+  padding: 0 !important;
+  margin: 0 0 12px !important;
+  font-size: 1.12rem !important;
+  color: var(--fs-primary) !important;
+}
+body.dark-mode .section .st-modal h3 {
+  color: #f1f5f9 !important;
+}
