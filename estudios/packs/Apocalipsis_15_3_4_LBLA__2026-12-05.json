@@ -1,0 +1,865 @@
+{
+  "id": "Apocalipsis_15_3_4_LBLA__2026-12-05",
+  "module": "packs",
+  "title": "Apocalipsis 15:3–4 (LBLA)",
+  "passageRef": "Apocalipsis 15:3–4 (LBLA)",
+  "savedAt": "4/12/2026, 9:48:42 p.m.",
+  "updatedAt": 1796438922311,
+  "data": {
+    "sharedPassage": {
+      "ref": "Colosenses 1:13-16 (LBLA)",
+      "rawText": "13 Porque Él nos libró del dominio de las tinieblas y nos trasladó al reino de su Hijo amado,\n14 en quien tenemos redención: el perdón de los pecados.\n15 Él es la imagen del Dios invisible, el primogénito de toda creación.\n16 Porque en Él fueron creadas todas las cosas, tanto en los cielos como en la tierra, visibles e invisibles; ya sean tronos o dominios o poderes o autoridades; todo ha sido creado por medio de Él y para Él.",
+      "bibleMeta": {
+        "bookName": "Colosenses",
+        "testament": "NT",
+        "abbrev": "Col",
+        "chapter": 1,
+        "vStart": 13,
+        "vEnd": 16,
+        "version": "LBLA"
+      },
+      "updatedAt": 1796436590964
+    },
+    "pizarra": {
+      "verses": []
+    },
+    "markup": {
+      "mode": "offline",
+      "currentStep": 1,
+      "activeLensToggles": {
+        "attention": true,
+        "questions": true,
+        "topics": true,
+        "commands": true,
+        "context": true,
+        "transitions": true,
+        "theology": true
+      },
+      "rightTab": "diag",
+      "passageRef": "Colosenses 1:13-16 (LBLA)",
+      "bibleMeta": {
+        "bookName": "Colosenses",
+        "testament": "NT",
+        "abbrev": "Col",
+        "chapter": 1,
+        "vStart": 13,
+        "vEnd": 16,
+        "version": "LBLA"
+      },
+      "rawText": "13 Porque Él nos libró del dominio de las tinieblas y nos trasladó al reino de su Hijo amado,\n14 en quien tenemos redención: el perdón de los pecados.\n15 Él es la imagen del Dios invisible, el primogénito de toda creación.\n16 Porque en Él fueron creadas todas las cosas, tanto en los cielos como en la tierra, visibles e invisibles; ya sean tronos o dominios o poderes o autoridades; todo ha sido creado por medio de Él y para Él.",
+      "verses": [
+        {
+          "verse": "13",
+          "text": "Porque Él nos libró del dominio de las tinieblas y nos trasladó al reino de su Hijo amado,"
+        },
+        {
+          "verse": "14",
+          "text": "en quien tenemos redención: el perdón de los pecados."
+        },
+        {
+          "verse": "15",
+          "text": "Él es la imagen del Dios invisible, el primogénito de toda creación."
+        },
+        {
+          "verse": "16",
+          "text": "Porque en Él fueron creadas todas las cosas, tanto en los cielos como en la tierra, visibles e invisibles; ya sean tronos o dominios o poderes o autoridades; todo ha sido creado por medio de Él y para Él."
+        }
+      ],
+      "marks": {},
+      "wordNotes": {},
+      "questions": [],
+      "lensNotes": {
+        "attention": "",
+        "questions": "",
+        "topics": "",
+        "commands": "",
+        "context": "",
+        "transitions": "",
+        "theology": ""
+      },
+      "selectedToken": null,
+      "feedback": null,
+      "tutorChat": [],
+      "savedModalOpen": false
+    },
+    "phrasing": {
+      "mode": "offline",
+      "pacing": "verse",
+      "activeVerse": "all",
+      "showPrevContext": true,
+      "currentPass": 6,
+      "subStage4": "all",
+      "lenses": {
+        "grammar": true,
+        "notes": true,
+        "structure": true
+      },
+      "selectedLineId": "ln_yl4nac3",
+      "rightTab": "learn",
+      "passageRef": "Apocalipsis 15:3–4 (LBLA)",
+      "bibleMeta": {
+        "bookName": "Apocalipsis",
+        "testament": "NT",
+        "abbrev": "Ap",
+        "chapter": 15,
+        "vStart": 3,
+        "vEnd": 4,
+        "version": "LBLA"
+      },
+      "rawText": "3 Y cantaban el cántico de Moisés, siervo de Dios, y el cántico del Cordero, diciendo: ¡Grandes y maravillosas son tus obras, oh Señor Dios, Todopoderoso! ¡Justos y verdaderos son tus caminos, oh Rey de las naciones!\n4 ¡Oh Señor! ¿Quién no temerá y glorificará tu nombre? Pues solo tú eres santo; porque todas las naciones vendrán y adorarán en tu presencia, pues tus justos juicios han sido revelados.",
+      "verses": [
+        {
+          "verse": "3",
+          "text": "Y cantaban el cántico de Moisés, siervo de Dios, y el cántico del Cordero, diciendo: ¡Grandes y maravillosas son tus obras, oh Señor Dios, Todopoderoso! ¡Justos y verdaderos son tus caminos, oh Rey de las naciones!"
+        },
+        {
+          "verse": "4",
+          "text": "¡Oh Señor! ¿Quién no temerá y glorificará tu nombre? Pues solo tú eres santo; porque todas las naciones vendrán y adorarán en tu presencia, pues tus justos juicios han sido revelados."
+        }
+      ],
+      "lines": [
+        {
+          "id": "v_1",
+          "verse": "3",
+          "text": "Y cantaban el cántico de Moisés, siervo",
+          "type": "Conjunction",
+          "indent": 0,
+          "isExtracted": false,
+          "isList": false,
+          "anchorId": null,
+          "targetWord": "",
+          "rel": "",
+          "genRel": "",
+          "outline": "",
+          "note": "",
+          "wordMarks": {
+            "0": {
+              "color": "#6c757d",
+              "catId": "adverbio",
+              "autoDetail": "Conjunción / Conector lógico"
+            },
+            "1": {
+              "color": "#28a745",
+              "catId": "verbo",
+              "autoDetail": "Verbo conjugado (Imperfecto)"
+            },
+            "2": {
+              "color": "#fd7e14",
+              "catId": "determinante",
+              "autoDetail": "Artículo determinante"
+            },
+            "3": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo"
+            },
+            "4": {
+              "color": "#007bff",
+              "catId": "genitivo",
+              "autoDetail": "Partícula Genitiva / Preposición"
+            },
+            "5": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo propio"
+            },
+            "6": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo"
+            }
+          }
+        },
+        {
+          "id": "ln_9s3qf9e",
+          "verse": "3",
+          "text": "de Dios,",
+          "type": "Genitive",
+          "indent": 1,
+          "isExtracted": false,
+          "isList": false,
+          "anchorId": "v_1",
+          "targetWord": "",
+          "rel": "",
+          "genRel": "",
+          "outline": "",
+          "note": "",
+          "wordMarks": {
+            "0": {
+              "color": "#007bff",
+              "catId": "genitivo",
+              "autoDetail": "Partícula Genitiva / Preposición"
+            },
+            "1": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo propio"
+            }
+          }
+        },
+        {
+          "id": "ln_sq6pt89",
+          "verse": "3",
+          "text": "y el cántico",
+          "type": "Conjunction",
+          "indent": 0,
+          "isExtracted": false,
+          "isList": false,
+          "anchorId": null,
+          "targetWord": "",
+          "rel": "",
+          "genRel": "",
+          "outline": "",
+          "note": "",
+          "wordMarks": {
+            "0": {
+              "color": "#6c757d",
+              "catId": "adverbio",
+              "autoDetail": "Conjunción / Conector lógico"
+            },
+            "1": {
+              "color": "#fd7e14",
+              "catId": "determinante",
+              "autoDetail": "Artículo determinante"
+            },
+            "2": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo"
+            }
+          }
+        },
+        {
+          "id": "ln_g2luhsq",
+          "verse": "3",
+          "text": "del Cordero, diciendo:",
+          "type": "Genitive",
+          "indent": 1,
+          "isExtracted": false,
+          "isList": false,
+          "anchorId": "ln_sq6pt89",
+          "targetWord": "",
+          "rel": "",
+          "genRel": "",
+          "outline": "",
+          "note": "",
+          "wordMarks": {
+            "0": {
+              "color": "#007bff",
+              "catId": "genitivo",
+              "autoDetail": "Contracción Genitiva (de + el)"
+            },
+            "1": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo propio"
+            },
+            "2": {
+              "color": "#28a745",
+              "catId": "verbo",
+              "autoDetail": "Gerundio / Participio activo"
+            }
+          }
+        },
+        {
+          "id": "ln_9sj105m",
+          "verse": "3",
+          "text": "¡Grandes y maravillosas son tus obras,",
+          "type": "Unmarked",
+          "indent": 2,
+          "isExtracted": false,
+          "isList": false,
+          "anchorId": "ln_sq6pt89",
+          "targetWord": "",
+          "rel": "",
+          "genRel": "",
+          "outline": "",
+          "note": "",
+          "wordMarks": {
+            "0": {
+              "color": "#e91e63",
+              "catId": "adjetivo",
+              "autoDetail": "Adjetivo calificativo"
+            },
+            "1": {
+              "color": "#6c757d",
+              "catId": "adverbio",
+              "autoDetail": "Conjunción / Conector lógico"
+            },
+            "2": {
+              "color": "#e91e63",
+              "catId": "adjetivo",
+              "autoDetail": "Adjetivo calificativo"
+            },
+            "3": {
+              "color": "#28a745",
+              "catId": "verbo",
+              "autoDetail": "Verbo conjugado"
+            },
+            "4": {
+              "color": "#fd7e14",
+              "catId": "determinante",
+              "autoDetail": "Determinante"
+            },
+            "5": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo"
+            }
+          }
+        },
+        {
+          "id": "ln_b0ah1jq",
+          "verse": "3",
+          "text": "oh Señor Dios, Todopoderoso!",
+          "type": "Appositional",
+          "indent": 3,
+          "isExtracted": false,
+          "isList": false,
+          "anchorId": "ln_sq6pt89",
+          "targetWord": "",
+          "rel": "Explanation",
+          "genRel": "",
+          "outline": "",
+          "note": "",
+          "wordMarks": {
+            "0": {
+              "color": "#b19cd9",
+              "catId": "secundario",
+              "autoDetail": "Partícula enfática / Interjección"
+            },
+            "1": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo propio"
+            },
+            "2": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo propio"
+            },
+            "3": {
+              "color": "#e91e63",
+              "catId": "adjetivo",
+              "autoDetail": "Adjetivo calificativo"
+            }
+          }
+        },
+        {
+          "id": "ln_ell4dzt",
+          "verse": "3",
+          "text": "¡Justos y verdaderos son tus caminos,",
+          "type": "Unmarked",
+          "indent": 2,
+          "isExtracted": false,
+          "isList": false,
+          "anchorId": "ln_sq6pt89",
+          "targetWord": "",
+          "rel": "",
+          "genRel": "",
+          "outline": "",
+          "note": "",
+          "wordMarks": {
+            "0": {
+              "color": "#e91e63",
+              "catId": "adjetivo",
+              "autoDetail": "Adjetivo calificativo"
+            },
+            "1": {
+              "color": "#6c757d",
+              "catId": "adverbio",
+              "autoDetail": "Conjunción / Conector lógico"
+            },
+            "2": {
+              "color": "#28a745",
+              "catId": "verbo",
+              "autoDetail": "Infinitivo con pronombre enclítico"
+            },
+            "3": {
+              "color": "#28a745",
+              "catId": "verbo",
+              "autoDetail": "Verbo conjugado"
+            },
+            "4": {
+              "color": "#fd7e14",
+              "catId": "determinante",
+              "autoDetail": "Determinante"
+            },
+            "5": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo"
+            }
+          }
+        },
+        {
+          "id": "ln_n82dsuy",
+          "verse": "3",
+          "text": "oh Rey de las naciones!",
+          "type": "Appositional",
+          "indent": 3,
+          "isExtracted": false,
+          "isList": false,
+          "anchorId": "ln_sq6pt89",
+          "targetWord": "",
+          "rel": "Explanation",
+          "genRel": "",
+          "outline": "",
+          "note": "",
+          "wordMarks": {
+            "0": {
+              "color": "#b19cd9",
+              "catId": "secundario",
+              "autoDetail": "Partícula enfática / Interjección"
+            },
+            "1": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo propio"
+            },
+            "2": {
+              "color": "#007bff",
+              "catId": "genitivo",
+              "autoDetail": "Partícula Genitiva / Preposición"
+            },
+            "3": {
+              "color": "#fd7e14",
+              "catId": "determinante",
+              "autoDetail": "Artículo determinante"
+            },
+            "4": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo"
+            }
+          }
+        },
+        {
+          "id": "v_2",
+          "verse": "4",
+          "text": "¡Oh Señor! ¿Quién no temerá",
+          "type": "Unmarked",
+          "indent": 2,
+          "isExtracted": false,
+          "isList": false,
+          "anchorId": "ln_sq6pt89",
+          "targetWord": "",
+          "rel": "",
+          "genRel": "",
+          "outline": "",
+          "note": "",
+          "wordMarks": {
+            "0": {
+              "color": "#b19cd9",
+              "catId": "secundario",
+              "autoDetail": "Partícula enfática / Interjección"
+            },
+            "1": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo propio"
+            },
+            "2": {
+              "color": "#6f42c1",
+              "catId": "pronombre",
+              "autoDetail": "Pronombre relativo / interrogativo"
+            },
+            "3": {
+              "color": "#6c757d",
+              "catId": "adverbio",
+              "autoDetail": "Adverbio"
+            },
+            "4": {
+              "color": "#28a745",
+              "catId": "verbo",
+              "autoDetail": "Verbo conjugado (Futuro)"
+            }
+          }
+        },
+        {
+          "id": "ln_l6vj82d",
+          "verse": "4",
+          "text": "y glorificará tu nombre?",
+          "type": "Conjunction",
+          "indent": 3,
+          "isExtracted": false,
+          "isList": false,
+          "anchorId": "ln_sq6pt89",
+          "targetWord": "",
+          "rel": "",
+          "genRel": "",
+          "outline": "",
+          "note": "",
+          "wordMarks": {
+            "0": {
+              "color": "#6c757d",
+              "catId": "adverbio",
+              "autoDetail": "Conjunción / Conector lógico"
+            },
+            "1": {
+              "color": "#28a745",
+              "catId": "verbo",
+              "autoDetail": "Verbo conjugado (Futuro)"
+            },
+            "2": {
+              "color": "#fd7e14",
+              "catId": "determinante",
+              "autoDetail": "Determinante"
+            },
+            "3": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo"
+            }
+          }
+        },
+        {
+          "id": "ln_eluo4he",
+          "verse": "4",
+          "text": "Pues solo tú eres santo;",
+          "type": "Conjunction",
+          "indent": 2,
+          "isExtracted": false,
+          "isList": false,
+          "anchorId": "ln_sq6pt89",
+          "targetWord": "",
+          "rel": "",
+          "genRel": "",
+          "outline": "",
+          "note": "",
+          "wordMarks": {
+            "0": {
+              "color": "#6c757d",
+              "catId": "adverbio",
+              "autoDetail": "Conjunción / Conector lógico"
+            },
+            "1": {
+              "color": "#6c757d",
+              "catId": "adverbio",
+              "autoDetail": "Adverbio"
+            },
+            "2": {
+              "color": "#6f42c1",
+              "catId": "pronombre",
+              "autoDetail": "Pronombre personal"
+            },
+            "3": {
+              "color": "#28a745",
+              "catId": "verbo",
+              "autoDetail": "Verbo conjugado"
+            },
+            "4": {
+              "color": "#e91e63",
+              "catId": "adjetivo",
+              "autoDetail": "Adjetivo calificativo"
+            }
+          }
+        },
+        {
+          "id": "ln_cgzl2w2",
+          "verse": "4",
+          "text": "porque todas las naciones vendrán",
+          "type": "Conjunction",
+          "indent": 3,
+          "isExtracted": false,
+          "isList": false,
+          "anchorId": "ln_sq6pt89",
+          "targetWord": "",
+          "rel": "",
+          "genRel": "",
+          "outline": "",
+          "note": "",
+          "wordMarks": {
+            "0": {
+              "color": "#6c757d",
+              "catId": "adverbio",
+              "autoDetail": "Conjunción / Conector lógico"
+            },
+            "1": {
+              "color": "#fd7e14",
+              "catId": "determinante",
+              "autoDetail": "Determinante"
+            },
+            "2": {
+              "color": "#fd7e14",
+              "catId": "determinante",
+              "autoDetail": "Artículo determinante"
+            },
+            "3": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo"
+            },
+            "4": {
+              "color": "#28a745",
+              "catId": "verbo",
+              "autoDetail": "Verbo conjugado"
+            }
+          }
+        },
+        {
+          "id": "ln_kx5wsi2",
+          "verse": "4",
+          "text": "y adorarán en tu presencia,",
+          "type": "Conjunction",
+          "indent": 3,
+          "isExtracted": false,
+          "isList": false,
+          "anchorId": "ln_sq6pt89",
+          "targetWord": "",
+          "rel": "",
+          "genRel": "",
+          "outline": "",
+          "note": "",
+          "wordMarks": {
+            "0": {
+              "color": "#6c757d",
+              "catId": "adverbio",
+              "autoDetail": "Conjunción / Conector lógico"
+            },
+            "1": {
+              "color": "#28a745",
+              "catId": "verbo",
+              "autoDetail": "Verbo conjugado (Futuro)"
+            },
+            "2": {
+              "color": "#ffc107",
+              "catId": "preposicion",
+              "autoDetail": "Preposición"
+            },
+            "3": {
+              "color": "#fd7e14",
+              "catId": "determinante",
+              "autoDetail": "Determinante"
+            },
+            "4": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo"
+            }
+          }
+        },
+        {
+          "id": "ln_gch9o8i",
+          "verse": "4",
+          "text": "pues tus justos juicios han sido revelados.",
+          "type": "Conjunction",
+          "indent": 2,
+          "isExtracted": false,
+          "isList": false,
+          "anchorId": "ln_sq6pt89",
+          "targetWord": "",
+          "rel": "",
+          "genRel": "",
+          "outline": "",
+          "note": "",
+          "wordMarks": {
+            "0": {
+              "color": "#6c757d",
+              "catId": "adverbio",
+              "autoDetail": "Conjunción / Conector lógico"
+            },
+            "1": {
+              "color": "#fd7e14",
+              "catId": "determinante",
+              "autoDetail": "Determinante"
+            },
+            "2": {
+              "color": "#e91e63",
+              "catId": "adjetivo",
+              "autoDetail": "Adjetivo calificativo"
+            },
+            "3": {
+              "color": "#dc3545",
+              "catId": "sustantivo",
+              "autoDetail": "Sustantivo"
+            },
+            "4": {
+              "color": "#28a745",
+              "catId": "verbo",
+              "autoDetail": "Tiempo compuesto pasivo/progresivo"
+            },
+            "5": {
+              "color": "#28a745",
+              "catId": "verbo",
+              "autoDetail": "Tiempo compuesto pasivo/progresivo"
+            },
+            "6": {
+              "color": "#28a745",
+              "catId": "verbo",
+              "autoDetail": "Tiempo compuesto pasivo/progresivo"
+            }
+          }
+        }
+      ],
+      "savor": {
+        "mainIdea": "",
+        "head": "",
+        "heart": "",
+        "hands": ""
+      },
+      "instructorRefText": "",
+      "walkthroughNotes": null,
+      "feedback": null,
+      "tutorChat": [],
+      "savedModalOpen": false
+    },
+    "arcing": {
+      "mode": "offline",
+      "currentStep": 1,
+      "showExtended": false,
+      "rightTab": "diag",
+      "passageRef": "Santiago 1:2–4 (LBLA)",
+      "bibleMeta": {
+        "bookName": "Santiago",
+        "testament": "NT",
+        "abbrev": "Stg",
+        "chapter": 1,
+        "vStart": 2,
+        "vEnd": 4,
+        "version": "LBLA"
+      },
+      "rawText": "2 Tened por sumo gozo, hermanos míos, el que os halléis en diversas pruebas,\n3 sabiendo que la prueba de vuestra fe produce paciencia,\n4 y que la paciencia tenga su perfecto resultado, para que seáis perfectos y completos, sin que os falte nada.",
+      "propositions": [
+        {
+          "id": "p1",
+          "verse": "2",
+          "label": "2",
+          "text": "Tened por sumo gozo, hermanos míos, el que os halléis en diversas pruebas,"
+        },
+        {
+          "id": "p2",
+          "verse": "3",
+          "label": "3",
+          "text": "sabiendo que la prueba de vuestra fe produce paciencia,"
+        },
+        {
+          "id": "p3",
+          "verse": "4",
+          "label": "4a",
+          "text": "y que la paciencia tenga su perfecto resultado,"
+        },
+        {
+          "id": "p4",
+          "verse": "4",
+          "label": "4b",
+          "text": "para que seáis perfectos y completos, sin que os falte nada."
+        }
+      ],
+      "arcs": [],
+      "selectedArcId": null,
+      "selectedPropId": "p1",
+      "mainSummary": "",
+      "application": "",
+      "feedback": null,
+      "tutorChat": [],
+      "savedModalOpen": false
+    },
+    "diagramming": {
+      "mode": "offline",
+      "currentStep": 1,
+      "paletteGroup": "base",
+      "rightTab": "inspector",
+      "showTags": true,
+      "showGrid": true,
+      "colorByRole": false,
+      "zoom": 1,
+      "passageRef": "Juan 3:16a (LBLA)",
+      "bibleMeta": {
+        "bookName": "Juan",
+        "testament": "NT",
+        "abbrev": "Jn",
+        "chapter": 3,
+        "vStart": 16,
+        "vEnd": 16,
+        "version": "LBLA"
+      },
+      "rawText": "Porque de tal manera amó Dios al mundo, que dio a su Hijo unigénito.",
+      "nodes": [
+        {
+          "id": "n1",
+          "type": "shelf",
+          "x": 72,
+          "y": 48,
+          "width": 132,
+          "slots": [
+            "Porque"
+          ],
+          "tags": [
+            "Conj"
+          ],
+          "note": "Conjunción causal en estante superior conectado a la línea base (QUICKR p.1)."
+        },
+        {
+          "id": "n2",
+          "type": "clause-svo",
+          "x": 72,
+          "y": 108,
+          "width": 420,
+          "slots": [
+            "Dios",
+            "amó",
+            "al mundo"
+          ],
+          "tags": [
+            "S",
+            "Vt",
+            "DO"
+          ],
+          "note": "Núcleo S-Vt-DO: Dios (S) | amó (Vt) | al mundo (DO)."
+        },
+        {
+          "id": "n3",
+          "type": "left-terrace",
+          "x": 240,
+          "y": 108,
+          "width": 180,
+          "slots": [
+            "de tal manera"
+          ],
+          "tags": [
+            "Adv"
+          ],
+          "note": "Modificador adverbial de intensidad/manera colgando del verbo «amó»."
+        },
+        {
+          "id": "n4",
+          "type": "right-terrace",
+          "x": 216,
+          "y": 168,
+          "width": 372,
+          "slots": [
+            "que",
+            "(Dios)",
+            "dio a su Hijo"
+          ],
+          "tags": [
+            "Conj",
+            "S",
+            "Vt"
+          ],
+          "note": "Cláusula subordinada de resultado (verbo finito «dio») sobre terraza derecha."
+        },
+        {
+          "id": "n5",
+          "type": "left-terrace",
+          "x": 468,
+          "y": 228,
+          "width": 156,
+          "slots": [
+            "unigénito"
+          ],
+          "tags": [
+            "Adj"
+          ],
+          "note": "Adjetivo calificativo colgando bajo «Hijo»."
+        }
+      ],
+      "selectedNodeId": "n2",
+      "selectedSlotIdx": 0,
+      "summaryNote": "",
+      "feedback": null,
+      "savedModalOpen": false
+    }
+  }
+}
