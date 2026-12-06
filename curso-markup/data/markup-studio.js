@@ -956,8 +956,8 @@ window.MarkupStudio = (function () {
               }).join('')}
             </div>
             <div class="st-ribbon-auto-group">
-              <button type="button" class="st-brush-pill st-auto-color" onclick="MarkupStudio.applyOfflineAutoScan('all', false)" title="Detectar y pre-marcar los 7 Lentes automáticamente 100% offline">🪄 Auto-escanear 7 Lentes</button>
-              <button type="button" class="st-brush-pill" onclick="MarkupStudio.clearMarksForLens('all')" title="Limpiar todas las marcas">🗑️</button>
+              <button type="button" class="st-brush-pill st-auto-color" onclick="MarkupStudio.applyOfflineAutoScan('all', false)" title="Detectar y pre-marcar los 7 Lentes automáticamente 100% offline">${window.EBIIcons ? EBIIcons.svg('wand', 13) : ''} Auto-escanear 7 Lentes</button>
+              <button type="button" class="st-brush-pill" onclick="MarkupStudio.clearMarksForLens('all')" title="Limpiar todas las marcas">${window.EBIIcons ? EBIIcons.svg('trash', 13) : ''}</button>
             </div>
           </div>
           <div class="st-ribbon-group" style="padding-top:6px;border-top:1px dashed var(--fs-border);">
@@ -998,8 +998,8 @@ window.MarkupStudio = (function () {
           ${activeTagId ? `<button type="button" class="st-brush-pill" onclick="MarkupStudio.selectBrush(null)" title="Soltar pincel (modo lectura)">✋</button>` : ''}
         </div>
         <div class="st-ribbon-auto-group">
-          <button type="button" class="st-brush-pill st-auto-color" onclick="MarkupStudio.applyOfflineAutoScan('${lens.id}', false)" title="Pre-marcar sugerencias de ${esc(lens.name)} con el motor offline">🪄 Pre-marcar este Lente</button>
-          <button type="button" class="st-brush-pill" onclick="MarkupStudio.clearMarksForLens('${lens.id}')" title="Limpiar marcas de este lente">🗑️</button>
+          <button type="button" class="st-brush-pill st-auto-color" onclick="MarkupStudio.applyOfflineAutoScan('${lens.id}', false)" title="Pre-marcar sugerencias de ${esc(lens.name)} con el motor offline">${window.EBIIcons ? EBIIcons.svg('wand', 13) : ''} Pre-marcar este Lente</button>
+          <button type="button" class="st-brush-pill" onclick="MarkupStudio.clearMarksForLens('${lens.id}')" title="Limpiar marcas de este lente">${window.EBIIcons ? EBIIcons.svg('trash', 13) : ''}</button>
         </div>
       </div>
     `;
@@ -1495,24 +1495,24 @@ window.MarkupStudio = (function () {
         <div class="st-header st-exec-header">
           <div class="st-exec-title">
             <div class="st-kicker">Módulo 2 · Estudio Markup · Los 7 Lentes · Strong · Notas</div>
-            <h3 class="st-main-title">🔭 ${esc(state.passageRef)}</h3>
+            <h3 class="st-main-title">${window.EBIIcons ? EBIIcons.svg('scan-eye', 19) : ''} ${esc(state.passageRef)}</h3>
             <div class="st-sub-meta">
-              <span class="st-meta-chip">📖 ${state.verses.length} versículo${state.verses.length === 1 ? '' : 's'}</span>
-              <span class="st-meta-chip">🔖 ${markCount} marca${markCount === 1 ? '' : 's'}</span>
-              <span class="st-meta-chip">❓ ${state.questions.length} pregunta${state.questions.length === 1 ? '' : 's'}</span>
-              <span class="st-meta-chip ok">🧠 Motor 7 Lentes Pro</span>
+              <span class="st-meta-chip">${state.verses.length} versículo${state.verses.length === 1 ? '' : 's'}</span>
+              <span class="st-meta-chip">${markCount} marca${markCount === 1 ? '' : 's'}</span>
+              <span class="st-meta-chip">${state.questions.length} pregunta${state.questions.length === 1 ? '' : 's'}</span>
+              <span class="st-meta-chip ok">Motor 7 Lentes Pro</span>
             </div>
           </div>
           <div class="st-exec-right">
             <div class="st-seg" role="tablist" aria-label="Modo de estudio Markup">
-              <button type="button" class="st-seg-btn ${state.mode === 'offline' ? 'active' : ''}" onclick="MarkupStudio.setMode('offline')">🧭 Modo A · Offline</button>
-              <button type="button" class="st-seg-btn ${state.mode === 'copilot' ? 'active' : ''}" onclick="MarkupStudio.setMode('copilot')">🤝 B1 · Co-piloto IA</button>
-              <button type="button" class="st-seg-btn ${state.mode === 'autopilot' ? 'active' : ''}" onclick="MarkupStudio.setMode('autopilot')">🤖 B2 · Demo IA</button>
+              <button type="button" class="st-seg-btn ${state.mode === 'offline' ? 'active' : ''}" onclick="MarkupStudio.setMode('offline')">${window.EBIIcons ? EBIIcons.svg('compass', 13) : ''} Modo A · Offline</button>
+              <button type="button" class="st-seg-btn ${state.mode === 'copilot' ? 'active' : ''}" onclick="MarkupStudio.setMode('copilot')">${window.EBIIcons ? EBIIcons.svg('users', 13) : ''} B1 · Co-piloto IA</button>
+              <button type="button" class="st-seg-btn ${state.mode === 'autopilot' ? 'active' : ''}" onclick="MarkupStudio.setMode('autopilot')">${window.EBIIcons ? EBIIcons.svg('bot', 13) : ''} B2 · Demo IA</button>
             </div>
             <div class="st-top-controls">
               <button type="button" class="st-icon-btn" onclick="MarkupStudio.undo()" ${undoStack.length ? '' : 'disabled'} title="Deshacer">↶</button>
               <div class="st-dropdown ${exportMenuOpen ? 'open' : ''}">
-                <button type="button" class="st-btn primary st-sm" onclick="event.stopPropagation(); MarkupStudio.toggleExportMenu()" ${exportBusy ? 'disabled' : ''}>📤 Exportar ▾</button>
+                <button type="button" class="st-btn primary st-sm" onclick="event.stopPropagation(); MarkupStudio.toggleExportMenu()" ${exportBusy ? 'disabled' : ''}>${window.EBIIcons ? EBIIcons.svg('upload', 13) : ''} Exportar ▾</button>
                 ${exportMenuOpen ? `
                   <div class="st-dropdown-menu" onclick="event.stopPropagation(); MarkupStudio.closeExportMenu()">
                     <button type="button" onclick="MarkupStudio.exportDocument('png')">📸 Imagen PNG (7 Lentes)</button>
@@ -1526,11 +1526,11 @@ window.MarkupStudio = (function () {
                   </div>
                 ` : ''}
               </div>
-              <button type="button" class="st-btn secondary st-sm" onclick="MarkupStudio.openSavedModal()" title="Estudios guardados en la caché de este navegador">🗂️ En navegador (${getSavedList().length})</button>
-              <button type="button" class="st-btn secondary st-sm" onclick="MarkupStudio.jumpToCourseStep(1, '1.1')" title="Ir al Curso Oficial EQUIP de Markup (11 Lecciones)">🎓 Curso</button>
-              <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="if(window.EBIStudiesStore) EBIStudiesStore.clearCurrentTab('mesa-markup')" title="Borrar únicamente este módulo (Markup)">🧹 Borrar módulo</button>
+              <button type="button" class="st-btn secondary st-sm" onclick="MarkupStudio.openSavedModal()" title="Estudios guardados en la caché de este navegador">${window.EBIIcons ? EBIIcons.svg('database', 13) : ''} En navegador (${getSavedList().length})</button>
+              <button type="button" class="st-btn secondary st-sm" onclick="MarkupStudio.jumpToCourseStep(1, '1.1')" title="Ir al Curso Oficial EQUIP de Markup (11 Lecciones)">${window.EBIIcons ? EBIIcons.svg('graduation-cap', 14) : ''} Curso</button>
+              <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="if(window.EBIStudiesStore) EBIStudiesStore.clearCurrentTab('mesa-markup')" title="Borrar únicamente este módulo (Markup)">${window.EBIIcons ? EBIIcons.svg('eraser', 13) : ''} Borrar módulo</button>
               <button type="button" class="st-btn secondary st-sm" onclick="if(window.selectMainSection) window.selectMainSection('configGeneral')" title="${esc(getGlobalAiSettings().label || 'Configurar API Key Global')}">
-                ⚙️ <span class="st-ai-dot ${aiReady ? 'on' : ''}"></span>${aiReady ? (getGlobalAiSettings().apiMode === 'paid' ? 'Activa (Pago)' : 'Activa (Global)') : 'Solo Offline'}
+                ${window.EBIIcons ? EBIIcons.svg('settings', 13) : ''} <span class="st-ai-dot ${aiReady ? 'on' : ''}"></span>${aiReady ? (getGlobalAiSettings().apiMode === 'paid' ? 'Activa (Pago)' : 'Activa (Global)') : 'Solo Offline'}
               </button>
             </div>
           </div>

@@ -400,10 +400,15 @@ window.MarkupCourseViewer = (function () {
     const crsPane = document.getElementById('paso1MarkupCoursePane');
     const btnSum = document.getElementById('btnPaso1MarkupSummary');
     const btnCrs = document.getElementById('btnPaso1MarkupCourse');
+    const tabSum = document.getElementById('tabPasoMarkupSummary');
+    const tabCrs = document.getElementById('tabPasoMarkupCourse');
     if (sumPane) sumPane.style.display = isCourse ? 'none' : 'block';
     if (crsPane) crsPane.style.display = isCourse ? 'block' : 'none';
     if (btnSum) btnSum.classList.toggle('active', !isCourse);
     if (btnCrs) btnCrs.classList.toggle('active', isCourse);
+    if (tabSum) tabSum.classList.toggle('active', !isCourse);
+    if (tabCrs) tabCrs.classList.toggle('active', isCourse);
+    if (typeof window.updateBreadcrumb === 'function') window.updateBreadcrumb();
     if (isCourse) render();
   };
 
