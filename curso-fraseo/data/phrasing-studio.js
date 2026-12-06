@@ -1951,11 +1951,6 @@ window.PhrasingStudio = (function () {
             <button type="button" class="st-brush-pill ${activeBrush === 'eraser' ? 'active eraser' : ''}"
               onclick="PhrasingStudio.selectBrush('eraser')" title="Borrador: quitar color de una palabra">🧹</button>
             ${activeBrush ? `<button type="button" class="st-brush-pill" onclick="PhrasingStudio.selectBrush(null)" title="Soltar pincel activo">✋</button>` : ''}
-            ${hasEngine ? `
-              <button type="button" class="st-brush-pill st-auto-color" onclick="PhrasingStudio.autoColorLines('all', false)" title="Colorear automáticamente (motor morfológico offline) todas las palabras sin color del pasaje visible">🪄 Auto-colorear</button>
-              <button type="button" class="st-brush-pill" onclick="PhrasingStudio.autoColorLines('line', true)" title="Recolorear solo la frase seleccionada con el motor offline">🪄 Frase</button>
-            ` : ''}
-            <button type="button" class="st-brush-pill" onclick="PhrasingStudio.clearAllColorsAndNotes()" title="Limpiar solo colores y notas conservando frases">🗑️</button>
           ` : ''}
         </div>
         <div class="st-ribbon-group st-lenses-inline" title="Clic derecho en cualquier palabra → Strong, Interlineal, Gramática o Nota Exegética">
@@ -1963,6 +1958,13 @@ window.PhrasingStudio = (function () {
           <label class="st-switch ${lenses.grammar ? 'on' : ''}"><input type="checkbox" ${lenses.grammar ? 'checked' : ''} onchange="PhrasingStudio.toggleLens('grammar', this.checked)" /> 🎨 Colores</label>
           <label class="st-switch ${lenses.notes ? 'on' : ''}"><input type="checkbox" ${lenses.notes ? 'checked' : ''} onchange="PhrasingStudio.toggleLens('notes', this.checked)" /> 📝 Notas</label>
           <label class="st-switch ${lenses.structure ? 'on' : ''}"><input type="checkbox" ${lenses.structure ? 'checked' : ''} onchange="PhrasingStudio.toggleLens('structure', this.checked)" /> 📐 Estructura</label>
+        </div>
+        <div class="st-ribbon-auto-group">
+          ${hasEngine ? `
+            <button type="button" class="st-brush-pill st-auto-color" onclick="PhrasingStudio.autoColorLines('all', false)" title="Colorear automáticamente (motor morfológico offline) todas las palabras sin color del pasaje visible">🪄 Auto-colorear</button>
+            <button type="button" class="st-brush-pill" onclick="PhrasingStudio.autoColorLines('line', true)" title="Recolorear solo la frase seleccionada con el motor offline">🪄 Frase</button>
+          ` : ''}
+          <button type="button" class="st-brush-pill" onclick="PhrasingStudio.clearAllColorsAndNotes()" title="Limpiar solo colores y notas conservando frases">🗑️</button>
         </div>
       </div>
     `;
@@ -2011,7 +2013,7 @@ window.PhrasingStudio = (function () {
       <div class="st-shell st-exec" onclick="if(!event.target.closest('.st-dropdown')) PhrasingStudio.closeExportMenu()">
         <div class="st-header st-exec-header">
           <div class="st-exec-title">
-            <div class="st-kicker">Paso 2 · Estudio DIALS · 9 Colores · Strong · Notas</div>
+            <div class="st-kicker">Módulo 3 · Fraseo DIALS · 9 Colores · Strong · Notas</div>
             <h3 class="st-main-title">📐 ${esc(state.passageRef)}</h3>
             <div class="st-sub-meta">
               <span class="st-meta-chip">📖 ${state.verses.length} versículo${state.verses.length === 1 ? '' : 's'}</span>
@@ -2042,7 +2044,9 @@ window.PhrasingStudio = (function () {
                   </div>
                 ` : ''}
               </div>
-              <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.openSavedModal()" title="Mis estudios guardados">📂 Estudios (${getSavedStudies().length})</button>
+              <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.openSavedModal()" title="Estudios guardados en la caché de este navegador">🗂️ En navegador (${getSavedStudies().length})</button>
+              <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.jumpToCourseStep(1, '1.1')" title="Ir al Curso Oficial EQUIP de Fraseo DIALS (10 Lecciones)">🎓 Curso</button>
+              <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="if(window.EBIStudiesStore) EBIStudiesStore.clearCurrentTab('mesa-herramientas')" title="Borrar únicamente este módulo (Fraseo DIALS)">🧹 Borrar módulo</button>
               <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.openAiModal()" title="Configurar IA (opcional)">
                 ⚙️ <span class="st-ai-dot ${aiReady ? 'on' : ''}"></span>${esc(getAiStatusBadgeText())}
               </button>
@@ -3307,9 +3311,36 @@ window.PhrasingStudio = (function () {
     }
   });
 
+  function resetModule() {
+    undoStack = [];
+    pickingAnchorForId = null;
+    pickingTargetWordForId = null;
+    groupArrowMode = null;
+    extractState = null;
+    editingTextLineId = null;
+    ctxState = null;
+    noteEditorState = null;
+    exportMenuOpen = false;
+    state.currentPass = 0;
+    state.passageRef = 'Sin pasaje cargado';
+    state.bibleMeta = null;
+    state.rawText = '';
+    state.verses = [];
+    state.lines = [];
+    state.wordColors = {};
+    state.wordNotes = {};
+    state.selectedLineId = null;
+    state.savor = { mainIdea: '', head: '', heart: '', hands: '' };
+    state.feedback = null;
+    state.tutorChat = [];
+    saveStorage();
+    render();
+  }
+
   return {
     init: render,
     render,
+    resetModule,
     redrawArrows: () => requestAnimationFrame(drawSvgArrows),
     refreshPalette: render,
     undo,
