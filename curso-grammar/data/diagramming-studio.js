@@ -845,7 +845,10 @@ window.DiagrammingStudio = (function () {
   }
 
   function runAutoDiagramOffline() {
-    if (!state.rawText || !state.rawText.trim()) return;
+    if (!state.rawText || !state.rawText.trim()) {
+      alert('Carga primero un pasaje bíblico desde la barra superior 📖 PASAJE o en el Paso 0.');
+      return;
+    }
     pushUndo();
     state.nodes = Engine.autoDiagramOffline(state.rawText);
     state.selectedNodeId = state.nodes[0] ? state.nodes[0].id : null;
@@ -1481,7 +1484,7 @@ window.DiagrammingStudio = (function () {
       <div class="st-shell st-exec" onclick="if(!event.target.closest('.st-dropdown')) DiagrammingStudio.closeExportMenu()">
         <div class="st-header st-exec-header">
           <div class="st-exec-title">
-            <div class="st-kicker">Paso 4 · Diagramación Sintáctica (Reed-Kellogg / BASDIAG) · 19 Símbolos</div>
+            <div class="st-kicker">Módulo 5 · Diagramación Sintáctica (Reed-Kellogg / BASDIAG) · 19 Símbolos</div>
             <h3 class="st-main-title">🔬 ${esc(state.passageRef)}</h3>
             <div class="st-sub-meta">
               <span class="st-meta-chip">🧩 ${state.nodes.length} pieza${state.nodes.length === 1 ? '' : 's'}</span>
@@ -1512,8 +1515,9 @@ window.DiagrammingStudio = (function () {
                   </div>
                 ` : ''}
               </div>
-              <button type="button" class="st-btn secondary st-sm" onclick="DiagrammingStudio.toggleSavedModal(true)">📂 Estudios (${getSavedList().length})</button>
-              <button type="button" class="st-btn secondary st-sm" onclick="GrammarCourseViewer.openLesson(1)">🎓 Curso</button>
+              <button type="button" class="st-btn secondary st-sm" onclick="DiagrammingStudio.toggleSavedModal(true)" title="Estudios guardados en la caché de este navegador">🗂️ En navegador (${getSavedList().length})</button>
+              <button type="button" class="st-btn secondary st-sm" onclick="GrammarCourseViewer.openLesson(1)" title="Ir al Curso Oficial EQUIP de Grammar &amp; Diagramming (6 Lecciones)">🎓 Curso</button>
+              <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="if(window.EBIStudiesStore) EBIStudiesStore.clearCurrentTab('mesa-diagramming')" title="Borrar únicamente este módulo (Diagramming)">🧹 Borrar módulo</button>
               <button type="button" class="st-btn secondary st-sm" onclick="if(window.selectMainSection) window.selectMainSection('configGeneral')" title="${esc(gAi.label)}">
                 ⚙️ <span class="st-ai-dot ${gAi.ready ? 'on' : ''}"></span>${gAi.ready ? (gAi.apiMode === 'paid' ? 'Activa (Pago)' : 'Activa (Global)') : 'Solo Offline'}
               </button>
@@ -1535,6 +1539,25 @@ window.DiagrammingStudio = (function () {
               </button>
             `;
           }).join('<span class="st-step-link"></span>')}
+        </div>
+
+        <div class="st-ribbon dg-ribbon">
+          <div class="st-ribbon-group">
+            <span class="st-ribbon-label">🔬 Vista Lienzo</span>
+            <label class="st-switch ${state.showTags ? 'on' : ''}"><input type="checkbox" ${state.showTags ? 'checked' : ''} onchange="DiagrammingStudio.toggleOpt('showTags', this.checked)" /> 🏷️ Etiquetas</label>
+            <label class="st-switch ${state.showGrid ? 'on' : ''}"><input type="checkbox" ${state.showGrid ? 'checked' : ''} onchange="DiagrammingStudio.toggleOpt('showGrid', this.checked)" /> ▦ Cuadrícula</label>
+            <label class="st-switch ${state.colorByRole ? 'on' : ''}"><input type="checkbox" ${state.colorByRole ? 'checked' : ''} onchange="DiagrammingStudio.toggleOpt('colorByRole', this.checked)" /> 🎨 Colores Rol</label>
+            <span class="st-ribbon-sep"></span>
+            <button type="button" class="st-brush-pill" onclick="DiagrammingStudio.setZoom(${Math.max(0.6, +(state.zoom - 0.1).toFixed(2))})" title="Alejar lienzo">−</button>
+            <span style="font-size:0.74rem;font-weight:700;opacity:0.85;">${Math.round((state.zoom || 1) * 100)}%</span>
+            <button type="button" class="st-brush-pill" onclick="DiagrammingStudio.setZoom(${Math.min(1.6, +(state.zoom + 0.1).toFixed(2))})" title="Acercar lienzo">+</button>
+          </div>
+          <div class="st-ribbon-auto-group">
+            <button type="button" class="st-brush-pill st-auto-color" onclick="DiagrammingStudio.runAutoDiagramOffline()" title="Generar borrador automático del diagrama 100% offline">🪄 Auto-Diagramar</button>
+            ${gAi.ready ? `<button type="button" class="st-brush-pill" onclick="DiagrammingStudio.runAiAutoDiagram()" ${aiBusy ? 'disabled' : ''}>${aiBusy ? '⏳…' : '🤖 Auto IA'}</button>` : ''}
+            <button type="button" class="st-brush-pill" onclick="DiagrammingStudio.runOfflineReview()" title="Revisar cobertura léxica y sintaxis offline">✅ Revisar</button>
+            ${state.nodes.length ? `<button type="button" class="st-brush-pill" onclick="DiagrammingStudio.clearCanvas()" title="Vaciar solo las piezas del lienzo">🗑️</button>` : ''}
+          </div>
         </div>
 
         <div class="st-workspace">
@@ -1586,8 +1609,25 @@ window.DiagrammingStudio = (function () {
   loadStorage();
   document.addEventListener('DOMContentLoaded', render);
 
+  function resetModule() {
+    undoStack = [];
+    exportMenuOpen = false;
+    state.currentStep = 0;
+    state.passageRef = 'Sin pasaje cargado';
+    state.bibleMeta = null;
+    state.rawText = '';
+    state.nodes = [];
+    state.selectedNodeId = null;
+    state.selectedSlotIdx = 0;
+    state.summaryNote = '';
+    state.feedback = null;
+    saveStorage();
+    render();
+  }
+
   return {
     render,
+    resetModule,
     getState: () => state,
     buildFullSvgString,
     goToStep,
