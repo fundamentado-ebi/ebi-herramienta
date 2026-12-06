@@ -523,6 +523,10 @@
         bibleVersionSelect.addEventListener('change', async () => {
             activeBibleVersion = bibleVersionSelect.value;
             try { localStorage.setItem('pizarra_bible_ver', activeBibleVersion); } catch (e) {}
+            const topVerSel = document.getElementById('phrasingBibleVersion');
+            if (topVerSel && BIBLES_CATALOG[activeBibleVersion] && topVerSel.value !== activeBibleVersion) {
+                topVerSel.value = activeBibleVersion;
+            }
             initialBibleRequested = true;
             await ensureBibleLoaded(activeBibleVersion);
         });
@@ -2028,6 +2032,121 @@
                 resizeCanvas(verses[activeIndex].drawData);
             }
         });
+
+        // API Pública de Pizarra para la Barra Universal de Pasaje, Guardado PC/GitHub y Limpieza Real
+        window.EBIPizarraAPI = {
+            getVerses() {
+                return JSON.parse(JSON.stringify(verses || []));
+            },
+            setVerses(arr) {
+                if (!Array.isArray(arr)) return false;
+                verses = JSON.parse(JSON.stringify(arr));
+                saveState();
+                renderList();
+                switchPzView('pz-view-verses');
+                return true;
+            },
+            clearAll() {
+                if (boardOverlay && boardOverlay.classList.contains('open')) {
+                    closeBoard();
+                }
+                verses = [];
+                activeIndex = -1;
+                saveState();
+                try { localStorage.removeItem('pizarra_biblica_offline_v1'); } catch (e) {}
+                try { localStorage.removeItem('exegesis_pizarra_v3_verses'); } catch (e) {}
+                renderList();
+                switchPzView('pz-view-verses');
+                return true;
+            },
+            getDefaultVersion() {
+                return activeBibleVersion || 'LBLA';
+            },
+            syncVersionFromBar(verKey) {
+                if (!verKey || !BIBLES_CATALOG[verKey]) return;
+                activeBibleVersion = verKey;
+                if (bibleVersionSelect) bibleVersionSelect.value = verKey;
+                try { localStorage.setItem('pizarra_bible_ver', activeBibleVersion); } catch (e) {}
+            },
+            async loadPassageFromBar(verKey, bookName, chapter, vStart, vEnd, appendMode) {
+                const useVer = (verKey && BIBLES_CATALOG[verKey]) ? verKey : (activeBibleVersion || 'LBLA');
+                activeBibleVersion = useVer;
+                if (bibleVersionSelect) bibleVersionSelect.value = useVer;
+                try { localStorage.setItem('pizarra_bible_ver', useVer); } catch (e) {}
+                if (workMode !== 'bible') applyWorkMode('bible', true);
+                await ensureBibleLoaded(useVer);
+                const rangeStr = (vEnd && vEnd > vStart) ? `${vStart}-${vEnd}` : `${vStart}`;
+                const citation = `${bookName} ${chapter}:${rangeStr}`;
+                const parsed = parseVersesFromText(citation);
+                if (!parsed || !parsed.length) return null;
+                verses = appendMode ? verses.concat(parsed) : parsed;
+                saveState();
+                renderList();
+                switchPzView('pz-view-verses');
+                const plainText = parsed.map(v => String(v.text || '').trim()).filter(Boolean).join('\n');
+                const refLabel = `${bookName} ${chapter}:${vEnd && vEnd > vStart ? `${vStart}–${vEnd}` : vStart} (${useVer})`;
+                if (window.EBIWorkspaceBridge && typeof window.EBIWorkspaceBridge.saveShared === 'function') {
+                    window.EBIWorkspaceBridge.saveShared({
+                        ref: refLabel,
+                        rawText: plainText,
+                        bibleMeta: { bookName, chapter, vStart, vEnd: vEnd || vStart, version: useVer }
+                    });
+                }
+                showToast(`✅ ${refLabel} cargado en Pizarra (${parsed.length} bloque${parsed.length === 1 ? '' : 's'})`);
+                return { ref: refLabel, rawText: plainText, count: parsed.length };
+            },
+            loadRawPassage(payload) {
+                if (!payload || !payload.rawText) return false;
+                const ref = payload.ref || 'Pasaje Bíblico';
+                const bm = payload.bibleMeta || {};
+                const block = {
+                    ref,
+                    text: String(payload.rawText).trim(),
+                    marks: {},
+                    drawData: null,
+                    meta: bm.bookName ? { book: bm.bookName, chapter: bm.chapter || 1, vStart: bm.vStart || 1, vEnd: bm.vEnd || bm.vStart || 1, version: bm.version || activeBibleVersion } : null
+                };
+                verses = [block];
+                saveState();
+                renderList();
+                switchPzView('pz-view-verses');
+                showToast(`✅ «${ref}» cargado en Pizarra Libre`);
+                return true;
+            },
+            getCurrentPassagePayload() {
+                if (!verses || !verses.length) return null;
+                if (activeIndex >= 0 && verses[activeIndex]) {
+                    const cur = verses[activeIndex];
+                    return {
+                        ref: cur.ref || 'Pasaje en Pizarra',
+                        rawText: String(cur.text || '').trim(),
+                        bibleMeta: cur.meta ? {
+                            bookName: cur.meta.book || cur.meta.bookName || '',
+                            chapter: cur.meta.chapter || 1,
+                            vStart: cur.meta.vStart || 1,
+                            vEnd: cur.meta.vEnd || cur.meta.vStart || 1,
+                            version: cur.meta.version || activeBibleVersion
+                        } : { version: activeBibleVersion }
+                    };
+                }
+                const first = verses[0];
+                const last = verses[verses.length - 1];
+                const combinedRef = verses.length === 1 ? (first.ref || 'Pasaje en Pizarra') : `${first.ref} — ${last.ref}`;
+                const combinedText = verses.map(v => String(v.text || '').trim()).filter(Boolean).join('\n');
+                const meta = first.meta ? {
+                    bookName: first.meta.book || first.meta.bookName || '',
+                    chapter: first.meta.chapter || 1,
+                    vStart: first.meta.vStart || 1,
+                    vEnd: (last.meta && last.meta.vEnd) || first.meta.vEnd || first.meta.vStart || 1,
+                    version: first.meta.version || activeBibleVersion
+                } : { version: activeBibleVersion };
+                return { ref: combinedRef, rawText: combinedText, bibleMeta: meta };
+            },
+            exportSessionJson() {
+                const btn = document.getElementById('pzBtnExportSession');
+                if (btn) btn.click();
+            }
+        };
 
         loadState();
         applyBoardTheme(themeIdx);

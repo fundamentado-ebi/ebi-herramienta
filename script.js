@@ -78,6 +78,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (tabId === 'paso3-18rels' && window.ArcingCourseViewer && typeof window.ArcingCourseViewer.render === 'function') {
             setTimeout(() => window.ArcingCourseViewer.render(), 40);
         }
+        if ((groupClass === 'mesa-tab' || String(tabId || '').startsWith('mesa-')) && window.EBIWorkspaceBridge && typeof window.EBIWorkspaceBridge.syncUniversalBarForTab === 'function') {
+            window.EBIWorkspaceBridge.syncUniversalBarForTab(tabId);
+        }
         if (tabId === 'mesa-diagramming' && window.DiagrammingStudio && typeof window.DiagrammingStudio.render === 'function') {
             setTimeout(() => window.DiagrammingStudio.render(), 40);
         }
@@ -232,7 +235,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Restaurar badge al cargar
         updatePassageBadge();
-        // Restaurar selects al pasaje guardado
+        // Restaurar selects al pasaje guardado y versión predeterminada de Pizarra
+        const pzDefaultVer = localStorage.getItem('pizarra_bible_ver');
+        if (phrasingVerSel && pzDefaultVer && Array.from(phrasingVerSel.options).some(o => o.value === pzDefaultVer)) {
+            phrasingVerSel.value = pzDefaultVer;
+        }
         if (activeBibleRef && bookSelect) {
             for (let i = 0; i < bookSelect.options.length; i++) {
                 const parts = bookSelect.options[i].value.split('|');
@@ -243,7 +250,14 @@ document.addEventListener('DOMContentLoaded', () => {
             if (chapterInput)    chapterInput.value    = activeBibleRef.chapter;
             if (verseStartInput) verseStartInput.value = activeBibleRef.verseStart;
             if (verseEndInput)   verseEndInput.value   = activeBibleRef.verseEnd;
-            if (phrasingVerSel && activeBibleRef.version) phrasingVerSel.value = activeBibleRef.version;
+            if (phrasingVerSel && activeBibleRef.version && !pzDefaultVer) phrasingVerSel.value = activeBibleRef.version;
+        }
+        if (phrasingVerSel) {
+            phrasingVerSel.addEventListener('change', () => {
+                if (window.EBIPizarraAPI && typeof window.EBIPizarraAPI.syncVersionFromBar === 'function') {
+                    window.EBIPizarraAPI.syncVersionFromBar(phrasingVerSel.value);
+                }
+            });
         }
 
         // Botón: Abrir en BibleGateway (versión seleccionada)
@@ -287,101 +301,130 @@ document.addEventListener('DOMContentLoaded', () => {
         const btnLoadText = document.getElementById('btnLoadPassageText');
         if (btnLoadText) {
             btnLoadText.addEventListener('click', async () => {
+                const activeTabEl = document.querySelector('.mesa-tab-content.active');
+                const activeTabId = activeTabEl ? activeTabEl.id : 'mesa-pizarra';
                 const parts    = bookSelect.value.split('|');
                 const bookName = parts[0];
+                const testament = parts[1];
+                const abbrev   = parts[2];
                 const verKey   = phrasingVerSel ? phrasingVerSel.value : 'LBLA';
                 const chapter  = parseInt(chapterInput.value, 10)    || 1;
                 const vStart   = parseInt(verseStartInput.value, 10) || 1;
                 const rawEnd   = parseInt(verseEndInput.value, 10)   || vStart;
                 const vEnd     = rawEnd >= vStart ? rawEnd : vStart;
+                const rangeStr = vStart === vEnd ? `${vStart}` : `${vStart}–${vEnd}`;
+                const fullRef  = `${bookName} ${chapter}:${rangeStr} (${verKey})`;
 
-                // Confirmar si ya hay trabajo avanzado en el Estudio Unificado
-                const stCur = (window.PhrasingStudio && window.PhrasingStudio.getState) ? window.PhrasingStudio.getState() : null;
-                if (stCur && stCur.lines && stCur.lines.length > 1 && stCur.currentPass >= 2 && !confirm('¿Cargar el nuevo pasaje en la Mesa de Fraseo DIALS? (Puedes guardar antes tu estudio actual en 📂 Estudios).')) {
-                    return;
+                // Confirmar si ya hay trabajo avanzado en Fraseo
+                if (activeTabId === 'mesa-herramientas') {
+                    const stCur = (window.PhrasingStudio && window.PhrasingStudio.getState) ? window.PhrasingStudio.getState() : null;
+                    if (stCur && stCur.lines && stCur.lines.length > 1 && stCur.currentPass >= 2 && !confirm('¿Cargar el nuevo pasaje en la Mesa de Fraseo DIALS? (Puedes guardar antes tu estudio en GitHub o en tu PC).')) {
+                        return;
+                    }
                 }
 
                 // Estado de carga
                 btnLoadText.disabled = true;
-                const originalHTML = btnLoadText.innerHTML;
                 btnLoadText.innerHTML = '⏳ Cargando...';
                 btnLoadText.style.opacity = '0.7';
 
                 try {
-                    let filtered = [];
+                    const bibleMeta = { bookName, testament, abbrev, chapter, vStart, vEnd, version: verKey };
 
-                    // 1. Intentar primero desde las 9 Biblias locales de Pizarra/biblias/
-                    if (window.ExegesisBibleStore && typeof window.ExegesisBibleStore.getVersesForPassage === 'function') {
-                        filtered = await window.ExegesisBibleStore.getVersesForPassage(verKey, bookName, chapter, vStart, vEnd);
-                    }
-
-                    // 2. Respaldo online vía bolls.life (solo si las 9 Biblias locales en ./biblias/js/ y ./biblias/ no estuvieran disponibles)
-                    if (!filtered || filtered.length === 0) {
-                        const bookNum = bookToNumber[bookName];
-                        if (!bookNum) throw new Error(`Libro "${bookName}" no reconocido`);
-                        const bollsVerMap = { RVR1960: 'RV1960', DHH94I: 'DHH', DHHS94: 'DHH' };
-                        const apiVer = bollsVerMap[verKey] || verKey;
-                        const url = `https://bolls.life/get-text/${encodeURIComponent(apiVer)}/${bookNum}/${chapter}/`;
-                        const response = await fetch(url);
-                        if (!response.ok) throw new Error(`No disponible offline ni en API (${response.status})`);
-                        const allVerses = await response.json();
-                        filtered = allVerses.filter(v => v.verse >= vStart && v.verse <= vEnd);
-                        if (filtered.some(v => /Biblica,\s*Inc|prohibi[oó]\s+usar\s+la\s+traducci[oó]n/i.test(String(v.text || '')))) {
-                            throw new Error(`La API externa bloqueó ${verKey}. Verifica la carpeta local ./biblias/js/ para cargar ${verKey} 100% offline.`);
-                        }
-                    }
-
-                    if (filtered.length > 0) {
-                        workspace.innerHTML = '';
-
-                        filtered.forEach(v => {
-                            const line = document.createElement('div');
-                            line.className = 'phrase-line';
-                            line.innerHTML = createPhraseLineHTML();
-                            const cleanText = String(v.text || '').replace(/<[^>]*>/g, '').replace(/\n/g, ' ').trim();
-                            line.querySelector('.phrase-text').textContent = `${v.verse} ${cleanText}`;
-                            workspace.appendChild(line);
-                        });
-
-                        saveWorkspace();
-
-                        // Fijar como pasaje activo automáticamente
-                        const testament = parts[1];
-                        const abbrev   = parts[2];
+                    // MÓDULO 1: PIZARRA LIBRE (respeta configuración de bloques y formato de Pizarra)
+                    if (activeTabId === 'mesa-pizarra' && window.EBIPizarraAPI && typeof window.EBIPizarraAPI.loadPassageFromBar === 'function') {
+                        const resPz = await window.EBIPizarraAPI.loadPassageFromBar(verKey, bookName, chapter, vStart, vEnd, false);
+                        if (!resPz) throw new Error(`No se encontraron versículos ${vStart}-${vEnd} en ${bookName} ${chapter} (${verKey})`);
                         activeBibleRef = { bookName, testament, abbrev, chapter, verseStart: vStart, verseEnd: vEnd, version: verKey };
                         localStorage.setItem('activeBibleRef', JSON.stringify(activeBibleRef));
                         updatePassageBadge();
-
-                        // Auto-copiar texto completo al Asistente Exegético IA
-                        const plainVerses = filtered.map(v => {
-                            const clean = String(v.text || '').replace(/<[^>]*>/g, '').replace(/\n/g, ' ').trim();
-                            return `${v.verse} ${clean}`;
-                        }).join('\n');
-                        syncPassageToAI(bookName, chapter, vStart, vEnd, plainVerses);
-
-                        // Sincronizar también al Estudio Guiado DIALS (PhrasingStudio)
-                        if (window.PhrasingStudio && typeof window.PhrasingStudio.loadExternalPassage === 'function') {
-                            const rangeStr = vStart === vEnd ? `${vStart}` : `${vStart}–${vEnd}`;
-                            window.PhrasingStudio.loadExternalPassage({
-                                ref: `${bookName} ${chapter}:${rangeStr} (${verKey})`,
-                                rawText: plainVerses,
-                                bookName,
-                                testament,
-                                abbrev,
-                                chapter,
-                                vStart,
-                                vEnd,
-                                version: verKey,
-                                autoStartPass1: true
-                            });
-                        }
-
-                        // Feedback visual
                         btnLoadText.innerHTML = `✅ ¡Cargado (${verKey})!`;
                         btnLoadText.style.background = 'rgba(16,185,129,0.35)';
                         btnLoadText.style.opacity = '1';
                     } else {
-                        throw new Error(`No se encontraron versículos ${vStart}-${vEnd} en ${bookName} ${chapter} (${verKey})`);
+                        let filtered = [];
+                        // 1. Intentar primero desde las 9 Biblias locales (biblias/js/)
+                        if (window.ExegesisBibleStore && typeof window.ExegesisBibleStore.getVersesForPassage === 'function') {
+                            filtered = await window.ExegesisBibleStore.getVersesForPassage(verKey, bookName, chapter, vStart, vEnd);
+                        }
+                        // 2. Respaldo online vía bolls.life
+                        if (!filtered || filtered.length === 0) {
+                            const bookNum = bookToNumber[bookName];
+                            if (!bookNum) throw new Error(`Libro "${bookName}" no reconocido`);
+                            const bollsVerMap = { RVR1960: 'RV1960', DHH94I: 'DHH', DHHS94: 'DHH' };
+                            const apiVer = bollsVerMap[verKey] || verKey;
+                            const url = `https://bolls.life/get-text/${encodeURIComponent(apiVer)}/${bookNum}/${chapter}/`;
+                            const response = await fetch(url);
+                            if (!response.ok) throw new Error(`No disponible offline ni en API (${response.status})`);
+                            const allVerses = await response.json();
+                            filtered = allVerses.filter(v => v.verse >= vStart && v.verse <= vEnd);
+                            if (filtered.some(v => /Biblica,\s*Inc|prohibi[oó]\s+usar\s+la\s+traducci[oó]n/i.test(String(v.text || '')))) {
+                                throw new Error(`La API externa bloqueó ${verKey}. Verifica la carpeta local ./biblias/js/ para cargar ${verKey} 100% offline.`);
+                            }
+                        }
+
+                        if (!filtered.length) {
+                            throw new Error(`No se encontraron versículos ${vStart}-${vEnd} en ${bookName} ${chapter} (${verKey})`);
+                        }
+
+                        const plainVerses = filtered.map(v => {
+                            const clean = String(v.text || '').replace(/<[^>]*>/g, '').replace(/\n/g, ' ').trim();
+                            return `${v.verse} ${clean}`;
+                        }).join('\n');
+
+                        // Fijar pasaje activo y guardar en bus compartido
+                        activeBibleRef = { bookName, testament, abbrev, chapter, verseStart: vStart, verseEnd: vEnd, version: verKey };
+                        localStorage.setItem('activeBibleRef', JSON.stringify(activeBibleRef));
+                        updatePassageBadge();
+                        if (window.EBIWorkspaceBridge && typeof window.EBIWorkspaceBridge.saveShared === 'function') {
+                            window.EBIWorkspaceBridge.saveShared({ ref: fullRef, rawText: plainVerses, bibleMeta });
+                        }
+
+                        if (activeTabId === 'mesa-markup') {
+                            if (window.MarkupStudio && typeof window.MarkupStudio.loadExternalPassage === 'function') {
+                                window.MarkupStudio.loadExternalPassage({ ref: fullRef, rawText: plainVerses, bibleMeta, autoPreMark: false });
+                            }
+                        } else if (activeTabId === 'mesa-herramientas') {
+                            workspace.innerHTML = '';
+                            filtered.forEach(v => {
+                                const line = document.createElement('div');
+                                line.className = 'phrase-line';
+                                line.innerHTML = createPhraseLineHTML();
+                                const cleanText = String(v.text || '').replace(/<[^>]*>/g, '').replace(/\n/g, ' ').trim();
+                                line.querySelector('.phrase-text').textContent = `${v.verse} ${cleanText}`;
+                                workspace.appendChild(line);
+                            });
+                            saveWorkspace();
+                            syncPassageToAI(bookName, chapter, vStart, vEnd, plainVerses);
+                            if (window.PhrasingStudio && typeof window.PhrasingStudio.loadExternalPassage === 'function') {
+                                window.PhrasingStudio.loadExternalPassage({
+                                    ref: fullRef, rawText: plainVerses, bookName, testament, abbrev,
+                                    chapter, vStart, vEnd, version: verKey, autoStartPass1: true
+                                });
+                            }
+                        } else if (activeTabId === 'mesa-arcing') {
+                            if (window.ArcingStudio && typeof window.ArcingStudio.loadExternalPassage === 'function') {
+                                window.ArcingStudio.loadExternalPassage({ ref: fullRef, rawText: plainVerses, bibleMeta, autoBuild: false });
+                            }
+                        } else if (activeTabId === 'mesa-diagramming') {
+                            if (window.DiagrammingStudio && typeof window.DiagrammingStudio.loadExternalPassage === 'function') {
+                                window.DiagrammingStudio.loadExternalPassage({ ref: fullRef, rawText: plainVerses, bibleMeta, autoBuild: false });
+                            }
+                        } else if (activeTabId === 'mesa-ai') {
+                            syncPassageToAI(bookName, chapter, vStart, vEnd, plainVerses);
+                            const aiInput = document.getElementById('aiInput');
+                            if (aiInput) {
+                                aiInput.value = `${fullRef}\n\n${plainVerses}`;
+                                aiInput.focus();
+                            }
+                        }
+
+                        btnLoadText.innerHTML = `✅ ¡Cargado (${verKey})!`;
+                        btnLoadText.style.background = 'rgba(16,185,129,0.35)';
+                        btnLoadText.style.opacity = '1';
+                        if (window.EBIWorkspaceBridge && typeof window.EBIWorkspaceBridge.showToast === 'function') {
+                            window.EBIWorkspaceBridge.showToast(`📖 «${fullRef}» cargado en el módulo actual`);
+                        }
                     }
                 } catch (err) {
                     console.error('Error al cargar pasaje:', err);
@@ -393,10 +436,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 setTimeout(() => {
                     btnLoadText.disabled = false;
-                    btnLoadText.innerHTML = originalHTML;
                     btnLoadText.style.background = '';
                     btnLoadText.style.opacity = '1';
-                }, 2500);
+                    if (window.EBIWorkspaceBridge && typeof window.EBIWorkspaceBridge.syncUniversalBarForTab === 'function') {
+                        const curTab = document.querySelector('.mesa-tab-content.active');
+                        window.EBIWorkspaceBridge.syncUniversalBarForTab(curTab ? curTab.id : 'mesa-pizarra');
+                    }
+                }, 2200);
             });
         }
 
@@ -2850,6 +2896,10 @@ window.EBIWorkspaceBridge = (function () {
 
     function getPassageFromSource(sourceId) {
         try {
+            if (sourceId === 'pizarra' && window.EBIPizarraAPI && typeof window.EBIPizarraAPI.getCurrentPassagePayload === 'function') {
+                const p = window.EBIPizarraAPI.getCurrentPassagePayload();
+                if (p && p.rawText) return p;
+            }
             if (sourceId === 'markup' && window.MarkupStudio && window.MarkupStudio.getState) {
                 const s = window.MarkupStudio.getState();
                 if (s && s.rawText) return { ref: s.passageRef, rawText: s.rawText, bibleMeta: s.bibleMeta || null };
@@ -2867,12 +2917,12 @@ window.EBIWorkspaceBridge = (function () {
                 if (s && s.rawText) return { ref: s.passageRef, rawText: s.rawText, bibleMeta: s.bibleMeta || null };
             }
         } catch (e) {}
-        return getShared();
+        return null;
     }
 
     function sendPassage(targetTab, sourceOrPayload) {
         const payload = (typeof sourceOrPayload === 'string')
-            ? getPassageFromSource(sourceOrPayload)
+            ? (getPassageFromSource(sourceOrPayload) || getShared())
             : sourceOrPayload;
         if (!payload || !payload.rawText) {
             alert('No hay un pasaje activo para transferir todavía. Carga un versículo primero.');
@@ -2889,7 +2939,13 @@ window.EBIWorkspaceBridge = (function () {
             if (closeBtn) closeBtn.click();
         }
 
-        if (targetTab === 'mesa-markup') {
+        if (targetTab === 'mesa-pizarra') {
+            if (window.EBIPizarraAPI && typeof window.EBIPizarraAPI.loadRawPassage === 'function') {
+                window.EBIPizarraAPI.loadRawPassage({ ref, rawText, bibleMeta: bm });
+            }
+            if (typeof window.goToShortcut === 'function') window.goToShortcut('mesaInteractiva', 'mesa-pizarra');
+            showToast(`🎨 «${ref}» cargado en Pizarra Libre`);
+        } else if (targetTab === 'mesa-markup') {
             if (window.MarkupStudio && typeof window.MarkupStudio.loadExternalPassage === 'function') {
                 window.MarkupStudio.loadExternalPassage({ ref, rawText, bibleMeta: bm, autoPreMark: false });
             }
@@ -2934,8 +2990,106 @@ window.EBIWorkspaceBridge = (function () {
         }
     }
 
+    const TAB_BAR_CONFIG = {
+        'mesa-pizarra': {
+            loadLabel: '📥 Cargar a Pizarra',
+            loadTitle: 'Cargar este pasaje directamente en Pizarra Libre (usa tu configuración de bloques y formato)',
+            prevChain: [],
+            prevLabel: ''
+        },
+        'mesa-markup': {
+            loadLabel: '📥 Cargar a Markup',
+            loadTitle: 'Cargar este pasaje independiente en Estudio Markup (7 Lentes)',
+            prevChain: ['pizarra'],
+            prevLabel: '⬅️ Traer de Pizarra'
+        },
+        'mesa-herramientas': {
+            loadLabel: '📥 Cargar a Fraseo',
+            loadTitle: 'Cargar este pasaje independiente en Fraseo DIALS',
+            prevChain: ['markup', 'pizarra'],
+            prevLabel: '⬅️ Traer de Markup'
+        },
+        'mesa-arcing': {
+            loadLabel: '📥 Cargar a Arcing',
+            loadTitle: 'Cargar este pasaje independiente en Arqueo / Arcing',
+            prevChain: ['phrasing', 'markup', 'pizarra'],
+            prevLabel: '⬅️ Traer de Fraseo'
+        },
+        'mesa-diagramming': {
+            loadLabel: '📥 Cargar a Diagramming',
+            loadTitle: 'Cargar este pasaje independiente en Diagramming (listo para diagramar)',
+            prevChain: ['arcing', 'phrasing', 'markup', 'pizarra'],
+            prevLabel: '⬅️ Traer de Arcing'
+        },
+        'mesa-ai': {
+            loadLabel: '📥 Cargar a Asistente IA',
+            loadTitle: 'Cargar este pasaje independiente al cuadro de análisis del Asistente Exegético IA',
+            prevChain: ['diagramming', 'arcing', 'phrasing', 'markup', 'pizarra'],
+            prevLabel: '⬅️ Traer del paso anterior'
+        }
+    };
+
+    const SOURCE_NAMES = {
+        pizarra: 'Pizarra Libre',
+        markup: 'Estudio Markup',
+        phrasing: 'Fraseo DIALS',
+        arcing: 'Arqueo / Arcing',
+        diagramming: 'Diagramming'
+    };
+
+    function syncUniversalBarForTab(tabId) {
+        const cfg = TAB_BAR_CONFIG[tabId] || TAB_BAR_CONFIG['mesa-pizarra'];
+        const btnLoad = document.getElementById('btnLoadPassageText');
+        const btnPrev = document.getElementById('btnPullPrevModulePassage');
+        if (btnLoad && !btnLoad.disabled) {
+            btnLoad.textContent = cfg.loadLabel;
+            btnLoad.title = cfg.loadTitle;
+        }
+        if (btnPrev) {
+            if (cfg.prevLabel) {
+                btnPrev.style.display = 'inline-flex';
+                btnPrev.textContent = cfg.prevLabel;
+                btnPrev.title = `Traer automáticamente el pasaje activo desde el paso anterior hacia este módulo`;
+            } else {
+                btnPrev.style.display = 'none';
+            }
+        }
+    }
+
+    function pullFromPreviousModule() {
+        const activeTabEl = document.querySelector('.mesa-tab-content.active');
+        const tabId = activeTabEl ? activeTabEl.id : 'mesa-pizarra';
+        const cfg = TAB_BAR_CONFIG[tabId];
+        if (!cfg || !cfg.prevChain.length) return;
+
+        let foundPayload = null;
+        let foundFrom = '';
+        for (const src of cfg.prevChain) {
+            const p = getPassageFromSource(src);
+            if (p && p.rawText && p.rawText.trim()) {
+                foundPayload = p;
+                foundFrom = SOURCE_NAMES[src] || src;
+                break;
+            }
+        }
+        if (!foundPayload) {
+            const shared = getShared();
+            if (shared && shared.rawText) {
+                foundPayload = shared;
+                foundFrom = 'pasaje compartido';
+            }
+        }
+        if (!foundPayload) {
+            alert('No hay ningún texto bíblico cargado en los módulos anteriores todavía.\n\nPuedes cargar un pasaje independiente usando el selector 📖 PASAJE de arriba.');
+            return;
+        }
+        sendPassage(tabId, foundPayload);
+        showToast(`⬅️ «${foundPayload.ref || 'Pasaje'}» traído desde ${foundFrom}`);
+    }
+
     function renderFlowBar(currentKey) {
         const steps = [
+            { key: 'pizarra', tab: 'mesa-pizarra', label: '🎨 Pizarra' },
             { key: 'markup', tab: 'mesa-markup', label: '🔭 Markup' },
             { key: 'phrasing', tab: 'mesa-herramientas', label: '📐 Fraseo DIALS' },
             { key: 'arcing', tab: 'mesa-arcing', label: '🏹 Arcing' },
@@ -2955,11 +3109,18 @@ window.EBIWorkspaceBridge = (function () {
         `;
     }
 
+    document.addEventListener('DOMContentLoaded', () => {
+        const curTab = document.querySelector('.mesa-tab-content.active');
+        syncUniversalBarForTab(curTab ? curTab.id : 'mesa-pizarra');
+    });
+
     return {
         saveShared,
         getShared,
         getPassageFromSource,
         sendPassage,
+        syncUniversalBarForTab,
+        pullFromPreviousModule,
         renderFlowBar,
         showToast
     };

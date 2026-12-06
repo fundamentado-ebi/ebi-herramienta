@@ -189,9 +189,13 @@ window.EBIStudiesStore = (function () {
       return { passageRef: s.passageRef || 'Diagramming', data: s };
     }
     if (mod === 'pizarra') {
-      const raw = localStorage.getItem('exegesis_pizarra_v3_verses') || localStorage.getItem('pizarraVersesV1') || '[]';
       let arr = [];
-      try { arr = JSON.parse(raw); } catch (e) {}
+      if (window.EBIPizarraAPI && typeof window.EBIPizarraAPI.getVerses === 'function') {
+        arr = window.EBIPizarraAPI.getVerses();
+      } else {
+        const raw = localStorage.getItem('pizarra_biblica_offline_v1') || localStorage.getItem('exegesis_pizarra_v3_verses') || '[]';
+        try { arr = JSON.parse(raw); } catch (e) {}
+      }
       const firstRef = (Array.isArray(arr) && arr[0] && arr[0].ref) ? arr[0].ref : 'Pizarra Libre';
       return { passageRef: firstRef, data: { verses: arr } };
     }
@@ -210,9 +214,10 @@ window.EBIStudiesStore = (function () {
     };
   }
 
-  function applyStudySnapshot(study) {
+  function applyStudySnapshot(study, sourceLabel) {
     if (!study || !study.data) return;
     const mod = study.module || 'packs';
+    const srcTxt = sourceLabel || 'GitHub';
 
     const applySingle = (m, payload) => {
       if (!payload) return;
@@ -220,20 +225,31 @@ window.EBIStudiesStore = (function () {
         try { localStorage.setItem('ebi_markup_studio_v1', JSON.stringify(payload)); } catch (e) {}
         if (window.MarkupStudio?.getState) { Object.assign(window.MarkupStudio.getState(), payload); window.MarkupStudio.render(); }
       } else if (m === 'phrasing') {
-        try { localStorage.setItem('ebi_phrasing_studio_v3', JSON.stringify(payload)); } catch (e) {}
-        if (window.PhrasingStudio?.getState) { Object.assign(window.PhrasingStudio.getState(), payload); window.PhrasingStudio.render(); }
+        try { localStorage.setItem('biblearc_phrasing_studio_v3', JSON.stringify(payload)); } catch (e) {}
+        if (window.PhrasingStudio?.getState) {
+          Object.assign(window.PhrasingStudio.getState(), payload);
+          window.PhrasingStudio.render();
+          if (window.PhrasingStudio.redrawArrows) setTimeout(() => window.PhrasingStudio.redrawArrows(), 60);
+        }
       } else if (m === 'arcing') {
         try { localStorage.setItem('ebi_arcing_studio_v1', JSON.stringify(payload)); } catch (e) {}
         if (window.ArcingStudio?.getState) {
           Object.assign(window.ArcingStudio.getState(), payload);
           window.ArcingStudio.render();
-          if (window.ArcingStudio.redrawArcs) window.ArcingStudio.redrawArcs();
+          if (window.ArcingStudio.redrawArcs) setTimeout(() => window.ArcingStudio.redrawArcs(), 60);
         }
       } else if (m === 'diagramming') {
         try { localStorage.setItem('ebi_diagramming_studio_v1', JSON.stringify(payload)); } catch (e) {}
         if (window.DiagrammingStudio?.getState) { Object.assign(window.DiagrammingStudio.getState(), payload); window.DiagrammingStudio.render(); }
-      } else if (m === 'pizarra' && Array.isArray(payload.verses)) {
-        try { localStorage.setItem('exegesis_pizarra_v3_verses', JSON.stringify(payload.verses)); } catch (e) {}
+      } else if (m === 'pizarra') {
+        const arr = Array.isArray(payload) ? payload : (Array.isArray(payload.verses) ? payload.verses : null);
+        if (arr) {
+          if (window.EBIPizarraAPI && typeof window.EBIPizarraAPI.setVerses === 'function') {
+            window.EBIPizarraAPI.setVerses(arr);
+          } else {
+            try { localStorage.setItem('pizarra_biblica_offline_v1', JSON.stringify(arr)); } catch (e) {}
+          }
+        }
       }
     };
 
@@ -245,12 +261,12 @@ window.EBIStudiesStore = (function () {
       applySingle('arcing', d.arcing);
       applySingle('diagramming', d.diagramming);
       applySingle('pizarra', d.pizarra);
-      toast(`📦 Estudio «${study.title}» restaurado desde GitHub`);
+      toast(`📦 Estudio «${study.title || study.passageRef || 'Completo'}» restaurado desde ${srcTxt}`);
     } else {
       applySingle(mod, study.data);
       const targetTab = MODULE_META[mod] && MODULE_META[mod].tab;
       if (targetTab && typeof window.goToShortcut === 'function') window.goToShortcut('mesaInteractiva', targetTab);
-      toast(`${MODULE_META[mod]?.icon || '🐙'} Estudio «${study.title}» cargado desde GitHub`);
+      toast(`${MODULE_META[mod]?.icon || '📂'} Estudio «${study.title || study.passageRef || MODULE_META[mod]?.label || mod}» cargado desde ${srcTxt}`);
     }
   }
 
@@ -442,6 +458,89 @@ window.EBIStudiesStore = (function () {
     await refreshModalList();
   }
 
+  // ==========================================================================
+  // GUARDADO Y CARGA DIRECTA EN DISCO LOCAL (PC .JSON) + EXPORTAR ACTIVO
+  // ==========================================================================
+  function exportPackToDisk(mod) {
+    const targetMod = MODULE_META[mod] ? mod : 'packs';
+    const snap = captureModuleSnapshot(targetMod);
+    const defaultName = snap.passageRef || 'Estudio_EBI';
+    const title = prompt(
+      `Nombre para guardar tu estudio en tu PC (.json)\n(Incluye Pizarra + Markup + Fraseo + Arcing + Diagramming):`,
+      defaultName
+    );
+    if (!title || !title.trim()) return null;
+
+    const cleanTitle = title.trim();
+    const dateStr = new Date().toISOString().slice(0, 10);
+    const slug = sanitizeId(`${cleanTitle}_${dateStr}`);
+    const record = {
+      schema: 'ebi-study-pack-v1',
+      id: slug,
+      module: targetMod,
+      title: cleanTitle,
+      passageRef: snap.passageRef,
+      savedAt: new Date().toLocaleString(),
+      updatedAt: Date.now(),
+      data: snap.data
+    };
+
+    const blob = new Blob([JSON.stringify(record, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Estudio_${slug}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast(`💻 Guardado en tu PC: Estudio_${slug}.json`);
+    return record;
+  }
+
+  function detectLocalStudyPayload(parsed, fileName) {
+    if (!parsed) return null;
+    const baseTitle = String(fileName || 'Estudio Local').replace(/\.json$/i, '').replace(/^Estudio_/i, '').replace(/_/g, ' ');
+
+    // 1. Formato estándar EBIStudiesStore (packs o módulo individual)
+    if (parsed.data && typeof parsed.data === 'object') {
+      return {
+        module: MODULE_META[parsed.module] ? parsed.module : 'packs',
+        title: parsed.title || parsed.passageRef || baseTitle,
+        passageRef: parsed.passageRef || baseTitle,
+        data: parsed.data
+      };
+    }
+    // 2. Sesión cruda de Pizarra (array de versículos)
+    if (Array.isArray(parsed)) {
+      const ref = (parsed[0] && parsed[0].ref) ? parsed[0].ref : baseTitle;
+      return { module: 'pizarra', title: ref, passageRef: ref, data: { verses: parsed } };
+    }
+    if (typeof parsed !== 'object') return null;
+
+    // 3. Paquete completo sin envoltorio `data`
+    if (parsed.markup || parsed.phrasing || parsed.arcing || parsed.diagramming || parsed.pizarra) {
+      return { module: 'packs', title: parsed.title || baseTitle, passageRef: baseTitle, data: parsed };
+    }
+    // 4. Exportación individual de cualquiera de los 4 talleres
+    if (Array.isArray(parsed.propositions) && Array.isArray(parsed.arcs)) {
+      return { module: 'arcing', title: parsed.passageRef || baseTitle, passageRef: parsed.passageRef || baseTitle, data: parsed };
+    }
+    if (Array.isArray(parsed.nodes) && ('paletteGroup' in parsed || 'showGrid' in parsed || 'passageRef' in parsed)) {
+      return { module: 'diagramming', title: parsed.passageRef || baseTitle, passageRef: parsed.passageRef || baseTitle, data: parsed };
+    }
+    if (Array.isArray(parsed.lines) && ('wordColors' in parsed || 'currentPass' in parsed)) {
+      return { module: 'phrasing', title: parsed.passageRef || baseTitle, passageRef: parsed.passageRef || baseTitle, data: parsed };
+    }
+    if (parsed.marks && (parsed.lensNotes || Array.isArray(parsed.verses))) {
+      return { module: 'markup', title: parsed.passageRef || baseTitle, passageRef: parsed.passageRef || baseTitle, data: parsed };
+    }
+    if (Array.isArray(parsed.verses)) {
+      return { module: 'pizarra', title: baseTitle, passageRef: baseTitle, data: { verses: parsed.verses } };
+    }
+    return null;
+  }
+
   function importJsonFromDisk() {
     const inp = document.createElement('input');
     inp.type = 'file';
@@ -451,12 +550,42 @@ window.EBIStudiesStore = (function () {
       if (!file) return;
       try {
         const parsed = JSON.parse(await file.text());
-        if (!parsed || !parsed.data) { alert('Archivo JSON no válido.'); return; }
-        applyStudySnapshot(parsed);
+        const normalized = detectLocalStudyPayload(parsed, file.name);
+        if (!normalized) {
+          alert('Archivo JSON no reconocido como un estudio válido de la Herramienta EBI.');
+          return;
+        }
+        applyStudySnapshot(normalized, 'tu PC');
         closeModal();
       } catch (e) { alert('Error leyendo JSON: ' + e.message); }
     };
     inp.click();
+  }
+
+  function triggerActiveModuleExport(evt) {
+    if (evt && typeof evt.stopPropagation === 'function') evt.stopPropagation();
+    const tabId = getActiveMesaTabId();
+    if (tabId === 'mesa-markup' && window.MarkupStudio?.toggleExportMenu) {
+      window.MarkupStudio.toggleExportMenu();
+      document.getElementById('markupGuidedStudioMount')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } else if (tabId === 'mesa-herramientas' && window.PhrasingStudio?.toggleExportMenu) {
+      window.PhrasingStudio.toggleExportMenu();
+      document.getElementById('phrasingGuidedStudioMount')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } else if (tabId === 'mesa-arcing' && window.ArcingStudio?.toggleExportMenu) {
+      window.ArcingStudio.toggleExportMenu();
+      document.getElementById('arcingGuidedStudioMount')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } else if (tabId === 'mesa-diagramming' && window.DiagrammingStudio?.toggleExportMenu) {
+      window.DiagrammingStudio.toggleExportMenu();
+      document.getElementById('diagrammingStudioMount')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } else if (tabId === 'mesa-pizarra') {
+      if (window.EBIPizarraAPI?.exportSessionJson) window.EBIPizarraAPI.exportSessionJson();
+      else exportPackToDisk('pizarra');
+    } else if (tabId === 'mesa-ai') {
+      const btnCopy = document.getElementById('btnAiCopyPrompt');
+      if (btnCopy) btnCopy.click();
+    } else {
+      exportPackToDisk('packs');
+    }
   }
 
   // ==========================================================================
@@ -617,65 +746,110 @@ window.EBIStudiesStore = (function () {
   }
 
   // ==========================================================================
-  // LIMPIADOR GLOBAL DE MESA DE TRABAJO (PESTAÑA ACTUAL O TODA LA MESA)
+  // LIMPIADOR GLOBAL DE MESA DE TRABAJO (MÓDULO ACTUAL O TODA LA MESA)
   // ==========================================================================
-  function clearCurrentTab() {
-    const tabId = getActiveMesaTabId();
+  function clearCurrentTab(explicitTabId) {
+    const tabId = explicitTabId || getActiveMesaTabId();
     const labelMap = {
-      'mesa-pizarra': 'Pizarra Libre',
-      'mesa-markup': 'Estudio Markup (7 Lentes)',
-      'mesa-herramientas': 'Fraseo DIALS',
-      'mesa-arcing': 'Arqueo / Arcing',
-      'mesa-diagramming': 'Diagramming',
-      'mesa-ai': 'Asistente Exegético IA'
+      'mesa-pizarra': '1. Pizarra Libre',
+      'mesa-markup': '2. Estudio Markup (7 Lentes)',
+      'mesa-herramientas': '3. Fraseo DIALS',
+      'mesa-arcing': '4. Arqueo / Arcing',
+      'mesa-diagramming': '5. Diagramming',
+      'mesa-ai': '6. Asistente Exegético IA'
     };
-    if (!confirm(`¿Limpiar el espacio de trabajo actual en «${labelMap[tabId] || tabId}»?\n(Tus estudios guardados en GitHub NO se borrarán.)`)) return;
+    if (!confirm(`¿Borrar únicamente el módulo «${labelMap[tabId] || tabId}»?\n\n✅ Los demás módulos y tus estudios guardados en GitHub / PC NO se borrarán.`)) return;
     resetSingleModule(tabId);
-    toast(`🧹 «${labelMap[tabId] || 'Taller'}» limpiado`);
+    toast(`🧹 Módulo «${labelMap[tabId] || 'Taller'}» borrado y listo para empezar`);
   }
 
   function clearEntireMesa() {
-    if (!confirm('⚠️ ¿Borrar TODA la Mesa de Trabajo activa (Pizarra, Markup, Fraseo DIALS, Arcing, Diagramming y chat IA) para empezar un pasaje desde cero?\n\n✅ Tus archivos guardados en GitHub permanecerán intactos.')) return;
+    if (!confirm('⚠️ ¿Borrar TODA la Mesa de Trabajo activa (los 6 módulos: Pizarra, Markup, Fraseo DIALS, Arcing, Diagramming y Asistente IA) para empezar un pasaje desde cero?\n\n✅ Tus archivos guardados en GitHub y en tu PC permanecerán intactos.')) return;
     ['mesa-pizarra', 'mesa-markup', 'mesa-herramientas', 'mesa-arcing', 'mesa-diagramming', 'mesa-ai'].forEach(resetSingleModule);
-    try { localStorage.removeItem('ebi_shared_passage_v1'); } catch (e) {}
-    toast('🧹 Toda la Mesa de Trabajo fue reiniciada desde cero');
+    try {
+      localStorage.removeItem('ebi_shared_passage_v1');
+      localStorage.removeItem('activeBibleRef');
+      localStorage.removeItem('exegesisWorkspace');
+    } catch (e) {}
+    const badge = document.getElementById('activePassageBadge');
+    const badgeLabel = document.getElementById('activePassageLabel');
+    if (badgeLabel) badgeLabel.textContent = '—';
+    if (badge) badge.style.display = 'none';
+    const legacyWs = document.querySelector('.interactive-workspace');
+    if (legacyWs) legacyWs.innerHTML = '';
+    if (typeof window.syncSavorSummaryBox === 'function') window.syncSavorSummaryBox('', null);
+    toast('🗑️ Toda la Mesa de Trabajo fue borrada desde cero');
   }
 
   function resetSingleModule(tabId) {
-    if (tabId === 'mesa-diagramming' && window.DiagrammingStudio?.getState) {
-      const s = window.DiagrammingStudio.getState();
-      s.nodes = []; s.selectedNodeId = null; s.summaryNote = ''; s.feedback = null;
-      try { localStorage.setItem('ebi_diagramming_studio_v1', JSON.stringify(s)); } catch (e) {}
-      window.DiagrammingStudio.render();
-    } else if (tabId === 'mesa-arcing' && window.ArcingStudio?.getState) {
-      const s = window.ArcingStudio.getState();
-      s.arcs = []; s.mainSummary = ''; s.application = ''; s.feedback = null;
-      try { localStorage.setItem('ebi_arcing_studio_v1', JSON.stringify(s)); } catch (e) {}
-      window.ArcingStudio.render();
-    } else if (tabId === 'mesa-herramientas' && window.PhrasingStudio?.getState) {
-      const s = window.PhrasingStudio.getState();
-      s.lines = []; s.wordColors = {}; s.wordNotes = {}; s.savor = { mainIdea: '', head: '', heart: '', hands: '' }; s.feedback = null; s.currentPass = 0;
-      try { localStorage.setItem('ebi_phrasing_studio_v3', JSON.stringify(s)); } catch (e) {}
-      window.PhrasingStudio.render();
-    } else if (tabId === 'mesa-markup' && window.MarkupStudio?.getState) {
-      const s = window.MarkupStudio.getState();
-      s.marks = {}; s.wordNotes = {}; s.questions = []; s.lensNotes = {}; s.feedback = null; s.currentStep = 0;
-      try { localStorage.setItem('ebi_markup_studio_v1', JSON.stringify(s)); } catch (e) {}
-      window.MarkupStudio.render();
+    if (tabId === 'mesa-diagramming') {
+      if (window.DiagrammingStudio && typeof window.DiagrammingStudio.resetModule === 'function') {
+        window.DiagrammingStudio.resetModule();
+      } else if (window.DiagrammingStudio?.getState) {
+        const s = window.DiagrammingStudio.getState();
+        s.passageRef = 'Sin pasaje cargado'; s.rawText = ''; s.bibleMeta = null;
+        s.nodes = []; s.selectedNodeId = null; s.summaryNote = ''; s.feedback = null; s.currentStep = 0;
+        try { localStorage.setItem('ebi_diagramming_studio_v1', JSON.stringify(s)); } catch (e) {}
+        window.DiagrammingStudio.render();
+      }
+    } else if (tabId === 'mesa-arcing') {
+      if (window.ArcingStudio && typeof window.ArcingStudio.resetModule === 'function') {
+        window.ArcingStudio.resetModule();
+      } else if (window.ArcingStudio?.getState) {
+        const s = window.ArcingStudio.getState();
+        s.passageRef = 'Sin pasaje cargado'; s.rawText = ''; s.bibleMeta = null;
+        s.propositions = []; s.arcs = []; s.selectedArcId = null; s.selectedPropId = null;
+        s.mainSummary = ''; s.application = ''; s.feedback = null; s.tutorChat = []; s.currentStep = 0;
+        try { localStorage.setItem('ebi_arcing_studio_v1', JSON.stringify(s)); } catch (e) {}
+        window.ArcingStudio.render();
+      }
+    } else if (tabId === 'mesa-herramientas') {
+      if (window.PhrasingStudio && typeof window.PhrasingStudio.resetModule === 'function') {
+        window.PhrasingStudio.resetModule();
+      } else if (window.PhrasingStudio?.getState) {
+        const s = window.PhrasingStudio.getState();
+        s.passageRef = 'Sin pasaje cargado'; s.rawText = ''; s.verses = []; s.bibleMeta = null;
+        s.lines = []; s.wordColors = {}; s.wordNotes = {}; s.selectedLineId = null;
+        s.savor = { mainIdea: '', head: '', heart: '', hands: '' }; s.feedback = null; s.tutorChat = []; s.currentPass = 0;
+        try { localStorage.setItem('biblearc_phrasing_studio_v3', JSON.stringify(s)); } catch (e) {}
+        window.PhrasingStudio.render();
+      }
+      try { localStorage.removeItem('exegesisWorkspace'); } catch (e) {}
+      if (typeof window.syncSavorSummaryBox === 'function') window.syncSavorSummaryBox('', null);
+    } else if (tabId === 'mesa-markup') {
+      if (window.MarkupStudio && typeof window.MarkupStudio.resetModule === 'function') {
+        window.MarkupStudio.resetModule();
+      } else if (window.MarkupStudio?.getState) {
+        const s = window.MarkupStudio.getState();
+        s.passageRef = 'Sin pasaje cargado'; s.rawText = ''; s.verses = []; s.bibleMeta = null;
+        s.marks = {}; s.wordNotes = {}; s.questions = []; s.selectedToken = null;
+        s.lensNotes = { attention: '', questions: '', topics: '', commands: '', context: '', transitions: '', theology: '' };
+        s.feedback = null; s.tutorChat = []; s.currentStep = 0;
+        try { localStorage.setItem('ebi_markup_studio_v1', JSON.stringify(s)); } catch (e) {}
+        window.MarkupStudio.render();
+      }
     } else if (tabId === 'mesa-pizarra') {
-      try {
-        localStorage.removeItem('exegesis_pizarra_v3_verses');
-        const listEl = document.getElementById('pzVerseList');
-        const cntEl = document.getElementById('pzVerseCount');
-        const badgeEl = document.getElementById('pzNavBadgeCount');
-        if (listEl) listEl.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:36px 20px;opacity:0.75;">Pizarra limpia. Usa <strong>⚙️ Cargar Textos y Biblias</strong> para añadir nuevos versículos.</div>';
-        if (cntEl) cntEl.textContent = '0';
-        if (badgeEl) badgeEl.textContent = '0';
-      } catch (e) {}
+      if (window.EBIPizarraAPI && typeof window.EBIPizarraAPI.clearAll === 'function') {
+        window.EBIPizarraAPI.clearAll();
+      } else {
+        try {
+          localStorage.removeItem('pizarra_biblica_offline_v1');
+          localStorage.removeItem('exegesis_pizarra_v3_verses');
+          const listEl = document.getElementById('pzVerseList');
+          const cntEl = document.getElementById('pzVerseCount');
+          const badgeEl = document.getElementById('pzNavBadgeCount');
+          if (listEl) listEl.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:36px 20px;opacity:0.75;">Pizarra limpia. Usa la barra superior <strong>📖 PASAJE</strong> o <strong>⚙️ Cargar Textos y Biblias</strong> para añadir versículos.</div>';
+          if (cntEl) cntEl.textContent = '0';
+          if (badgeEl) badgeEl.textContent = '0';
+        } catch (e) {}
+      }
     } else if (tabId === 'mesa-ai') {
-      document.getElementById('btnAiResetChat')?.click();
-      const aiInput = document.getElementById('aiInput');
-      if (aiInput) aiInput.value = '';
+      if (typeof window.EBIResetAiSession === 'function') {
+        window.EBIResetAiSession(true);
+      } else {
+        const aiInput = document.getElementById('aiInput');
+        if (aiInput) aiInput.value = '';
+      }
     }
   }
 
@@ -744,7 +918,8 @@ window.EBIStudiesStore = (function () {
           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;padding:10px;border-radius:10px;background:var(--fs-surface-alt,#f8fafc);border:1px solid var(--fs-border,#cbd5e1);">
             <button type="button" class="st-btn primary st-sm" onclick="EBIStudiesStore.saveStudy('packs')">💾 Guardar Pasaje Completo en GitHub</button>
             ${curMod !== 'packs' ? `<button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.saveStudy('${curMod}')">${curMeta.icon} Guardar solo ${esc(curMeta.label)}</button>` : ''}
-            <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.importJsonFromDisk()">📥 Importar .JSON</button>
+            <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.exportPackToDisk('packs')">💻 Guardar en PC (.json)</button>
+            <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.importJsonFromDisk()">📂 Cargar desde PC (.json)</button>
             <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.closeModal(); if(window.goToShortcut) window.goToShortcut('configGeneral','config-session');">⚙️ Configurar Repo / Token</button>
           </div>
 
@@ -796,7 +971,9 @@ window.EBIStudiesStore = (function () {
     saveStudy,
     loadStudyByPath,
     deleteStudyByPath,
+    exportPackToDisk,
     importJsonFromDisk,
+    triggerActiveModuleExport,
     saveGithubConfigFromUI,
     testGithubConnectionUI,
     resetDefaultGithubRepoUI,

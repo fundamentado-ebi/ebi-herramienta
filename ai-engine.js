@@ -441,21 +441,31 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    function resetAiSession(silent) {
+        if (!silent && chatHistory.length > 0 && !confirm('¿Iniciar una nueva sesión limpia en el Asistente Exegético IA?')) return false;
+        chatHistory = [];
+        if (btnNextStage) btnNextStage.style.display = 'none';
+        if (aiInput) {
+            if (silent) aiInput.value = '';
+            aiInput.placeholder = 'Pega el pasaje bíblico aquí (Ej. Hebreos 12:1-2, LBLA por defecto) o responde al punto de control...';
+        }
+        if (chatContainer) {
+            chatContainer.innerHTML = `
+                <div class="chat-message system-msg">
+                    <strong>🔄 Nueva sesión iniciada.</strong> Flujo oficial de <strong>5 Etapas EBI</strong> (LBLA por defecto).<br>
+                    Elige arriba <strong>Modo Texto</strong> o <strong>Modo HTML (SPA)</strong>, pega tu pasaje abajo (o cárgalo desde la barra <strong>📖 PASAJE</strong>) y pulsa <strong>🚀 Analizar Directo (API)</strong> o <strong>📋 Copiar Prompt</strong>.
+                </div>
+            `;
+        }
+        return true;
+    }
+
+    window.EBIResetAiSession = resetAiSession;
+
     // Botón: Reiniciar Sesión de Chat IA
     if (btnResetChat) {
         btnResetChat.addEventListener('click', () => {
-            if (chatHistory.length > 0 && !confirm('¿Iniciar una nueva sesión limpia en el Asistente Exegético IA?')) return;
-            chatHistory = [];
-            if (btnNextStage) btnNextStage.style.display = 'none';
-            if (aiInput) aiInput.placeholder = 'Pega el pasaje bíblico aquí (Ej. Hebreos 12:1-2, LBLA por defecto) o responde al punto de control...';
-            if (chatContainer) {
-                chatContainer.innerHTML = `
-                    <div class="chat-message system-msg">
-                        <strong>🔄 Nueva sesión iniciada.</strong> Flujo oficial de <strong>5 Etapas EBI</strong> (LBLA por defecto).<br>
-                        Elige arriba <strong>Modo Texto</strong> o <strong>Modo HTML (SPA)</strong>, pega tu pasaje abajo y pulsa <strong>🚀 Analizar Directo (API)</strong> o <strong>📋 Copiar Prompt</strong>.
-                    </div>
-                `;
-            }
+            resetAiSession(false);
         });
     }
 

@@ -235,18 +235,30 @@
 
         <section id="mesaInteractiva" class="section" style="display: none;">
             <div class="mesa-topbar-row">
-                <h2 style="margin:0;">🛠️ Mesa de Trabajo Interactiva</h2>
-                <div class="mesa-topbar-actions">
+                <div class="mesa-topbar-title-row">
+                    <h2 style="margin:0;">🛠️ Mesa de Trabajo Interactiva</h2>
                     <button type="button" id="ebiStudiesModeBadge" class="mesa-cloud-badge" style="cursor:pointer;" onclick="goToShortcut('configGeneral', 'config-session')" title="Configurar repositorio y token de GitHub">🐙 fundamentado-ebi/ebi-herramienta/estudios</button>
-                    <button type="button" class="st-btn primary st-sm" onclick="EBIStudiesStore.openModal('all')" title="Abrir o guardar estudios en GitHub (carpeta estudios/)">📂 Estudios (GitHub)</button>
-                    <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.saveStudy('packs')" title="Guardar todo el pasaje actual en GitHub (Pizarra + Markup + Fraseo + Arcing + Diagramming)">💾 Guardar en GitHub</button>
-                    <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.clearCurrentTab()" title="Limpiar únicamente la pestaña actual">🧹 Limpiar pestaña</button>
-                    <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="EBIStudiesStore.clearEntireMesa()" title="Borrar el trabajo activo de TODA la Mesa (no borra tus estudios guardados en GitHub)">🗑️ Borrar Todo</button>
+                </div>
+                <div class="mesa-topbar-actions">
+                    <div class="mesa-action-group" role="group" aria-label="Guardar y cargar en GitHub">
+                        <span class="mesa-group-lbl">🐙 GitHub</span>
+                        <button type="button" class="st-btn primary st-sm" onclick="EBIStudiesStore.openModal('all')" title="Abrir o gestionar estudios guardados en GitHub (carpeta estudios/)">📂 Cargar (GitHub)</button>
+                        <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.saveStudy('packs')" title="Guardar todo el estudio actual en GitHub (Pizarra + Markup + Fraseo + Arcing + Diagramming)">💾 Guardar (GitHub)</button>
+                    </div>
+                    <div class="mesa-action-group" role="group" aria-label="Guardar, cargar en disco local y exportar">
+                        <span class="mesa-group-lbl">💻 Disco Local</span>
+                        <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.exportPackToDisk('packs')" title="Descargar todo el estudio actual como archivo .json en tu computadora">💾 Guardar en PC (.json)</button>
+                        <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.importJsonFromDisk()" title="Cargar un archivo .json desde tu computadora (paquete completo o cualquier módulo individual)">📂 Cargar desde PC (.json)</button>
+                        <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.triggerActiveModuleExport(event)" title="Exportar el módulo activo (PNG, PDF, SVG, Texto o JSON)">📤 Exportar</button>
+                    </div>
+                    <div class="mesa-action-group mesa-group-danger" role="group" aria-label="Limpieza de Mesa de Trabajo">
+                        <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="EBIStudiesStore.clearEntireMesa()" title="Borrar el trabajo activo de TODOS los 6 módulos de la Mesa (no borra tus estudios guardados en GitHub ni en tu PC)">🗑️ Borrar toda la Mesa</button>
+                    </div>
                 </div>
             </div>
 
             <div class="sub-tabs-container"
-                style="justify-content: flex-start; margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px;">
+                style="justify-content: flex-start; margin-bottom: 14px; border-bottom: 2px solid #eee; padding-bottom: 10px;">
                 <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn active"
                     onclick="openSubTab(event, 'mesa-pizarra', 'mesa-tab')">🎨 1. Pizarra Libre (Biblias, PDF y Dibujo)</button>
                 <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
@@ -259,6 +271,122 @@
                     onclick="openSubTab(event, 'mesa-diagramming', 'mesa-tab')">🔬 5. Diagramming (Gramática Reed-Kellogg)</button>
                 <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
                     onclick="openSubTab(event, 'mesa-ai', 'mesa-tab')">🧠 6. Asistente Exegético IA (5 Etapas)</button>
+            </div>
+
+            <!-- BARRA UNIVERSAL DE PASAJE BÍBLICO Y CONTINUIDAD (COMPARTIDA PARA LOS 6 MÓDULOS) -->
+            <div id="passageSelectorBar" class="passage-selector-bar">
+                <span class="passage-selector-title">📖 PASAJE:</span>
+
+                <select id="phrasingBibleVersion" class="passage-select-ctrl" style="max-width: 112px; font-weight: 700;" aria-label="Versión Bíblica" title="Versión desde biblias/ (sincronizada con la versión predeterminada de Pizarra)">
+                    <option value="LBLA" selected>LBLA</option>
+                    <option value="NBLA">NBLA</option>
+                    <option value="RVR1960">RVR1960</option>
+                    <option value="NVI">NVI</option>
+                    <option value="NTV">NTV</option>
+                    <option value="RVC">RVC</option>
+                    <option value="DHH94I">DHH94I</option>
+                    <option value="DHHS94">DHHS94</option>
+                    <option value="TLAI">TLAI</option>
+                </select>
+
+                <select id="bibleBook" class="passage-select-ctrl" style="flex:1; min-width:145px;" aria-label="Libro bíblico">
+                    <optgroup label="── ANTIGUO TESTAMENTO ──">
+                        <option value="Génesis|AT|Gn">Génesis</option>
+                        <option value="Éxodo|AT|Ex">Éxodo</option>
+                        <option value="Levítico|AT|Lv">Levítico</option>
+                        <option value="Números|AT|Nm">Números</option>
+                        <option value="Deuteronomio|AT|Dt">Deuteronomio</option>
+                        <option value="Josué|AT|Jos">Josué</option>
+                        <option value="Jueces|AT|Jue">Jueces</option>
+                        <option value="Rut|AT|Rt">Rut</option>
+                        <option value="1 Samuel|AT|1S">1 Samuel</option>
+                        <option value="2 Samuel|AT|2S">2 Samuel</option>
+                        <option value="1 Reyes|AT|1R">1 Reyes</option>
+                        <option value="2 Reyes|AT|2R">2 Reyes</option>
+                        <option value="1 Crónicas|AT|1Cr">1 Crónicas</option>
+                        <option value="2 Crónicas|AT|2Cr">2 Crónicas</option>
+                        <option value="Esdras|AT|Esd">Esdras</option>
+                        <option value="Nehemías|AT|Neh">Nehemías</option>
+                        <option value="Ester|AT|Est">Ester</option>
+                        <option value="Job|AT|Job">Job</option>
+                        <option value="Salmos|AT|Sal">Salmos</option>
+                        <option value="Proverbios|AT|Pr">Proverbios</option>
+                        <option value="Eclesiastés|AT|Ec">Eclesiastés</option>
+                        <option value="Cantares|AT|Cnt">Cantares</option>
+                        <option value="Isaías|AT|Is">Isaías</option>
+                        <option value="Jeremías|AT|Jer">Jeremías</option>
+                        <option value="Lamentaciones|AT|Lm">Lamentaciones</option>
+                        <option value="Ezequiel|AT|Ez">Ezequiel</option>
+                        <option value="Daniel|AT|Dn">Daniel</option>
+                        <option value="Oseas|AT|Os">Oseas</option>
+                        <option value="Joel|AT|Jl">Joel</option>
+                        <option value="Amós|AT|Am">Amós</option>
+                        <option value="Abdías|AT|Abd">Abdías</option>
+                        <option value="Jonás|AT|Jon">Jonás</option>
+                        <option value="Miqueas|AT|Mi">Miqueas</option>
+                        <option value="Nahum|AT|Nah">Nahum</option>
+                        <option value="Habacuc|AT|Hab">Habacuc</option>
+                        <option value="Sofonías|AT|Sof">Sofonías</option>
+                        <option value="Hageo|AT|Ha">Hageo</option>
+                        <option value="Zacarías|AT|Zac">Zacarías</option>
+                        <option value="Malaquías|AT|Mal">Malaquías</option>
+                    </optgroup>
+                    <optgroup label="── NUEVO TESTAMENTO ──">
+                        <option value="Mateo|NT|Mt">Mateo</option>
+                        <option value="Marcos|NT|Mr">Marcos</option>
+                        <option value="Lucas|NT|Lc">Lucas</option>
+                        <option value="Juan|NT|Jn" selected>Juan</option>
+                        <option value="Hechos|NT|Hch">Hechos</option>
+                        <option value="Romanos|NT|Ro">Romanos</option>
+                        <option value="1 Corintios|NT|1Co">1 Corintios</option>
+                        <option value="2 Corintios|NT|2Co">2 Corintios</option>
+                        <option value="Gálatas|NT|Ga">Gálatas</option>
+                        <option value="Efesios|NT|Ef">Efesios</option>
+                        <option value="Filipenses|NT|Fil">Filipenses</option>
+                        <option value="Colosenses|NT|Col">Colosenses</option>
+                        <option value="1 Tesalonicenses|NT|1Ts">1 Tesalonicenses</option>
+                        <option value="2 Tesalonicenses|NT|2Ts">2 Tesalonicenses</option>
+                        <option value="1 Timoteo|NT|1Ti">1 Timoteo</option>
+                        <option value="2 Timoteo|NT|2Ti">2 Timoteo</option>
+                        <option value="Tito|NT|Tit">Tito</option>
+                        <option value="Filemón|NT|Flm">Filemón</option>
+                        <option value="Hebreos|NT|He">Hebreos</option>
+                        <option value="Santiago|NT|Stg">Santiago</option>
+                        <option value="1 Pedro|NT|1P">1 Pedro</option>
+                        <option value="2 Pedro|NT|2P">2 Pedro</option>
+                        <option value="1 Juan|NT|1Jn">1 Juan</option>
+                        <option value="2 Juan|NT|2Jn">2 Juan</option>
+                        <option value="3 Juan|NT|3Jn">3 Juan</option>
+                        <option value="Judas|NT|Jud">Judas</option>
+                        <option value="Apocalipsis|NT|Ap">Apocalipsis</option>
+                    </optgroup>
+                </select>
+
+                <input type="number" id="bibleChapter" class="passage-num-ctrl" min="1" max="150" value="1" placeholder="Cap." aria-label="Capítulo">
+                <span style="color:#94a3b8; font-size:12px;">v.</span>
+                <input type="number" id="bibleVerseStart" class="passage-num-ctrl" min="1" max="200" value="1" placeholder="Ini" aria-label="Versículo inicial">
+                <span style="color:#94a3b8; font-size:12px;">—</span>
+                <input type="number" id="bibleVerseEnd" class="passage-num-ctrl" min="1" max="200" value="14" placeholder="Fin" aria-label="Versículo final">
+
+                <button type="button" id="btnLoadPassageText" class="passage-btn-load" title="Cargar este pasaje directamente en el módulo actual desde tus 9 Biblias locales">
+                    📥 Cargar a Pizarra
+                </button>
+
+                <button type="button" id="btnPullPrevModulePassage" class="passage-btn-prev" onclick="if(window.EBIWorkspaceBridge) EBIWorkspaceBridge.pullFromPreviousModule()" title="Traer automáticamente el texto bíblico del módulo anterior" style="display:none;">
+                    ⬅️ Traer del paso anterior
+                </button>
+
+                <button type="button" id="btnOpenBibleGateway" class="passage-btn-bg">
+                    📖 BibleGateway
+                </button>
+
+                <button type="button" id="btnSetActivePassage" class="passage-btn-pin" title="Registrar este pasaje como el que está estudiando (para el interlineal)">
+                    ✅ Fijar pasaje
+                </button>
+
+                <div id="activePassageBadge" class="active-passage-badge">
+                    📌 <span id="activePassageLabel">—</span>
+                </div>
             </div>
 
             <!-- PESTAÑA 1: PIZARRA INTERACTIVA COMPLETA (9 BIBLIAS + 14 MARCAS + CANVAS + PDF) -->
@@ -274,10 +402,11 @@
                                 <span>⚙️ Cargar Textos y Biblias</span>
                             </button>
                         </div>
-                        <div class="pz-subnav-right">
+                        <div class="pz-subnav-right" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                             <select id="pzQuickJumpSelect" class="pz-select pz-quick-jump-select" aria-label="Abrir bloque rápido en la Pizarra">
                                 <option value="">⚡ Abrir bloque en Pizarra...</option>
                             </select>
+                            <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="EBIStudiesStore.clearCurrentTab('mesa-pizarra')" title="Borrar únicamente los textos activos de Pizarra Libre">🧹 Borrar este módulo</button>
                         </div>
                     </div>
 
@@ -396,118 +525,6 @@
 
             <!-- PESTAÑA 3: FRASEO Y NOTAS (DIALS) — CONMUTADOR ESTUDIO GUIADO + LIENZO LIBRE -->
             <div id="mesa-herramientas" class="sub-tab-content mesa-tab-content mesaInteractiva-content">
-                <!-- SELECTOR COMPARTIDO DE PASAJE BÍBLICO (9 BIBLIAS LOCALES + FALLBACK ONLINE) -->
-                <div id="passageSelectorBar" class="passage-selector-bar">
-                    <span class="passage-selector-title">📖 PASAJE:</span>
-
-                    <select id="phrasingBibleVersion" class="passage-select-ctrl" style="max-width: 112px; font-weight: 700;" aria-label="Versión Bíblica para Fraseo" title="Versión desde biblias/">
-                        <option value="LBLA" selected>LBLA</option>
-                        <option value="NBLA">NBLA</option>
-                        <option value="RVR1960">RVR1960</option>
-                        <option value="NVI">NVI</option>
-                        <option value="NTV">NTV</option>
-                        <option value="RVC">RVC</option>
-                        <option value="DHH94I">DHH94I</option>
-                        <option value="DHHS94">DHHS94</option>
-                        <option value="TLAI">TLAI</option>
-                    </select>
-
-                    <select id="bibleBook" class="passage-select-ctrl" style="flex:1; min-width:145px;" aria-label="Libro bíblico">
-                        <optgroup label="── ANTIGUO TESTAMENTO ──">
-                            <option value="Génesis|AT|Gn">Génesis</option>
-                            <option value="Éxodo|AT|Ex">Éxodo</option>
-                            <option value="Levítico|AT|Lv">Levítico</option>
-                            <option value="Números|AT|Nm">Números</option>
-                            <option value="Deuteronomio|AT|Dt">Deuteronomio</option>
-                            <option value="Josué|AT|Jos">Josué</option>
-                            <option value="Jueces|AT|Jue">Jueces</option>
-                            <option value="Rut|AT|Rt">Rut</option>
-                            <option value="1 Samuel|AT|1S">1 Samuel</option>
-                            <option value="2 Samuel|AT|2S">2 Samuel</option>
-                            <option value="1 Reyes|AT|1R">1 Reyes</option>
-                            <option value="2 Reyes|AT|2R">2 Reyes</option>
-                            <option value="1 Crónicas|AT|1Cr">1 Crónicas</option>
-                            <option value="2 Crónicas|AT|2Cr">2 Crónicas</option>
-                            <option value="Esdras|AT|Esd">Esdras</option>
-                            <option value="Nehemías|AT|Neh">Nehemías</option>
-                            <option value="Ester|AT|Est">Ester</option>
-                            <option value="Job|AT|Job">Job</option>
-                            <option value="Salmos|AT|Sal">Salmos</option>
-                            <option value="Proverbios|AT|Pr">Proverbios</option>
-                            <option value="Eclesiastés|AT|Ec">Eclesiastés</option>
-                            <option value="Cantares|AT|Cnt">Cantares</option>
-                            <option value="Isaías|AT|Is">Isaías</option>
-                            <option value="Jeremías|AT|Jer">Jeremías</option>
-                            <option value="Lamentaciones|AT|Lm">Lamentaciones</option>
-                            <option value="Ezequiel|AT|Ez">Ezequiel</option>
-                            <option value="Daniel|AT|Dn">Daniel</option>
-                            <option value="Oseas|AT|Os">Oseas</option>
-                            <option value="Joel|AT|Jl">Joel</option>
-                            <option value="Amós|AT|Am">Amós</option>
-                            <option value="Abdías|AT|Abd">Abdías</option>
-                            <option value="Jonás|AT|Jon">Jonás</option>
-                            <option value="Miqueas|AT|Mi">Miqueas</option>
-                            <option value="Nahum|AT|Nah">Nahum</option>
-                            <option value="Habacuc|AT|Hab">Habacuc</option>
-                            <option value="Sofonías|AT|Sof">Sofonías</option>
-                            <option value="Hageo|AT|Ha">Hageo</option>
-                            <option value="Zacarías|AT|Zac">Zacarías</option>
-                            <option value="Malaquías|AT|Mal">Malaquías</option>
-                        </optgroup>
-                        <optgroup label="── NUEVO TESTAMENTO ──">
-                            <option value="Mateo|NT|Mt">Mateo</option>
-                            <option value="Marcos|NT|Mr">Marcos</option>
-                            <option value="Lucas|NT|Lc">Lucas</option>
-                            <option value="Juan|NT|Jn" selected>Juan</option>
-                            <option value="Hechos|NT|Hch">Hechos</option>
-                            <option value="Romanos|NT|Ro">Romanos</option>
-                            <option value="1 Corintios|NT|1Co">1 Corintios</option>
-                            <option value="2 Corintios|NT|2Co">2 Corintios</option>
-                            <option value="Gálatas|NT|Ga">Gálatas</option>
-                            <option value="Efesios|NT|Ef">Efesios</option>
-                            <option value="Filipenses|NT|Fil">Filipenses</option>
-                            <option value="Colosenses|NT|Col">Colosenses</option>
-                            <option value="1 Tesalonicenses|NT|1Ts">1 Tesalonicenses</option>
-                            <option value="2 Tesalonicenses|NT|2Ts">2 Tesalonicenses</option>
-                            <option value="1 Timoteo|NT|1Ti">1 Timoteo</option>
-                            <option value="2 Timoteo|NT|2Ti">2 Timoteo</option>
-                            <option value="Tito|NT|Tit">Tito</option>
-                            <option value="Filemón|NT|Flm">Filemón</option>
-                            <option value="Hebreos|NT|He">Hebreos</option>
-                            <option value="Santiago|NT|Stg">Santiago</option>
-                            <option value="1 Pedro|NT|1P">1 Pedro</option>
-                            <option value="2 Pedro|NT|2P">2 Pedro</option>
-                            <option value="1 Juan|NT|1Jn">1 Juan</option>
-                            <option value="2 Juan|NT|2Jn">2 Juan</option>
-                            <option value="3 Juan|NT|3Jn">3 Juan</option>
-                            <option value="Judas|NT|Jud">Judas</option>
-                            <option value="Apocalipsis|NT|Ap">Apocalipsis</option>
-                        </optgroup>
-                    </select>
-
-                    <input type="number" id="bibleChapter" class="passage-num-ctrl" min="1" max="150" value="1" placeholder="Cap." aria-label="Capítulo">
-                    <span style="color:#94a3b8; font-size:12px;">v.</span>
-                    <input type="number" id="bibleVerseStart" class="passage-num-ctrl" min="1" max="200" value="1" placeholder="Ini" aria-label="Versículo inicial">
-                    <span style="color:#94a3b8; font-size:12px;">—</span>
-                    <input type="number" id="bibleVerseEnd" class="passage-num-ctrl" min="1" max="200" value="14" placeholder="Fin" aria-label="Versículo final">
-
-                    <button type="button" id="btnOpenBibleGateway" class="passage-btn-bg">
-                        📖 BibleGateway
-                    </button>
-
-                    <button type="button" id="btnSetActivePassage" class="passage-btn-pin" title="Registrar este pasaje como el que está estudiando (para el interlineal)">
-                        ✅ Fijar pasaje
-                    </button>
-
-                    <button type="button" id="btnLoadPassageText" class="passage-btn-load" title="Obtener el texto bíblico desde las Biblias locales (o API de respaldo) y cargarlo al Fraseo">
-                        📥 Cargar a Fraseo
-                    </button>
-
-                    <div id="activePassageBadge" class="active-passage-badge">
-                        📌 <span id="activePassageLabel">—</span>
-                    </div>
-                </div>
-
                 <!-- HERRAMIENTA UNIFICADA DE FRASEO DIALS + 9 COLORES + STRONG + NOTAS + EXPORTACIÓN PDF/PNG -->
                 <div id="phrasingGuidedStudioMount"></div>
                 <div class="interactive-workspace" style="display:none;" aria-hidden="true"></div>
@@ -535,6 +552,7 @@
                                 <option value="HTML">🌐 Modo HTML (SPA 5 Pestañas)</option>
                             </select>
                             <button type="button" id="btnAiResetChat" class="shortcut-btn" style="padding:5px 10px;font-size:0.8rem;" title="Limpiar conversación para analizar un nuevo pasaje">🔄 Nueva Sesión</button>
+                            <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="EBIStudiesStore.clearCurrentTab('mesa-ai')" title="Borrar únicamente el chat y el texto del Asistente Exegético IA">🧹 Borrar este módulo</button>
                         </div>
                     </div>
                     <div class="ai-body">
