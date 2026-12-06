@@ -86,8 +86,8 @@ window.MarkupStudio = (function () {
           if (!state.marks) state.marks = {};
           if (!state.wordNotes) state.wordNotes = {};
           if (!Array.isArray(state.questions)) state.questions = [];
-          if (!Array.isArray(state.verses) || !state.verses.length) {
-            state.verses = Engine.parseVerses(state.rawText || MK.SAMPLE_PASSAGES[0].rawText);
+          if (!Array.isArray(state.verses) || (!state.verses.length && state.rawText)) {
+            state.verses = state.rawText ? Engine.parseVerses(state.rawText) : [];
           }
         }
       }
@@ -915,7 +915,19 @@ window.MarkupStudio = (function () {
   }
 
   function renderLensRibbon() {
-    if (state.currentStep === 0) return '';
+    if (state.currentStep === 0) {
+      return `
+        <div class="st-ribbon mk-ribbon">
+          <div class="st-ribbon-group">
+            <span class="st-ribbon-label">🔭 Markup (7 Lentes)</span>
+            <span style="font-size:0.76rem;opacity:0.82;">${state.verses.length ? `${state.verses.length} versículo(s) cargado(s)` : 'Carga un pasaje arriba en 📖 PASAJE o abajo en Paso 0'}</span>
+          </div>
+          <div class="st-ribbon-auto-group">
+            <button type="button" class="st-brush-pill st-auto-color" onclick="if(!MarkupStudio.getState().rawText){alert('Carga un pasaje bíblico primero.');return;} MarkupStudio.applyOfflineAutoScan('all', false); MarkupStudio.goToStep(8);" title="Detectar y pre-marcar los 7 Lentes automáticamente 100% offline">🪄 Auto-escanear 7 Lentes</button>
+          </div>
+        </div>
+      `;
+    }
     if (state.currentStep === 8) {
       const quickTags = [
         { id: 'att_rep', icon: '👁️', label: 'Atención', color: '#f59e0b' },
@@ -943,7 +955,7 @@ window.MarkupStudio = (function () {
                 `;
               }).join('')}
             </div>
-            <div class="st-ribbon-group">
+            <div class="st-ribbon-auto-group">
               <button type="button" class="st-brush-pill st-auto-color" onclick="MarkupStudio.applyOfflineAutoScan('all', false)" title="Detectar y pre-marcar los 7 Lentes automáticamente 100% offline">🪄 Auto-escanear 7 Lentes</button>
               <button type="button" class="st-brush-pill" onclick="MarkupStudio.clearMarksForLens('all')" title="Limpiar todas las marcas">🗑️</button>
             </div>
@@ -985,7 +997,7 @@ window.MarkupStudio = (function () {
           <button type="button" class="st-brush-pill ${activeTagId === 'eraser' ? 'active eraser' : ''}" onclick="MarkupStudio.selectBrush('eraser')" title="Quitar marca de este lente en una palabra">🧹</button>
           ${activeTagId ? `<button type="button" class="st-brush-pill" onclick="MarkupStudio.selectBrush(null)" title="Soltar pincel (modo lectura)">✋</button>` : ''}
         </div>
-        <div class="st-ribbon-group">
+        <div class="st-ribbon-auto-group">
           <button type="button" class="st-brush-pill st-auto-color" onclick="MarkupStudio.applyOfflineAutoScan('${lens.id}', false)" title="Pre-marcar sugerencias de ${esc(lens.name)} con el motor offline">🪄 Pre-marcar este Lente</button>
           <button type="button" class="st-brush-pill" onclick="MarkupStudio.clearMarksForLens('${lens.id}')" title="Limpiar marcas de este lente">🗑️</button>
         </div>
@@ -1482,7 +1494,7 @@ window.MarkupStudio = (function () {
       <div class="st-shell st-exec" onclick="if(!event.target.closest('.st-dropdown')) MarkupStudio.closeExportMenu()">
         <div class="st-header st-exec-header">
           <div class="st-exec-title">
-            <div class="st-kicker">Paso 1 · Estudio Markup · Los 7 Lentes · Strong · Notas</div>
+            <div class="st-kicker">Módulo 2 · Estudio Markup · Los 7 Lentes · Strong · Notas</div>
             <h3 class="st-main-title">🔭 ${esc(state.passageRef)}</h3>
             <div class="st-sub-meta">
               <span class="st-meta-chip">📖 ${state.verses.length} versículo${state.verses.length === 1 ? '' : 's'}</span>
@@ -1514,7 +1526,9 @@ window.MarkupStudio = (function () {
                   </div>
                 ` : ''}
               </div>
-              <button type="button" class="st-btn secondary st-sm" onclick="MarkupStudio.openSavedModal()">📂 Estudios (${getSavedList().length})</button>
+              <button type="button" class="st-btn secondary st-sm" onclick="MarkupStudio.openSavedModal()" title="Estudios guardados en la caché de este navegador">🗂️ En navegador (${getSavedList().length})</button>
+              <button type="button" class="st-btn secondary st-sm" onclick="MarkupStudio.jumpToCourseStep(1, '1.1')" title="Ir al Curso Oficial EQUIP de Markup (11 Lecciones)">🎓 Curso</button>
+              <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="if(window.EBIStudiesStore) EBIStudiesStore.clearCurrentTab('mesa-markup')" title="Borrar únicamente este módulo (Markup)">🧹 Borrar módulo</button>
               <button type="button" class="st-btn secondary st-sm" onclick="if(window.selectMainSection) window.selectMainSection('configGeneral')" title="${esc(getGlobalAiSettings().label || 'Configurar API Key Global')}">
                 ⚙️ <span class="st-ai-dot ${aiReady ? 'on' : ''}"></span>${aiReady ? (getGlobalAiSettings().apiMode === 'paid' ? 'Activa (Pago)' : 'Activa (Global)') : 'Solo Offline'}
               </button>
@@ -1577,8 +1591,30 @@ window.MarkupStudio = (function () {
   loadStorage();
   document.addEventListener('DOMContentLoaded', render);
 
+  function resetModule() {
+    undoStack = [];
+    ctxState = null;
+    noteModalState = null;
+    exportMenuOpen = false;
+    state.currentStep = 0;
+    state.passageRef = 'Sin pasaje cargado';
+    state.bibleMeta = null;
+    state.rawText = '';
+    state.verses = [];
+    state.marks = {};
+    state.wordNotes = {};
+    state.questions = [];
+    state.lensNotes = { attention: '', questions: '', topics: '', commands: '', context: '', transitions: '', theology: '' };
+    state.selectedToken = null;
+    state.feedback = null;
+    state.tutorChat = [];
+    saveStorage();
+    render();
+  }
+
   return {
     render,
+    resetModule,
     undo,
     hasReturnContext: () => returnToStudioFlag,
     clearReturnContext: () => { returnToStudioFlag = false; },
