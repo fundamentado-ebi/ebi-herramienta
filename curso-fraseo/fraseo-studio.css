@@ -1863,3 +1863,287 @@ body.dark-mode .section .ecv-content .ecv-h {
 body.dark-mode .section .ecv-content h3.ecv-step-title {
   color: #f1f5f9 !important;
 }
+
+/* ============================================================================
+   MATRIZ INTERACTIVA DE RELACIONES (PRINCIPALES 27 + GENITIVOS 8/11) EN PANEL DERECHO
+   ============================================================================ */
+.st-rel-matrix-card {
+  padding: 12px !important;
+  border: 1px solid var(--fs-border);
+  background: var(--fs-surface);
+}
+
+.st-rel-matrix-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 9px;
+  margin-bottom: 9px;
+  border-bottom: 1px solid var(--fs-border);
+}
+
+.st-rel-tabs {
+  display: inline-flex;
+  background: var(--fs-surface-alt);
+  border: 1px solid var(--fs-border);
+  border-radius: 999px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.st-rel-tab {
+  border: none;
+  background: transparent;
+  color: var(--fs-muted);
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.st-rel-tab.core.active {
+  background: #a16207;
+  color: #ffffff;
+}
+
+.st-rel-tab.gen.active {
+  background: #4f46e5;
+  color: #ffffff;
+}
+
+body.dark-mode .st-rel-tab.core.active {
+  background: #ca8a04;
+  color: #0f172a;
+}
+
+body.dark-mode .st-rel-tab.gen.active {
+  background: #6366f1;
+  color: #ffffff;
+}
+
+.st-rel-line-nav {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.st-rel-nav-btn {
+  width: 25px;
+  height: 25px;
+  border-radius: 6px;
+  border: 1px solid var(--fs-border);
+  background: var(--fs-surface-alt);
+  color: var(--fs-ink);
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.st-rel-nav-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.st-rel-group-lbl {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--fs-muted);
+  margin-bottom: 5px;
+  letter-spacing: 0.02em;
+}
+.st-rel-group-lbl span {
+  font-weight: 600;
+  opacity: 0.75;
+}
+.st-rel-group-lbl.fam-reit { color: #4f46e5; }
+.st-rel-group-lbl.fam-dist { color: #b91c1c; }
+.st-rel-group-lbl.fam-cont { color: #b45309; }
+body.dark-mode .st-rel-group-lbl.fam-reit { color: #93c5fd; }
+body.dark-mode .st-rel-group-lbl.fam-dist { color: #fca5a5; }
+body.dark-mode .st-rel-group-lbl.fam-cont { color: #fcd34d; }
+
+.st-rel-pill-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.st-rel-pill-btn {
+  border-radius: 999px;
+  border: 1px solid var(--fs-border);
+  background: var(--fs-surface-alt);
+  color: var(--fs-ink);
+  padding: 3px 9px;
+  font-size: 0.69rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.st-rel-pill-btn.gen:hover,
+.st-rel-pill-btn.gen:focus-visible {
+  border-color: #6366f1;
+  background: rgba(99, 102, 241, 0.12);
+  color: #4338ca;
+}
+body.dark-mode .st-rel-pill-btn.gen:hover,
+body.dark-mode .st-rel-pill-btn.gen:focus-visible {
+  border-color: #818cf8;
+  background: rgba(99, 102, 241, 0.24);
+  color: #e0e7ff;
+}
+
+.st-rel-pill-btn.gen.active {
+  background: #4f46e5;
+  border-color: #4f46e5;
+  color: #ffffff;
+}
+body.dark-mode .st-rel-pill-btn.gen.active {
+  background: #6366f1;
+  border-color: #818cf8;
+  color: #ffffff;
+}
+
+.st-rel-pill-btn.core:hover,
+.st-rel-pill-btn.core:focus-visible {
+  border-color: #ca8a04;
+  background: rgba(202, 138, 4, 0.12);
+  color: #854d0e;
+}
+body.dark-mode .st-rel-pill-btn.core:hover,
+body.dark-mode .st-rel-pill-btn.core:focus-visible {
+  border-color: #eab308;
+  background: rgba(234, 179, 8, 0.22);
+  color: #fef08a;
+}
+
+.st-rel-pill-btn.core.active {
+  background: #a16207;
+  border-color: #a16207;
+  color: #ffffff;
+}
+body.dark-mode .st-rel-pill-btn.core.active {
+  background: #ca8a04;
+  border-color: #eab308;
+  color: #0f172a;
+}
+
+.st-rel-pill-btn.suggested {
+  border-style: dashed;
+  border-color: #16a34a;
+}
+
+.st-rel-pill-btn.dim {
+  opacity: 0.48;
+}
+.st-rel-pill-btn.dim:hover {
+  opacity: 1;
+}
+
+.st-rel-live-card {
+  margin-top: 10px;
+  padding: 10px 11px;
+  border-radius: 9px;
+  background: var(--fs-surface-alt);
+  border: 1px solid var(--fs-border);
+  font-size: 0.77rem;
+  line-height: 1.45;
+}
+
+.st-rel-live-title {
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  margin-bottom: 4px;
+}
+.st-rel-live-title span {
+  font-weight: 600;
+  opacity: 0.8;
+}
+.st-rel-live-title.gen { color: #4f46e5; }
+.st-rel-live-title.core { color: #a16207; }
+body.dark-mode .st-rel-live-title.gen { color: #a5b4fc; }
+body.dark-mode .st-rel-live-title.core { color: #fde047; }
+
+.st-rel-live-def {
+  font-style: italic;
+  color: var(--fs-ink);
+  margin-bottom: 5px;
+}
+
+.st-rel-live-test {
+  font-size: 0.73rem;
+  color: var(--fs-muted);
+  margin-bottom: 6px;
+}
+
+.st-rel-live-ex {
+  font-size: 0.74rem;
+  color: var(--fs-ink);
+  padding-top: 5px;
+  border-top: 1px dashed var(--fs-border);
+}
+
+.st-rel-live-ex-kicker {
+  display: block;
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--fs-muted);
+  margin-bottom: 1px;
+}
+
+.st-rel-live-hi.gen {
+  color: #4f46e5;
+  font-weight: 800;
+}
+body.dark-mode .st-rel-live-hi.gen {
+  color: #93c5fd;
+}
+
+.st-rel-live-ref {
+  color: var(--fs-muted);
+  font-size: 0.71rem;
+  margin-left: 3px;
+}
+
+.st-rel-matrix-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--fs-border);
+}
+
+.st-rel-clear-btn {
+  border: 1px solid var(--fs-border);
+  background: transparent;
+  color: var(--fs-ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.st-rel-clear-btn:hover:not(:disabled) {
+  border-color: #dc2626;
+  color: #dc2626;
+}
+.st-rel-clear-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.st-rel-foot-hint {
+  font-size: 0.68rem;
+  color: var(--fs-muted);
+}

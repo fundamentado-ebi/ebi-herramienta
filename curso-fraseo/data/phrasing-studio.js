@@ -45,6 +45,7 @@ window.PhrasingStudio = (function () {
   let bibleCompareCache = { key: '', rows: [], loading: false };
   let ctxState = null; // { x, y, lineId, wordIdx, cleanWord }
   let noteEditorState = null; // { lineId, wordIdx, cleanWord, text }
+  let relPanelTabOverride = null; // null | 'core' | 'gen'
 
   let aiConfig = {
     useGlobalAppKeys: true,
@@ -2596,12 +2597,179 @@ window.PhrasingStudio = (function () {
   }
 
   function renderGenitiveSelect(ln, compact) {
-    const gOpts = K.GENITIVES_19.map(g => `<option value="${g.id}" ${ln.genRel === g.id ? 'selected' : ''}>${compact ? '🟦 ' + esc(g.es.replace(/^\d+\.\s*/, '')) : esc(g.es)}</option>`).join('');
+    const commonList = K.GENITIVES_19.filter(g => g.group === 'common');
+    const lessList = K.GENITIVES_19.filter(g => g.group !== 'common');
+    const fmtOpt = g => {
+      const baseLbl = `${g.cleanEs || g.es.replace(/^\d+\.\s*/, '')} (${g.en})`;
+      return `<option value="${g.id}" ${ln.genRel === g.id ? 'selected' : ''}>${compact ? '🟦 ' + esc(baseLbl) : esc(baseLbl)}</option>`;
+    };
     return `
-      <select class="st-sel st-sel-gen ${compact ? 'st-sel-compact' : ''}" onchange="PhrasingStudio.setLineField('${esc(ln.id)}', 'genRel', this.value)">
-        <option value="">${compact ? '🟦 19 Genitivos' : '🟦 -- 19 Genitivos --'}</option>
-        ${gOpts}
+      <select class="st-sel st-sel-gen ${compact ? 'st-sel-compact' : ''}" onchange="PhrasingStudio.setLineField('${esc(ln.id)}', 'genRel', this.value)" title="Seleccionar relación genitiva (8 Más Comunes + 11 Menos Comunes)">
+        <option value="">${compact ? '🟦 Genitivos (19)' : '🟦 -- 19 Genitivos (Más / Menos Comunes) --'}</option>
+        <optgroup label="── Más Comunes (8) ──">
+          ${commonList.map(fmtOpt).join('')}
+        </optgroup>
+        <optgroup label="── Menos Comunes (11) ──">
+          ${lessList.map(fmtOpt).join('')}
+        </optgroup>
       </select>
+    `;
+  }
+
+  function buildRelPreviewInnerHtml(kind, itemId) {
+    if (kind === 'gen') {
+      const g = K.getGenitive(itemId) || K.GENITIVES_19[0];
+      if (!g) return '';
+      const exHtml = g.biblearcEx
+        ? `<div class="st-rel-live-ex"><span class="st-rel-live-ex-kicker">Ejemplo</span> ${esc(g.biblearcEx.pre)}<strong class="st-rel-live-hi gen">${esc(g.biblearcEx.hi)}</strong>${esc(g.biblearcEx.post)} <span class="st-rel-live-ref">${esc(g.biblearcEx.ref)}</span></div>`
+        : `<div class="st-rel-live-ex"><span class="st-rel-live-ex-kicker">Ejemplo</span> ${esc(g.example || '')}</div>`;
+      return `
+        <div class="st-rel-live-title gen">${esc((g.cleanEs || g.es).toUpperCase())} <span>(${esc(g.en)})</span></div>
+        <div class="st-rel-live-def">${esc(g.summary)}</div>
+        <div class="st-rel-live-test"><strong>Prueba:</strong> ${esc(g.diagnosticTest)}</div>
+        ${exHtml}
+      `;
+    }
+    const r = K.getRelationship(itemId) || K.RELATIONSHIPS_27[0];
+    if (!r) return '';
+    const shortEs = r.es.includes(': ') ? r.es.split(': ').slice(1).join(': ') : r.es;
+    return `
+      <div class="st-rel-live-title core">${esc(shortEs.toUpperCase())} <span>(${esc(r.en)})</span></div>
+      <div class="st-rel-live-def">${esc(r.summary)}</div>
+      <div class="st-rel-live-test"><strong>Prueba:</strong> ${esc(r.testQuestion)}</div>
+      <div class="st-rel-live-ex"><span class="st-rel-live-ex-kicker">Palabras clave</span> ${esc(r.keywordsEs)} <span class="st-rel-live-ref">(${esc(r.keywordsEn)})</span></div>
+    `;
+  }
+
+  function previewRelDetail(kind, itemId) {
+    const box = document.getElementById('st-rel-live-preview');
+    if (box) box.innerHTML = buildRelPreviewInnerHtml(kind, itemId);
+  }
+
+  function assignRelationFromPanel(lineId, kind, relId) {
+    const ln = state.lines.find(l => l.id === lineId);
+    if (!ln) return;
+    pushUndo();
+    if (kind === 'gen') {
+      ln.type = 'Genitive';
+      ln.rel = '';
+      ln.genRel = (ln.genRel === relId) ? '' : relId;
+      relPanelTabOverride = 'gen';
+    } else {
+      if (ln.type === 'Genitive' || !ln.type) ln.type = 'Prepositional';
+      ln.genRel = '';
+      ln.rel = (ln.rel === relId) ? '' : relId;
+      relPanelTabOverride = 'core';
+    }
+    state.selectedLineId = lineId;
+    saveStorage();
+    render();
+  }
+
+  function clearLineRelation(lineId) {
+    const ln = state.lines.find(l => l.id === lineId);
+    if (!ln || (!ln.genRel && !ln.rel)) return;
+    pushUndo();
+    ln.genRel = '';
+    ln.rel = '';
+    saveStorage();
+    render();
+  }
+
+  function stepSelectedLine(delta) {
+    if (!state.lines || !state.lines.length) return;
+    let curIdx = state.selectedLineId ? state.lines.findIndex(l => l.id === state.selectedLineId) : 0;
+    if (curIdx < 0) curIdx = 0;
+    const nextIdx = Math.max(0, Math.min(state.lines.length - 1, curIdx + delta));
+    state.selectedLineId = state.lines[nextIdx].id;
+    relPanelTabOverride = null;
+    render();
+  }
+
+  function renderSideRelationMatrixCard(selLn, liveHint) {
+    if (!selLn || (state.currentPass !== 4 && state.currentPass !== 6)) return '';
+    const activeTab = relPanelTabOverride || (selLn.type === 'Genitive' ? 'gen' : 'core');
+    const curIdx = state.lines.findIndex(l => l.id === selLn.id);
+    const hasAnyRel = !!(selLn.genRel || selLn.rel);
+
+    let pillsHtml = '';
+    let initialPreviewHtml = '';
+
+    if (activeTab === 'gen') {
+      const commonList = K.GENITIVES_19.filter(g => g.group === 'common');
+      const lessList = K.GENITIVES_19.filter(g => g.group !== 'common');
+      const renderGenPill = g => {
+        const isAct = selLn.genRel === g.id;
+        const isSug = liveHint && liveHint.suggestedGen === g.id && !selLn.genRel;
+        const lbl = g.cleanEs || g.es.replace(/^\d+\.\s*/, '');
+        return `<button type="button" class="st-rel-pill-btn gen ${isAct ? 'active' : ''} ${isSug ? 'suggested' : ''}"
+          title="${esc(lbl)} (${esc(g.en)})"
+          onmouseenter="PhrasingStudio.previewRelDetail('gen', '${g.id}')"
+          onfocus="PhrasingStudio.previewRelDetail('gen', '${g.id}')"
+          onclick="PhrasingStudio.assignRelationFromPanel('${esc(selLn.id)}', 'gen', '${g.id}')">${esc(lbl)}${isSug ? ' ★' : ''}</button>`;
+      };
+      pillsHtml = `
+        <div class="st-rel-group-lbl">Más Comunes <span>(Most Common · 8)</span></div>
+        <div class="st-rel-pill-grid">${commonList.map(renderGenPill).join('')}</div>
+        <div class="st-rel-group-lbl" style="margin-top:8px;">Menos Comunes <span>(Less Common · 11)</span></div>
+        <div class="st-rel-pill-grid">${lessList.map(renderGenPill).join('')}</div>
+      `;
+      const defaultGenId = selLn.genRel || (liveHint && liveHint.suggestedGen) || 'Attributed';
+      initialPreviewHtml = buildRelPreviewInnerHtml('gen', defaultGenId);
+    } else {
+      const pt = K.getPhraseType(selLn.type);
+      const allowedSet = (pt && Array.isArray(pt.allowedRels) && pt.allowedRels.length) ? new Set(pt.allowedRels) : null;
+      const famReit = K.RELATIONSHIPS_27.filter(r => r.family === 'reiteracion');
+      const famDist = K.RELATIONSHIPS_27.filter(r => r.family === 'distinta');
+      const famCont = K.RELATIONSHIPS_27.filter(r => r.family === 'contraria');
+      const renderCorePill = r => {
+        const isAct = selLn.rel === r.id;
+        const isSug = liveHint && liveHint.suggestedRel === r.id && !selLn.rel;
+        const isDim = allowedSet && !allowedSet.has(r.id) && !isAct;
+        const shortEs = r.es.includes(': ') ? r.es.split(': ').slice(1).join(': ') : r.es;
+        return `<button type="button" class="st-rel-pill-btn core ${isAct ? 'active' : ''} ${isSug ? 'suggested' : ''} ${isDim ? 'dim' : ''}"
+          title="${esc(r.es)} (${esc(r.en)})"
+          onmouseenter="PhrasingStudio.previewRelDetail('core', '${r.id}')"
+          onfocus="PhrasingStudio.previewRelDetail('core', '${r.id}')"
+          onclick="PhrasingStudio.assignRelationFromPanel('${esc(selLn.id)}', 'core', '${r.id}')">${esc(shortEs)}${isSug ? ' ★' : ''}</button>`;
+      };
+      pillsHtml = `
+        <div class="st-rel-group-lbl fam-reit">Apoyo por Reiteración <span>(15)</span></div>
+        <div class="st-rel-pill-grid">${famReit.map(renderCorePill).join('')}</div>
+        <div class="st-rel-group-lbl fam-dist" style="margin-top:8px;">Apoyo por Declaración Distinta <span>(11)</span></div>
+        <div class="st-rel-pill-grid">${famDist.map(renderCorePill).join('')}</div>
+        <div class="st-rel-group-lbl fam-cont" style="margin-top:8px;">Apoyo por Declaración Contraria <span>(1)</span></div>
+        <div class="st-rel-pill-grid">${famCont.map(renderCorePill).join('')}</div>
+      `;
+      const defaultCoreId = selLn.rel || (liveHint && liveHint.suggestedRel) || 'Ground';
+      initialPreviewHtml = buildRelPreviewInnerHtml('core', defaultCoreId);
+    }
+
+    return `
+      <div class="st-side-box st-rel-matrix-card">
+        <div class="st-rel-matrix-top">
+          <div class="st-rel-tabs" role="tablist" aria-label="Categorías de relaciones DIALS">
+            <button type="button" class="st-rel-tab core ${activeTab === 'core' ? 'active' : ''}" onclick="PhrasingStudio.setRelPanelTab('core')">Principales (27)</button>
+            <button type="button" class="st-rel-tab gen ${activeTab === 'gen' ? 'active' : ''}" onclick="PhrasingStudio.setRelPanelTab('gen')">Genitivos (19)</button>
+          </div>
+          <div class="st-rel-line-nav">
+            <button type="button" class="st-rel-nav-btn" onclick="PhrasingStudio.stepSelectedLine(-1)" ${curIdx <= 0 ? 'disabled' : ''} title="Frase anterior">↑</button>
+            <button type="button" class="st-rel-nav-btn" onclick="PhrasingStudio.stepSelectedLine(1)" ${curIdx >= state.lines.length - 1 ? 'disabled' : ''} title="Siguiente frase">↓</button>
+          </div>
+        </div>
+        <div class="st-rel-matrix-body">
+          ${pillsHtml}
+        </div>
+        <div id="st-rel-live-preview" class="st-rel-live-card">
+          ${initialPreviewHtml}
+        </div>
+        <div class="st-rel-matrix-foot">
+          <button type="button" class="st-rel-clear-btn" onclick="PhrasingStudio.clearLineRelation('${esc(selLn.id)}')" ${hasAnyRel ? '' : 'disabled'}>
+            ✕ Limpiar relación
+          </button>
+          <span class="st-rel-foot-hint">Pasa el cursor para ver ejemplo · Clic para asignar</span>
+        </div>
+      </div>
     `;
   }
 
@@ -2928,6 +3096,7 @@ window.PhrasingStudio = (function () {
               </div>
             ` : ''}
           </div>
+          ${renderSideRelationMatrixCard(selLn, liveHint)}
         `;
       }
 
@@ -3360,7 +3529,12 @@ window.PhrasingStudio = (function () {
     goToPass,
     setSubStage4: s => { state.subStage4 = s; state.feedback = null; saveStorage(); render(); },
     setRightTab: t => { state.rightTab = t; saveStorage(); render(); },
-    selectLine: id => { state.selectedLineId = id; render(); },
+    selectLine: id => { if (state.selectedLineId !== id) relPanelTabOverride = null; state.selectedLineId = id; render(); },
+    setRelPanelTab: t => { relPanelTabOverride = t; render(); },
+    previewRelDetail,
+    assignRelationFromPanel,
+    clearLineRelation,
+    stepSelectedLine,
     splitLineAtWord,
     mergeWithPrev,
     addBlankOrSplitLineAfter,
