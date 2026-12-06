@@ -65,11 +65,11 @@ window.ArcingStudio = (function () {
         const p = JSON.parse(raw);
         if (p && typeof p === 'object') {
           state = Object.assign(state, p);
-          if (!Array.isArray(state.propositions) || !state.propositions.length) {
-            state.propositions = JSON.parse(JSON.stringify(defaultSample.workedSolution.propositions));
+          if (!Array.isArray(state.propositions)) {
+            state.propositions = state.rawText ? [] : JSON.parse(JSON.stringify(defaultSample.workedSolution.propositions));
           }
           if (!Array.isArray(state.arcs)) state.arcs = [];
-          Engine.recomputeLabels(state.propositions);
+          if (state.propositions.length) Engine.recomputeLabels(state.propositions);
         }
       }
     } catch (e) {}
@@ -444,6 +444,10 @@ window.ArcingStudio = (function () {
   }
 
   function runOfflineAutoArc() {
+    if (!state.rawText || !state.rawText.trim()) {
+      alert('Carga primero un pasaje bíblico desde la barra superior 📖 PASAJE o en el Paso 0.');
+      return;
+    }
     pushUndo();
     const verses = Engine.parseVerses(state.rawText);
     const draft = Engine.autoArcOffline(verses);
@@ -1392,7 +1396,7 @@ window.ArcingStudio = (function () {
       <div class="st-shell st-exec" onclick="if(!event.target.closest('.st-dropdown')) ArcingStudio.closeExportMenu()">
         <div class="st-header st-exec-header">
           <div class="st-exec-title">
-            <div class="st-kicker">Paso 3 · Arqueo Bíblico (Arcing) · 18 Relaciones · Arcos Curvos</div>
+            <div class="st-kicker">Módulo 4 · Arqueo / Arcing · 18+4 Relaciones · Arcos Curvos</div>
             <h3 class="st-main-title">🏹 ${esc(state.passageRef)}</h3>
             <div class="st-sub-meta">
               <span class="st-meta-chip">☰ ${state.propositions.length} proposiciones</span>
@@ -1423,7 +1427,9 @@ window.ArcingStudio = (function () {
                   </div>
                 ` : ''}
               </div>
-              <button type="button" class="st-btn secondary st-sm" onclick="ArcingStudio.openSavedModal()">📂 Estudios (${getSavedList().length})</button>
+              <button type="button" class="st-btn secondary st-sm" onclick="ArcingStudio.openSavedModal()" title="Estudios guardados en la caché de este navegador">🗂️ En navegador (${getSavedList().length})</button>
+              <button type="button" class="st-btn secondary st-sm" onclick="ArcingStudio.jumpToCourseStep(1, '1.1')" title="Ir al Curso Oficial EQUIP de Arcing (11 Lecciones)">🎓 Curso</button>
+              <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="if(window.EBIStudiesStore) EBIStudiesStore.clearCurrentTab('mesa-arcing')" title="Borrar únicamente este módulo (Arcing)">🧹 Borrar módulo</button>
               <button type="button" class="st-btn secondary st-sm" onclick="if(window.selectMainSection) window.selectMainSection('configGeneral')" title="${esc(gAi.label || 'Configurar API Key Global')}">
                 ⚙️ <span class="st-ai-dot ${gAi.ready ? 'on' : ''}"></span>${gAi.ready ? (gAi.apiMode === 'paid' ? 'Activa (Pago)' : 'Activa (Global)') : 'Solo Offline'}
               </button>
@@ -1445,6 +1451,20 @@ window.ArcingStudio = (function () {
               </button>
             `;
           }).join('<span class="st-step-link"></span>')}
+        </div>
+
+        <div class="st-ribbon arc-ribbon">
+          <div class="st-ribbon-group">
+            <span class="st-ribbon-label">🏹 Herramientas Arcing</span>
+            <label class="st-switch ${state.showExtended ? 'on' : ''}" title="Mostrar u ocultar las 4 relaciones extendidas del Paso 4.5 (B/A, Gen/Sp, F/I, Ant/Ful)">
+              <input type="checkbox" ${state.showExtended ? 'checked' : ''} onchange="ArcingStudio.toggleExtendedRels(this.checked)" /> +4 Rels Extendidas
+            </label>
+          </div>
+          <div class="st-ribbon-auto-group">
+            <button type="button" class="st-brush-pill st-auto-color" onclick="ArcingStudio.runOfflineAutoArc()" title="Generar borrador completo de arcos curvos multinivel 100% offline">🪄 Auto-arquear</button>
+            <button type="button" class="st-brush-pill" onclick="ArcingStudio.runOfflineReview()" title="Revisar estructura lógica y relaciones offline">✅ Revisar</button>
+            ${state.arcs.length ? `<button type="button" class="st-brush-pill" onclick="ArcingStudio.clearAllArcs()" title="Borrar solo los arcos curvos conservando proposiciones">🗑️</button>` : ''}
+          </div>
         </div>
 
         <div class="st-workspace">
@@ -1473,8 +1493,31 @@ window.ArcingStudio = (function () {
   loadStorage();
   document.addEventListener('DOMContentLoaded', render);
 
+  function resetModule() {
+    undoStack = [];
+    arcPickFirstBlock = null;
+    editingPropId = null;
+    ctxState = null;
+    exportMenuOpen = false;
+    state.currentStep = 0;
+    state.passageRef = 'Sin pasaje cargado';
+    state.bibleMeta = null;
+    state.rawText = '';
+    state.propositions = [];
+    state.arcs = [];
+    state.selectedArcId = null;
+    state.selectedPropId = null;
+    state.mainSummary = '';
+    state.application = '';
+    state.feedback = null;
+    state.tutorChat = [];
+    saveStorage();
+    render();
+  }
+
   return {
     render,
+    resetModule,
     redrawArcs: () => requestAnimationFrame(drawCurvedArcsSvg),
     undo,
     hasReturnContext: () => returnToStudioFlag,
