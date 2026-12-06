@@ -3,29 +3,29 @@
    Soporte completo para Modo Claro y Modo Oscuro (body.dark-mode)
    ============================================================================ */
 :root {
-  --fs-surface: #ffffff;
-  --fs-surface-alt: #f8fafc;
-  --fs-ink: #0f172a;
-  --fs-muted: #64748b;
-  --fs-primary: #1e3c72;
-  --fs-primary-2: #2a5298;
-  --fs-gold: #b45309;
-  --fs-gold-soft: #fef9e7;
-  --fs-border: #dce3ec;
-  --fs-success: #15803d;
+  --fs-surface: var(--ui-surface, #ffffff);
+  --fs-surface-alt: var(--ui-surface-subtle, #f8fafc);
+  --fs-ink: var(--ui-text, #0f172a);
+  --fs-muted: var(--ui-text-muted, #64748b);
+  --fs-primary: var(--ui-primary, #1e3a8a);
+  --fs-primary-2: var(--ui-primary-hover, #1d4ed8);
+  --fs-gold: var(--ui-gold, #b45309);
+  --fs-gold-soft: var(--ui-gold-soft, #fef9e7);
+  --fs-border: var(--ui-border, #e2e8f0);
+  --fs-success: var(--ui-success, #15803d);
 }
 
 body.dark-mode {
-  --fs-surface: #151b28;
-  --fs-surface-alt: #1e293b;
-  --fs-ink: #f1f5f9;
-  --fs-muted: #94a3b8;
-  --fs-primary: #38bdf8;
-  --fs-primary-2: #0284c7;
-  --fs-gold: #eab308;
-  --fs-gold-soft: #292524;
-  --fs-border: #334155;
-  --fs-success: #4ade80;
+  --fs-surface: var(--ui-surface, #111827);
+  --fs-surface-alt: var(--ui-surface-muted, #1e293b);
+  --fs-ink: var(--ui-text, #f8fafc);
+  --fs-muted: var(--ui-text-muted, #94a3b8);
+  --fs-primary: var(--ui-primary, #3b82f6);
+  --fs-primary-2: var(--ui-primary-hover, #60a5fa);
+  --fs-gold: var(--ui-gold, #f59e0b);
+  --fs-gold-soft: rgba(245, 158, 11, 0.14);
+  --fs-border: var(--ui-border, #283548);
+  --fs-success: var(--ui-success, #4ade80);
 }
 
 /* Conmutador Superior en #mesa-herramientas (Estudio Guiado vs Lienzo Libre) */

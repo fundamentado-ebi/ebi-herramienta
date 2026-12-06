@@ -1961,10 +1961,10 @@ window.PhrasingStudio = (function () {
         </div>
         <div class="st-ribbon-auto-group">
           ${hasEngine ? `
-            <button type="button" class="st-brush-pill st-auto-color" onclick="PhrasingStudio.autoColorLines('all', false)" title="Colorear automáticamente (motor morfológico offline) todas las palabras sin color del pasaje visible">🪄 Auto-colorear</button>
-            <button type="button" class="st-brush-pill" onclick="PhrasingStudio.autoColorLines('line', true)" title="Recolorear solo la frase seleccionada con el motor offline">🪄 Frase</button>
+            <button type="button" class="st-brush-pill st-auto-color" onclick="PhrasingStudio.autoColorLines('all', false)" title="Colorear automáticamente (motor morfológico offline) todas las palabras sin color del pasaje visible">${window.EBIIcons ? EBIIcons.svg('wand', 13) : ''} Auto-colorear</button>
+            <button type="button" class="st-brush-pill" onclick="PhrasingStudio.autoColorLines('line', true)" title="Recolorear solo la frase seleccionada con el motor offline">${window.EBIIcons ? EBIIcons.svg('wand', 13) : ''} Frase</button>
           ` : ''}
-          <button type="button" class="st-brush-pill" onclick="PhrasingStudio.clearAllColorsAndNotes()" title="Limpiar solo colores y notas conservando frases">🗑️</button>
+          <button type="button" class="st-brush-pill" onclick="PhrasingStudio.clearAllColorsAndNotes()" title="Limpiar solo colores y notas conservando frases">${window.EBIIcons ? EBIIcons.svg('trash', 13) : ''}</button>
         </div>
       </div>
     `;
@@ -2014,24 +2014,24 @@ window.PhrasingStudio = (function () {
         <div class="st-header st-exec-header">
           <div class="st-exec-title">
             <div class="st-kicker">Módulo 3 · Fraseo DIALS · 9 Colores · Strong · Notas</div>
-            <h3 class="st-main-title">📐 ${esc(state.passageRef)}</h3>
+            <h3 class="st-main-title">${window.EBIIcons ? EBIIcons.svg('indent', 19) : ''} ${esc(state.passageRef)}</h3>
             <div class="st-sub-meta">
-              <span class="st-meta-chip">📖 ${state.verses.length} versículo${state.verses.length === 1 ? '' : 's'}</span>
-              <span class="st-meta-chip">☰ ${state.lines.length} frase${state.lines.length === 1 ? '' : 's'}</span>
-              ${window.ExegesisLinguistics ? '<span class="st-meta-chip ok" title="Motor morfosintáctico offline profundo activo">🧠 Motor Offline Pro</span>' : ''}
-              ${activeBrush ? `<span class="st-meta-chip brush">🖌️ ${esc(activeBrush === 'eraser' ? 'Borrador' : activeBrush.label)}</span>` : ''}
+              <span class="st-meta-chip">${state.verses.length} versículo${state.verses.length === 1 ? '' : 's'}</span>
+              <span class="st-meta-chip">${state.lines.length} frase${state.lines.length === 1 ? '' : 's'}</span>
+              ${window.ExegesisLinguistics ? '<span class="st-meta-chip ok" title="Motor morfosintáctico offline profundo activo">Motor Offline Pro</span>' : ''}
+              ${activeBrush ? `<span class="st-meta-chip brush">${esc(activeBrush === 'eraser' ? 'Borrador' : activeBrush.label)}</span>` : ''}
             </div>
           </div>
           <div class="st-exec-right">
             <div class="st-seg" role="tablist" aria-label="Modo de estudio">
-              <button type="button" class="st-seg-btn ${state.mode === 'offline' ? 'active' : ''}" onclick="PhrasingStudio.setMode('offline')" title="Modo A: motor morfosintáctico local, 9 Biblias, auto-división, auto-coloreado y reglas del curso (100% offline)">🧭 Modo A · Offline</button>
-              <button type="button" class="st-seg-btn ${state.mode === 'copilot' ? 'active' : ''}" onclick="PhrasingStudio.setMode('copilot')" title="Modo B1: tú fraseas y el Tutor IA te da pistas socráticas y evalúa">🤝 B1 · Co-piloto IA</button>
-              <button type="button" class="st-seg-btn ${state.mode === 'autopilot' ? 'active' : ''}" onclick="PhrasingStudio.setMode('autopilot')" title="Modo B2: la IA ejecuta los 5 pases y te explica cada decisión">🤖 B2 · Demo IA</button>
+              <button type="button" class="st-seg-btn ${state.mode === 'offline' ? 'active' : ''}" onclick="PhrasingStudio.setMode('offline')" title="Modo A: motor morfosintáctico local, 9 Biblias, auto-división, auto-coloreado y reglas del curso (100% offline)">${window.EBIIcons ? EBIIcons.svg('compass', 13) : ''} Modo A · Offline</button>
+              <button type="button" class="st-seg-btn ${state.mode === 'copilot' ? 'active' : ''}" onclick="PhrasingStudio.setMode('copilot')" title="Modo B1: tú fraseas y el Tutor IA te da pistas socráticas y evalúa">${window.EBIIcons ? EBIIcons.svg('users', 13) : ''} B1 · Co-piloto IA</button>
+              <button type="button" class="st-seg-btn ${state.mode === 'autopilot' ? 'active' : ''}" onclick="PhrasingStudio.setMode('autopilot')" title="Modo B2: la IA ejecuta los 5 pases y te explica cada decisión">${window.EBIIcons ? EBIIcons.svg('bot', 13) : ''} B2 · Demo IA</button>
             </div>
             <div class="st-top-controls">
               <button type="button" class="st-icon-btn" onclick="PhrasingStudio.undo()" ${undoStack.length ? '' : 'disabled'} title="Deshacer último cambio">↶</button>
               <div class="st-dropdown ${exportMenuOpen ? 'open' : ''}">
-                <button type="button" class="st-btn primary st-sm" onclick="event.stopPropagation(); PhrasingStudio.toggleExportMenu()" ${exportBusy ? 'disabled' : ''}>📤 Exportar ▾</button>
+                <button type="button" class="st-btn primary st-sm" onclick="event.stopPropagation(); PhrasingStudio.toggleExportMenu()" ${exportBusy ? 'disabled' : ''}>${window.EBIIcons ? EBIIcons.svg('upload', 13) : ''} Exportar ▾</button>
                 ${exportMenuOpen ? `
                   <div class="st-dropdown-menu" onclick="event.stopPropagation(); PhrasingStudio.closeExportMenu()">
                     <button type="button" onclick="PhrasingStudio.exportDocument('png')">📸 Imagen PNG (colores y notas)</button>
@@ -2044,11 +2044,11 @@ window.PhrasingStudio = (function () {
                   </div>
                 ` : ''}
               </div>
-              <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.openSavedModal()" title="Estudios guardados en la caché de este navegador">🗂️ En navegador (${getSavedStudies().length})</button>
-              <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.jumpToCourseStep(1, '1.1')" title="Ir al Curso Oficial EQUIP de Fraseo DIALS (10 Lecciones)">🎓 Curso</button>
-              <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="if(window.EBIStudiesStore) EBIStudiesStore.clearCurrentTab('mesa-herramientas')" title="Borrar únicamente este módulo (Fraseo DIALS)">🧹 Borrar módulo</button>
+              <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.openSavedModal()" title="Estudios guardados en la caché de este navegador">${window.EBIIcons ? EBIIcons.svg('database', 13) : ''} En navegador (${getSavedStudies().length})</button>
+              <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.jumpToCourseStep(1, '1.1')" title="Ir al Curso Oficial EQUIP de Fraseo DIALS (10 Lecciones)">${window.EBIIcons ? EBIIcons.svg('graduation-cap', 14) : ''} Curso</button>
+              <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="if(window.EBIStudiesStore) EBIStudiesStore.clearCurrentTab('mesa-herramientas')" title="Borrar únicamente este módulo (Fraseo DIALS)">${window.EBIIcons ? EBIIcons.svg('eraser', 13) : ''} Borrar módulo</button>
               <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.openAiModal()" title="Configurar IA (opcional)">
-                ⚙️ <span class="st-ai-dot ${aiReady ? 'on' : ''}"></span>${esc(getAiStatusBadgeText())}
+                ${window.EBIIcons ? EBIIcons.svg('settings', 13) : ''} <span class="st-ai-dot ${aiReady ? 'on' : ''}"></span>${esc(getAiStatusBadgeText())}
               </button>
             </div>
           </div>
