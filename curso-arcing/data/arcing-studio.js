@@ -1397,24 +1397,24 @@ window.ArcingStudio = (function () {
         <div class="st-header st-exec-header">
           <div class="st-exec-title">
             <div class="st-kicker">Módulo 4 · Arqueo / Arcing · 18+4 Relaciones · Arcos Curvos</div>
-            <h3 class="st-main-title">🏹 ${esc(state.passageRef)}</h3>
+            <h3 class="st-main-title">${window.EBIIcons ? EBIIcons.svg('spline', 19) : ''} ${esc(state.passageRef)}</h3>
             <div class="st-sub-meta">
-              <span class="st-meta-chip">☰ ${state.propositions.length} proposiciones</span>
-              <span class="st-meta-chip">⌒ ${state.arcs.length} arco${state.arcs.length === 1 ? '' : 's'} curvo${state.arcs.length === 1 ? '' : 's'}</span>
+              <span class="st-meta-chip">${state.propositions.length} proposiciones</span>
+              <span class="st-meta-chip">${state.arcs.length} arco${state.arcs.length === 1 ? '' : 's'} curvo${state.arcs.length === 1 ? '' : 's'}</span>
               ${hasFullSpan ? '<span class="st-meta-chip ok">★ Flujo completo</span>' : ''}
-              <span class="st-meta-chip ok">🧠 Motor Arcing Pro</span>
+              <span class="st-meta-chip ok">Motor Arcing Pro</span>
             </div>
           </div>
           <div class="st-exec-right">
             <div class="st-seg" role="tablist" aria-label="Modo de estudio Arcing">
-              <button type="button" class="st-seg-btn ${state.mode === 'offline' ? 'active' : ''}" onclick="ArcingStudio.setMode('offline')">🧭 Modo A · Offline</button>
-              <button type="button" class="st-seg-btn ${state.mode === 'copilot' ? 'active' : ''}" onclick="ArcingStudio.setMode('copilot')">🤝 B1 · Co-piloto IA</button>
-              <button type="button" class="st-seg-btn ${state.mode === 'autopilot' ? 'active' : ''}" onclick="ArcingStudio.setMode('autopilot')">🤖 B2 · Demo IA</button>
+              <button type="button" class="st-seg-btn ${state.mode === 'offline' ? 'active' : ''}" onclick="ArcingStudio.setMode('offline')">${window.EBIIcons ? EBIIcons.svg('compass', 13) : ''} Modo A · Offline</button>
+              <button type="button" class="st-seg-btn ${state.mode === 'copilot' ? 'active' : ''}" onclick="ArcingStudio.setMode('copilot')">${window.EBIIcons ? EBIIcons.svg('users', 13) : ''} B1 · Co-piloto IA</button>
+              <button type="button" class="st-seg-btn ${state.mode === 'autopilot' ? 'active' : ''}" onclick="ArcingStudio.setMode('autopilot')">${window.EBIIcons ? EBIIcons.svg('bot', 13) : ''} B2 · Demo IA</button>
             </div>
             <div class="st-top-controls">
               <button type="button" class="st-icon-btn" onclick="ArcingStudio.undo()" ${undoStack.length ? '' : 'disabled'} title="Deshacer">↶</button>
               <div class="st-dropdown ${exportMenuOpen ? 'open' : ''}">
-                <button type="button" class="st-btn primary st-sm" onclick="event.stopPropagation(); ArcingStudio.toggleExportMenu()" ${exportBusy ? 'disabled' : ''}>📤 Exportar ▾</button>
+                <button type="button" class="st-btn primary st-sm" onclick="event.stopPropagation(); ArcingStudio.toggleExportMenu()" ${exportBusy ? 'disabled' : ''}>${window.EBIIcons ? EBIIcons.svg('upload', 13) : ''} Exportar ▾</button>
                 ${exportMenuOpen ? `
                   <div class="st-dropdown-menu" onclick="event.stopPropagation(); ArcingStudio.closeExportMenu()">
                     <button type="button" onclick="ArcingStudio.exportDocument('png')">📸 Imagen PNG (con arcos curvos)</button>
@@ -1427,11 +1427,11 @@ window.ArcingStudio = (function () {
                   </div>
                 ` : ''}
               </div>
-              <button type="button" class="st-btn secondary st-sm" onclick="ArcingStudio.openSavedModal()" title="Estudios guardados en la caché de este navegador">🗂️ En navegador (${getSavedList().length})</button>
-              <button type="button" class="st-btn secondary st-sm" onclick="ArcingStudio.jumpToCourseStep(1, '1.1')" title="Ir al Curso Oficial EQUIP de Arcing (11 Lecciones)">🎓 Curso</button>
-              <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="if(window.EBIStudiesStore) EBIStudiesStore.clearCurrentTab('mesa-arcing')" title="Borrar únicamente este módulo (Arcing)">🧹 Borrar módulo</button>
+              <button type="button" class="st-btn secondary st-sm" onclick="ArcingStudio.openSavedModal()" title="Estudios guardados en la caché de este navegador">${window.EBIIcons ? EBIIcons.svg('database', 13) : ''} En navegador (${getSavedList().length})</button>
+              <button type="button" class="st-btn secondary st-sm" onclick="ArcingStudio.jumpToCourseStep(1, '1.1')" title="Ir al Curso Oficial EQUIP de Arcing (11 Lecciones)">${window.EBIIcons ? EBIIcons.svg('graduation-cap', 14) : ''} Curso</button>
+              <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="if(window.EBIStudiesStore) EBIStudiesStore.clearCurrentTab('mesa-arcing')" title="Borrar únicamente este módulo (Arcing)">${window.EBIIcons ? EBIIcons.svg('eraser', 13) : ''} Borrar módulo</button>
               <button type="button" class="st-btn secondary st-sm" onclick="if(window.selectMainSection) window.selectMainSection('configGeneral')" title="${esc(gAi.label || 'Configurar API Key Global')}">
-                ⚙️ <span class="st-ai-dot ${gAi.ready ? 'on' : ''}"></span>${gAi.ready ? (gAi.apiMode === 'paid' ? 'Activa (Pago)' : 'Activa (Global)') : 'Solo Offline'}
+                ${window.EBIIcons ? EBIIcons.svg('settings', 13) : ''} <span class="st-ai-dot ${gAi.ready ? 'on' : ''}"></span>${gAi.ready ? (gAi.apiMode === 'paid' ? 'Activa (Pago)' : 'Activa (Global)') : 'Solo Offline'}
               </button>
             </div>
           </div>
@@ -1455,15 +1455,15 @@ window.ArcingStudio = (function () {
 
         <div class="st-ribbon arc-ribbon">
           <div class="st-ribbon-group">
-            <span class="st-ribbon-label">🏹 Herramientas Arcing</span>
+            <span class="st-ribbon-label">${window.EBIIcons ? EBIIcons.svg('spline', 13) : ''} Herramientas Arcing</span>
             <label class="st-switch ${state.showExtended ? 'on' : ''}" title="Mostrar u ocultar las 4 relaciones extendidas del Paso 4.5 (B/A, Gen/Sp, F/I, Ant/Ful)">
               <input type="checkbox" ${state.showExtended ? 'checked' : ''} onchange="ArcingStudio.toggleExtendedRels(this.checked)" /> +4 Rels Extendidas
             </label>
           </div>
           <div class="st-ribbon-auto-group">
-            <button type="button" class="st-brush-pill st-auto-color" onclick="ArcingStudio.runOfflineAutoArc()" title="Generar borrador completo de arcos curvos multinivel 100% offline">🪄 Auto-arquear</button>
-            <button type="button" class="st-brush-pill" onclick="ArcingStudio.runOfflineReview()" title="Revisar estructura lógica y relaciones offline">✅ Revisar</button>
-            ${state.arcs.length ? `<button type="button" class="st-brush-pill" onclick="ArcingStudio.clearAllArcs()" title="Borrar solo los arcos curvos conservando proposiciones">🗑️</button>` : ''}
+            <button type="button" class="st-brush-pill st-auto-color" onclick="ArcingStudio.runOfflineAutoArc()" title="Generar borrador completo de arcos curvos multinivel 100% offline">${window.EBIIcons ? EBIIcons.svg('wand', 13) : ''} Auto-arquear</button>
+            <button type="button" class="st-brush-pill" onclick="ArcingStudio.runOfflineReview()" title="Revisar estructura lógica y relaciones offline">${window.EBIIcons ? EBIIcons.svg('check', 13) : ''} Revisar</button>
+            ${state.arcs.length ? `<button type="button" class="st-brush-pill" onclick="ArcingStudio.clearAllArcs()" title="Borrar solo los arcos curvos conservando proposiciones">${window.EBIIcons ? EBIIcons.svg('trash', 13) : ''}</button>` : ''}
           </div>
         </div>
 
