@@ -1485,24 +1485,24 @@ window.DiagrammingStudio = (function () {
         <div class="st-header st-exec-header">
           <div class="st-exec-title">
             <div class="st-kicker">Módulo 5 · Diagramación Sintáctica (Reed-Kellogg / BASDIAG) · 19 Símbolos</div>
-            <h3 class="st-main-title">🔬 ${esc(state.passageRef)}</h3>
+            <h3 class="st-main-title">${window.EBIIcons ? EBIIcons.svg('network', 19) : ''} ${esc(state.passageRef)}</h3>
             <div class="st-sub-meta">
-              <span class="st-meta-chip">🧩 ${state.nodes.length} pieza${state.nodes.length === 1 ? '' : 's'}</span>
-              <span class="st-meta-chip ${rev.coveragePct === 100 && state.nodes.length ? 'ok' : ''}">📊 Cobertura ${rev.coveragePct}%</span>
-              <span class="st-meta-chip ok">🧠 Motor BASDIAG Pro</span>
+              <span class="st-meta-chip">${state.nodes.length} pieza${state.nodes.length === 1 ? '' : 's'}</span>
+              <span class="st-meta-chip ${rev.coveragePct === 100 && state.nodes.length ? 'ok' : ''}">Cobertura ${rev.coveragePct}%</span>
+              <span class="st-meta-chip ok">Motor BASDIAG Pro</span>
             </div>
           </div>
 
           <div class="st-exec-right">
             <div class="st-seg" role="tablist" aria-label="Modo de estudio Diagramming">
-              <button type="button" class="st-seg-btn ${state.mode === 'offline' ? 'active' : ''}" onclick="DiagrammingStudio.setMode('offline')">🧭 Modo A · Offline</button>
-              <button type="button" class="st-seg-btn ${state.mode === 'copilot' ? 'active' : ''}" onclick="DiagrammingStudio.setMode('copilot')">🤝 B1 · Co-piloto IA</button>
-              <button type="button" class="st-seg-btn ${state.mode === 'autopilot' ? 'active' : ''}" onclick="DiagrammingStudio.setMode('autopilot')">🤖 B2 · Demo IA</button>
+              <button type="button" class="st-seg-btn ${state.mode === 'offline' ? 'active' : ''}" onclick="DiagrammingStudio.setMode('offline')">${window.EBIIcons ? EBIIcons.svg('compass', 13) : ''} Modo A · Offline</button>
+              <button type="button" class="st-seg-btn ${state.mode === 'copilot' ? 'active' : ''}" onclick="DiagrammingStudio.setMode('copilot')">${window.EBIIcons ? EBIIcons.svg('users', 13) : ''} B1 · Co-piloto IA</button>
+              <button type="button" class="st-seg-btn ${state.mode === 'autopilot' ? 'active' : ''}" onclick="DiagrammingStudio.setMode('autopilot')">${window.EBIIcons ? EBIIcons.svg('bot', 13) : ''} B2 · Demo IA</button>
             </div>
             <div class="st-top-controls">
               <button type="button" class="st-icon-btn" onclick="DiagrammingStudio.undo()" ${undoStack.length ? '' : 'disabled'} title="Deshacer (Ctrl+Z)">↶</button>
               <div class="st-dropdown ${exportMenuOpen ? 'open' : ''}">
-                <button type="button" class="st-btn primary st-sm" onclick="event.stopPropagation(); DiagrammingStudio.toggleExportMenu()" ${exportBusy ? 'disabled' : ''}>📤 Exportar ▾</button>
+                <button type="button" class="st-btn primary st-sm" onclick="event.stopPropagation(); DiagrammingStudio.toggleExportMenu()" ${exportBusy ? 'disabled' : ''}>${window.EBIIcons ? EBIIcons.svg('upload', 13) : ''} Exportar ▾</button>
                 ${exportMenuOpen ? `
                   <div class="st-dropdown-menu" onclick="event.stopPropagation(); DiagrammingStudio.closeExportMenu()">
                     <button type="button" onclick="DiagrammingStudio.exportSvg()">📐 SVG Vectorial (Nítido)</button>
@@ -1515,11 +1515,11 @@ window.DiagrammingStudio = (function () {
                   </div>
                 ` : ''}
               </div>
-              <button type="button" class="st-btn secondary st-sm" onclick="DiagrammingStudio.toggleSavedModal(true)" title="Estudios guardados en la caché de este navegador">🗂️ En navegador (${getSavedList().length})</button>
-              <button type="button" class="st-btn secondary st-sm" onclick="GrammarCourseViewer.openLesson(1)" title="Ir al Curso Oficial EQUIP de Grammar &amp; Diagramming (6 Lecciones)">🎓 Curso</button>
-              <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="if(window.EBIStudiesStore) EBIStudiesStore.clearCurrentTab('mesa-diagramming')" title="Borrar únicamente este módulo (Diagramming)">🧹 Borrar módulo</button>
+              <button type="button" class="st-btn secondary st-sm" onclick="DiagrammingStudio.toggleSavedModal(true)" title="Estudios guardados en la caché de este navegador">${window.EBIIcons ? EBIIcons.svg('database', 13) : ''} En navegador (${getSavedList().length})</button>
+              <button type="button" class="st-btn secondary st-sm" onclick="GrammarCourseViewer.openLesson(1)" title="Ir al Curso Oficial EQUIP de Grammar &amp; Diagramming (6 Lecciones)">${window.EBIIcons ? EBIIcons.svg('graduation-cap', 14) : ''} Curso</button>
+              <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="if(window.EBIStudiesStore) EBIStudiesStore.clearCurrentTab('mesa-diagramming')" title="Borrar únicamente este módulo (Diagramming)">${window.EBIIcons ? EBIIcons.svg('eraser', 13) : ''} Borrar módulo</button>
               <button type="button" class="st-btn secondary st-sm" onclick="if(window.selectMainSection) window.selectMainSection('configGeneral')" title="${esc(gAi.label)}">
-                ⚙️ <span class="st-ai-dot ${gAi.ready ? 'on' : ''}"></span>${gAi.ready ? (gAi.apiMode === 'paid' ? 'Activa (Pago)' : 'Activa (Global)') : 'Solo Offline'}
+                ${window.EBIIcons ? EBIIcons.svg('settings', 13) : ''} <span class="st-ai-dot ${gAi.ready ? 'on' : ''}"></span>${gAi.ready ? (gAi.apiMode === 'paid' ? 'Activa (Pago)' : 'Activa (Global)') : 'Solo Offline'}
               </button>
             </div>
           </div>
@@ -1543,20 +1543,20 @@ window.DiagrammingStudio = (function () {
 
         <div class="st-ribbon dg-ribbon">
           <div class="st-ribbon-group">
-            <span class="st-ribbon-label">🔬 Vista Lienzo</span>
-            <label class="st-switch ${state.showTags ? 'on' : ''}"><input type="checkbox" ${state.showTags ? 'checked' : ''} onchange="DiagrammingStudio.toggleOpt('showTags', this.checked)" /> 🏷️ Etiquetas</label>
-            <label class="st-switch ${state.showGrid ? 'on' : ''}"><input type="checkbox" ${state.showGrid ? 'checked' : ''} onchange="DiagrammingStudio.toggleOpt('showGrid', this.checked)" /> ▦ Cuadrícula</label>
-            <label class="st-switch ${state.colorByRole ? 'on' : ''}"><input type="checkbox" ${state.colorByRole ? 'checked' : ''} onchange="DiagrammingStudio.toggleOpt('colorByRole', this.checked)" /> 🎨 Colores Rol</label>
+            <span class="st-ribbon-label">${window.EBIIcons ? EBIIcons.svg('network', 13) : ''} Vista Lienzo</span>
+            <label class="st-switch ${state.showTags ? 'on' : ''}"><input type="checkbox" ${state.showTags ? 'checked' : ''} onchange="DiagrammingStudio.toggleOpt('showTags', this.checked)" /> Etiquetas</label>
+            <label class="st-switch ${state.showGrid ? 'on' : ''}"><input type="checkbox" ${state.showGrid ? 'checked' : ''} onchange="DiagrammingStudio.toggleOpt('showGrid', this.checked)" /> Cuadrícula</label>
+            <label class="st-switch ${state.colorByRole ? 'on' : ''}"><input type="checkbox" ${state.colorByRole ? 'checked' : ''} onchange="DiagrammingStudio.toggleOpt('colorByRole', this.checked)" /> Colores Rol</label>
             <span class="st-ribbon-sep"></span>
             <button type="button" class="st-brush-pill" onclick="DiagrammingStudio.setZoom(${Math.max(0.6, +(state.zoom - 0.1).toFixed(2))})" title="Alejar lienzo">−</button>
             <span style="font-size:0.74rem;font-weight:700;opacity:0.85;">${Math.round((state.zoom || 1) * 100)}%</span>
             <button type="button" class="st-brush-pill" onclick="DiagrammingStudio.setZoom(${Math.min(1.6, +(state.zoom + 0.1).toFixed(2))})" title="Acercar lienzo">+</button>
           </div>
           <div class="st-ribbon-auto-group">
-            <button type="button" class="st-brush-pill st-auto-color" onclick="DiagrammingStudio.runAutoDiagramOffline()" title="Generar borrador automático del diagrama 100% offline">🪄 Auto-Diagramar</button>
-            ${gAi.ready ? `<button type="button" class="st-brush-pill" onclick="DiagrammingStudio.runAiAutoDiagram()" ${aiBusy ? 'disabled' : ''}>${aiBusy ? '⏳…' : '🤖 Auto IA'}</button>` : ''}
-            <button type="button" class="st-brush-pill" onclick="DiagrammingStudio.runOfflineReview()" title="Revisar cobertura léxica y sintaxis offline">✅ Revisar</button>
-            ${state.nodes.length ? `<button type="button" class="st-brush-pill" onclick="DiagrammingStudio.clearCanvas()" title="Vaciar solo las piezas del lienzo">🗑️</button>` : ''}
+            <button type="button" class="st-brush-pill st-auto-color" onclick="DiagrammingStudio.runAutoDiagramOffline()" title="Generar borrador automático del diagrama 100% offline">${window.EBIIcons ? EBIIcons.svg('wand', 13) : ''} Auto-Diagramar</button>
+            ${gAi.ready ? `<button type="button" class="st-brush-pill" onclick="DiagrammingStudio.runAiAutoDiagram()" ${aiBusy ? 'disabled' : ''}>${aiBusy ? '⏳…' : `${window.EBIIcons ? EBIIcons.svg('bot', 13) : ''} Auto IA`}</button>` : ''}
+            <button type="button" class="st-brush-pill" onclick="DiagrammingStudio.runOfflineReview()" title="Revisar cobertura léxica y sintaxis offline">${window.EBIIcons ? EBIIcons.svg('check', 13) : ''} Revisar</button>
+            ${state.nodes.length ? `<button type="button" class="st-brush-pill" onclick="DiagrammingStudio.clearCanvas()" title="Vaciar solo las piezas del lienzo">${window.EBIIcons ? EBIIcons.svg('trash', 13) : ''}</button>` : ''}
           </div>
         </div>
 
