@@ -147,10 +147,11 @@ window.EBIStudiesStore = (function () {
     const el = document.getElementById('ebiStudiesModeBadge');
     if (!el) return;
     const shortRepo = `${backend.repo}/${backend.folder}`;
-    el.textContent = backend.hasToken ? `🐙 ${shortRepo}` : `🐙 ${shortRepo} (solo lectura)`;
+    const ghIco = window.EBIIcons ? window.EBIIcons.svg('github', 13) : '';
+    el.innerHTML = backend.hasToken ? `${ghIco} <span>${esc(shortRepo)}</span>` : `${ghIco} <span>${esc(shortRepo)} (solo lectura)</span>`;
     el.title = backend.hasToken
       ? `Conectado a GitHub (${backend.repo} · rama ${backend.branch} · carpeta ${backend.folder}). Clic para configurar.`
-      : `Apuntando a GitHub (${shortRepo}). Configura tu GitHub Token en ⚙️ Configuración → 💾 Sesión y Data para guardar estudios.`;
+      : `Apuntando a GitHub (${shortRepo}). Configura tu GitHub Token en Configuración → Sesión y Data para guardar estudios.`;
     el.classList.toggle('is-cloud', backend.hasToken);
   }
 

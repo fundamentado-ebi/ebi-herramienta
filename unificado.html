@@ -33,15 +33,60 @@
             --color-adverbio: #6c757d;    /* Gris */
             --color-secundario: #b19cd9;  /* Lila */
 
-            /* Tema (Light por defecto) */
-            --theme-bg: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            --theme-container: #ffffff;
-            --theme-surface: #ffffff;
-            --theme-text: #333333;
-            --theme-text-muted: #666666;
-            --theme-border: #eaeaea;
-            --theme-input-bg: #ffffff;
-            --theme-input-border: #cccccc;
+            /* ==========================================================
+               DESIGN TOKENS SAAS UNIFICADOS (INTERFAZ DECORATIVA / SHELL)
+               Los 9 colores analíticos de arriba permanecen INTOCABLES.
+               ========================================================== */
+            --ui-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            --ui-font-serif: 'Lora', Georgia, Cambria, serif;
+            --ui-font-mono: 'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+            --ui-bg-app: #f6f7f9;
+            --ui-surface: #ffffff;
+            --ui-surface-subtle: #f8fafc;
+            --ui-surface-muted: #f1f5f9;
+            --ui-surface-elevated: #ffffff;
+            --ui-border: #e2e8f0;
+            --ui-border-strong: #cbd5e1;
+            --ui-text: #0f172a;
+            --ui-text-secondary: #334155;
+            --ui-text-muted: #64748b;
+
+            --ui-primary: #1e3a8a;
+            --ui-primary-hover: #1d4ed8;
+            --ui-primary-soft: #eff6ff;
+            --ui-primary-border: #bfdbfe;
+            --ui-gold: #b45309;
+            --ui-gold-soft: #fef9e7;
+            --ui-success: #15803d;
+            --ui-danger: #dc2626;
+            --ui-danger-soft: rgba(220, 38, 38, 0.08);
+
+            --sp-1: 4px;
+            --sp-2: 8px;
+            --sp-3: 12px;
+            --sp-4: 16px;
+            --sp-6: 24px;
+            --sp-8: 32px;
+
+            --r-sm: 7px;
+            --r-md: 10px;
+            --r-lg: 14px;
+            --r-pill: 9999px;
+
+            --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+            --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.06);
+            --shadow-xl: 0 16px 38px rgba(15, 23, 42, 0.14);
+
+            /* Alias de compatibilidad hacia atrás */
+            --theme-bg: var(--ui-bg-app);
+            --theme-container: var(--ui-surface);
+            --theme-surface: var(--ui-surface-subtle);
+            --theme-text: var(--ui-text);
+            --theme-text-muted: var(--ui-text-muted);
+            --theme-border: var(--ui-border);
+            --theme-input-bg: var(--ui-surface);
+            --theme-input-border: var(--ui-border-strong);
 
             /* Tipografía */
             --workspace-font: 'Lora', serif;
@@ -49,39 +94,64 @@
         }
 
         /* ========================================== */
-        /* MODO OSCURO                                */
+        /* MODO OSCURO SAAS CARBÓN-PIZARRA UNIFICADO  */
         /* ========================================== */
         body.dark-mode {
-            --theme-bg: linear-gradient(135deg, #0f0c29 0%, #1a1a2e 100%);
-            --theme-container: #1e1e2e;
-            --theme-surface: #2a2a3e;
-            --theme-text: #e0e0e0;
-            --theme-text-muted: #aaaaaa;
-            --theme-border: #3a3a5a;
-            --theme-input-bg: #2a2a3e;
-            --theme-input-border: #4a4a6a;
+            --ui-bg-app: #0b0f19;
+            --ui-surface: #111827;
+            --ui-surface-subtle: #161f32;
+            --ui-surface-muted: #1e293b;
+            --ui-surface-elevated: #1e293b;
+            --ui-border: #283548;
+            --ui-border-strong: #334155;
+            --ui-text: #f8fafc;
+            --ui-text-secondary: #e2e8f0;
+            --ui-text-muted: #94a3b8;
+
+            --ui-primary: #3b82f6;
+            --ui-primary-hover: #60a5fa;
+            --ui-primary-soft: rgba(59, 130, 246, 0.15);
+            --ui-primary-border: rgba(96, 165, 250, 0.38);
+            --ui-gold: #f59e0b;
+            --ui-gold-soft: rgba(245, 158, 11, 0.14);
+            --ui-success: #4ade80;
+            --ui-danger: #f87171;
+            --ui-danger-soft: rgba(248, 113, 113, 0.14);
+
+            --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+            --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.35);
+            --shadow-xl: 0 20px 48px rgba(0, 0, 0, 0.55);
+
+            --theme-bg: var(--ui-bg-app);
+            --theme-container: var(--ui-surface);
+            --theme-surface: var(--ui-surface-subtle);
+            --theme-text: var(--ui-text);
+            --theme-text-muted: var(--ui-text-muted);
+            --theme-border: var(--ui-border);
+            --theme-input-bg: var(--ui-surface-muted);
+            --theme-input-border: var(--ui-border-strong);
         }
-        body.dark-mode .container { background: var(--theme-container) !important; }
-        body.dark-mode .section { background: var(--theme-surface) !important; border-color: var(--theme-border) !important; }
-        body.dark-mode h1, body.dark-mode h2, body.dark-mode h3, body.dark-mode h4 { color: var(--theme-text) !important; }
-        body.dark-mode p, body.dark-mode label, body.dark-mode li { color: var(--theme-text-muted) !important; }
-        body.dark-mode .glass-card { background: rgba(42, 42, 62, 0.7) !important; border-color: rgba(255, 255, 255, 0.05) !important; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3) !important; }
-        body.dark-mode .config-panel-header { border-bottom-color: rgba(255, 255, 255, 0.05) !important; }
-        body.dark-mode #colorConfigPanel > div { border-bottom-color: rgba(255,255,255,0.05) !important; color: var(--theme-text) !important; }
-        body.dark-mode .config-input, body.dark-mode .config-select { background: var(--theme-input-bg) !important; border-color: var(--theme-input-border) !important; color: var(--theme-text) !important; }
-        body.dark-mode .input-with-icon { background: var(--theme-input-bg) !important; border-color: var(--theme-input-border) !important; }
-        body.dark-mode .input-with-icon input { background: transparent !important; color: var(--theme-text) !important; }
-        body.dark-mode .status-indicator-box { background: rgba(0,0,0,0.2) !important; border-color: rgba(255,255,255,0.05) !important; }
-        body.dark-mode .radio-pill { border-color: var(--theme-input-border) !important; color: var(--theme-text) !important; }
-        body.dark-mode .radio-pill input:checked + span { background: #4a4a8a; color: white; border-color: #6a6aaa; }
+        body.dark-mode .container { background: var(--ui-surface) !important; }
+        body.dark-mode .section { background: var(--ui-surface-subtle) !important; border-color: var(--ui-border) !important; }
+        body.dark-mode h1, body.dark-mode h2, body.dark-mode h3, body.dark-mode h4 { color: var(--ui-text) !important; }
+        body.dark-mode p, body.dark-mode label, body.dark-mode li { color: var(--ui-text-secondary) !important; }
+        body.dark-mode .glass-card { background: var(--ui-surface-subtle) !important; border-color: var(--ui-border) !important; box-shadow: var(--shadow-md) !important; }
+        body.dark-mode .config-panel-header { border-bottom-color: var(--ui-border) !important; }
+        body.dark-mode #colorConfigPanel > div { border-bottom-color: var(--ui-border) !important; color: var(--ui-text) !important; }
+        body.dark-mode .config-input, body.dark-mode .config-select { background: var(--ui-surface-muted) !important; border-color: var(--ui-border-strong) !important; color: var(--ui-text) !important; }
+        body.dark-mode .input-with-icon { background: var(--ui-surface-muted) !important; border-color: var(--ui-border-strong) !important; }
+        body.dark-mode .input-with-icon input { background: transparent !important; color: var(--ui-text) !important; }
+        body.dark-mode .status-indicator-box { background: rgba(0,0,0,0.22) !important; border-color: var(--ui-border) !important; }
+        body.dark-mode .radio-pill { border-color: var(--ui-border-strong) !important; color: var(--ui-text) !important; }
+        body.dark-mode .radio-pill input:checked + span { background: var(--ui-primary); color: white; border-color: var(--ui-primary-hover); }
         body.dark-mode .radio-pill:hover { background: rgba(255,255,255,0.05); }
-        body.dark-mode .nav-buttons a, body.dark-mode .shortcut-btn { background: #2a2a3e !important; color: var(--theme-text) !important; border-color: var(--theme-border) !important; }
-        body.dark-mode .nav-buttons a.active { background: #4a4a8a !important; color: white !important; }
-        body.dark-mode .shortcuts-bar { background: rgba(30,30,46,0.95) !important; border-color: var(--theme-border) !important; }
-        body.dark-mode .interactive-workspace { background: #181828 !important; color: var(--theme-text) !important; border-color: var(--theme-border) !important; }
-        body.dark-mode .font-option span { color: var(--theme-text) !important; }
-        body.dark-mode .sub-tab-btn { background: #2a2a3e !important; color: #aaa !important; }
-        body.dark-mode .sub-tab-btn.active { background: #4a4a8a !important; color: white !important; }
+        body.dark-mode .nav-buttons a, body.dark-mode .shortcut-btn { background: var(--ui-surface-muted) !important; color: var(--ui-text) !important; border-color: var(--ui-border-strong) !important; }
+        body.dark-mode .nav-buttons a.active { background: var(--ui-primary) !important; color: white !important; }
+        body.dark-mode .shortcuts-bar { background: rgba(17, 24, 39, 0.95) !important; border-color: var(--ui-border) !important; }
+        body.dark-mode .interactive-workspace { background: #0f172a !important; color: var(--ui-text) !important; border-color: var(--ui-border) !important; }
+        body.dark-mode .font-option span { color: var(--ui-text) !important; }
+        body.dark-mode .sub-tab-btn { background: var(--ui-surface-muted) !important; color: var(--ui-text-muted) !important; }
+        body.dark-mode .sub-tab-btn.active { background: var(--ui-primary) !important; color: white !important; }
 
         /* ========================================== */
         /* TARJETAS DE CONFIGURACIÓN PREMIUM          */
@@ -181,11 +251,13 @@
         .status-content p { margin: 0; font-size: 0.85em; color: #666; }
 
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: var(--ui-font-sans);
             line-height: 1.6;
-            color: #333;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: var(--ui-text);
+            background: var(--ui-bg-app);
             min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
         }
 
         .container {
@@ -1870,66 +1942,73 @@
 }
 
 /* ========================================================================== */
-/* ASISTENTE EXEGÉTICO IA                                                     */
+/* ASISTENTE EXEGÉTICO IA (HOMOLOGADO AL DESIGN SYSTEM EJECUTIVO .st-exec)    */
 /* ========================================================================== */
 .ai-panel {
-    background: #fff;
-    border: 2px solid #5e35b1;
-    border-radius: 12px;
-    margin: 15px 0;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border-strong);
+    border-radius: var(--r-lg);
+    margin: 0;
+    box-shadow: var(--shadow-md);
     display: flex;
     flex-direction: column;
     overflow: hidden;
 }
 
 .ai-header {
-    background: linear-gradient(135deg, #5e35b1, #3949ab);
-    color: white;
-    padding: 15px 20px;
+    background: var(--ui-surface-subtle);
+    color: var(--ui-text);
+    border-bottom: 1px solid var(--ui-border);
+    padding: 14px 18px;
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
+    gap: 10px;
 }
 
-.ai-header h3 { margin: 0; font-size: 1.2em; }
-.close-btn { background: none; border: none; color: white; font-size: 1.2em; cursor: pointer; }
-.close-btn:hover { color: #ffeb3b; transform: scale(1.1); }
+.ai-header h3 {
+    margin: 0;
+    font-size: 1.08rem;
+    font-weight: 800;
+    color: var(--ui-text);
+}
+.close-btn { background: none; border: none; color: var(--ui-text-muted); font-size: 1.2em; cursor: pointer; }
+.close-btn:hover { color: var(--ui-primary); }
 
 .ai-settings {
-    background: #f1f3f4;
-    padding: 10px 20px;
+    background: var(--ui-surface-muted);
+    padding: 10px 18px;
     display: flex;
     gap: 10px;
     align-items: center;
-    border-bottom: 1px solid #ddd;
+    border-bottom: 1px solid var(--ui-border);
 }
-.ai-settings input { flex: 1; padding: 8px 12px; border: 1px solid #ccc; border-radius: 5px; outline:none; }
-.ai-settings input:focus { border-color: #5e35b1; box-shadow: 0 0 5px rgba(94, 53, 177, 0.3); }
-.ai-settings .api-link { font-size: 0.9em; color: #1976d2; text-decoration: none; font-weight: bold; background: rgba(25, 118, 210, 0.1); padding: 5px 10px; border-radius: 15px; }
-.ai-settings .api-link:hover { background: rgba(25, 118, 210, 0.2); }
+.ai-settings input { flex: 1; padding: 8px 12px; border: 1px solid var(--ui-border-strong); border-radius: var(--r-sm); background: var(--ui-surface); color: var(--ui-text); outline:none; }
+.ai-settings input:focus { border-color: var(--ui-primary); box-shadow: 0 0 0 3px var(--ui-primary-soft); }
+.ai-settings .api-link { font-size: 0.85em; color: var(--ui-primary); text-decoration: none; font-weight: 700; background: var(--ui-primary-soft); padding: 5px 10px; border-radius: var(--r-pill); }
 
 .ai-body {
-    padding: 20px;
+    padding: 18px;
     height: auto;
-    min-height: 150px;
-    max-height: 500px;
+    min-height: 220px;
+    max-height: 540px;
     overflow-y: auto;
-    background: #fafafa;
+    background: var(--ui-surface);
 }
 
-.ai-chat-history { display: flex; flex-direction: column; gap: 15px; }
+.ai-chat-history { display: flex; flex-direction: column; gap: 12px; }
 
-.chat-message { max-width: 85%; padding: 12px 18px; border-radius: 15px; position: relative; line-height: 1.5; font-size: 0.95em; color: #333; }
-.chat-message pre { background: #2d2d2d; color: #f8f8f2; padding: 15px; border-radius: 8px; overflow-x: auto; font-family: 'Courier New', monospace; margin: 10px 0; font-size: 0.95em;}
-.chat-message.system-msg { background: #e8eaf6; align-self: flex-start; border-top-left-radius: 0; border-left: 4px solid #3f51b5; }
-.chat-message.user-msg { background: #e3f2fd; align-self: flex-end; border-top-right-radius: 0; border-right: 4px solid #1976d2; }
-.chat-message.ai-msg { background: #fff; align-self: flex-start; border-top-left-radius: 0; border-left: 4px solid #5e35b1; box-shadow: 0 2px 10px rgba(0,0,0,0.05); border: 1px solid #eee; width: 100%; max-width: 95%;}
+.chat-message { max-width: 90%; padding: 13px 16px; border-radius: var(--r-md); position: relative; line-height: 1.6; font-size: 0.92rem; color: var(--ui-text); }
+.chat-message pre { background: #0f172a; color: #f8fafc; padding: 14px; border-radius: var(--r-sm); overflow-x: auto; font-family: var(--ui-font-mono); margin: 10px 0; font-size: 0.84rem; border: 1px solid #334155; }
+.chat-message.system-msg { background: var(--ui-surface-subtle); align-self: flex-start; border: 1px solid var(--ui-border); border-left: 3px solid var(--ui-primary); }
+.chat-message.user-msg { background: var(--ui-primary-soft); align-self: flex-end; border: 1px solid var(--ui-primary-border); color: var(--ui-text); }
+.chat-message.ai-msg { background: var(--ui-surface); align-self: flex-start; border: 1px solid var(--ui-border-strong); border-left: 3px solid var(--ui-primary); box-shadow: var(--shadow-xs); width: 100%; max-width: 97%; }
 
 .ai-footer {
-    padding: 15px;
-    background: #fff;
-    border-top: 1px solid #eee;
+    padding: 14px 18px;
+    background: var(--ui-surface-subtle);
+    border-top: 1px solid var(--ui-border);
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -1937,33 +2016,51 @@
 
 .ai-footer textarea {
     width: 100%;
-    height: 80px;
-    padding: 10px;
-    border: 1px solid #ccc;
-    border-radius: 8px;
+    height: 84px;
+    padding: 10px 12px;
+    border: 1px solid var(--ui-border-strong);
+    border-radius: var(--r-sm);
+    background: var(--ui-surface);
+    color: var(--ui-text);
     resize: vertical;
-    font-family: inherit;
+    font-family: var(--ui-font-sans);
+    font-size: 0.9rem;
     outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.ai-footer textarea:focus { border-color: #3f51b5; }
+.ai-footer textarea:focus { border-color: var(--ui-primary); box-shadow: 0 0 0 3px var(--ui-primary-soft); }
 
 .ai-actions {
     display: flex;
-    gap: 10px;
+    flex-wrap: wrap;
+    gap: 8px;
     justify-content: flex-end;
 }
 
-.ai-btn { padding: 10px 20px; border: none; border-radius: 20px; cursor: pointer; font-weight: bold; transition: all 0.2s; font-size: 0.95em; }
-.ai-btn.copy-prompt { background: #e0e0e0; color: #333; }
-.ai-btn.copy-prompt:hover { background: #bdbdbd; }
-.ai-btn.run-ai { background: linear-gradient(135deg, #1e88e5, #1565c0); color: white; }
-.ai-btn.run-ai:hover { box-shadow: 0 4px 10px rgba(30, 136, 229, 0.4); transform: translateY(-2px); }
-.ai-btn.next-stage { background: linear-gradient(135deg, #43a047, #2e7d32); color: white; }
-.ai-btn.next-stage:hover { background: linear-gradient(135deg, #4caf50, #388e3c); transform: translateY(-2px); box-shadow: 0 4px 10px rgba(76, 175, 80, 0.4);}
+.ai-btn {
+    height: 36px;
+    padding: 0 16px;
+    border: 1px solid transparent;
+    border-radius: var(--r-sm);
+    cursor: pointer;
+    font-weight: 700;
+    font-family: var(--ui-font-sans);
+    font-size: 0.82rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s ease;
+}
+.ai-btn.copy-prompt { background: var(--ui-surface); color: var(--ui-text-secondary); border-color: var(--ui-border-strong); }
+.ai-btn.copy-prompt:hover { background: var(--ui-surface-muted); color: var(--ui-text); }
+.ai-btn.run-ai { background: var(--ui-primary); color: #ffffff; border-color: var(--ui-primary); box-shadow: var(--shadow-xs); }
+.ai-btn.run-ai:hover { background: var(--ui-primary-hover); border-color: var(--ui-primary-hover); }
+.ai-btn.next-stage { background: var(--ui-success); color: #ffffff; border-color: var(--ui-success); }
+.ai-btn.next-stage:hover { filter: brightness(1.06); }
 
 /* Animación de pensando */
 .typing-indicator { display: inline-flex; gap: 5px; align-items: center;}
-.typing-indicator span { width: 8px; height: 8px; background: #5e35b1; border-radius: 50%; animation: typing 1.4s infinite ease-in-out both; }
+.typing-indicator span { width: 7px; height: 7px; background: var(--ui-primary); border-radius: 50%; animation: typing 1.4s infinite ease-in-out both; }
 .typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
 .typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
 @keyframes typing { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
@@ -2190,8 +2287,8 @@
 }
 
 body.refined-layout {
-    background: #f3f1ec !important;
-    color: #24292f;
+    background: var(--ui-bg-app) !important;
+    color: var(--ui-text);
     margin: 0;
     padding: 0;
     min-height: 100vh;
@@ -2647,92 +2744,148 @@ body.refined-layout.dark-mode .container {
     box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35) !important;
 }
 
-/* Encabezado editorial compacto dentro del lienzo */
+/* Encabezado editorial contextual (visible en Academia EBI; oculto en Mesa/Config para ganar lienzo vertical) */
+body.refined-layout[data-active-section="mesaInteractiva"] .header,
+body.refined-layout[data-active-section="configGeneral"] .header {
+    display: none !important;
+}
+
 body.refined-layout .header {
-    background: linear-gradient(135deg, #1b365d 0%, #2b5876 100%) !important;
-    padding: 18px 24px !important;
-    margin-bottom: 18px !important;
-    border-radius: 12px !important;
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%) !important;
+    padding: 16px 22px !important;
+    margin-bottom: 16px !important;
+    border-radius: var(--r-lg) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08);
     text-align: left !important;
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 12px;
+    box-shadow: var(--shadow-md) !important;
 }
 
 body.refined-layout .header h1 {
-    font-size: 1.65em !important;
+    font-size: 1.35rem !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.02em;
     margin-bottom: 2px !important;
     text-shadow: none !important;
+    color: #ffffff !important;
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 
 body.refined-layout .header p {
-    font-size: 0.95em !important;
-    opacity: 0.92;
+    font-size: 0.86rem !important;
+    opacity: 0.88;
+    color: #cbd5e1 !important;
 }
 
-/* Sub-pestañas en una sola fila limpia de línea inferior (no se rompen al colapsar sidebar) */
+body.refined-layout .header .shortcut-btn {
+    background: rgba(255, 255, 255, 0.11) !important;
+    border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    color: #f8fafc !important;
+    border-radius: var(--r-sm) !important;
+    padding: 6px 11px !important;
+    font-size: 0.77rem !important;
+    font-weight: 600 !important;
+    backdrop-filter: blur(6px);
+}
+
+body.refined-layout .header .shortcut-btn:hover {
+    background: rgba(255, 255, 255, 0.22) !important;
+    border-color: rgba(255, 255, 255, 0.45) !important;
+    color: #ffffff !important;
+}
+
+/* Sub-pestañas SaaS modernas y limpias */
 body.refined-layout .sub-tabs-container {
     display: flex !important;
     flex-wrap: nowrap !important;
     overflow-x: auto !important;
-    gap: 6px !important;
-    border-bottom: 2px solid #e2e8f0 !important;
-    padding-bottom: 8px !important;
-    margin-bottom: 20px !important;
+    gap: 4px !important;
+    border-bottom: 1px solid var(--ui-border-strong) !important;
+    padding: 4px !important;
+    background: var(--ui-surface-muted);
+    border-radius: var(--r-md);
+    border: 1px solid var(--ui-border);
+    margin-bottom: 14px !important;
     scrollbar-width: thin;
 }
 
 body.refined-layout.dark-mode .sub-tabs-container {
-    border-bottom-color: #2d3748 !important;
+    background: var(--ui-surface-subtle);
+    border-color: var(--ui-border) !important;
 }
 
 body.refined-layout .sub-tab-btn {
     flex-shrink: 0 !important;
-    border-radius: 8px !important;
-    border: 1px solid #dbeafe !important;
-    background: #f8fafc !important;
-    color: #334155 !important;
-    padding: 8px 14px !important;
-    font-size: 0.86em !important;
-    font-weight: 700 !important;
+    border-radius: var(--r-sm) !important;
+    border: 1px solid transparent !important;
+    background: transparent !important;
+    color: var(--ui-text-secondary) !important;
+    padding: 7px 13px !important;
+    font-size: 0.8125rem !important;
+    font-weight: 600 !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s ease !important;
 }
 
 body.refined-layout .sub-tab-btn:hover {
-    background: #eff6ff !important;
-    border-color: #93c5fd !important;
-    color: #1e3c72 !important;
+    background: var(--ui-surface) !important;
+    color: var(--ui-primary) !important;
 }
 
 body.refined-layout .sub-tab-btn.active {
-    background: #1e3c72 !important;
-    border-color: #1e3c72 !important;
-    color: #ffffff !important;
+    background: var(--ui-surface) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-primary) !important;
+    font-weight: 700 !important;
+    box-shadow: var(--shadow-xs);
 }
 
 body.refined-layout.dark-mode .sub-tab-btn {
-    background: #1f273d !important;
-    border-color: #334155 !important;
-    color: #cbd5e1 !important;
+    background: transparent !important;
+    border-color: transparent !important;
+    color: var(--ui-text-muted) !important;
+}
+
+body.refined-layout.dark-mode .sub-tab-btn:hover {
+    background: rgba(255, 255, 255, 0.05) !important;
+    color: var(--ui-text) !important;
 }
 
 body.refined-layout.dark-mode .sub-tab-btn.active {
-    background: #3b5bdb !important;
-    border-color: #3b5bdb !important;
+    background: var(--ui-surface-muted) !important;
+    border-color: var(--ui-border-strong) !important;
     color: #ffffff !important;
+    box-shadow: var(--shadow-xs);
 }
 
 /* Escala de lectura aplicable a contenido principal */
 body.refined-layout .section {
     font-size: calc(1rem * var(--reading-scale));
-    background: #faf9f6 !important;
-    border-left: 4px solid #2a5298 !important;
+    background: var(--ui-surface) !important;
+    border: 1px solid var(--ui-border) !important;
+    border-left: 3px solid var(--ui-primary) !important;
+    border-radius: var(--r-lg) !important;
+    padding: 20px 24px !important;
+    box-shadow: var(--shadow-xs) !important;
+}
+
+body.refined-layout #mesaInteractiva.section {
+    border-left-width: 1px !important;
+    padding: 16px 20px !important;
 }
 
 body.refined-layout.dark-mode .section {
-    background: #1c2234 !important;
-    border-left-color: #60a5fa !important;
+    background: var(--ui-surface) !important;
+    border-color: var(--ui-border) !important;
+    border-left-color: var(--ui-primary) !important;
 }
 
 /* Modo Oscuro Integral en tarjetas, tablas y cajas */
@@ -3058,102 +3211,154 @@ textarea:focus-visible {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
-    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
-    border: 1px solid rgba(138, 79, 255, 0.32);
-    border-radius: 12px;
-    padding: 12px 16px;
+    gap: 7px;
+    background: var(--ui-surface-subtle);
+    border: 1px solid var(--ui-border-strong);
+    border-radius: var(--r-md);
+    padding: 9px 12px;
     margin-bottom: 12px;
-    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.22);
+    box-shadow: var(--shadow-xs);
+}
+
+body.dark-mode .passage-selector-bar {
+    background: var(--ui-surface-subtle);
+    border-color: var(--ui-border-strong);
+    box-shadow: var(--shadow-md);
 }
 
 .passage-selector-title {
-    color: #a78bfa;
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 0.4px;
+    color: var(--ui-primary);
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
     white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
 }
 
 .passage-select-ctrl {
-    background: #0f0f23;
-    color: #e2e8f0;
-    border: 1px solid rgba(138, 79, 255, 0.4);
-    border-radius: 8px;
-    padding: 6px 10px;
-    font-size: 13px;
+    height: 34px;
+    background: var(--ui-surface);
+    color: var(--ui-text);
+    border: 1px solid var(--ui-border-strong);
+    border-radius: var(--r-sm);
+    padding: 0 10px;
+    font-size: 0.8125rem;
+    font-family: var(--ui-font-sans);
+    font-weight: 600;
     cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .passage-num-ctrl {
     width: 58px;
-    background: #0f0f23;
-    color: #e2e8f0;
-    border: 1px solid rgba(138, 79, 255, 0.4);
-    border-radius: 8px;
-    padding: 6px 8px;
-    font-size: 13px;
+    height: 34px;
+    background: var(--ui-surface);
+    color: var(--ui-text);
+    border: 1px solid var(--ui-border-strong);
+    border-radius: var(--r-sm);
+    padding: 0 8px;
+    font-size: 0.8125rem;
+    font-family: var(--ui-font-mono);
+    font-weight: 600;
     text-align: center;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.passage-select-ctrl:focus,
+.passage-num-ctrl:focus {
+    outline: none;
+    border-color: var(--ui-primary);
+    box-shadow: 0 0 0 3px var(--ui-primary-soft);
 }
 
 .passage-btn-bg {
-    background: linear-gradient(135deg, #7c3aed, #4f46e5);
-    color: #ffffff;
-    border: none;
-    border-radius: 8px;
-    padding: 7px 13px;
-    font-size: 12.5px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--ui-surface);
+    color: var(--ui-text-secondary);
+    border: 1px solid var(--ui-border-strong);
+    border-radius: var(--r-sm);
+    padding: 0 11px;
+    font-size: 0.78rem;
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
-    transition: opacity 0.2s, transform 0.1s;
+    transition: all 0.15s ease;
 }
 
-.passage-btn-bg:hover,
-.passage-btn-load:hover {
-    opacity: 0.88;
+.passage-btn-bg:hover {
+    background: var(--ui-primary-soft);
+    border-color: var(--ui-primary-border);
+    color: var(--ui-primary);
 }
 
 .passage-btn-pin {
-    background: rgba(138, 79, 255, 0.16);
-    color: #c4b5fd;
-    border: 1px solid rgba(138, 79, 255, 0.42);
-    border-radius: 8px;
-    padding: 7px 12px;
-    font-size: 12px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--ui-surface);
+    color: var(--ui-text-secondary);
+    border: 1px solid var(--ui-border-strong);
+    border-radius: var(--r-sm);
+    padding: 0 11px;
+    font-size: 0.78rem;
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
-    transition: background 0.2s;
+    transition: all 0.15s ease;
 }
 
 .passage-btn-pin:hover {
-    background: rgba(138, 79, 255, 0.28);
+    background: var(--ui-primary-soft);
+    border-color: var(--ui-primary-border);
+    color: var(--ui-primary);
 }
 
 .passage-btn-load {
-    background: linear-gradient(135deg, #10b981, #059669);
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--ui-primary);
     color: #ffffff;
-    border: none;
-    border-radius: 8px;
-    padding: 7px 14px;
-    font-size: 12px;
-    font-weight: 600;
+    border: 1px solid var(--ui-primary);
+    border-radius: var(--r-sm);
+    padding: 0 14px;
+    font-size: 0.8rem;
+    font-weight: 700;
     cursor: pointer;
     white-space: nowrap;
-    transition: opacity 0.2s, transform 0.1s;
+    box-shadow: var(--shadow-xs);
+    transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.passage-btn-load:hover {
+    background: var(--ui-primary-hover);
+    border-color: var(--ui-primary-hover);
 }
 
 .active-passage-badge {
-    background: rgba(16, 185, 129, 0.16);
-    border: 1px solid rgba(16, 185, 129, 0.42);
-    border-radius: 20px;
-    padding: 4px 12px;
-    color: #34d399;
-    font-size: 12px;
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.38);
+    border-radius: var(--r-pill);
+    padding: 5px 12px;
+    color: #047857;
+    font-size: 0.76rem;
     font-weight: 700;
     display: none;
     white-space: nowrap;
+}
+
+body.dark-mode .active-passage-badge {
+    background: rgba(16, 185, 129, 0.18);
+    border-color: rgba(52, 211, 153, 0.42);
+    color: #6ee7b7;
 }
 
 /* Configuración IA - Modo Oscuro */
@@ -3894,67 +4099,238 @@ body.refined-layout.dark-mode .sidebar-edge-tab {
     }
 }
 
-/* Pulido visual profesional de pestañas y tarjetas */
+/* ==========================================================================
+   SISTEMA SAAS PROFESIONAL: ICONOGRAFÍA SVG, BADGES, POP-OVERS Y ACCESIBILIDAD
+   ========================================================================== */
+.ebi-ico {
+    display: inline-block;
+    vertical-align: -0.17em;
+    flex-shrink: 0;
+    pointer-events: none;
+}
+
+.topbar-brand-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: var(--ui-primary);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-xs);
+}
+
+.topbar-kbd {
+    font-family: var(--ui-font-mono);
+    font-size: 0.68rem;
+    font-weight: 600;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--ui-surface-muted);
+    border: 1px solid var(--ui-border-strong);
+    color: var(--ui-text-muted);
+    margin-left: 2px;
+}
+
+.topbar-action-btn,
+.sidebar-pin-btn,
+.sidebar-inner-pin-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.quick-jumps-group-lbl {
+    font-size: 0.66rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ui-text-muted);
+    padding: 8px 10px 3px;
+    margin-top: 2px;
+    border-top: 1px solid var(--ui-border);
+}
+.quick-jumps-group-lbl:first-of-type {
+    border-top: none;
+    padding-top: 4px;
+}
+.quick-jump-item > span:first-child {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+/* Badges numéricos de los 7 Pasos y Chevron de acordeón en el Sidebar */
+.sb-step-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 20px;
+    border-radius: 6px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    background: var(--ui-surface-muted);
+    color: var(--ui-text-secondary);
+    border: 1px solid var(--ui-border-strong);
+    transition: all 0.15s ease;
+}
+
+.sidebar-nav-btn:hover .sb-step-badge {
+    border-color: var(--ui-primary-border);
+    color: var(--ui-primary);
+    background: var(--ui-primary-soft);
+}
+
+.sidebar-nav-btn.active .sb-step-badge {
+    background: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.35);
+}
+
+.sb-chevron {
+    margin-left: auto;
+    opacity: 0.55;
+    display: inline-flex;
+    align-items: center;
+    transition: transform 0.18s ease, opacity 0.15s ease;
+}
+
+.sidebar-step-group.expanded > .sidebar-nav-btn .sb-chevron {
+    transform: rotate(180deg);
+    opacity: 0.95;
+}
+
+body.refined-layout.sidebar-collapsed .sb-chevron {
+    display: none;
+}
+
+.sidebar-sub-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* Contenedor y pestañas unificados a tokens SaaS */
 body.refined-layout .container {
-    border-radius: 16px !important;
-    box-shadow: 0 8px 30px rgba(15, 23, 42, 0.055) !important;
+    border-radius: var(--r-lg) !important;
+    background: var(--ui-surface) !important;
+    border-color: var(--ui-border) !important;
+    box-shadow: var(--shadow-md) !important;
+}
+
+body.refined-layout.dark-mode .container {
+    background: var(--ui-surface) !important;
+    border-color: var(--ui-border) !important;
+}
+
+body.refined-layout .top-header-bar {
+    background: rgba(255, 255, 255, 0.94);
+    border-bottom-color: var(--ui-border);
+}
+
+body.refined-layout.dark-mode .top-header-bar {
+    background: rgba(17, 24, 39, 0.94);
+    border-bottom-color: var(--ui-border);
+}
+
+body.refined-layout .app-sidebar {
+    background: var(--ui-surface);
+    border-right-color: var(--ui-border);
+}
+
+body.refined-layout.dark-mode .app-sidebar {
+    background: var(--ui-surface);
+    border-right-color: var(--ui-border);
 }
 
 body.refined-layout .sub-tabs-container {
-    background: #f1f5f9;
-    padding: 5px !important;
-    border-radius: 11px;
+    background: var(--ui-surface-muted);
+    padding: 4px !important;
+    border-radius: var(--r-md);
     border-bottom: none !important;
-    border: 1px solid #e2e8f0;
-    gap: 5px !important;
+    border: 1px solid var(--ui-border);
+    gap: 4px !important;
 }
 
 body.refined-layout.dark-mode .sub-tabs-container {
-    background: #121726;
-    border-color: #29344d;
+    background: var(--ui-surface-subtle);
+    border-color: var(--ui-border);
 }
 
 body.refined-layout .sub-tab-btn {
     border: 1px solid transparent !important;
     background: transparent !important;
-    color: #475569 !important;
-    border-radius: 8px !important;
-    padding: 8px 14px !important;
-    transition: all 0.16s ease !important;
+    color: var(--ui-text-secondary) !important;
+    border-radius: var(--r-sm) !important;
+    padding: 7px 13px !important;
+    transition: all 0.15s ease !important;
 }
 
 body.refined-layout .sub-tab-btn:hover {
-    background: rgba(255, 255, 255, 0.7) !important;
-    color: #1e3c72 !important;
+    background: var(--ui-surface) !important;
+    color: var(--ui-primary) !important;
 }
 
 body.refined-layout .sub-tab-btn.active {
-    background: #ffffff !important;
-    color: #1e3c72 !important;
-    border-color: #cbd5e1 !important;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
+    background: var(--ui-surface) !important;
+    color: var(--ui-primary) !important;
+    border-color: var(--ui-border-strong) !important;
+    box-shadow: var(--shadow-xs) !important;
 }
 
 body.refined-layout.dark-mode .sub-tab-btn {
-    color: #94a3b8 !important;
+    color: var(--ui-text-muted) !important;
 }
 
 body.refined-layout.dark-mode .sub-tab-btn:hover {
     background: rgba(255, 255, 255, 0.05) !important;
-    color: #f1f5f9 !important;
+    color: var(--ui-text) !important;
 }
 
 body.refined-layout.dark-mode .sub-tab-btn.active {
-    background: #232d45 !important;
-    color: #7dd3fc !important;
-    border-color: #3b4c70 !important;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35) !important;
+    background: var(--ui-surface-muted) !important;
+    color: #ffffff !important;
+    border-color: var(--ui-border-strong) !important;
+    box-shadow: var(--shadow-xs) !important;
 }
 
 .section > h2 {
-    letter-spacing: -0.015em;
+    letter-spacing: -0.02em;
     font-weight: 800;
 }
+
+/* Tipografía editorial dedicada para el texto bíblico de estudio */
+.biblical-text,
+.st-verse-row,
+.mk-verse-block {
+    font-family: var(--workspace-font, var(--ui-font-serif));
+}
+
+/* Accesibilidad: foco de teclado nítido y respeto a reducción de movimiento */
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+a:focus-visible,
+summary:focus-visible {
+    outline: 2px solid var(--ui-primary);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
 
 
 
@@ -3968,38 +4344,38 @@ body.refined-layout.dark-mode .sub-tab-btn.active {
    ========================================================================== */
 
 .pz-root {
-    --pz-bg-panel: #ffffff;
-    --pz-bg-card: #ffffff;
-    --pz-bg-subtle: #f8fafc;
-    --pz-bg-muted: #f1f5f9;
-    --pz-border: #d8e0ec;
-    --pz-gold: #b45309;
-    --pz-gold-soft: rgba(180, 83, 9, 0.11);
-    --pz-gold-border: rgba(180, 83, 9, 0.35);
-    --pz-accent: #1e3c72;
-    --pz-text-main: #0f172a;
-    --pz-text-muted: #475569;
-    --pz-danger: #dc2626;
-    --pz-danger-bg: rgba(220, 38, 38, 0.10);
+    --pz-bg-panel: var(--ui-surface, #ffffff);
+    --pz-bg-card: var(--ui-surface, #ffffff);
+    --pz-bg-subtle: var(--ui-surface-subtle, #f8fafc);
+    --pz-bg-muted: var(--ui-surface-muted, #f1f5f9);
+    --pz-border: var(--ui-border, #e2e8f0);
+    --pz-gold: var(--ui-gold, #b45309);
+    --pz-gold-soft: rgba(180, 83, 9, 0.10);
+    --pz-gold-border: rgba(180, 83, 9, 0.32);
+    --pz-accent: var(--ui-primary, #1e3a8a);
+    --pz-text-main: var(--ui-text, #0f172a);
+    --pz-text-muted: var(--ui-text-muted, #64748b);
+    --pz-danger: var(--ui-danger, #dc2626);
+    --pz-danger-bg: rgba(220, 38, 38, 0.09);
     color: var(--pz-text-main);
-    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-family: var(--ui-font-sans, 'Inter', system-ui, -apple-system, sans-serif);
     line-height: 1.5;
 }
 
 body.dark-mode .pz-root {
-    --pz-bg-panel: #151c2f;
-    --pz-bg-card: #192238;
-    --pz-bg-subtle: #0f1526;
-    --pz-bg-muted: #1e2942;
-    --pz-border: #2a3654;
-    --pz-gold: #f5b922;
-    --pz-gold-soft: rgba(245, 185, 34, 0.14);
-    --pz-gold-border: rgba(245, 185, 34, 0.42);
-    --pz-accent: #3b5bdb;
-    --pz-text-main: #f1f5f9;
-    --pz-text-muted: #94a3b8;
+    --pz-bg-panel: var(--ui-surface, #111827);
+    --pz-bg-card: var(--ui-surface-subtle, #161f32);
+    --pz-bg-subtle: #0b0f19;
+    --pz-bg-muted: var(--ui-surface-muted, #1e293b);
+    --pz-border: var(--ui-border, #283548);
+    --pz-gold: #f59e0b;
+    --pz-gold-soft: rgba(245, 158, 11, 0.14);
+    --pz-gold-border: rgba(245, 158, 11, 0.40);
+    --pz-accent: var(--ui-primary, #3b82f6);
+    --pz-text-main: var(--ui-text, #f8fafc);
+    --pz-text-muted: var(--ui-text-muted, #94a3b8);
     --pz-danger: #f87171;
-    --pz-danger-bg: rgba(239, 68, 68, 0.16);
+    --pz-danger-bg: rgba(239, 68, 68, 0.15);
 }
 
 .pz-root *,
@@ -5120,29 +5496,29 @@ body.dark-mode .pz-vc-marked {
    Soporte completo para Modo Claro y Modo Oscuro (body.dark-mode)
    ============================================================================ */
 :root {
-  --fs-surface: #ffffff;
-  --fs-surface-alt: #f8fafc;
-  --fs-ink: #0f172a;
-  --fs-muted: #64748b;
-  --fs-primary: #1e3c72;
-  --fs-primary-2: #2a5298;
-  --fs-gold: #b45309;
-  --fs-gold-soft: #fef9e7;
-  --fs-border: #dce3ec;
-  --fs-success: #15803d;
+  --fs-surface: var(--ui-surface, #ffffff);
+  --fs-surface-alt: var(--ui-surface-subtle, #f8fafc);
+  --fs-ink: var(--ui-text, #0f172a);
+  --fs-muted: var(--ui-text-muted, #64748b);
+  --fs-primary: var(--ui-primary, #1e3a8a);
+  --fs-primary-2: var(--ui-primary-hover, #1d4ed8);
+  --fs-gold: var(--ui-gold, #b45309);
+  --fs-gold-soft: var(--ui-gold-soft, #fef9e7);
+  --fs-border: var(--ui-border, #e2e8f0);
+  --fs-success: var(--ui-success, #15803d);
 }
 
 body.dark-mode {
-  --fs-surface: #151b28;
-  --fs-surface-alt: #1e293b;
-  --fs-ink: #f1f5f9;
-  --fs-muted: #94a3b8;
-  --fs-primary: #38bdf8;
-  --fs-primary-2: #0284c7;
-  --fs-gold: #eab308;
-  --fs-gold-soft: #292524;
-  --fs-border: #334155;
-  --fs-success: #4ade80;
+  --fs-surface: var(--ui-surface, #111827);
+  --fs-surface-alt: var(--ui-surface-muted, #1e293b);
+  --fs-ink: var(--ui-text, #f8fafc);
+  --fs-muted: var(--ui-text-muted, #94a3b8);
+  --fs-primary: var(--ui-primary, #3b82f6);
+  --fs-primary-2: var(--ui-primary-hover, #60a5fa);
+  --fs-gold: var(--ui-gold, #f59e0b);
+  --fs-gold-soft: rgba(245, 158, 11, 0.14);
+  --fs-border: var(--ui-border, #283548);
+  --fs-success: var(--ui-success, #4ade80);
 }
 
 /* Conmutador Superior en #mesa-herramientas (Estudio Guiado vs Lienzo Libre) */
@@ -7261,55 +7637,71 @@ body.dark-mode .arc-prop-row.is-main-winner {
    Hereda el Design System Ejecutivo (.st-shell.st-exec) en Modo Claro y Oscuro
    ============================================================================ */
 
-/* Barra superior global de la Mesa de Trabajo (GitHub + Disco Local PC + Exportar + Limpieza) */
+/* Barra superior global compacta de la Mesa de Trabajo (GitHub + Disco Local PC + Exportar + Limpieza) */
 .mesa-topbar-row {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 14px;
-}
-.mesa-topbar-title-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ui-border, #e2e8f0);
+}
+.mesa-topbar-title-row {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.mesa-topbar-title-row h2 {
+  font-size: 1.08rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.015em;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: none !important;
+  padding: 0 !important;
 }
 .mesa-topbar-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  border-radius: 12px;
-  background: var(--fs-surface-alt, #f8fafc);
-  border: 1px solid var(--fs-border, #e2e8f0);
+  gap: 7px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  background: var(--ui-surface-subtle, #f8fafc);
+  border: 1px solid var(--ui-border, #e2e8f0);
 }
 body.dark-mode .mesa-topbar-actions {
-  background: rgba(15, 23, 42, 0.78);
-  border-color: rgba(148, 163, 184, 0.24);
+  background: var(--ui-surface-subtle, #161f32);
+  border-color: var(--ui-border, #283548);
 }
 .mesa-action-group {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
 }
 .mesa-action-group + .mesa-action-group {
-  padding-left: 10px;
-  border-left: 1px solid var(--fs-border, #cbd5e1);
+  padding-left: 8px;
+  border-left: 1px solid var(--ui-border-strong, #cbd5e1);
 }
 body.dark-mode .mesa-action-group + .mesa-action-group {
-  border-left-color: rgba(148, 163, 184, 0.28);
+  border-left-color: var(--ui-border-strong, #334155);
 }
 .mesa-group-lbl {
-  font-size: 0.68rem;
+  font-size: 0.67rem;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--fs-muted, #64748b);
+  color: var(--ui-text-muted, #64748b);
   margin-right: 2px;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 body.dark-mode .mesa-group-lbl {
   color: #94a3b8;
@@ -7320,23 +7712,23 @@ body.dark-mode .mesa-group-lbl {
 .mesa-cloud-badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 5px 10px;
+  gap: 5px;
+  padding: 4px 10px;
   border-radius: 999px;
-  font-size: 0.74rem;
-  font-weight: 800;
-  background: var(--fs-surface, #ffffff);
-  border: 1px solid var(--fs-border, #cbd5e1);
-  color: var(--fs-muted, #475569);
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--ui-surface-subtle, #f8fafc);
+  border: 1px solid var(--ui-border-strong, #cbd5e1);
+  color: var(--ui-text-secondary, #334155);
 }
 .mesa-cloud-badge.is-cloud {
-  background: rgba(16, 185, 129, 0.14);
-  border-color: rgba(16, 185, 129, 0.5);
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.45);
   color: #047857;
 }
 body.dark-mode .mesa-cloud-badge {
-  background: #1e293b;
-  border-color: #334155;
+  background: var(--ui-surface-muted, #1e293b);
+  border-color: var(--ui-border-strong, #334155);
   color: #cbd5e1;
 }
 body.dark-mode .mesa-cloud-badge.is-cloud {
@@ -7345,35 +7737,45 @@ body.dark-mode .mesa-cloud-badge.is-cloud {
 }
 .mesa-danger-btn {
   color: #dc2626 !important;
-  border-color: rgba(220, 38, 38, 0.45) !important;
+  border-color: rgba(220, 38, 38, 0.38) !important;
 }
 .mesa-danger-btn:hover {
-  background: rgba(220, 38, 38, 0.12) !important;
+  background: rgba(220, 38, 38, 0.09) !important;
 }
 body.dark-mode .mesa-danger-btn {
   color: #fca5a5 !important;
-  border-color: rgba(248, 113, 113, 0.45) !important;
+  border-color: rgba(248, 113, 113, 0.42) !important;
 }
 .passage-btn-prev {
+  height: 34px;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 7px 12px;
-  border-radius: 8px;
-  font-size: 0.8rem;
+  padding: 0 12px;
+  border-radius: 7px;
+  font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
-  border: 1px solid rgba(56, 189, 248, 0.5);
-  background: rgba(14, 165, 233, 0.18);
-  color: #bae6fd;
+  border: 1px solid rgba(2, 132, 199, 0.38);
+  background: rgba(2, 132, 199, 0.09);
+  color: #0369a1;
   white-space: nowrap;
   transition: all 0.15s ease;
 }
 .passage-btn-prev:hover {
-  background: rgba(14, 165, 233, 0.32);
+  background: rgba(2, 132, 199, 0.16);
+  border-color: #0284c7;
+  color: #075985;
+}
+body.dark-mode .passage-btn-prev {
+  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(14, 165, 233, 0.16);
+  color: #7dd3fc;
+}
+body.dark-mode .passage-btn-prev:hover {
+  background: rgba(14, 165, 233, 0.28);
   border-color: #38bdf8;
   color: #ffffff;
-  transform: translateY(-1px);
 }
 .st-ribbon-auto-group {
   margin-left: auto;
@@ -7935,7 +8337,7 @@ body.dark-mode .ebi-auth-input {
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=Roboto+Mono:wght@400;500&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lora:ital,wght@0,400;0,600;1,400&family=Roboto+Mono:wght@400;500;600&display=swap"
         rel="stylesheet">
     <!-- html2canvas para Exportar Imagen (diferido para no bloquear render inicial) -->
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -7947,10 +8349,10 @@ body.dark-mode .ebi-auth-input {
     <!-- BARRA SUPERIOR COMPACTA (UNA SOLA LÍNEA) -->
     <header class="top-header-bar" role="banner">
         <div class="topbar-left">
-            <button type="button" id="sidebarToggleBtn" class="sidebar-toggle-btn" title="Mostrar o contraer menú lateral" aria-label="Alternar menú lateral">☰</button>
-            <button type="button" id="sidebarPinModeBtn" class="sidebar-pin-btn" title="Cambiar entre Menú Fijo o Auto-ocultar al acercar el cursor al borde izquierdo">📌 Fijo</button>
+            <button type="button" id="sidebarToggleBtn" class="sidebar-toggle-btn" title="Mostrar o contraer menú lateral" aria-label="Alternar menú lateral"><i data-ebi-icon="menu" data-size="17"></i></button>
+            <button type="button" id="sidebarPinModeBtn" class="sidebar-pin-btn" title="Cambiar entre Menú Fijo o Auto-ocultar al acercar el cursor al borde izquierdo"><i data-ebi-icon="pin" data-size="13"></i> <span>Fijo</span></button>
             <div class="topbar-brand">
-                <span>📖</span>
+                <span class="topbar-brand-mark"><i data-ebi-icon="book-open" data-size="16"></i></span>
                 <span>Exégesis &amp; Biblearc</span>
             </div>
             <div id="topbarBreadcrumb" class="topbar-breadcrumb" aria-live="polite">
@@ -7959,33 +8361,36 @@ body.dark-mode .ebi-auth-input {
         </div>
 
         <div class="topbar-right">
-            <button type="button" id="openCmdPaletteBtn" class="topbar-action-btn" title="Salto rápido a cualquier tema (Ctrl+K)">⌘ Ir a… <span style="opacity:0.65;font-size:0.85em;">Ctrl+K</span></button>
-            <button type="button" id="quickJumpsBtn" class="topbar-action-btn" aria-expanded="false" aria-controls="quickJumpsPopover">⚡ Accesos</button>
-            <button type="button" id="openRefDrawerBtn" class="topbar-action-btn primary-accent" title="Abrir consulta paralela de reglas y colores">📚 Consulta Rápida</button>
+            <button type="button" id="openCmdPaletteBtn" class="topbar-action-btn" title="Salto rápido a cualquier tema (Ctrl+K)"><i data-ebi-icon="search" data-size="14"></i> <span>Ir a…</span> <kbd class="topbar-kbd">Ctrl+K</kbd></button>
+            <button type="button" id="quickJumpsBtn" class="topbar-action-btn" aria-expanded="false" aria-controls="quickJumpsPopover"><i data-ebi-icon="zap" data-size="14"></i> <span>Accesos</span></button>
+            <button type="button" id="openRefDrawerBtn" class="topbar-action-btn primary-accent" title="Abrir consulta paralela de reglas y colores"><i data-ebi-icon="bookmark" data-size="14"></i> <span>Consulta Rápida</span></button>
             <button type="button" id="cycleReadingScaleBtn" class="topbar-action-btn" title="Ajustar escala de lectura">A/A+</button>
-            <button type="button" id="quickDarkModeBtn" class="topbar-action-btn" title="Alternar Modo Oscuro">🌙</button>
-            <button type="button" id="btnLockAppSession" class="topbar-action-btn" style="display:none;" onclick="EBIAuthGate.logout()" title="Bloquear pantalla y cerrar sesión">🔒</button>
+            <button type="button" id="quickDarkModeBtn" class="topbar-action-btn" title="Alternar Modo Oscuro"><i data-ebi-icon="moon" data-size="15"></i></button>
+            <button type="button" id="btnLockAppSession" class="topbar-action-btn" style="display:none;" onclick="EBIAuthGate.logout()" title="Bloquear pantalla y cerrar sesión"><i data-ebi-icon="lock" data-size="14"></i></button>
         </div>
     </header>
 
-    <!-- MENÚ DESPLEGABLE DE ACCESOS DIRECTOS -->
+    <!-- MENÚ DESPLEGABLE DE ACCESOS DIRECTOS ORGANIZADO POR CATEGORÍAS -->
     <div id="quickJumpsPopover" class="quick-jumps-popover" role="menu">
-        <div class="quick-jumps-title">⚡ Accesos Directos</div>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra'); closeQuickJumps();"><span>🎨 Pizarra Bíblica</span><span>Taller</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-markup'); closeQuickJumps();"><span>🔭 Estudio Markup (7 Lentes)</span><span>Taller</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-herramientas'); closeQuickJumps();"><span>📐 Fraseo (DIALS)</span><span>Taller</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-arcing'); closeQuickJumps();"><span>🏹 Arqueo / Arcing (Arcos Curvos)</span><span>Taller</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-diagramming'); closeQuickJumps();"><span>🔬 Diagramming (Gramática)</span><span>Taller</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso1', 'paso1-colores'); closeQuickJumps();"><span>🎨 Guía de Colores</span><span>Paso 1.3</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('pasoMarkup', 'paso1-explicacion-markup'); closeQuickJumps();"><span>🔭 Curso Markup (11 Lecc. / 7 Lentes)</span><span>Paso 2</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso2', 'paso2-dials'); closeQuickJumps();"><span>🎓 Curso DIALS (10 Lecc.)</span><span>Paso 3.1</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso2', 'paso2-frases'); closeQuickJumps();"><span>🔤 Tipos de Frases</span><span>Paso 3.2</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso2', 'paso2-27rels'); closeQuickJumps();"><span>🏷️ 27 Relaciones y 19 Gen.</span><span>Paso 3.3</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso3', 'paso3-18rels'); closeQuickJumps();"><span>🏹 Curso Arcing y 18 Rels (11 Lecc.)</span><span>Paso 4.1</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso4', 'paso4-diagramming'); closeQuickJumps();"><span>🔬 Curso Grammar &amp; Diagramming (6 Lecc.)</span><span>Paso 5.2</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('pasoVerificacion', 'paso4-correlacion'); closeQuickJumps();"><span>🔎 Léxico Original y Correlación</span><span>Paso 6.1</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso5', 'paso5-mybible'); closeQuickJumps();"><span>📘 Guía My Bible</span><span>Paso 7.1</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('herramientaGramatical', ''); closeQuickJumps();"><span>🔍 Búsqueda Gramatical</span><span>Buscador</span></button>
+        <div class="quick-jumps-title"><i data-ebi-icon="zap" data-size="14"></i> Accesos Directos</div>
+        <div class="quick-jumps-group-lbl">Mesa de Trabajo (Talleres)</div>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra'); closeQuickJumps();"><span><i data-ebi-icon="pen-tool" data-size="14"></i> Pizarra Bíblica</span><span>Taller 1</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-markup'); closeQuickJumps();"><span><i data-ebi-icon="scan-eye" data-size="14"></i> Estudio Markup (7 Lentes)</span><span>Taller 2</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-herramientas'); closeQuickJumps();"><span><i data-ebi-icon="indent" data-size="14"></i> Fraseo (DIALS)</span><span>Taller 3</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-arcing'); closeQuickJumps();"><span><i data-ebi-icon="spline" data-size="14"></i> Arqueo / Arcing (Arcos Curvos)</span><span>Taller 4</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-diagramming'); closeQuickJumps();"><span><i data-ebi-icon="network" data-size="14"></i> Diagramming (Gramática)</span><span>Taller 5</span></button>
+        <div class="quick-jumps-group-lbl">Cursos Oficiales EQUIP</div>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('pasoMarkup', 'paso1-explicacion-markup'); closeQuickJumps();"><span><i data-ebi-icon="graduation-cap" data-size="14"></i> Curso Markup (11 Lecc. / 7 Lentes)</span><span>Paso 2</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso2', 'paso2-dials'); closeQuickJumps();"><span><i data-ebi-icon="graduation-cap" data-size="14"></i> Curso DIALS (10 Lecc.)</span><span>Paso 3.1</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso3', 'paso3-18rels'); closeQuickJumps();"><span><i data-ebi-icon="graduation-cap" data-size="14"></i> Curso Arcing y 18 Rels (11 Lecc.)</span><span>Paso 4.1</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso4', 'paso4-diagramming'); closeQuickJumps();"><span><i data-ebi-icon="graduation-cap" data-size="14"></i> Curso Grammar &amp; Diagramming (6 Lecc.)</span><span>Paso 5.2</span></button>
+        <div class="quick-jumps-group-lbl">Guías de Referencia y Buscador</div>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso1', 'paso1-colores'); closeQuickJumps();"><span><i data-ebi-icon="palette" data-size="14"></i> Guía de 9 Colores</span><span>Paso 1.3</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso2', 'paso2-frases'); closeQuickJumps();"><span><i data-ebi-icon="indent" data-size="14"></i> Tipos de Frases</span><span>Paso 3.2</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso2', 'paso2-27rels'); closeQuickJumps();"><span><i data-ebi-icon="bookmark" data-size="14"></i> 27 Relaciones y 19 Gen.</span><span>Paso 3.3</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('pasoVerificacion', 'paso4-correlacion'); closeQuickJumps();"><span><i data-ebi-icon="search" data-size="14"></i> Léxico Original y Correlación</span><span>Paso 6.1</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso5', 'paso5-mybible'); closeQuickJumps();"><span><i data-ebi-icon="book-open" data-size="14"></i> Guía My Bible</span><span>Paso 7.1</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('herramientaGramatical', ''); closeQuickJumps();"><span><i data-ebi-icon="search" data-size="14"></i> Búsqueda Gramatical</span><span>Buscador</span></button>
     </div>
 
     <!-- SENSOR DE BORDE IZQUIERDO PARA MODO AUTO-OCULTAR -->
@@ -7993,141 +8398,150 @@ body.dark-mode .ebi-auth-input {
         <span class="sidebar-edge-tab">›</span>
     </div>
 
-    <!-- MENÚ LATERAL IZQUIERDO (FIJO O AUTO-OCULTABLE) -->
+    <!-- MENÚ LATERAL IZQUIERDO (3 DOMINIOS SEMÁNTICOS SAAS) -->
     <aside id="appSidebar" class="app-sidebar" aria-label="Navegación principal del estudio">
         <div class="sidebar-mode-header">
             <span class="sidebar-mode-label">Navegación</span>
-            <button type="button" id="sidebarInnerPinBtn" class="sidebar-inner-pin-btn" title="Alternar entre Fijo y Auto-ocultar">📌 Dejar fijo</button>
+            <button type="button" id="sidebarInnerPinBtn" class="sidebar-inner-pin-btn" title="Alternar entre Fijo y Auto-ocultar"><i data-ebi-icon="pin" data-size="12"></i> <span>Dejar fijo</span></button>
         </div>
-        <div class="sidebar-group-label">Talleres</div>
+
+        <div class="sidebar-group-label">Espacio de Estudio</div>
         <nav class="sidebar-nav-list">
             <div class="sidebar-step-group" data-group="mesaInteractiva">
                 <button type="button" class="sidebar-nav-btn" data-target="mesaInteractiva" onclick="selectMainSection('mesaInteractiva', this)">
-                    <span class="sidebar-icon">🛠️</span>
+                    <span class="sidebar-icon"><i data-ebi-icon="workspace" data-size="16"></i></span>
                     <span class="sidebar-label-text">Mesa de Trabajo</span>
+                    <span class="sb-chevron"><i data-ebi-icon="chevron-down" data-size="13"></i></span>
                 </button>
                 <div class="sidebar-sublist">
-                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-pizarra" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra')">🎨 1. Pizarra Libre (Biblias/PDF)</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-markup" onclick="goToShortcut('mesaInteractiva', 'mesa-markup')">🔭 2. Estudio Markup (7 Lentes)</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-herramientas" onclick="goToShortcut('mesaInteractiva', 'mesa-herramientas')">📐 3. Fraseo DIALS, Colores y Notas</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-arcing" onclick="goToShortcut('mesaInteractiva', 'mesa-arcing')">🏹 4. Arqueo / Arcing (Arcos Curvos)</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-diagramming" onclick="goToShortcut('mesaInteractiva', 'mesa-diagramming')">🔬 5. Diagramming (Gramática)</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-ai" onclick="goToShortcut('mesaInteractiva', 'mesa-ai')">🧠 6. Asistente Exegético IA</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-pizarra" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra')"><i data-ebi-icon="pen-tool" data-size="13"></i> 1. Pizarra Libre (Biblias/PDF)</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-markup" onclick="goToShortcut('mesaInteractiva', 'mesa-markup')"><i data-ebi-icon="scan-eye" data-size="13"></i> 2. Estudio Markup (7 Lentes)</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-herramientas" onclick="goToShortcut('mesaInteractiva', 'mesa-herramientas')"><i data-ebi-icon="indent" data-size="13"></i> 3. Fraseo DIALS, Colores y Notas</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-arcing" onclick="goToShortcut('mesaInteractiva', 'mesa-arcing')"><i data-ebi-icon="spline" data-size="13"></i> 4. Arqueo / Arcing (Arcos Curvos)</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-diagramming" onclick="goToShortcut('mesaInteractiva', 'mesa-diagramming')"><i data-ebi-icon="network" data-size="13"></i> 5. Diagramming (Gramática)</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-ai" onclick="goToShortcut('mesaInteractiva', 'mesa-ai')"><i data-ebi-icon="sparkles" data-size="13"></i> 6. Asistente Exegético IA</button>
                 </div>
-            </div>
-
-            <div class="sidebar-step-group" data-group="herramientaGramatical">
-                <button type="button" class="sidebar-nav-btn" data-target="herramientaGramatical" onclick="selectMainSection('herramientaGramatical', this)">
-                    <span class="sidebar-icon">🔍</span>
-                    <span class="sidebar-label-text">Búsqueda Gramatical</span>
-                </button>
             </div>
         </nav>
 
-        <div class="sidebar-group-label">Flujo EBI (7 Pasos)</div>
+        <div class="sidebar-group-label">Método y Cursos EBI</div>
         <nav class="sidebar-nav-list">
             <div class="sidebar-step-group expanded" data-group="paso1">
                 <button type="button" class="sidebar-nav-btn active" data-target="paso1" onclick="selectMainSection('paso1', this)">
-                    <span class="sidebar-icon">1️⃣</span>
-                    <span class="sidebar-label-text">Paso 1: Morfología y 9 Colores</span>
+                    <span class="sidebar-icon"><span class="sb-step-badge">01</span></span>
+                    <span class="sidebar-label-text">Morfología y 9 Colores</span>
+                    <span class="sb-chevron"><i data-ebi-icon="chevron-down" data-size="13"></i></span>
                 </button>
                 <div class="sidebar-sublist">
-                    <button type="button" class="sidebar-sub-btn active-sub" data-subtab="paso1-intro" onclick="goToShortcut('paso1', 'paso1-intro')">🎯 1.1 Fundamentos y Mapa EBI</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso1-teoria" onclick="goToShortcut('paso1', 'paso1-teoria')">📚 1.2 Morfología (Categorías)</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso1-colores" onclick="goToShortcut('paso1', 'paso1-colores')">🎨 1.3 Guía de 9 Colores</button>
+                    <button type="button" class="sidebar-sub-btn active-sub" data-subtab="paso1-intro" onclick="goToShortcut('paso1', 'paso1-intro')">1.1 Fundamentos y Mapa EBI</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso1-teoria" onclick="goToShortcut('paso1', 'paso1-teoria')">1.2 Morfología (Categorías)</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso1-colores" onclick="goToShortcut('paso1', 'paso1-colores')">1.3 Guía de 9 Colores</button>
                 </div>
             </div>
 
             <div class="sidebar-step-group" data-group="pasoMarkup">
                 <button type="button" class="sidebar-nav-btn" data-target="pasoMarkup" onclick="selectMainSection('pasoMarkup', this)">
-                    <span class="sidebar-icon">2️⃣</span>
-                    <span class="sidebar-label-text">Paso 2: Markup (7 Lentes)</span>
+                    <span class="sidebar-icon"><span class="sb-step-badge">02</span></span>
+                    <span class="sidebar-label-text">Markup (Los 7 Lentes)</span>
+                    <span class="sb-chevron"><i data-ebi-icon="chevron-down" data-size="13"></i></span>
                 </button>
                 <div class="sidebar-sublist">
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso1-explicacion-markup" onclick="goToShortcut('pasoMarkup', 'paso1-explicacion-markup'); if(window.switchPaso1MarkupView) window.switchPaso1MarkupView('summary');">⚡ 2.1 Mapa 2 Capas y 7 Lentes</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso1-explicacion-markup-course" onclick="goToShortcut('pasoMarkup', 'paso1-explicacion-markup'); setTimeout(function(){ if(window.switchPaso1MarkupView) window.switchPaso1MarkupView('course'); }, 70);">🎓 2.2 Curso EQUIP Markup (11 Lecc.)</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso1-explicacion-markup" onclick="goToShortcut('pasoMarkup', 'paso1-explicacion-markup'); if(window.switchPaso1MarkupView) window.switchPaso1MarkupView('summary');">2.1 Mapa 2 Capas y 7 Lentes</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso1-explicacion-markup-course" onclick="goToShortcut('pasoMarkup', 'paso1-explicacion-markup'); setTimeout(function(){ if(window.switchPaso1MarkupView) window.switchPaso1MarkupView('course'); }, 70);">2.2 Curso EQUIP Markup (11 Lecc.)</button>
                 </div>
             </div>
 
             <div class="sidebar-step-group" data-group="paso2">
                 <button type="button" class="sidebar-nav-btn" data-target="paso2" onclick="selectMainSection('paso2', this)">
-                    <span class="sidebar-icon">3️⃣</span>
-                    <span class="sidebar-label-text">Paso 3: Fraseo (DIALS)</span>
+                    <span class="sidebar-icon"><span class="sb-step-badge">03</span></span>
+                    <span class="sidebar-label-text">Fraseo (DIALS)</span>
+                    <span class="sb-chevron"><i data-ebi-icon="chevron-down" data-size="13"></i></span>
                 </button>
                 <div class="sidebar-sublist">
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso2-dials" onclick="goToShortcut('paso2', 'paso2-dials')">🎓 3.1 Método DIALS y Curso EQUIP</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso2-frases" onclick="goToShortcut('paso2', 'paso2-frases')">🔤 3.2 Los 9 Tipos y Compatibilidad</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso2-27rels" onclick="goToShortcut('paso2', 'paso2-27rels')">🏷️ 3.3 27 Relaciones y 19 Genitivos</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso2-pdfs" onclick="goToShortcut('paso2', 'paso2-pdfs')">📑 3.4 Biblioteca PDF Oficial</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso2-dials" onclick="goToShortcut('paso2', 'paso2-dials')">3.1 Método DIALS y Curso EQUIP</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso2-frases" onclick="goToShortcut('paso2', 'paso2-frases')">3.2 Los 9 Tipos y Compatibilidad</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso2-27rels" onclick="goToShortcut('paso2', 'paso2-27rels')">3.3 27 Relaciones y 19 Genitivos</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso2-pdfs" onclick="goToShortcut('paso2', 'paso2-pdfs')">3.4 Biblioteca PDF Oficial</button>
                 </div>
             </div>
 
             <div class="sidebar-step-group" data-group="paso3">
                 <button type="button" class="sidebar-nav-btn" data-target="paso3" onclick="selectMainSection('paso3', this)">
-                    <span class="sidebar-icon">4️⃣</span>
-                    <span class="sidebar-label-text">Paso 4: Arqueo y Enmarcado</span>
+                    <span class="sidebar-icon"><span class="sb-step-badge">04</span></span>
+                    <span class="sidebar-label-text">Arqueo y Enmarcado</span>
+                    <span class="sb-chevron"><i data-ebi-icon="chevron-down" data-size="13"></i></span>
                 </button>
                 <div class="sidebar-sublist">
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso3-18rels" onclick="goToShortcut('paso3', 'paso3-18rels')">🤝 4.1 18 Rels y Curso EQUIP Arcing</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso3-discourse" onclick="goToShortcut('paso3', 'paso3-discourse')">📐 4.2 Arcing vs. Bracketing</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso3-aplicacion" onclick="goToShortcut('paso3', 'paso3-aplicacion')">🧩 4.3 Conexiones y Filtro</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso3-18rels" onclick="goToShortcut('paso3', 'paso3-18rels')">4.1 18 Rels y Curso EQUIP Arcing</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso3-discourse" onclick="goToShortcut('paso3', 'paso3-discourse')">4.2 Arcing vs. Bracketing</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso3-aplicacion" onclick="goToShortcut('paso3', 'paso3-aplicacion')">4.3 Conexiones y Filtro</button>
                 </div>
             </div>
 
             <div class="sidebar-step-group" data-group="paso4">
                 <button type="button" class="sidebar-nav-btn" data-target="paso4" onclick="selectMainSection('paso4', this)">
-                    <span class="sidebar-icon">5️⃣</span>
-                    <span class="sidebar-label-text">Paso 5: Sintaxis y Diagramming</span>
+                    <span class="sidebar-icon"><span class="sb-step-badge">05</span></span>
+                    <span class="sidebar-label-text">Sintaxis y Diagramming</span>
+                    <span class="sb-chevron"><i data-ebi-icon="chevron-down" data-size="13"></i></span>
                 </button>
                 <div class="sidebar-sublist">
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso4-sintaxis" onclick="goToShortcut('paso4', 'paso4-sintaxis')">🧩 5.1 Sintaxis y Patrones</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso4-diagramming" onclick="goToShortcut('paso4', 'paso4-diagramming')">🔬 5.2 Diagramming y Curso EQUIP Grammar</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso4-sintaxis" onclick="goToShortcut('paso4', 'paso4-sintaxis')">5.1 Sintaxis y Patrones</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso4-diagramming" onclick="goToShortcut('paso4', 'paso4-diagramming')">5.2 Diagramming y Curso Grammar</button>
                 </div>
             </div>
 
             <div class="sidebar-step-group" data-group="pasoVerificacion">
                 <button type="button" class="sidebar-nav-btn" data-target="pasoVerificacion" onclick="selectMainSection('pasoVerificacion', this)">
-                    <span class="sidebar-icon">6️⃣</span>
-                    <span class="sidebar-label-text">Paso 6: Léxico y Verificación</span>
+                    <span class="sidebar-icon"><span class="sb-step-badge">06</span></span>
+                    <span class="sidebar-label-text">Léxico y Verificación</span>
+                    <span class="sb-chevron"><i data-ebi-icon="chevron-down" data-size="13"></i></span>
                 </button>
                 <div class="sidebar-sublist">
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso4-correlacion" onclick="goToShortcut('pasoVerificacion', 'paso4-correlacion')">🔎 6.1 Léxico Original y Correlación</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso4-paraphrase" onclick="goToShortcut('pasoVerificacion', 'paso4-paraphrase')">✍️ 6.2 Paráfrasis y Comentarios</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso4-correlacion" onclick="goToShortcut('pasoVerificacion', 'paso4-correlacion')">6.1 Léxico Original y Correlación</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso4-paraphrase" onclick="goToShortcut('pasoVerificacion', 'paso4-paraphrase')">6.2 Paráfrasis y Comentarios</button>
                 </div>
             </div>
 
             <div class="sidebar-step-group" data-group="paso5">
                 <button type="button" class="sidebar-nav-btn" data-target="paso5" onclick="selectMainSection('paso5', this)">
-                    <span class="sidebar-icon">7️⃣</span>
-                    <span class="sidebar-label-text">Paso 7: My Bible y Vida</span>
+                    <span class="sidebar-icon"><span class="sb-step-badge">07</span></span>
+                    <span class="sidebar-label-text">My Bible y Vida</span>
+                    <span class="sb-chevron"><i data-ebi-icon="chevron-down" data-size="13"></i></span>
                 </button>
                 <div class="sidebar-sublist">
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso5-mybible" onclick="goToShortcut('paso5', 'paso5-mybible')">📖 7.1 Guía My Bible</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso5-savor" onclick="goToShortcut('paso5', 'paso5-savor')">🔥 7.2 Saborear (Savor)</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="paso5-notes" onclick="goToShortcut('paso5', 'paso5-notes')">🎤 7.3 Bosquejo (Notes)</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso5-mybible" onclick="goToShortcut('paso5', 'paso5-mybible')">7.1 Guía My Bible</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso5-savor" onclick="goToShortcut('paso5', 'paso5-savor')">7.2 Saborear (Savor)</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="paso5-notes" onclick="goToShortcut('paso5', 'paso5-notes')">7.3 Bosquejo (Notes)</button>
                 </div>
             </div>
         </nav>
 
-        <div class="sidebar-group-label">Utilidades</div>
+        <div class="sidebar-group-label">Consulta y Sistema</div>
         <nav class="sidebar-nav-list">
+            <div class="sidebar-step-group" data-group="herramientaGramatical">
+                <button type="button" class="sidebar-nav-btn" data-target="herramientaGramatical" onclick="selectMainSection('herramientaGramatical', this)">
+                    <span class="sidebar-icon"><i data-ebi-icon="search" data-size="15"></i></span>
+                    <span class="sidebar-label-text">Búsqueda Gramatical</span>
+                </button>
+            </div>
             <div class="sidebar-step-group" data-group="documentosSoporte">
                 <button type="button" class="sidebar-nav-btn" data-target="documentosSoporte" onclick="selectMainSection('documentosSoporte', this)">
-                    <span class="sidebar-icon">📂</span>
+                    <span class="sidebar-icon"><i data-ebi-icon="folder-open" data-size="15"></i></span>
                     <span class="sidebar-label-text">Documentos / Formatos</span>
                 </button>
             </div>
             <div class="sidebar-step-group" data-group="configGeneral">
                 <button type="button" class="sidebar-nav-btn" data-target="configGeneral" onclick="selectMainSection('configGeneral', this)">
-                    <span class="sidebar-icon">⚙️</span>
+                    <span class="sidebar-icon"><i data-ebi-icon="settings" data-size="15"></i></span>
                     <span class="sidebar-label-text">Configuración</span>
+                    <span class="sb-chevron"><i data-ebi-icon="chevron-down" data-size="13"></i></span>
                 </button>
                 <div class="sidebar-sublist">
-                    <button type="button" class="sidebar-sub-btn" data-subtab="config-ai" onclick="goToShortcut('configGeneral', 'config-ai')">🤖 IA y APIs</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="config-ui" onclick="goToShortcut('configGeneral', 'config-ui')">👁️ Interfaz y Vista</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="config-session" onclick="goToShortcut('configGeneral', 'config-session')">💾 Sesión y Data</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="config-colors" onclick="goToShortcut('configGeneral', 'config-colors')">🎨 Colores Analíticos</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="config-security" onclick="goToShortcut('configGeneral', 'config-security')">🔐 Acceso y Contraseña</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="config-ai" onclick="goToShortcut('configGeneral', 'config-ai')"><i data-ebi-icon="sparkles" data-size="12"></i> IA y APIs</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="config-ui" onclick="goToShortcut('configGeneral', 'config-ui')"><i data-ebi-icon="eye" data-size="12"></i> Interfaz y Vista</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="config-session" onclick="goToShortcut('configGeneral', 'config-session')"><i data-ebi-icon="hard-drive" data-size="12"></i> Sesión y Data</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="config-colors" onclick="goToShortcut('configGeneral', 'config-colors')"><i data-ebi-icon="palette" data-size="12"></i> Colores Analíticos</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="config-security" onclick="goToShortcut('configGeneral', 'config-security')"><i data-ebi-icon="lock" data-size="12"></i> Acceso y Contraseña</button>
                 </div>
             </div>
         </nav>
@@ -8137,62 +8551,61 @@ body.dark-mode .ebi-auth-input {
     <main class="container" role="main">
         <div class="header">
             <div>
-                <h1>📖 Guía de Exégesis Bíblica</h1>
-                <p>Mesa de Trabajo y Flujo Inductivo de 7 Pasos (Método John Piper &amp; Biblearc)</p>
+                <h1><i data-ebi-icon="book-open" data-size="22"></i> Guía de Exégesis Bíblica</h1>
+                <p>Academia Inductiva de 7 Pasos y Mesa de Trabajo Integrada (Método John Piper &amp; Biblearc)</p>
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra')">🎨 Pizarra</button>
-                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-markup')">🔭 Markup (7 Lentes)</button>
-                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-herramientas')">📐 Fraseo (DIALS)</button>
-                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-arcing')">🏹 Arcing (Curvas)</button>
-                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-diagramming')">🔬 Diagramming</button>
-                <button type="button" class="shortcut-btn" onclick="openRefDrawer('colores')">📚 Chuleta de Referencia</button>
+            <div style="display:flex;gap:7px;flex-wrap:wrap;">
+                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra')"><i data-ebi-icon="pen-tool" data-size="13"></i> Pizarra</button>
+                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-markup')"><i data-ebi-icon="scan-eye" data-size="13"></i> Markup (7 Lentes)</button>
+                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-herramientas')"><i data-ebi-icon="indent" data-size="13"></i> Fraseo (DIALS)</button>
+                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-arcing')"><i data-ebi-icon="spline" data-size="13"></i> Arcing (Curvas)</button>
+                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-diagramming')"><i data-ebi-icon="network" data-size="13"></i> Diagramming</button>
+                <button type="button" class="shortcut-btn" onclick="openRefDrawer('colores')"><i data-ebi-icon="bookmark" data-size="13"></i> Chuleta de Referencia</button>
             </div>
         </div>
 
         <section id="mesaInteractiva" class="section" style="display: none;">
             <div class="mesa-topbar-row">
                 <div class="mesa-topbar-title-row">
-                    <h2 style="margin:0;">🛠️ Mesa de Trabajo Interactiva</h2>
-                    <button type="button" id="ebiStudiesModeBadge" class="mesa-cloud-badge" style="cursor:pointer;" onclick="goToShortcut('configGeneral', 'config-session')" title="Configurar repositorio y token de GitHub">🐙 fundamentado-ebi/ebi-herramienta/estudios</button>
+                    <h2 style="margin:0;"><i data-ebi-icon="workspace" data-size="18"></i> Mesa de Trabajo</h2>
+                    <button type="button" id="ebiStudiesModeBadge" class="mesa-cloud-badge" style="cursor:pointer;" onclick="goToShortcut('configGeneral', 'config-session')" title="Configurar repositorio y token de GitHub"><i data-ebi-icon="github" data-size="13"></i> fundamentado-ebi/ebi-herramienta/estudios</button>
                 </div>
                 <div class="mesa-topbar-actions">
                     <div class="mesa-action-group" role="group" aria-label="Guardar y cargar en GitHub">
-                        <span class="mesa-group-lbl">🐙 GitHub</span>
-                        <button type="button" class="st-btn primary st-sm" onclick="EBIStudiesStore.openModal('all')" title="Abrir o gestionar estudios guardados en GitHub (carpeta estudios/)">📂 Cargar (GitHub)</button>
-                        <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.saveStudy('packs')" title="Guardar todo el estudio actual en GitHub (Pizarra + Markup + Fraseo + Arcing + Diagramming)">💾 Guardar (GitHub)</button>
+                        <span class="mesa-group-lbl"><i data-ebi-icon="github" data-size="12"></i> GitHub</span>
+                        <button type="button" class="st-btn primary st-sm" onclick="EBIStudiesStore.openModal('all')" title="Abrir o gestionar estudios guardados en GitHub (carpeta estudios/)"><i data-ebi-icon="folder-open" data-size="14"></i> Cargar (GitHub)</button>
+                        <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.saveStudy('packs')" title="Guardar todo el estudio actual en GitHub (Pizarra + Markup + Fraseo + Arcing + Diagramming)"><i data-ebi-icon="save" data-size="14"></i> Guardar (GitHub)</button>
                     </div>
                     <div class="mesa-action-group" role="group" aria-label="Guardar, cargar en disco local y exportar">
-                        <span class="mesa-group-lbl">💻 Disco Local</span>
-                        <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.exportPackToDisk('packs')" title="Descargar todo el estudio actual como archivo .json en tu computadora">💾 Guardar en PC (.json)</button>
-                        <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.importJsonFromDisk()" title="Cargar un archivo .json desde tu computadora (paquete completo o cualquier módulo individual)">📂 Cargar desde PC (.json)</button>
-                        <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.triggerActiveModuleExport(event)" title="Exportar el módulo activo (PNG, PDF, SVG, Texto o JSON)">📤 Exportar</button>
+                        <span class="mesa-group-lbl"><i data-ebi-icon="hard-drive" data-size="12"></i> Disco Local</span>
+                        <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.exportPackToDisk('packs')" title="Descargar todo el estudio actual como archivo .json en tu computadora"><i data-ebi-icon="download" data-size="14"></i> Guardar en PC (.json)</button>
+                        <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.importJsonFromDisk()" title="Cargar un archivo .json desde tu computadora (paquete completo o cualquier módulo individual)"><i data-ebi-icon="folder-open" data-size="14"></i> Cargar desde PC (.json)</button>
+                        <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.triggerActiveModuleExport(event)" title="Exportar el módulo activo (PNG, PDF, SVG, Texto o JSON)"><i data-ebi-icon="upload" data-size="14"></i> Exportar</button>
                     </div>
                     <div class="mesa-action-group mesa-group-danger" role="group" aria-label="Limpieza de Mesa de Trabajo">
-                        <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="EBIStudiesStore.clearEntireMesa()" title="Borrar el trabajo activo de TODOS los 6 módulos de la Mesa (no borra tus estudios guardados en GitHub ni en tu PC)">🗑️ Borrar toda la Mesa</button>
+                        <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="EBIStudiesStore.clearEntireMesa()" title="Borrar el trabajo activo de TODOS los 6 módulos de la Mesa (no borra tus estudios guardados en GitHub ni en tu PC)"><i data-ebi-icon="trash" data-size="14"></i> Borrar toda la Mesa</button>
                     </div>
                 </div>
             </div>
 
-            <div class="sub-tabs-container"
-                style="justify-content: flex-start; margin-bottom: 14px; border-bottom: 2px solid #eee; padding-bottom: 10px;">
+            <div class="sub-tabs-container">
                 <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn active"
-                    onclick="openSubTab(event, 'mesa-pizarra', 'mesa-tab')">🎨 1. Pizarra Libre (Biblias, PDF y Dibujo)</button>
+                    onclick="openSubTab(event, 'mesa-pizarra', 'mesa-tab')"><i data-ebi-icon="pen-tool" data-size="14"></i> 1. Pizarra Libre</button>
                 <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
-                    onclick="openSubTab(event, 'mesa-markup', 'mesa-tab')">🔭 2. Estudio Markup (Los 7 Lentes)</button>
+                    onclick="openSubTab(event, 'mesa-markup', 'mesa-tab')"><i data-ebi-icon="scan-eye" data-size="14"></i> 2. Estudio Markup (7 Lentes)</button>
                 <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
-                    onclick="openSubTab(event, 'mesa-herramientas', 'mesa-tab')">📐 3. Fraseo DIALS, 9 Colores y Notas</button>
+                    onclick="openSubTab(event, 'mesa-herramientas', 'mesa-tab')"><i data-ebi-icon="indent" data-size="14"></i> 3. Fraseo DIALS y 9 Colores</button>
                 <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
-                    onclick="openSubTab(event, 'mesa-arcing', 'mesa-tab')">🏹 4. Arqueo / Arcing (Arcos Curvos)</button>
+                    onclick="openSubTab(event, 'mesa-arcing', 'mesa-tab')"><i data-ebi-icon="spline" data-size="14"></i> 4. Arqueo / Arcing</button>
                 <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
-                    onclick="openSubTab(event, 'mesa-diagramming', 'mesa-tab')">🔬 5. Diagramming (Gramática Reed-Kellogg)</button>
+                    onclick="openSubTab(event, 'mesa-diagramming', 'mesa-tab')"><i data-ebi-icon="network" data-size="14"></i> 5. Diagramming</button>
                 <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
-                    onclick="openSubTab(event, 'mesa-ai', 'mesa-tab')">🧠 6. Asistente Exegético IA (5 Etapas)</button>
+                    onclick="openSubTab(event, 'mesa-ai', 'mesa-tab')"><i data-ebi-icon="sparkles" data-size="14"></i> 6. Asistente Exegético IA</button>
             </div>
 
             <!-- BARRA UNIVERSAL DE PASAJE BÍBLICO Y CONTINUIDAD (COMPARTIDA PARA LOS 6 MÓDULOS) -->
             <div id="passageSelectorBar" class="passage-selector-bar">
-                <span class="passage-selector-title">📖 PASAJE:</span>
+                <span class="passage-selector-title"><i data-ebi-icon="book-open" data-size="14"></i> PASAJE</span>
 
                 <select id="phrasingBibleVersion" class="passage-select-ctrl" style="max-width: 112px; font-weight: 700;" aria-label="Versión Bíblica" title="Versión desde biblias/ (sincronizada con la versión predeterminada de Pizarra)">
                     <option value="LBLA" selected>LBLA</option>
@@ -8286,23 +8699,23 @@ body.dark-mode .ebi-auth-input {
                 <input type="number" id="bibleVerseEnd" class="passage-num-ctrl" min="1" max="200" value="14" placeholder="Fin" aria-label="Versículo final">
 
                 <button type="button" id="btnLoadPassageText" class="passage-btn-load" title="Cargar este pasaje directamente en el módulo actual desde tus 9 Biblias locales">
-                    📥 Cargar a Pizarra
+                    <i data-ebi-icon="download" data-size="14"></i> <span>Cargar a Pizarra</span>
                 </button>
 
                 <button type="button" id="btnPullPrevModulePassage" class="passage-btn-prev" onclick="if(window.EBIWorkspaceBridge) EBIWorkspaceBridge.pullFromPreviousModule()" title="Traer automáticamente el texto bíblico del módulo anterior" style="display:none;">
-                    ⬅️ Traer del paso anterior
+                    <i data-ebi-icon="arrow-left" data-size="14"></i> <span>Traer del paso anterior</span>
                 </button>
 
                 <button type="button" id="btnOpenBibleGateway" class="passage-btn-bg">
-                    📖 BibleGateway
+                    <i data-ebi-icon="external-link" data-size="13"></i> <span>BibleGateway</span>
                 </button>
 
                 <button type="button" id="btnSetActivePassage" class="passage-btn-pin" title="Registrar este pasaje como el que está estudiando (para el interlineal)">
-                    ✅ Fijar pasaje
+                    <i data-ebi-icon="check" data-size="13"></i> <span>Fijar pasaje</span>
                 </button>
 
                 <div id="activePassageBadge" class="active-passage-badge">
-                    📌 <span id="activePassageLabel">—</span>
+                    <i data-ebi-icon="pin" data-size="12"></i> <span id="activePassageLabel">—</span>
                 </div>
             </div>
 
@@ -8312,18 +8725,20 @@ body.dark-mode .ebi-auth-input {
                     <div class="pz-subnav-bar">
                         <div class="pz-subnav-left">
                             <button type="button" class="pz-nav-pill active" data-pzview="pz-view-verses">
-                                <span>📑 Textos en Pizarra</span>
+                                <i data-ebi-icon="file-text" data-size="14"></i>
+                                <span>Textos en Pizarra</span>
                                 <span class="pz-badge" id="pzNavBadgeCount">0</span>
                             </button>
                             <button type="button" class="pz-nav-pill" data-pzview="pz-view-config">
-                                <span>⚙️ Cargar Textos y Biblias</span>
+                                <i data-ebi-icon="settings" data-size="14"></i>
+                                <span>Cargar Textos y Biblias</span>
                             </button>
                         </div>
                         <div class="pz-subnav-right" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                             <select id="pzQuickJumpSelect" class="pz-select pz-quick-jump-select" aria-label="Abrir bloque rápido en la Pizarra">
-                                <option value="">⚡ Abrir bloque en Pizarra...</option>
+                                <option value="">Abrir bloque en Pizarra…</option>
                             </select>
-                            <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="EBIStudiesStore.clearCurrentTab('mesa-pizarra')" title="Borrar únicamente los textos activos de Pizarra Libre">🧹 Borrar este módulo</button>
+                            <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="EBIStudiesStore.clearCurrentTab('mesa-pizarra')" title="Borrar únicamente los textos activos de Pizarra Libre"><i data-ebi-icon="eraser" data-size="13"></i> Borrar este módulo</button>
                         </div>
                     </div>
 
@@ -8460,39 +8875,41 @@ body.dark-mode .ebi-auth-input {
             <!-- PESTAÑA 6: ASISTENTE IA -->
             <div id="mesa-ai" class="sub-tab-content mesa-tab-content mesaInteractiva-content">
                 <div id="aiPanel" class="ai-panel" style="margin-top: 0;">
-                    <div class="ai-header" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
-                        <h3 style="margin:0;">🤖 Asistente Exegético IA — Flujo Oficial 5 Etapas EBI</h3>
+                    <div class="ai-header">
+                        <div class="ai-header-title-block">
+                            <div class="st-kicker">Módulo 6 · Asistente Exegético Doctoral · Flujo Oficial 5 Etapas EBI</div>
+                            <h3 style="margin:0;display:flex;align-items:center;gap:8px;"><i data-ebi-icon="sparkles" data-size="18"></i> Asistente Exegético IA</h3>
+                        </div>
                         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                            <label for="aiOutputMode" style="font-size:0.82rem;font-weight:700;opacity:0.9;">Salida:</label>
-                            <select id="aiOutputMode" class="passage-select-ctrl" style="padding:5px 10px;font-size:0.82rem;font-weight:700;" title="Elige si deseas respuesta en Markdown directo o como aplicación web SPA HTML interactiva de 5 pestañas">
-                                <option value="TEXTO" selected>📝 Modo Texto (Markdown)</option>
-                                <option value="HTML">🌐 Modo HTML (SPA 5 Pestañas)</option>
+                            <label for="aiOutputMode" style="font-size:0.78rem;font-weight:700;color:var(--ui-text-muted);">Salida:</label>
+                            <select id="aiOutputMode" class="passage-select-ctrl" style="height:32px;font-size:0.79rem;font-weight:700;" title="Elige si deseas respuesta en Markdown directo o como aplicación web SPA HTML interactiva de 5 pestañas">
+                                <option value="TEXTO" selected>Modo Texto (Markdown)</option>
+                                <option value="HTML">Modo HTML (SPA 5 Pestañas)</option>
                             </select>
-                            <button type="button" id="btnAiResetChat" class="shortcut-btn" style="padding:5px 10px;font-size:0.8rem;" title="Limpiar conversación para analizar un nuevo pasaje">🔄 Nueva Sesión</button>
-                            <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="EBIStudiesStore.clearCurrentTab('mesa-ai')" title="Borrar únicamente el chat y el texto del Asistente Exegético IA">🧹 Borrar este módulo</button>
+                            <button type="button" id="btnAiResetChat" class="st-btn secondary st-sm" title="Limpiar conversación para analizar un nuevo pasaje"><i data-ebi-icon="refresh" data-size="13"></i> Nueva Sesión</button>
+                            <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="EBIStudiesStore.clearCurrentTab('mesa-ai')" title="Borrar únicamente el chat y el texto del Asistente Exegético IA"><i data-ebi-icon="eraser" data-size="13"></i> Borrar módulo</button>
                         </div>
                     </div>
                     <div class="ai-body">
                         <div class="ai-chat-history" id="aiChatHistory">
                             <div class="chat-message system-msg">
-                                <strong>¡Hola!</strong> Soy tu Asistente Exegético Doctoral, alineado 100% con tus <strong>5 Pasos EBI y Biblearc</strong>:<br>
-                                <strong>1️⃣ Markup</strong> (9 Colores + 7 Lentes exhaustivos) · <strong>2️⃣ Fraseo DIALS</strong> (9 Frases, Flechas 🟦🟩🟨, 19 Genitivos, 27 Subordinadas + Cromatismo palabra por palabra) · <strong>3️⃣ Discourse</strong> (18+4 Relaciones, Levels of Logic y <em>Main Point Summary</em>) · <strong>4️⃣ Profundización</strong> (Concordancia 5 Niveles, Paráfrasis y Diagramming) · <strong>5️⃣ My Bible, Savor y Bosquejo</strong>.<br><br>
-                                • Elige arriba <strong>📝 Modo Texto</strong> o <strong>🌐 Modo HTML (SPA interactiva descargable)</strong>.<br>
-                                • Versión base por defecto: <strong>LBLA</strong> (puedes indicar otra al pegar el pasaje, o enviarlo con un clic desde <strong>Pizarra</strong> o <strong>Fraseo</strong>).
+                                <strong>¡Hola!</strong> Soy tu Asistente Exegético Doctoral, alineado 100% con tus <strong>Pasos EBI y Biblearc</strong>:<br>
+                                <strong>1. Markup</strong> (9 Colores + 7 Lentes exhaustivos) · <strong>2. Fraseo DIALS</strong> (9 Frases, Flechas 🟦🟩🟨, 19 Genitivos, 27 Subordinadas + Cromatismo palabra por palabra) · <strong>3. Discourse</strong> (18+4 Relaciones, Levels of Logic y <em>Main Point Summary</em>) · <strong>4. Profundización</strong> (Concordancia 5 Niveles, Paráfrasis y Diagramming) · <strong>5. My Bible, Savor y Bosquejo</strong>.<br><br>
+                                • Elige arriba <strong>Modo Texto</strong> o <strong>Modo HTML (SPA interactiva descargable)</strong>.<br>
+                                • Versión base por defecto: <strong>LBLA</strong> (puedes cargarlo desde la barra superior <strong>PASAJE</strong> o traerlo con un clic del paso anterior).
                             </div>
                         </div>
                     </div>
                     <div class="ai-footer">
                         <textarea id="aiInput" aria-label="Pasaje bíblico o instrucción para el Asistente IA"
-                            placeholder="Pega el pasaje bíblico aquí (Ej. Hebreos 12:1-2, LBLA por defecto) o déjalo vacío para copiar solo el Prompt Maestro..."></textarea>
+                            placeholder="Pega el pasaje bíblico aquí (Ej. Hebreos 12:1-2, LBLA por defecto), cárgalo arriba en PASAJE o déjalo vacío para copiar solo el Prompt Maestro..."></textarea>
                         <div class="ai-actions">
                             <button type="button" id="btnAiCopyPrompt" class="ai-btn copy-prompt"
-                                title="Copia el Prompt Maestro de 5 Etapas (unido a tu pasaje y modo si escribiste uno abajo)">📋 Copiar Prompt (ChatGPT / Claude)</button>
+                                title="Copia el Prompt Maestro de 5 Etapas (unido a tu pasaje y modo si escribiste uno abajo)">Copiar Prompt (ChatGPT / Claude)</button>
                             <button type="button" id="btnAiAnalyze" class="ai-btn run-ai"
-                                title="Analizar directamente con tu API de Gemini configurada">🚀 Analizar Directo
-                                (API)</button>
+                                title="Analizar directamente con tu API de Gemini configurada"><i data-ebi-icon="sparkles" data-size="14"></i> Analizar Directo (API)</button>
                             <button type="button" id="btnAiNextStage" class="ai-btn next-stage" style="display: none;"
-                                title="Confirmar punto de control y avanzar a la siguiente etapa">⏭️ Siguiente Etapa</button>
+                                title="Confirmar punto de control y avanzar a la siguiente etapa">Siguiente Etapa <i data-ebi-icon="arrow-right" data-size="14"></i></button>
                         </div>
                     </div>
                 </div>
@@ -8501,21 +8918,16 @@ body.dark-mode .ebi-auth-input {
 
         <section id="configGeneral" class="section config-section" style="display: none;">
             <div class="config-header-container">
-                <h2 style="margin-bottom: 0; border: none; padding: 0;">⚙️ Configuración Global del Workspace</h2>
+                <h2 style="margin-bottom: 0; border: none; padding: 0; display:inline-flex; align-items:center; gap:8px;"><i data-ebi-icon="settings" data-size="20"></i> Configuración Global del Workspace</h2>
                 <p class="config-hint-text">Todos los cambios se guardan automáticamente y de forma segura en este
                     navegador.</p>
             </div>
-            <div class="sub-tabs-container" style="margin-top: 15px; margin-bottom: 25px;">
-                <button type="button" class="sub-tab-btn config-btn configGeneral-btn active" onclick="openSubTab(event, 'config-ai', 'config')">🤖
-                    Inteligencia Artificial</button>
-                <button type="button" class="sub-tab-btn config-btn configGeneral-btn" onclick="openSubTab(event, 'config-ui', 'config')">👁️ Interfaz y
-                    Vista</button>
-                <button type="button" class="sub-tab-btn config-btn configGeneral-btn" onclick="openSubTab(event, 'config-session', 'config')">💾 Sesión
-                    y Data</button>
-                <button type="button" class="sub-tab-btn config-btn configGeneral-btn" onclick="openSubTab(event, 'config-colors', 'config')">🎨 Colores
-                    Analíticos</button>
-                <button type="button" class="sub-tab-btn config-btn configGeneral-btn" onclick="openSubTab(event, 'config-security', 'config')">🔐 Acceso y
-                    Contraseña</button>
+            <div class="sub-tabs-container" style="margin-top: 15px; margin-bottom: 22px;">
+                <button type="button" class="sub-tab-btn config-btn configGeneral-btn active" onclick="openSubTab(event, 'config-ai', 'config')"><i data-ebi-icon="sparkles" data-size="14"></i> Inteligencia Artificial</button>
+                <button type="button" class="sub-tab-btn config-btn configGeneral-btn" onclick="openSubTab(event, 'config-ui', 'config')"><i data-ebi-icon="eye" data-size="14"></i> Interfaz y Vista</button>
+                <button type="button" class="sub-tab-btn config-btn configGeneral-btn" onclick="openSubTab(event, 'config-session', 'config')"><i data-ebi-icon="hard-drive" data-size="14"></i> Sesión y Data</button>
+                <button type="button" class="sub-tab-btn config-btn configGeneral-btn" onclick="openSubTab(event, 'config-colors', 'config')"><i data-ebi-icon="palette" data-size="14"></i> Colores Analíticos</button>
+                <button type="button" class="sub-tab-btn config-btn configGeneral-btn" onclick="openSubTab(event, 'config-security', 'config')"><i data-ebi-icon="lock" data-size="14"></i> Acceso y Contraseña</button>
             </div>
 
             <div id="config-ai" class="sub-tab-content config-content configGeneral-content active">
@@ -10080,6 +10492,15 @@ body.dark-mode .ebi-auth-input {
                 Mientras el <strong>Paso 1</strong> identifica las categorías gramaticales (<em>qué tipo de palabra es</em> mediante los 9 Colores), el método <strong>Markup</strong> de Biblearc usa <strong>Los 7 Lentes</strong> para observar <em>qué está comunicando el autor</em> (asunto central, mandatos, anclas, medios, contexto, estructura y teología).
             </p>
 
+            <div class="sub-tabs-container">
+                <button type="button" id="tabPasoMarkupSummary" class="sub-tab-btn pasoMarkup-btn active" onclick="window.switchPaso1MarkupView('summary')">
+                    <i data-ebi-icon="scan-eye" data-size="14"></i> 1. Mapa Visual y Los 7 Lentes
+                </button>
+                <button type="button" id="tabPasoMarkupCourse" class="sub-tab-btn pasoMarkup-btn" onclick="window.switchPaso1MarkupView('course')">
+                    <i data-ebi-icon="graduation-cap" data-size="14"></i> 2. Curso EQUIP Markup (11 Lecciones)
+                </button>
+            </div>
+
             <div id="paso1-explicacion-markup" class="sub-tab-content pasoMarkup-content active">
                 <div class="phrasing-mode-switcher" id="paso1MarkupViewBar">
                     <button type="button" id="btnPaso1MarkupSummary" class="phrasing-mode-pill active" onclick="window.switchPaso1MarkupView('summary')">
@@ -10506,7 +10927,7 @@ body {
 
     <div class="step" style="background: #f8f9fa; padding: 20px; border-radius: 10px; border-left: 5px solid #6f42c1;">
         <div class="step-content">
-            <h2>Paso 0 (Opcional): Módulo Markup 1 — Gramática Inicial</h2>
+            <h2>Capa Previa (Opcional): Módulo Markup 1 — Gramática Inicial (Paso 1)</h2>
             <p>Si deseas aplicar tu <strong>cromatismo gramatical palabra por palabra</strong> (sustantivos, verbos, pronombres, determinantes, preposiciones, etc.), créalo en un <strong>módulo de Markup separado</strong> dentro de tu proyecto antes de abrir el módulo de los 7 Lentes (usando la Teoría Gramatical y la Guía de Colores de las pestañas 3 y 4 de este Paso 1).</p>
             <ul>
                 <li><strong>Módulo:</strong> <code>Markup 1 — Gramática Inicial</code> (separado de los 7 Lentes y de <em>My Bible</em>).</li>
@@ -26330,6 +26751,88 @@ document.addEventListener('DOMContentLoaded', () => {
 
 </script>
     <script data-inlined="./script.js">
+// ============================================================================
+// SISTEMA ICONOGRÁFICO VECTORIAL SAAS OFFLINE (EBIIcons — Monoline 1.85px)
+// Sustituye emojis de interfaz por iconos SVG uniformes (currentColor) sin CDN
+// ============================================================================
+window.EBIIcons = (function () {
+    const PATHS = {
+        'menu': '<line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/>',
+        'pin': '<line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/>',
+        'eye': '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+        'book-open': '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+        'search': '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+        'zap': '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+        'bookmark': '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>',
+        'sun': '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+        'moon': '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+        'lock': '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+        'workspace': '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
+        'pen-tool': '<path d="m12 19 7-7 3 3-7 7-3-3z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="m2 2 7.586 7.586"/><circle cx="11" cy="11" r="2"/>',
+        'scan-eye': '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="1"/><path d="M18.944 12.33a1 1 0 0 0 0-.66 7.5 7.5 0 0 0-13.888 0 1 1 0 0 0 0 .66 7.5 7.5 0 0 0 13.888 0"/>',
+        'indent': '<polyline points="3 8 7 12 3 16"/><line x1="21" x2="11" y1="12" y2="12"/><line x1="21" x2="11" y1="6" y2="6"/><line x1="21" x2="11" y1="18" y2="18"/>',
+        'spline': '<circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><path d="M5 17A12 12 0 0 1 17 5"/>',
+        'network': '<rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/>',
+        'sparkles': '<path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M3 5h4"/>',
+        'wand': '<path d="M15 4V2"/><path d="M15 16v-2"/><path d="M8 9h2"/><path d="M20 9h2"/><path d="M17.8 11.8 19 13"/><path d="M15 9h.01"/><path d="M17.8 6.2 19 5"/><path d="m3 21 9-9"/><path d="M12.2 6.2 11 5"/>',
+        'github': '<path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/>',
+        'hard-drive': '<line x1="22" x2="2" y1="12" y2="12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><line x1="6" x2="6.01" y1="16" y2="16"/><line x1="10" x2="10.01" y1="16" y2="16"/>',
+        'database': '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/>',
+        'folder-open': '<path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/>',
+        'save': '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>',
+        'download': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+        'upload': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
+        'eraser': '<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/>',
+        'trash': '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>',
+        'graduation-cap': '<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>',
+        'settings': '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+        'arrow-left': '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+        'arrow-right': '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+        'external-link': '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+        'check': '<polyline points="20 6 9 17 4 12"/>',
+        'refresh': '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+        'palette': '<circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>',
+        'file-text': '<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><line x1="10" x2="8" y1="9" y2="9"/>',
+        'chevron-down': '<path d="m6 9 6 6 6-6"/>',
+        'compass': '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
+        'users': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+        'bot': '<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>',
+        'link': '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'
+    };
+
+    function svg(name, size) {
+        const p = PATHS[name];
+        if (!p) return '';
+        const sz = size || 15;
+        return `<svg class="ebi-ico" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+    }
+
+    function hydrate(rootEl) {
+        const scope = rootEl || document;
+        scope.querySelectorAll('i[data-ebi-icon]').forEach(el => {
+            const name = el.getAttribute('data-ebi-icon');
+            const sz = parseInt(el.getAttribute('data-size') || '15', 10) || 15;
+            const markup = svg(name, sz);
+            if (markup) el.outerHTML = markup;
+        });
+    }
+
+    function syncDarkModeBtn(isDark) {
+        const btn = document.getElementById('quickDarkModeBtn');
+        if (btn) {
+            btn.innerHTML = svg(isDark ? 'sun' : 'moon', 15);
+            btn.title = isDark ? 'Cambiar a Modo Claro' : 'Cambiar a Modo Oscuro';
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        hydrate(document);
+        syncDarkModeBtn(document.body.classList.contains('dark-mode'));
+    });
+
+    return { svg, hydrate, syncDarkModeBtn };
+})();
+
 document.addEventListener('DOMContentLoaded', () => {
         const sections = document.querySelectorAll('.section');
 
@@ -28202,9 +28705,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const darkModeLabel  = document.getElementById('darkModeLabel');
     function applyDarkMode(isDark) {
         document.body.classList.toggle('dark-mode', isDark);
-        document.body.style.background = isDark ? '#12151e' : '#f3f1ec';
+        document.body.style.background = '';
         if (typeof syncIframeDarkMode === 'function') syncIframeDarkMode(isDark);
-        if (darkModeLabel) darkModeLabel.textContent = isDark ? '🌙 Activado' : 'Desactivado';
+        if (darkModeLabel) darkModeLabel.textContent = isDark ? 'Activado' : 'Desactivado';
+        if (window.EBIIcons && typeof window.EBIIcons.syncDarkModeBtn === 'function') window.EBIIcons.syncDarkModeBtn(isDark);
     }
     const savedDark = loadWorkspacePref('darkMode', false);
     if (darkToggle) { darkToggle.checked = savedDark; applyDarkMode(savedDark); }
@@ -28571,8 +29075,8 @@ function mkResetCaso2() {
 // OPCIÓN A+ REFINADA: SIDEBAR, MIGAS DE PAN, CAJÓN DE CONSULTA Y CTRL+K
 // =========================================================================
 const STEP_TITLES = {
-    mesaInteractiva: '🛠️ Mesa de Trabajo Interactiva',
-    herramientaGramatical: '🔍 Búsqueda Gramatical',
+    mesaInteractiva: 'Mesa de Trabajo Interactiva',
+    herramientaGramatical: 'Búsqueda Gramatical',
     paso1: 'Paso 1: Fundamentos, Morfología y 9 Colores',
     pasoMarkup: 'Paso 2: Markup (Los 7 Lentes)',
     paso2: 'Paso 3: Fraseo (DIALS)',
@@ -28580,8 +29084,8 @@ const STEP_TITLES = {
     paso4: 'Paso 5: Sintaxis y Diagramming (Grammar)',
     pasoVerificacion: 'Paso 6: Léxico Original, Correlación y Paráfrasis',
     paso5: 'Paso 7: Consolidación, My Bible y Vida',
-    documentosSoporte: '📂 Documentos / Formatos',
-    configGeneral: '⚙️ Configuración'
+    documentosSoporte: 'Documentos / Formatos',
+    configGeneral: 'Configuración'
 };
 
 function updateBreadcrumb() {
@@ -28601,6 +29105,7 @@ function updateBreadcrumb() {
 
 function selectMainSection(targetId, btnEl) {
     document.body.classList.remove('mobile-sidebar-open');
+    document.body.setAttribute('data-active-section', targetId);
     document.querySelectorAll('.sidebar-nav-btn').forEach(b => b.classList.remove('active'));
     document.querySelectorAll('.sidebar-step-group').forEach(g => {
         if (g.getAttribute('data-group') !== targetId) g.classList.remove('expanded');
@@ -28876,6 +29381,7 @@ document.addEventListener('DOMContentLoaded', function() {
     document.querySelectorAll('section.section').forEach(function(s) { s.style.display = 'none'; });
     const p1 = document.getElementById('paso1');
     if (p1) p1.style.display = 'block';
+    document.body.setAttribute('data-active-section', 'paso1');
 
     // =====================================================================
     // MENÚ LATERAL INTELIGENTE: MODO FIJO (📌) vs AUTO-OCULTAR (👁️)
@@ -28893,18 +29399,20 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function syncSidebarUiControls() {
         const isAuto = document.body.classList.contains('sidebar-autohide');
+        const icoPin = window.EBIIcons ? window.EBIIcons.svg('pin', 13) : '';
+        const icoEye = window.EBIIcons ? window.EBIIcons.svg('eye', 13) : '';
         if (pinTopBtn) {
-            pinTopBtn.innerHTML = isAuto ? '👁️ Auto' : '📌 Fijo';
+            pinTopBtn.innerHTML = isAuto ? `${icoEye} <span>Auto</span>` : `${icoPin} <span>Fijo</span>`;
             pinTopBtn.classList.toggle('is-auto', isAuto);
             pinTopBtn.title = isAuto
                 ? 'Modo Auto-ocultar activo (clic para dejar Fijo el menú lateral)'
                 : 'Menú lateral Fijo (clic para activar Auto-ocultar y ganar 100% de ancho)';
         }
         if (pinInnerBtn) {
-            pinInnerBtn.innerHTML = isAuto ? '📌 Anclar fijo' : '👁️ Auto-ocultar';
+            pinInnerBtn.innerHTML = isAuto ? `${icoPin} <span>Anclar fijo</span>` : `${icoEye} <span>Auto-ocultar</span>`;
         }
         if (cfgAutoToggle) cfgAutoToggle.checked = isAuto;
-        if (cfgAutoLabel) cfgAutoLabel.textContent = isAuto ? '👁️ Auto-ocultar' : '📌 Fijo';
+        if (cfgAutoLabel) cfgAutoLabel.textContent = isAuto ? 'Auto-ocultar' : 'Fijo';
         if (window.PhrasingStudio && typeof window.PhrasingStudio.redrawArrows === 'function') {
             setTimeout(() => window.PhrasingStudio.redrawArrows(), 250);
         }
@@ -28991,7 +29499,7 @@ document.addEventListener('DOMContentLoaded', function() {
             qjBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
         });
         document.addEventListener('click', function(e) {
-            if (!qjPop.contains(e.target) && e.target !== qjBtn) {
+            if (!qjPop.contains(e.target) && !qjBtn.contains(e.target)) {
                 closeQuickJumps();
             }
         });
@@ -29016,8 +29524,9 @@ document.addEventListener('DOMContentLoaded', function() {
         } else {
             const nextDark = !document.body.classList.contains('dark-mode');
             document.body.classList.toggle('dark-mode', nextDark);
-            document.body.style.background = nextDark ? '#12151e' : '#f3f1ec';
+            document.body.style.background = '';
             syncIframeDarkMode(nextDark);
+            if (window.EBIIcons && typeof window.EBIIcons.syncDarkModeBtn === 'function') window.EBIIcons.syncDarkModeBtn(nextDark);
         }
     });
 
@@ -29324,40 +29833,40 @@ window.EBIWorkspaceBridge = (function () {
 
     const TAB_BAR_CONFIG = {
         'mesa-pizarra': {
-            loadLabel: '📥 Cargar a Pizarra',
+            loadLabel: 'Cargar a Pizarra',
             loadTitle: 'Cargar este pasaje directamente en Pizarra Libre (usa tu configuración de bloques y formato)',
             prevChain: [],
             prevLabel: ''
         },
         'mesa-markup': {
-            loadLabel: '📥 Cargar a Markup',
+            loadLabel: 'Cargar a Markup',
             loadTitle: 'Cargar este pasaje independiente en Estudio Markup (7 Lentes)',
             prevChain: ['pizarra'],
-            prevLabel: '⬅️ Traer de Pizarra'
+            prevLabel: 'Traer de Pizarra'
         },
         'mesa-herramientas': {
-            loadLabel: '📥 Cargar a Fraseo',
+            loadLabel: 'Cargar a Fraseo',
             loadTitle: 'Cargar este pasaje independiente en Fraseo DIALS',
             prevChain: ['markup', 'pizarra'],
-            prevLabel: '⬅️ Traer de Markup'
+            prevLabel: 'Traer de Markup'
         },
         'mesa-arcing': {
-            loadLabel: '📥 Cargar a Arcing',
+            loadLabel: 'Cargar a Arcing',
             loadTitle: 'Cargar este pasaje independiente en Arqueo / Arcing',
             prevChain: ['phrasing', 'markup', 'pizarra'],
-            prevLabel: '⬅️ Traer de Fraseo'
+            prevLabel: 'Traer de Fraseo'
         },
         'mesa-diagramming': {
-            loadLabel: '📥 Cargar a Diagramming',
+            loadLabel: 'Cargar a Diagramming',
             loadTitle: 'Cargar este pasaje independiente en Diagramming (listo para diagramar)',
             prevChain: ['arcing', 'phrasing', 'markup', 'pizarra'],
-            prevLabel: '⬅️ Traer de Arcing'
+            prevLabel: 'Traer de Arcing'
         },
         'mesa-ai': {
-            loadLabel: '📥 Cargar a Asistente IA',
+            loadLabel: 'Cargar a Asistente IA',
             loadTitle: 'Cargar este pasaje independiente al cuadro de análisis del Asistente Exegético IA',
             prevChain: ['diagramming', 'arcing', 'phrasing', 'markup', 'pizarra'],
-            prevLabel: '⬅️ Traer del paso anterior'
+            prevLabel: 'Traer del paso anterior'
         }
     };
 
@@ -29373,14 +29882,16 @@ window.EBIWorkspaceBridge = (function () {
         const cfg = TAB_BAR_CONFIG[tabId] || TAB_BAR_CONFIG['mesa-pizarra'];
         const btnLoad = document.getElementById('btnLoadPassageText');
         const btnPrev = document.getElementById('btnPullPrevModulePassage');
+        const dlIco = window.EBIIcons ? window.EBIIcons.svg('download', 14) : '';
+        const prevIco = window.EBIIcons ? window.EBIIcons.svg('arrow-left', 14) : '';
         if (btnLoad && !btnLoad.disabled) {
-            btnLoad.textContent = cfg.loadLabel;
+            btnLoad.innerHTML = `${dlIco} <span>${cfg.loadLabel}</span>`;
             btnLoad.title = cfg.loadTitle;
         }
         if (btnPrev) {
             if (cfg.prevLabel) {
                 btnPrev.style.display = 'inline-flex';
-                btnPrev.textContent = cfg.prevLabel;
+                btnPrev.innerHTML = `${prevIco} <span>${cfg.prevLabel}</span>`;
                 btnPrev.title = `Traer automáticamente el pasaje activo desde el paso anterior hacia este módulo`;
             } else {
                 btnPrev.style.display = 'none';
@@ -29420,21 +29931,22 @@ window.EBIWorkspaceBridge = (function () {
     }
 
     function renderFlowBar(currentKey) {
+        const ico = (n) => (window.EBIIcons ? window.EBIIcons.svg(n, 13) : '');
         const steps = [
-            { key: 'pizarra', tab: 'mesa-pizarra', label: '🎨 Pizarra' },
-            { key: 'markup', tab: 'mesa-markup', label: '🔭 Markup' },
-            { key: 'phrasing', tab: 'mesa-herramientas', label: '📐 Fraseo DIALS' },
-            { key: 'arcing', tab: 'mesa-arcing', label: '🏹 Arcing' },
-            { key: 'diagramming', tab: 'mesa-diagramming', label: '🔬 Diagramming' },
-            { key: 'ai', tab: 'mesa-ai', label: '🧠 Asistente IA' }
+            { key: 'pizarra', tab: 'mesa-pizarra', icon: 'pen-tool', label: 'Pizarra' },
+            { key: 'markup', tab: 'mesa-markup', icon: 'scan-eye', label: 'Markup' },
+            { key: 'phrasing', tab: 'mesa-herramientas', icon: 'indent', label: 'Fraseo DIALS' },
+            { key: 'arcing', tab: 'mesa-arcing', icon: 'spline', label: 'Arcing' },
+            { key: 'diagramming', tab: 'mesa-diagramming', icon: 'network', label: 'Diagramming' },
+            { key: 'ai', tab: 'mesa-ai', icon: 'sparkles', label: 'Asistente IA' }
         ];
         return `
           <div class="st-flow-bar" role="navigation" aria-label="Flujo continuo del pasaje en la Mesa de Trabajo">
-            <span class="st-flow-lbl">🔗 Llevar este pasaje a:</span>
+            <span class="st-flow-lbl">${ico('link')} Llevar este pasaje a:</span>
             <div class="st-flow-pills">
               ${steps.map(st => st.key === currentKey
-                ? `<span class="st-flow-pill current">${st.label} (Aquí)</span>`
-                : `<button type="button" class="st-flow-pill" onclick="EBIWorkspaceBridge.sendPassage('${st.tab}', '${currentKey}')">${st.label} →</button>`
+                ? `<span class="st-flow-pill current">${ico(st.icon)} ${st.label} (Aquí)</span>`
+                : `<button type="button" class="st-flow-pill" onclick="EBIWorkspaceBridge.sendPassage('${st.tab}', '${currentKey}')">${ico(st.icon)} ${st.label} ${ico('arrow-right')}</button>`
               ).join('')}
             </div>
           </div>
@@ -31423,10 +31935,10 @@ window.PhrasingStudio = (function () {
         </div>
         <div class="st-ribbon-auto-group">
           ${hasEngine ? `
-            <button type="button" class="st-brush-pill st-auto-color" onclick="PhrasingStudio.autoColorLines('all', false)" title="Colorear automáticamente (motor morfológico offline) todas las palabras sin color del pasaje visible">🪄 Auto-colorear</button>
-            <button type="button" class="st-brush-pill" onclick="PhrasingStudio.autoColorLines('line', true)" title="Recolorear solo la frase seleccionada con el motor offline">🪄 Frase</button>
+            <button type="button" class="st-brush-pill st-auto-color" onclick="PhrasingStudio.autoColorLines('all', false)" title="Colorear automáticamente (motor morfológico offline) todas las palabras sin color del pasaje visible">${window.EBIIcons ? EBIIcons.svg('wand', 13) : ''} Auto-colorear</button>
+            <button type="button" class="st-brush-pill" onclick="PhrasingStudio.autoColorLines('line', true)" title="Recolorear solo la frase seleccionada con el motor offline">${window.EBIIcons ? EBIIcons.svg('wand', 13) : ''} Frase</button>
           ` : ''}
-          <button type="button" class="st-brush-pill" onclick="PhrasingStudio.clearAllColorsAndNotes()" title="Limpiar solo colores y notas conservando frases">🗑️</button>
+          <button type="button" class="st-brush-pill" onclick="PhrasingStudio.clearAllColorsAndNotes()" title="Limpiar solo colores y notas conservando frases">${window.EBIIcons ? EBIIcons.svg('trash', 13) : ''}</button>
         </div>
       </div>
     `;
@@ -31476,24 +31988,24 @@ window.PhrasingStudio = (function () {
         <div class="st-header st-exec-header">
           <div class="st-exec-title">
             <div class="st-kicker">Módulo 3 · Fraseo DIALS · 9 Colores · Strong · Notas</div>
-            <h3 class="st-main-title">📐 ${esc(state.passageRef)}</h3>
+            <h3 class="st-main-title">${window.EBIIcons ? EBIIcons.svg('indent', 19) : ''} ${esc(state.passageRef)}</h3>
             <div class="st-sub-meta">
-              <span class="st-meta-chip">📖 ${state.verses.length} versículo${state.verses.length === 1 ? '' : 's'}</span>
-              <span class="st-meta-chip">☰ ${state.lines.length} frase${state.lines.length === 1 ? '' : 's'}</span>
-              ${window.ExegesisLinguistics ? '<span class="st-meta-chip ok" title="Motor morfosintáctico offline profundo activo">🧠 Motor Offline Pro</span>' : ''}
-              ${activeBrush ? `<span class="st-meta-chip brush">🖌️ ${esc(activeBrush === 'eraser' ? 'Borrador' : activeBrush.label)}</span>` : ''}
+              <span class="st-meta-chip">${state.verses.length} versículo${state.verses.length === 1 ? '' : 's'}</span>
+              <span class="st-meta-chip">${state.lines.length} frase${state.lines.length === 1 ? '' : 's'}</span>
+              ${window.ExegesisLinguistics ? '<span class="st-meta-chip ok" title="Motor morfosintáctico offline profundo activo">Motor Offline Pro</span>' : ''}
+              ${activeBrush ? `<span class="st-meta-chip brush">${esc(activeBrush === 'eraser' ? 'Borrador' : activeBrush.label)}</span>` : ''}
             </div>
           </div>
           <div class="st-exec-right">
             <div class="st-seg" role="tablist" aria-label="Modo de estudio">
-              <button type="button" class="st-seg-btn ${state.mode === 'offline' ? 'active' : ''}" onclick="PhrasingStudio.setMode('offline')" title="Modo A: motor morfosintáctico local, 9 Biblias, auto-división, auto-coloreado y reglas del curso (100% offline)">🧭 Modo A · Offline</button>
-              <button type="button" class="st-seg-btn ${state.mode === 'copilot' ? 'active' : ''}" onclick="PhrasingStudio.setMode('copilot')" title="Modo B1: tú fraseas y el Tutor IA te da pistas socráticas y evalúa">🤝 B1 · Co-piloto IA</button>
-              <button type="button" class="st-seg-btn ${state.mode === 'autopilot' ? 'active' : ''}" onclick="PhrasingStudio.setMode('autopilot')" title="Modo B2: la IA ejecuta los 5 pases y te explica cada decisión">🤖 B2 · Demo IA</button>
+              <button type="button" class="st-seg-btn ${state.mode === 'offline' ? 'active' : ''}" onclick="PhrasingStudio.setMode('offline')" title="Modo A: motor morfosintáctico local, 9 Biblias, auto-división, auto-coloreado y reglas del curso (100% offline)">${window.EBIIcons ? EBIIcons.svg('compass', 13) : ''} Modo A · Offline</button>
+              <button type="button" class="st-seg-btn ${state.mode === 'copilot' ? 'active' : ''}" onclick="PhrasingStudio.setMode('copilot')" title="Modo B1: tú fraseas y el Tutor IA te da pistas socráticas y evalúa">${window.EBIIcons ? EBIIcons.svg('users', 13) : ''} B1 · Co-piloto IA</button>
+              <button type="button" class="st-seg-btn ${state.mode === 'autopilot' ? 'active' : ''}" onclick="PhrasingStudio.setMode('autopilot')" title="Modo B2: la IA ejecuta los 5 pases y te explica cada decisión">${window.EBIIcons ? EBIIcons.svg('bot', 13) : ''} B2 · Demo IA</button>
             </div>
             <div class="st-top-controls">
               <button type="button" class="st-icon-btn" onclick="PhrasingStudio.undo()" ${undoStack.length ? '' : 'disabled'} title="Deshacer último cambio">↶</button>
               <div class="st-dropdown ${exportMenuOpen ? 'open' : ''}">
-                <button type="button" class="st-btn primary st-sm" onclick="event.stopPropagation(); PhrasingStudio.toggleExportMenu()" ${exportBusy ? 'disabled' : ''}>📤 Exportar ▾</button>
+                <button type="button" class="st-btn primary st-sm" onclick="event.stopPropagation(); PhrasingStudio.toggleExportMenu()" ${exportBusy ? 'disabled' : ''}>${window.EBIIcons ? EBIIcons.svg('upload', 13) : ''} Exportar ▾</button>
                 ${exportMenuOpen ? `
                   <div class="st-dropdown-menu" onclick="event.stopPropagation(); PhrasingStudio.closeExportMenu()">
                     <button type="button" onclick="PhrasingStudio.exportDocument('png')">📸 Imagen PNG (colores y notas)</button>
@@ -31506,11 +32018,11 @@ window.PhrasingStudio = (function () {
                   </div>
                 ` : ''}
               </div>
-              <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.openSavedModal()" title="Estudios guardados en la caché de este navegador">🗂️ En navegador (${getSavedStudies().length})</button>
-              <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.jumpToCourseStep(1, '1.1')" title="Ir al Curso Oficial EQUIP de Fraseo DIALS (10 Lecciones)">🎓 Curso</button>
-              <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="if(window.EBIStudiesStore) EBIStudiesStore.clearCurrentTab('mesa-herramientas')" title="Borrar únicamente este módulo (Fraseo DIALS)">🧹 Borrar módulo</button>
+              <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.openSavedModal()" title="Estudios guardados en la caché de este navegador">${window.EBIIcons ? EBIIcons.svg('database', 13) : ''} En navegador (${getSavedStudies().length})</button>
+              <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.jumpToCourseStep(1, '1.1')" title="Ir al Curso Oficial EQUIP de Fraseo DIALS (10 Lecciones)">${window.EBIIcons ? EBIIcons.svg('graduation-cap', 14) : ''} Curso</button>
+              <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="if(window.EBIStudiesStore) EBIStudiesStore.clearCurrentTab('mesa-herramientas')" title="Borrar únicamente este módulo (Fraseo DIALS)">${window.EBIIcons ? EBIIcons.svg('eraser', 13) : ''} Borrar módulo</button>
               <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.openAiModal()" title="Configurar IA (opcional)">
-                ⚙️ <span class="st-ai-dot ${aiReady ? 'on' : ''}"></span>${esc(getAiStatusBadgeText())}
+                ${window.EBIIcons ? EBIIcons.svg('settings', 13) : ''} <span class="st-ai-dot ${aiReady ? 'on' : ''}"></span>${esc(getAiStatusBadgeText())}
               </button>
             </div>
           </div>
@@ -41990,8 +42502,8 @@ window.MarkupStudio = (function () {
               }).join('')}
             </div>
             <div class="st-ribbon-auto-group">
-              <button type="button" class="st-brush-pill st-auto-color" onclick="MarkupStudio.applyOfflineAutoScan('all', false)" title="Detectar y pre-marcar los 7 Lentes automáticamente 100% offline">🪄 Auto-escanear 7 Lentes</button>
-              <button type="button" class="st-brush-pill" onclick="MarkupStudio.clearMarksForLens('all')" title="Limpiar todas las marcas">🗑️</button>
+              <button type="button" class="st-brush-pill st-auto-color" onclick="MarkupStudio.applyOfflineAutoScan('all', false)" title="Detectar y pre-marcar los 7 Lentes automáticamente 100% offline">${window.EBIIcons ? EBIIcons.svg('wand', 13) : ''} Auto-escanear 7 Lentes</button>
+              <button type="button" class="st-brush-pill" onclick="MarkupStudio.clearMarksForLens('all')" title="Limpiar todas las marcas">${window.EBIIcons ? EBIIcons.svg('trash', 13) : ''}</button>
             </div>
           </div>
           <div class="st-ribbon-group" style="padding-top:6px;border-top:1px dashed var(--fs-border);">
@@ -42032,8 +42544,8 @@ window.MarkupStudio = (function () {
           ${activeTagId ? `<button type="button" class="st-brush-pill" onclick="MarkupStudio.selectBrush(null)" title="Soltar pincel (modo lectura)">✋</button>` : ''}
         </div>
         <div class="st-ribbon-auto-group">
-          <button type="button" class="st-brush-pill st-auto-color" onclick="MarkupStudio.applyOfflineAutoScan('${lens.id}', false)" title="Pre-marcar sugerencias de ${esc(lens.name)} con el motor offline">🪄 Pre-marcar este Lente</button>
-          <button type="button" class="st-brush-pill" onclick="MarkupStudio.clearMarksForLens('${lens.id}')" title="Limpiar marcas de este lente">🗑️</button>
+          <button type="button" class="st-brush-pill st-auto-color" onclick="MarkupStudio.applyOfflineAutoScan('${lens.id}', false)" title="Pre-marcar sugerencias de ${esc(lens.name)} con el motor offline">${window.EBIIcons ? EBIIcons.svg('wand', 13) : ''} Pre-marcar este Lente</button>
+          <button type="button" class="st-brush-pill" onclick="MarkupStudio.clearMarksForLens('${lens.id}')" title="Limpiar marcas de este lente">${window.EBIIcons ? EBIIcons.svg('trash', 13) : ''}</button>
         </div>
       </div>
     `;
@@ -42529,24 +43041,24 @@ window.MarkupStudio = (function () {
         <div class="st-header st-exec-header">
           <div class="st-exec-title">
             <div class="st-kicker">Módulo 2 · Estudio Markup · Los 7 Lentes · Strong · Notas</div>
-            <h3 class="st-main-title">🔭 ${esc(state.passageRef)}</h3>
+            <h3 class="st-main-title">${window.EBIIcons ? EBIIcons.svg('scan-eye', 19) : ''} ${esc(state.passageRef)}</h3>
             <div class="st-sub-meta">
-              <span class="st-meta-chip">📖 ${state.verses.length} versículo${state.verses.length === 1 ? '' : 's'}</span>
-              <span class="st-meta-chip">🔖 ${markCount} marca${markCount === 1 ? '' : 's'}</span>
-              <span class="st-meta-chip">❓ ${state.questions.length} pregunta${state.questions.length === 1 ? '' : 's'}</span>
-              <span class="st-meta-chip ok">🧠 Motor 7 Lentes Pro</span>
+              <span class="st-meta-chip">${state.verses.length} versículo${state.verses.length === 1 ? '' : 's'}</span>
+              <span class="st-meta-chip">${markCount} marca${markCount === 1 ? '' : 's'}</span>
+              <span class="st-meta-chip">${state.questions.length} pregunta${state.questions.length === 1 ? '' : 's'}</span>
+              <span class="st-meta-chip ok">Motor 7 Lentes Pro</span>
             </div>
           </div>
           <div class="st-exec-right">
             <div class="st-seg" role="tablist" aria-label="Modo de estudio Markup">
-              <button type="button" class="st-seg-btn ${state.mode === 'offline' ? 'active' : ''}" onclick="MarkupStudio.setMode('offline')">🧭 Modo A · Offline</button>
-              <button type="button" class="st-seg-btn ${state.mode === 'copilot' ? 'active' : ''}" onclick="MarkupStudio.setMode('copilot')">🤝 B1 · Co-piloto IA</button>
-              <button type="button" class="st-seg-btn ${state.mode === 'autopilot' ? 'active' : ''}" onclick="MarkupStudio.setMode('autopilot')">🤖 B2 · Demo IA</button>
+              <button type="button" class="st-seg-btn ${state.mode === 'offline' ? 'active' : ''}" onclick="MarkupStudio.setMode('offline')">${window.EBIIcons ? EBIIcons.svg('compass', 13) : ''} Modo A · Offline</button>
+              <button type="button" class="st-seg-btn ${state.mode === 'copilot' ? 'active' : ''}" onclick="MarkupStudio.setMode('copilot')">${window.EBIIcons ? EBIIcons.svg('users', 13) : ''} B1 · Co-piloto IA</button>
+              <button type="button" class="st-seg-btn ${state.mode === 'autopilot' ? 'active' : ''}" onclick="MarkupStudio.setMode('autopilot')">${window.EBIIcons ? EBIIcons.svg('bot', 13) : ''} B2 · Demo IA</button>
             </div>
             <div class="st-top-controls">
               <button type="button" class="st-icon-btn" onclick="MarkupStudio.undo()" ${undoStack.length ? '' : 'disabled'} title="Deshacer">↶</button>
               <div class="st-dropdown ${exportMenuOpen ? 'open' : ''}">
-                <button type="button" class="st-btn primary st-sm" onclick="event.stopPropagation(); MarkupStudio.toggleExportMenu()" ${exportBusy ? 'disabled' : ''}>📤 Exportar ▾</button>
+                <button type="button" class="st-btn primary st-sm" onclick="event.stopPropagation(); MarkupStudio.toggleExportMenu()" ${exportBusy ? 'disabled' : ''}>${window.EBIIcons ? EBIIcons.svg('upload', 13) : ''} Exportar ▾</button>
                 ${exportMenuOpen ? `
                   <div class="st-dropdown-menu" onclick="event.stopPropagation(); MarkupStudio.closeExportMenu()">
                     <button type="button" onclick="MarkupStudio.exportDocument('png')">📸 Imagen PNG (7 Lentes)</button>
@@ -42560,11 +43072,11 @@ window.MarkupStudio = (function () {
                   </div>
                 ` : ''}
               </div>
-              <button type="button" class="st-btn secondary st-sm" onclick="MarkupStudio.openSavedModal()" title="Estudios guardados en la caché de este navegador">🗂️ En navegador (${getSavedList().length})</button>
-              <button type="button" class="st-btn secondary st-sm" onclick="MarkupStudio.jumpToCourseStep(1, '1.1')" title="Ir al Curso Oficial EQUIP de Markup (11 Lecciones)">🎓 Curso</button>
-              <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="if(window.EBIStudiesStore) EBIStudiesStore.clearCurrentTab('mesa-markup')" title="Borrar únicamente este módulo (Markup)">🧹 Borrar módulo</button>
+              <button type="button" class="st-btn secondary st-sm" onclick="MarkupStudio.openSavedModal()" title="Estudios guardados en la caché de este navegador">${window.EBIIcons ? EBIIcons.svg('database', 13) : ''} En navegador (${getSavedList().length})</button>
+              <button type="button" class="st-btn secondary st-sm" onclick="MarkupStudio.jumpToCourseStep(1, '1.1')" title="Ir al Curso Oficial EQUIP de Markup (11 Lecciones)">${window.EBIIcons ? EBIIcons.svg('graduation-cap', 14) : ''} Curso</button>
+              <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="if(window.EBIStudiesStore) EBIStudiesStore.clearCurrentTab('mesa-markup')" title="Borrar únicamente este módulo (Markup)">${window.EBIIcons ? EBIIcons.svg('eraser', 13) : ''} Borrar módulo</button>
               <button type="button" class="st-btn secondary st-sm" onclick="if(window.selectMainSection) window.selectMainSection('configGeneral')" title="${esc(getGlobalAiSettings().label || 'Configurar API Key Global')}">
-                ⚙️ <span class="st-ai-dot ${aiReady ? 'on' : ''}"></span>${aiReady ? (getGlobalAiSettings().apiMode === 'paid' ? 'Activa (Pago)' : 'Activa (Global)') : 'Solo Offline'}
+                ${window.EBIIcons ? EBIIcons.svg('settings', 13) : ''} <span class="st-ai-dot ${aiReady ? 'on' : ''}"></span>${aiReady ? (getGlobalAiSettings().apiMode === 'paid' ? 'Activa (Pago)' : 'Activa (Global)') : 'Solo Offline'}
               </button>
             </div>
           </div>
@@ -43110,10 +43622,15 @@ window.MarkupCourseViewer = (function () {
     const crsPane = document.getElementById('paso1MarkupCoursePane');
     const btnSum = document.getElementById('btnPaso1MarkupSummary');
     const btnCrs = document.getElementById('btnPaso1MarkupCourse');
+    const tabSum = document.getElementById('tabPasoMarkupSummary');
+    const tabCrs = document.getElementById('tabPasoMarkupCourse');
     if (sumPane) sumPane.style.display = isCourse ? 'none' : 'block';
     if (crsPane) crsPane.style.display = isCourse ? 'block' : 'none';
     if (btnSum) btnSum.classList.toggle('active', !isCourse);
     if (btnCrs) btnCrs.classList.toggle('active', isCourse);
+    if (tabSum) tabSum.classList.toggle('active', !isCourse);
+    if (tabCrs) tabCrs.classList.toggle('active', isCourse);
+    if (typeof window.updateBreadcrumb === 'function') window.updateBreadcrumb();
     if (isCourse) render();
   };
 
@@ -48322,24 +48839,24 @@ window.ArcingStudio = (function () {
         <div class="st-header st-exec-header">
           <div class="st-exec-title">
             <div class="st-kicker">Módulo 4 · Arqueo / Arcing · 18+4 Relaciones · Arcos Curvos</div>
-            <h3 class="st-main-title">🏹 ${esc(state.passageRef)}</h3>
+            <h3 class="st-main-title">${window.EBIIcons ? EBIIcons.svg('spline', 19) : ''} ${esc(state.passageRef)}</h3>
             <div class="st-sub-meta">
-              <span class="st-meta-chip">☰ ${state.propositions.length} proposiciones</span>
-              <span class="st-meta-chip">⌒ ${state.arcs.length} arco${state.arcs.length === 1 ? '' : 's'} curvo${state.arcs.length === 1 ? '' : 's'}</span>
+              <span class="st-meta-chip">${state.propositions.length} proposiciones</span>
+              <span class="st-meta-chip">${state.arcs.length} arco${state.arcs.length === 1 ? '' : 's'} curvo${state.arcs.length === 1 ? '' : 's'}</span>
               ${hasFullSpan ? '<span class="st-meta-chip ok">★ Flujo completo</span>' : ''}
-              <span class="st-meta-chip ok">🧠 Motor Arcing Pro</span>
+              <span class="st-meta-chip ok">Motor Arcing Pro</span>
             </div>
           </div>
           <div class="st-exec-right">
             <div class="st-seg" role="tablist" aria-label="Modo de estudio Arcing">
-              <button type="button" class="st-seg-btn ${state.mode === 'offline' ? 'active' : ''}" onclick="ArcingStudio.setMode('offline')">🧭 Modo A · Offline</button>
-              <button type="button" class="st-seg-btn ${state.mode === 'copilot' ? 'active' : ''}" onclick="ArcingStudio.setMode('copilot')">🤝 B1 · Co-piloto IA</button>
-              <button type="button" class="st-seg-btn ${state.mode === 'autopilot' ? 'active' : ''}" onclick="ArcingStudio.setMode('autopilot')">🤖 B2 · Demo IA</button>
+              <button type="button" class="st-seg-btn ${state.mode === 'offline' ? 'active' : ''}" onclick="ArcingStudio.setMode('offline')">${window.EBIIcons ? EBIIcons.svg('compass', 13) : ''} Modo A · Offline</button>
+              <button type="button" class="st-seg-btn ${state.mode === 'copilot' ? 'active' : ''}" onclick="ArcingStudio.setMode('copilot')">${window.EBIIcons ? EBIIcons.svg('users', 13) : ''} B1 · Co-piloto IA</button>
+              <button type="button" class="st-seg-btn ${state.mode === 'autopilot' ? 'active' : ''}" onclick="ArcingStudio.setMode('autopilot')">${window.EBIIcons ? EBIIcons.svg('bot', 13) : ''} B2 · Demo IA</button>
             </div>
             <div class="st-top-controls">
               <button type="button" class="st-icon-btn" onclick="ArcingStudio.undo()" ${undoStack.length ? '' : 'disabled'} title="Deshacer">↶</button>
               <div class="st-dropdown ${exportMenuOpen ? 'open' : ''}">
-                <button type="button" class="st-btn primary st-sm" onclick="event.stopPropagation(); ArcingStudio.toggleExportMenu()" ${exportBusy ? 'disabled' : ''}>📤 Exportar ▾</button>
+                <button type="button" class="st-btn primary st-sm" onclick="event.stopPropagation(); ArcingStudio.toggleExportMenu()" ${exportBusy ? 'disabled' : ''}>${window.EBIIcons ? EBIIcons.svg('upload', 13) : ''} Exportar ▾</button>
                 ${exportMenuOpen ? `
                   <div class="st-dropdown-menu" onclick="event.stopPropagation(); ArcingStudio.closeExportMenu()">
                     <button type="button" onclick="ArcingStudio.exportDocument('png')">📸 Imagen PNG (con arcos curvos)</button>
@@ -48352,11 +48869,11 @@ window.ArcingStudio = (function () {
                   </div>
                 ` : ''}
               </div>
-              <button type="button" class="st-btn secondary st-sm" onclick="ArcingStudio.openSavedModal()" title="Estudios guardados en la caché de este navegador">🗂️ En navegador (${getSavedList().length})</button>
-              <button type="button" class="st-btn secondary st-sm" onclick="ArcingStudio.jumpToCourseStep(1, '1.1')" title="Ir al Curso Oficial EQUIP de Arcing (11 Lecciones)">🎓 Curso</button>
-              <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="if(window.EBIStudiesStore) EBIStudiesStore.clearCurrentTab('mesa-arcing')" title="Borrar únicamente este módulo (Arcing)">🧹 Borrar módulo</button>
+              <button type="button" class="st-btn secondary st-sm" onclick="ArcingStudio.openSavedModal()" title="Estudios guardados en la caché de este navegador">${window.EBIIcons ? EBIIcons.svg('database', 13) : ''} En navegador (${getSavedList().length})</button>
+              <button type="button" class="st-btn secondary st-sm" onclick="ArcingStudio.jumpToCourseStep(1, '1.1')" title="Ir al Curso Oficial EQUIP de Arcing (11 Lecciones)">${window.EBIIcons ? EBIIcons.svg('graduation-cap', 14) : ''} Curso</button>
+              <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="if(window.EBIStudiesStore) EBIStudiesStore.clearCurrentTab('mesa-arcing')" title="Borrar únicamente este módulo (Arcing)">${window.EBIIcons ? EBIIcons.svg('eraser', 13) : ''} Borrar módulo</button>
               <button type="button" class="st-btn secondary st-sm" onclick="if(window.selectMainSection) window.selectMainSection('configGeneral')" title="${esc(gAi.label || 'Configurar API Key Global')}">
-                ⚙️ <span class="st-ai-dot ${gAi.ready ? 'on' : ''}"></span>${gAi.ready ? (gAi.apiMode === 'paid' ? 'Activa (Pago)' : 'Activa (Global)') : 'Solo Offline'}
+                ${window.EBIIcons ? EBIIcons.svg('settings', 13) : ''} <span class="st-ai-dot ${gAi.ready ? 'on' : ''}"></span>${gAi.ready ? (gAi.apiMode === 'paid' ? 'Activa (Pago)' : 'Activa (Global)') : 'Solo Offline'}
               </button>
             </div>
           </div>
@@ -48380,15 +48897,15 @@ window.ArcingStudio = (function () {
 
         <div class="st-ribbon arc-ribbon">
           <div class="st-ribbon-group">
-            <span class="st-ribbon-label">🏹 Herramientas Arcing</span>
+            <span class="st-ribbon-label">${window.EBIIcons ? EBIIcons.svg('spline', 13) : ''} Herramientas Arcing</span>
             <label class="st-switch ${state.showExtended ? 'on' : ''}" title="Mostrar u ocultar las 4 relaciones extendidas del Paso 4.5 (B/A, Gen/Sp, F/I, Ant/Ful)">
               <input type="checkbox" ${state.showExtended ? 'checked' : ''} onchange="ArcingStudio.toggleExtendedRels(this.checked)" /> +4 Rels Extendidas
             </label>
           </div>
           <div class="st-ribbon-auto-group">
-            <button type="button" class="st-brush-pill st-auto-color" onclick="ArcingStudio.runOfflineAutoArc()" title="Generar borrador completo de arcos curvos multinivel 100% offline">🪄 Auto-arquear</button>
-            <button type="button" class="st-brush-pill" onclick="ArcingStudio.runOfflineReview()" title="Revisar estructura lógica y relaciones offline">✅ Revisar</button>
-            ${state.arcs.length ? `<button type="button" class="st-brush-pill" onclick="ArcingStudio.clearAllArcs()" title="Borrar solo los arcos curvos conservando proposiciones">🗑️</button>` : ''}
+            <button type="button" class="st-brush-pill st-auto-color" onclick="ArcingStudio.runOfflineAutoArc()" title="Generar borrador completo de arcos curvos multinivel 100% offline">${window.EBIIcons ? EBIIcons.svg('wand', 13) : ''} Auto-arquear</button>
+            <button type="button" class="st-brush-pill" onclick="ArcingStudio.runOfflineReview()" title="Revisar estructura lógica y relaciones offline">${window.EBIIcons ? EBIIcons.svg('check', 13) : ''} Revisar</button>
+            ${state.arcs.length ? `<button type="button" class="st-brush-pill" onclick="ArcingStudio.clearAllArcs()" title="Borrar solo los arcos curvos conservando proposiciones">${window.EBIIcons ? EBIIcons.svg('trash', 13) : ''}</button>` : ''}
           </div>
         </div>
 
@@ -58554,24 +59071,24 @@ window.DiagrammingStudio = (function () {
         <div class="st-header st-exec-header">
           <div class="st-exec-title">
             <div class="st-kicker">Módulo 5 · Diagramación Sintáctica (Reed-Kellogg / BASDIAG) · 19 Símbolos</div>
-            <h3 class="st-main-title">🔬 ${esc(state.passageRef)}</h3>
+            <h3 class="st-main-title">${window.EBIIcons ? EBIIcons.svg('network', 19) : ''} ${esc(state.passageRef)}</h3>
             <div class="st-sub-meta">
-              <span class="st-meta-chip">🧩 ${state.nodes.length} pieza${state.nodes.length === 1 ? '' : 's'}</span>
-              <span class="st-meta-chip ${rev.coveragePct === 100 && state.nodes.length ? 'ok' : ''}">📊 Cobertura ${rev.coveragePct}%</span>
-              <span class="st-meta-chip ok">🧠 Motor BASDIAG Pro</span>
+              <span class="st-meta-chip">${state.nodes.length} pieza${state.nodes.length === 1 ? '' : 's'}</span>
+              <span class="st-meta-chip ${rev.coveragePct === 100 && state.nodes.length ? 'ok' : ''}">Cobertura ${rev.coveragePct}%</span>
+              <span class="st-meta-chip ok">Motor BASDIAG Pro</span>
             </div>
           </div>
 
           <div class="st-exec-right">
             <div class="st-seg" role="tablist" aria-label="Modo de estudio Diagramming">
-              <button type="button" class="st-seg-btn ${state.mode === 'offline' ? 'active' : ''}" onclick="DiagrammingStudio.setMode('offline')">🧭 Modo A · Offline</button>
-              <button type="button" class="st-seg-btn ${state.mode === 'copilot' ? 'active' : ''}" onclick="DiagrammingStudio.setMode('copilot')">🤝 B1 · Co-piloto IA</button>
-              <button type="button" class="st-seg-btn ${state.mode === 'autopilot' ? 'active' : ''}" onclick="DiagrammingStudio.setMode('autopilot')">🤖 B2 · Demo IA</button>
+              <button type="button" class="st-seg-btn ${state.mode === 'offline' ? 'active' : ''}" onclick="DiagrammingStudio.setMode('offline')">${window.EBIIcons ? EBIIcons.svg('compass', 13) : ''} Modo A · Offline</button>
+              <button type="button" class="st-seg-btn ${state.mode === 'copilot' ? 'active' : ''}" onclick="DiagrammingStudio.setMode('copilot')">${window.EBIIcons ? EBIIcons.svg('users', 13) : ''} B1 · Co-piloto IA</button>
+              <button type="button" class="st-seg-btn ${state.mode === 'autopilot' ? 'active' : ''}" onclick="DiagrammingStudio.setMode('autopilot')">${window.EBIIcons ? EBIIcons.svg('bot', 13) : ''} B2 · Demo IA</button>
             </div>
             <div class="st-top-controls">
               <button type="button" class="st-icon-btn" onclick="DiagrammingStudio.undo()" ${undoStack.length ? '' : 'disabled'} title="Deshacer (Ctrl+Z)">↶</button>
               <div class="st-dropdown ${exportMenuOpen ? 'open' : ''}">
-                <button type="button" class="st-btn primary st-sm" onclick="event.stopPropagation(); DiagrammingStudio.toggleExportMenu()" ${exportBusy ? 'disabled' : ''}>📤 Exportar ▾</button>
+                <button type="button" class="st-btn primary st-sm" onclick="event.stopPropagation(); DiagrammingStudio.toggleExportMenu()" ${exportBusy ? 'disabled' : ''}>${window.EBIIcons ? EBIIcons.svg('upload', 13) : ''} Exportar ▾</button>
                 ${exportMenuOpen ? `
                   <div class="st-dropdown-menu" onclick="event.stopPropagation(); DiagrammingStudio.closeExportMenu()">
                     <button type="button" onclick="DiagrammingStudio.exportSvg()">📐 SVG Vectorial (Nítido)</button>
@@ -58584,11 +59101,11 @@ window.DiagrammingStudio = (function () {
                   </div>
                 ` : ''}
               </div>
-              <button type="button" class="st-btn secondary st-sm" onclick="DiagrammingStudio.toggleSavedModal(true)" title="Estudios guardados en la caché de este navegador">🗂️ En navegador (${getSavedList().length})</button>
-              <button type="button" class="st-btn secondary st-sm" onclick="GrammarCourseViewer.openLesson(1)" title="Ir al Curso Oficial EQUIP de Grammar &amp; Diagramming (6 Lecciones)">🎓 Curso</button>
-              <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="if(window.EBIStudiesStore) EBIStudiesStore.clearCurrentTab('mesa-diagramming')" title="Borrar únicamente este módulo (Diagramming)">🧹 Borrar módulo</button>
+              <button type="button" class="st-btn secondary st-sm" onclick="DiagrammingStudio.toggleSavedModal(true)" title="Estudios guardados en la caché de este navegador">${window.EBIIcons ? EBIIcons.svg('database', 13) : ''} En navegador (${getSavedList().length})</button>
+              <button type="button" class="st-btn secondary st-sm" onclick="GrammarCourseViewer.openLesson(1)" title="Ir al Curso Oficial EQUIP de Grammar &amp; Diagramming (6 Lecciones)">${window.EBIIcons ? EBIIcons.svg('graduation-cap', 14) : ''} Curso</button>
+              <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="if(window.EBIStudiesStore) EBIStudiesStore.clearCurrentTab('mesa-diagramming')" title="Borrar únicamente este módulo (Diagramming)">${window.EBIIcons ? EBIIcons.svg('eraser', 13) : ''} Borrar módulo</button>
               <button type="button" class="st-btn secondary st-sm" onclick="if(window.selectMainSection) window.selectMainSection('configGeneral')" title="${esc(gAi.label)}">
-                ⚙️ <span class="st-ai-dot ${gAi.ready ? 'on' : ''}"></span>${gAi.ready ? (gAi.apiMode === 'paid' ? 'Activa (Pago)' : 'Activa (Global)') : 'Solo Offline'}
+                ${window.EBIIcons ? EBIIcons.svg('settings', 13) : ''} <span class="st-ai-dot ${gAi.ready ? 'on' : ''}"></span>${gAi.ready ? (gAi.apiMode === 'paid' ? 'Activa (Pago)' : 'Activa (Global)') : 'Solo Offline'}
               </button>
             </div>
           </div>
@@ -58612,20 +59129,20 @@ window.DiagrammingStudio = (function () {
 
         <div class="st-ribbon dg-ribbon">
           <div class="st-ribbon-group">
-            <span class="st-ribbon-label">🔬 Vista Lienzo</span>
-            <label class="st-switch ${state.showTags ? 'on' : ''}"><input type="checkbox" ${state.showTags ? 'checked' : ''} onchange="DiagrammingStudio.toggleOpt('showTags', this.checked)" /> 🏷️ Etiquetas</label>
-            <label class="st-switch ${state.showGrid ? 'on' : ''}"><input type="checkbox" ${state.showGrid ? 'checked' : ''} onchange="DiagrammingStudio.toggleOpt('showGrid', this.checked)" /> ▦ Cuadrícula</label>
-            <label class="st-switch ${state.colorByRole ? 'on' : ''}"><input type="checkbox" ${state.colorByRole ? 'checked' : ''} onchange="DiagrammingStudio.toggleOpt('colorByRole', this.checked)" /> 🎨 Colores Rol</label>
+            <span class="st-ribbon-label">${window.EBIIcons ? EBIIcons.svg('network', 13) : ''} Vista Lienzo</span>
+            <label class="st-switch ${state.showTags ? 'on' : ''}"><input type="checkbox" ${state.showTags ? 'checked' : ''} onchange="DiagrammingStudio.toggleOpt('showTags', this.checked)" /> Etiquetas</label>
+            <label class="st-switch ${state.showGrid ? 'on' : ''}"><input type="checkbox" ${state.showGrid ? 'checked' : ''} onchange="DiagrammingStudio.toggleOpt('showGrid', this.checked)" /> Cuadrícula</label>
+            <label class="st-switch ${state.colorByRole ? 'on' : ''}"><input type="checkbox" ${state.colorByRole ? 'checked' : ''} onchange="DiagrammingStudio.toggleOpt('colorByRole', this.checked)" /> Colores Rol</label>
             <span class="st-ribbon-sep"></span>
             <button type="button" class="st-brush-pill" onclick="DiagrammingStudio.setZoom(${Math.max(0.6, +(state.zoom - 0.1).toFixed(2))})" title="Alejar lienzo">−</button>
             <span style="font-size:0.74rem;font-weight:700;opacity:0.85;">${Math.round((state.zoom || 1) * 100)}%</span>
             <button type="button" class="st-brush-pill" onclick="DiagrammingStudio.setZoom(${Math.min(1.6, +(state.zoom + 0.1).toFixed(2))})" title="Acercar lienzo">+</button>
           </div>
           <div class="st-ribbon-auto-group">
-            <button type="button" class="st-brush-pill st-auto-color" onclick="DiagrammingStudio.runAutoDiagramOffline()" title="Generar borrador automático del diagrama 100% offline">🪄 Auto-Diagramar</button>
-            ${gAi.ready ? `<button type="button" class="st-brush-pill" onclick="DiagrammingStudio.runAiAutoDiagram()" ${aiBusy ? 'disabled' : ''}>${aiBusy ? '⏳…' : '🤖 Auto IA'}</button>` : ''}
-            <button type="button" class="st-brush-pill" onclick="DiagrammingStudio.runOfflineReview()" title="Revisar cobertura léxica y sintaxis offline">✅ Revisar</button>
-            ${state.nodes.length ? `<button type="button" class="st-brush-pill" onclick="DiagrammingStudio.clearCanvas()" title="Vaciar solo las piezas del lienzo">🗑️</button>` : ''}
+            <button type="button" class="st-brush-pill st-auto-color" onclick="DiagrammingStudio.runAutoDiagramOffline()" title="Generar borrador automático del diagrama 100% offline">${window.EBIIcons ? EBIIcons.svg('wand', 13) : ''} Auto-Diagramar</button>
+            ${gAi.ready ? `<button type="button" class="st-brush-pill" onclick="DiagrammingStudio.runAiAutoDiagram()" ${aiBusy ? 'disabled' : ''}>${aiBusy ? '⏳…' : `${window.EBIIcons ? EBIIcons.svg('bot', 13) : ''} Auto IA`}</button>` : ''}
+            <button type="button" class="st-brush-pill" onclick="DiagrammingStudio.runOfflineReview()" title="Revisar cobertura léxica y sintaxis offline">${window.EBIIcons ? EBIIcons.svg('check', 13) : ''} Revisar</button>
+            ${state.nodes.length ? `<button type="button" class="st-brush-pill" onclick="DiagrammingStudio.clearCanvas()" title="Vaciar solo las piezas del lienzo">${window.EBIIcons ? EBIIcons.svg('trash', 13) : ''}</button>` : ''}
           </div>
         </div>
 
@@ -59422,10 +59939,11 @@ window.EBIStudiesStore = (function () {
     const el = document.getElementById('ebiStudiesModeBadge');
     if (!el) return;
     const shortRepo = `${backend.repo}/${backend.folder}`;
-    el.textContent = backend.hasToken ? `🐙 ${shortRepo}` : `🐙 ${shortRepo} (solo lectura)`;
+    const ghIco = window.EBIIcons ? window.EBIIcons.svg('github', 13) : '';
+    el.innerHTML = backend.hasToken ? `${ghIco} <span>${esc(shortRepo)}</span>` : `${ghIco} <span>${esc(shortRepo)} (solo lectura)</span>`;
     el.title = backend.hasToken
       ? `Conectado a GitHub (${backend.repo} · rama ${backend.branch} · carpeta ${backend.folder}). Clic para configurar.`
-      : `Apuntando a GitHub (${shortRepo}). Configura tu GitHub Token en ⚙️ Configuración → 💾 Sesión y Data para guardar estudios.`;
+      : `Apuntando a GitHub (${shortRepo}). Configura tu GitHub Token en Configuración → Sesión y Data para guardar estudios.`;
     el.classList.toggle('is-cloud', backend.hasToken);
   }
 

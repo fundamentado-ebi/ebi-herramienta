@@ -4,38 +4,38 @@
    ========================================================================== */
 
 .pz-root {
-    --pz-bg-panel: #ffffff;
-    --pz-bg-card: #ffffff;
-    --pz-bg-subtle: #f8fafc;
-    --pz-bg-muted: #f1f5f9;
-    --pz-border: #d8e0ec;
-    --pz-gold: #b45309;
-    --pz-gold-soft: rgba(180, 83, 9, 0.11);
-    --pz-gold-border: rgba(180, 83, 9, 0.35);
-    --pz-accent: #1e3c72;
-    --pz-text-main: #0f172a;
-    --pz-text-muted: #475569;
-    --pz-danger: #dc2626;
-    --pz-danger-bg: rgba(220, 38, 38, 0.10);
+    --pz-bg-panel: var(--ui-surface, #ffffff);
+    --pz-bg-card: var(--ui-surface, #ffffff);
+    --pz-bg-subtle: var(--ui-surface-subtle, #f8fafc);
+    --pz-bg-muted: var(--ui-surface-muted, #f1f5f9);
+    --pz-border: var(--ui-border, #e2e8f0);
+    --pz-gold: var(--ui-gold, #b45309);
+    --pz-gold-soft: rgba(180, 83, 9, 0.10);
+    --pz-gold-border: rgba(180, 83, 9, 0.32);
+    --pz-accent: var(--ui-primary, #1e3a8a);
+    --pz-text-main: var(--ui-text, #0f172a);
+    --pz-text-muted: var(--ui-text-muted, #64748b);
+    --pz-danger: var(--ui-danger, #dc2626);
+    --pz-danger-bg: rgba(220, 38, 38, 0.09);
     color: var(--pz-text-main);
-    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-family: var(--ui-font-sans, 'Inter', system-ui, -apple-system, sans-serif);
     line-height: 1.5;
 }
 
 body.dark-mode .pz-root {
-    --pz-bg-panel: #151c2f;
-    --pz-bg-card: #192238;
-    --pz-bg-subtle: #0f1526;
-    --pz-bg-muted: #1e2942;
-    --pz-border: #2a3654;
-    --pz-gold: #f5b922;
-    --pz-gold-soft: rgba(245, 185, 34, 0.14);
-    --pz-gold-border: rgba(245, 185, 34, 0.42);
-    --pz-accent: #3b5bdb;
-    --pz-text-main: #f1f5f9;
-    --pz-text-muted: #94a3b8;
+    --pz-bg-panel: var(--ui-surface, #111827);
+    --pz-bg-card: var(--ui-surface-subtle, #161f32);
+    --pz-bg-subtle: #0b0f19;
+    --pz-bg-muted: var(--ui-surface-muted, #1e293b);
+    --pz-border: var(--ui-border, #283548);
+    --pz-gold: #f59e0b;
+    --pz-gold-soft: rgba(245, 158, 11, 0.14);
+    --pz-gold-border: rgba(245, 158, 11, 0.40);
+    --pz-accent: var(--ui-primary, #3b82f6);
+    --pz-text-main: var(--ui-text, #f8fafc);
+    --pz-text-muted: var(--ui-text-muted, #94a3b8);
     --pz-danger: #f87171;
-    --pz-danger-bg: rgba(239, 68, 68, 0.16);
+    --pz-danger-bg: rgba(239, 68, 68, 0.15);
 }
 
 .pz-root *,
