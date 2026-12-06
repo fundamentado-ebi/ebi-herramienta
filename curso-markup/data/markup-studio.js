@@ -24,6 +24,8 @@ window.MarkupStudio = (function () {
   let noteModalState = null; // { vIdx, wIdx, verse, word, text }
   let inlineGrammarQuery = '';
   let bibleCompareCache = { key: '', rows: [], loading: false };
+  let lastScanNotice = null; // { text, tone, ts }
+  let pairingSourceId = null; // id de hallazgo en espera de unirse como par A ↔ B / A ≈ B
 
   let state = {
     mode: 'offline', // 'offline' | 'copilot' | 'autopilot'
@@ -37,9 +39,11 @@ window.MarkupStudio = (function () {
     bibleMeta: Object.assign({}, MK.SAMPLE_PASSAGES[0].bookMeta),
     rawText: MK.SAMPLE_PASSAGES[0].rawText,
     verses: Engine.parseVerses(MK.SAMPLE_PASSAGES[0].rawText),
-    marks: {}, // "vIdx:wIdx" -> [{ lensId, tagId, color, label, icon }]
+    marks: {}, // "vIdx:wIdx" -> [{ lensId, tagId, color, strokeStyle, label, icon }]
     wordNotes: {}, // "vIdx:wIdx" -> "nota de observación"
-    questions: [], // [{ id, verse, word, qType, text, answer }]
+    questions: [], // [{ id, verse, word, qType, text, answer, spanKey }]
+    findings: [],  // [{ id, spanKey, manual, userEdited, lensId, tagId, verse, spanCoords, text, pairText, category, note }]
+    coreIssue: '', // Oración unificadora del Asunto Central (Lente 3)
     lensNotes: {
       attention: '',
       questions: '',
@@ -86,9 +90,13 @@ window.MarkupStudio = (function () {
           if (!state.marks) state.marks = {};
           if (!state.wordNotes) state.wordNotes = {};
           if (!Array.isArray(state.questions)) state.questions = [];
+          if (!Array.isArray(state.findings)) state.findings = [];
+          if (typeof state.coreIssue !== 'string') state.coreIssue = '';
           if (!Array.isArray(state.verses) || (!state.verses.length && state.rawText)) {
             state.verses = state.rawText ? Engine.parseVerses(state.rawText) : [];
           }
+          upgradeLegacyMarkColors();
+          syncFindingsFromMarks();
         }
       }
     } catch (e) {}
@@ -103,6 +111,8 @@ window.MarkupStudio = (function () {
       marks: state.marks,
       wordNotes: state.wordNotes,
       questions: state.questions,
+      findings: state.findings,
+      coreIssue: state.coreIssue,
       lensNotes: state.lensNotes
     }));
     if (undoStack.length > 30) undoStack.shift();
@@ -114,7 +124,10 @@ window.MarkupStudio = (function () {
     state.marks = snap.marks || {};
     state.wordNotes = snap.wordNotes || {};
     state.questions = snap.questions || [];
+    state.findings = snap.findings || [];
+    state.coreIssue = snap.coreIssue || '';
     state.lensNotes = snap.lensNotes || state.lensNotes;
+    pairingSourceId = null;
     saveStorage();
     render();
   }
@@ -195,10 +208,14 @@ window.MarkupStudio = (function () {
     state.marks = {};
     state.wordNotes = {};
     state.questions = [];
+    state.findings = [];
+    state.coreIssue = '';
     state.lensNotes = { attention: '', questions: '', topics: '', commands: '', context: '', transitions: '', theology: '' };
     state.selectedToken = null;
     state.feedback = null;
     state.tutorChat = [];
+    lastScanNotice = null;
+    pairingSourceId = null;
     bibleCompareCache = { key: '', rows: [], loading: false };
     state.currentStep = autoPreMark ? 8 : 1;
     activeTagId = MK.LENSES[0].tags[0].id;
@@ -261,11 +278,509 @@ window.MarkupStudio = (function () {
   }
 
   // ==========================================================================
+  // SINCRONIZACIÓN VIVA DE MARCAS ↔ REGISTRO EDITABLE DE HALLAZGOS (7 LENTES)
+  // ==========================================================================
+  function cleanPhraseEdges(str) {
+    return String(str || '')
+      .replace(/^[«»"“”‘’'¿¡(\[{•\-–—]+/, '')
+      .replace(/[,.;:!?«»"“”‘’')\]}]+$/, '')
+      .trim();
+  }
+
+  function upgradeLegacyMarkColors() {
+    if (!state.marks || typeof state.marks !== 'object') return;
+    Object.keys(state.marks).forEach(k => {
+      const arr = state.marks[k];
+      if (!Array.isArray(arr)) return;
+      state.marks[k] = arr.map(m => {
+        const meta = MK.getTagMeta(m.tagId);
+        if (!meta) return m;
+        return Object.assign({}, m, {
+          lensId: meta.lensId,
+          tagId: meta.id,
+          color: meta.color,
+          strokeStyle: meta.strokeStyle || 'solid',
+          label: meta.label,
+          icon: meta.icon
+        });
+      });
+    });
+  }
+
+  function makeMarkEntry(meta) {
+    return {
+      lensId: meta.lensId,
+      tagId: meta.id,
+      color: meta.color,
+      strokeStyle: meta.strokeStyle || 'solid',
+      label: meta.label,
+      icon: meta.icon
+    };
+  }
+
+  function extractContiguousSpansForLens(lensId) {
+    const spans = [];
+    (state.verses || []).forEach((v, vIdx) => {
+      const words = String(v.text || '').trim().split(/\s+/).filter(Boolean);
+      let open = null;
+      words.forEach((rawW, wIdx) => {
+        const arr = state.marks[`${vIdx}:${wIdx}`] || [];
+        const hit = arr.find(m => m.lensId === lensId);
+        if (hit) {
+          if (open && open.tagId === hit.tagId && wIdx === open.endW + 1) {
+            open.endW = wIdx;
+            open.rawTokens.push(rawW);
+          } else {
+            if (open) spans.push(open);
+            open = {
+              lensId,
+              tagId: hit.tagId,
+              verse: String(v.verse),
+              vIdx,
+              startW: wIdx,
+              endW: wIdx,
+              rawTokens: [rawW]
+            };
+          }
+        } else if (open) {
+          spans.push(open);
+          open = null;
+        }
+      });
+      if (open) spans.push(open);
+    });
+    return spans.map(s => {
+      const text = cleanPhraseEdges(s.rawTokens.join(' '));
+      return Object.assign(s, {
+        text,
+        spanKey: `auto:${s.lensId}:${s.tagId}:${s.vIdx}:${s.startW}-${s.endW}`,
+        spanCoords: { vIdx: s.vIdx, startW: s.startW, endW: s.endW }
+      });
+    }).filter(s => s.text);
+  }
+
+  function defaultCategoryForFinding(lensId, tagId, phraseText, scanCache) {
+    if (lensId === 'topics') {
+      const cat = MK.inferBiblicalTopic ? MK.inferBiblicalTopic(phraseText) : { name: 'Tema Observado' };
+      return cat.name;
+    }
+    if (lensId === 'commands') {
+      const tm = MK.getTagMeta(tagId);
+      return tm ? tm.label : 'Mandato+';
+    }
+    if (lensId === 'context') {
+      if (tagId === 'ctx_ot') return 'Cita / Alusión Bíblica (AT/NT)';
+      if (tagId === 'ctx_hist') return 'Trasfondo Histórico / Geográfico';
+      return 'Vínculo con Párrafo Previo / Posterior';
+    }
+    if (lensId === 'transitions') {
+      if (scanCache && scanCache.hits && scanCache.hits.transitions) {
+        const hit = scanCache.hits.transitions.find(h => phraseText.toLowerCase().startsWith(h.word.toLowerCase()));
+        if (hit && hit.detail) return hit.detail;
+      }
+      const tm = MK.getTagMeta(tagId);
+      return tm ? tm.label : 'Transición estructural';
+    }
+    if (lensId === 'theology') {
+      if (tagId === 'theo_god') return 'Dios / Cristo / Espíritu';
+      if (tagId === 'theo_gospel') return 'Gracia / Salvación / Pacto';
+      return 'Humanidad / Pecado / Fe / Iglesia';
+    }
+    const tm = MK.getTagMeta(tagId);
+    return tm ? tm.label : '';
+  }
+
+  function syncQuestionsFromMarks() {
+    const qSpans = extractContiguousSpansForLens('questions');
+    const activeKeys = new Set(qSpans.map(s => s.spanKey));
+
+    qSpans.forEach(sp => {
+      let existing = state.questions.find(q => q.spanKey === sp.spanKey);
+      if (!existing) {
+        existing = state.questions.find(q =>
+          q.spanCoords &&
+          q.spanCoords.vIdx === sp.vIdx &&
+          !(q.spanCoords.endW < sp.startW || q.spanCoords.startW > sp.endW)
+        );
+      }
+      const qTypeMap = {
+        q_def: '¿Qué significa?',
+        q_why: '¿Por qué / Cómo?',
+        q_who: '¿Quién / Cuándo / Dónde?'
+      };
+      const qType = qTypeMap[sp.tagId] || '¿Qué significa?';
+      const defaultQ = sp.tagId === 'q_why'
+        ? `¿Por qué o cómo ocurre «${sp.text}» en el v.${sp.verse}?`
+        : (sp.tagId === 'q_who'
+          ? `¿A quién, cuándo o dónde se refiere «${sp.text}» en el v.${sp.verse}?`
+          : `¿Qué significa «${sp.text}» en el v.${sp.verse}?`);
+
+      if (existing) {
+        existing.spanKey = sp.spanKey;
+        existing.spanCoords = sp.spanCoords;
+        existing.verse = sp.verse;
+        existing.word = sp.text;
+        existing.qType = existing.userEdited ? existing.qType : qType;
+        if (!existing.userEdited) existing.text = defaultQ;
+      } else {
+        state.questions.push({
+          id: uid('q_'),
+          spanKey: sp.spanKey,
+          spanCoords: sp.spanCoords,
+          userEdited: false,
+          verse: sp.verse,
+          word: sp.text,
+          qType,
+          text: defaultQ,
+          answer: ''
+        });
+      }
+    });
+
+    state.questions = state.questions.filter(q => {
+      if (!q.spanKey) return true; // pregunta manual o sugerida
+      if (activeKeys.has(q.spanKey)) return true;
+      if (q.userEdited || (q.answer && q.answer.trim())) {
+        delete q.spanKey;
+        delete q.spanCoords;
+        return true;
+      }
+      return false;
+    });
+  }
+
+  function syncFindingsFromMarks(scanCache) {
+    if (!Array.isArray(state.findings)) state.findings = [];
+    const scan = scanCache || Engine.scanPassageOffline(state.verses || []);
+    const lensOrder = ['attention', 'topics', 'commands', 'context', 'transitions', 'theology'];
+    const prevFindings = state.findings.slice();
+    const manualList = prevFindings.filter(f => f.manual);
+    const autoPrev = prevFindings.filter(f => !f.manual);
+    const nextAuto = [];
+
+    // Conjunto de spanKeys absorbidos como segunda mitad de un par (A ↔ B o A ≈ B)
+    const absorbedKeys = new Set();
+    autoPrev.forEach(f => {
+      if (f.pairedSpanKey) absorbedKeys.add(f.pairedSpanKey);
+    });
+
+    lensOrder.forEach(lid => {
+      const rawSpans = extractContiguousSpansForLens(lid);
+
+      // En Lente 1 (Atención), agrupar palabras sueltas idénticas de Repetición (att_rep) en una sola tarjeta limpia
+      const processedSpans = [];
+      const repGroups = new Map();
+      rawSpans.forEach(sp => {
+        if (lid === 'attention' && sp.tagId === 'att_rep' && sp.startW === sp.endW) {
+          const norm = sp.text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+          if (!repGroups.has(norm)) {
+            repGroups.set(norm, {
+              lensId: 'attention',
+              tagId: 'att_rep',
+              norm,
+              wordSample: sp.text,
+              verses: [],
+              tokenKeys: [],
+              firstCoords: sp.spanCoords
+            });
+          }
+          const grp = repGroups.get(norm);
+          if (!grp.verses.includes(sp.verse)) grp.verses.push(sp.verse);
+          grp.tokenKeys.push(`${sp.vIdx}:${sp.startW}`);
+        } else {
+          processedSpans.push(sp);
+        }
+      });
+
+      repGroups.forEach(grp => {
+        const count = grp.tokenKeys.length;
+        processedSpans.unshift({
+          lensId: 'attention',
+          tagId: 'att_rep',
+          verse: grp.verses.join(', '),
+          vIdx: grp.firstCoords.vIdx,
+          startW: grp.firstCoords.startW,
+          endW: grp.firstCoords.endW,
+          text: count > 1 ? `${grp.wordSample} (${count}×)` : grp.wordSample,
+          spanKey: `auto:attention:att_rep:grp:${grp.norm}`,
+          spanCoords: grp.firstCoords,
+          repTokenKeys: grp.tokenKeys
+        });
+      });
+
+      const activeSpanKeySet = new Set(processedSpans.map(s => s.spanKey));
+
+      processedSpans.forEach(sp => {
+        // Si este span ya está absorbido como pareja de otro hallazgo activo, mantenerlo unido
+        if (absorbedKeys.has(sp.spanKey)) {
+          const host = autoPrev.find(f => f.pairedSpanKey === sp.spanKey && activeSpanKeySet.has(f.spanKey));
+          if (host) return;
+        }
+
+        let prev = autoPrev.find(f => f.spanKey === sp.spanKey);
+        if (!prev && sp.spanCoords && !sp.repTokenKeys) {
+          prev = autoPrev.find(f =>
+            f.lensId === sp.lensId &&
+            f.tagId === sp.tagId &&
+            !f.repTokenKeys &&
+            f.spanCoords &&
+            f.spanCoords.vIdx === sp.vIdx &&
+            !(f.spanCoords.endW < sp.startW || f.spanCoords.startW > sp.endW)
+          );
+        }
+
+        const defCat = defaultCategoryForFinding(lid, sp.tagId, sp.text, scan);
+
+        if (prev) {
+          // Si el par absorbido ya fue borrado en el lienzo, limpiar pairedSpanKey
+          if (prev.pairedSpanKey && !activeSpanKeySet.has(prev.pairedSpanKey) && !prev.userEditedPair) {
+            prev.pairText = '';
+            prev.pairedSpanKey = null;
+            prev.pairedSpanCoords = null;
+          }
+          nextAuto.push(Object.assign({}, prev, {
+            spanKey: sp.spanKey,
+            spanCoords: sp.spanCoords,
+            repTokenKeys: sp.repTokenKeys || null,
+            verse: sp.verse,
+            tagId: sp.tagId,
+            text: prev.userEditedText ? prev.text : sp.text,
+            category: prev.userEditedCategory ? prev.category : defCat
+          }));
+        } else {
+          nextAuto.push({
+            id: uid('fd_'),
+            spanKey: sp.spanKey,
+            spanCoords: sp.spanCoords,
+            repTokenKeys: sp.repTokenKeys || null,
+            manual: false,
+            userEditedText: false,
+            userEditedPair: false,
+            userEditedCategory: false,
+            lensId: lid,
+            tagId: sp.tagId,
+            verse: sp.verse,
+            text: sp.text,
+            pairText: '',
+            pairedSpanKey: null,
+            pairedSpanCoords: null,
+            category: defCat,
+            note: ''
+          });
+        }
+      });
+    });
+
+    // Emparejar automáticamente contrastes léxicos detectados por el motor offline cuando ambos están marcados y sin par
+    if (scan && Array.isArray(scan.contrastPairsFound) && scan.contrastPairsFound.length) {
+      const usedIds = new Set();
+      scan.contrastPairsFound.forEach(cp => {
+        const keyA = `auto:attention:att_contrast:${cp.a.vIdx}:${cp.a.wIdx}-${cp.a.wIdx}`;
+        const keyB = `auto:attention:att_contrast:${cp.b.vIdx}:${cp.b.wIdx}-${cp.b.wIdx}`;
+        const idxA = nextAuto.findIndex(f => f.spanKey === keyA && !f.pairText && !usedIds.has(f.id));
+        const idxB = nextAuto.findIndex(f => f.spanKey === keyB && !f.pairText && !usedIds.has(f.id));
+        if (idxA >= 0 && idxB >= 0 && idxA !== idxB) {
+          const itemA = nextAuto[idxA];
+          const itemB = nextAuto[idxB];
+          itemA.pairText = itemB.text;
+          itemA.pairedSpanKey = itemB.spanKey;
+          itemA.pairedSpanCoords = itemB.spanCoords;
+          if (itemB.verse && itemB.verse !== itemA.verse) {
+            itemA.verse = `${itemA.verse}–${itemB.verse}`;
+          }
+          usedIds.add(itemA.id);
+          usedIds.add(itemB.id);
+          nextAuto.splice(idxB, 1);
+        }
+      });
+    }
+
+    state.findings = [...nextAuto, ...manualList];
+    syncQuestionsFromMarks();
+  }
+
+  function addManualFinding(lensId, defaultTagId) {
+    const lens = MK.getLens(lensId);
+    if (!lens) return;
+    const tag = lens.tags.find(t => t.id === defaultTagId) || lens.tags[0];
+    const verse = state.selectedToken ? state.selectedToken.verse : (state.verses[0] ? state.verses[0].verse : '1');
+    pushUndo();
+    const newItem = {
+      id: uid('fd_'),
+      spanKey: null,
+      spanCoords: null,
+      repTokenKeys: null,
+      manual: true,
+      userEditedText: true,
+      userEditedPair: false,
+      userEditedCategory: false,
+      lensId,
+      tagId: tag.id,
+      verse: String(verse),
+      text: '',
+      pairText: '',
+      pairedSpanKey: null,
+      pairedSpanCoords: null,
+      category: lensId === 'topics' ? (MK.BIBLICAL_TOPICS_CATALOG[0]?.name || 'Tema Central') : tag.label,
+      note: ''
+    };
+    state.findings.push(newItem);
+    saveStorage();
+    render();
+    setTimeout(() => {
+      const inp = document.getElementById(`mk-fd-text-${newItem.id}`);
+      if (inp) inp.focus();
+    }, 20);
+  }
+
+  function updateFindingField(findingId, field, value) {
+    const f = (state.findings || []).find(x => x.id === findingId);
+    if (!f) return;
+    if (field === 'text') {
+      f.text = String(value || '');
+      f.userEditedText = true;
+      if (f.lensId === 'topics' && !f.userEditedCategory && f.text.trim()) {
+        f.category = MK.inferBiblicalTopic(f.text).name;
+      }
+    } else if (field === 'pairText') {
+      f.pairText = String(value || '');
+      f.userEditedPair = true;
+    } else if (field === 'category') {
+      f.category = String(value || '');
+      f.userEditedCategory = true;
+    } else if (field === 'note') {
+      f.note = String(value || '');
+    } else if (field === 'verse') {
+      f.verse = String(value || '');
+    } else if (field === 'tagId') {
+      const meta = MK.getTagMeta(value);
+      if (meta) {
+        f.tagId = meta.id;
+        // Si está vinculado al lienzo, actualizar también el color/pincel en el lienzo
+        if (f.spanCoords) {
+          for (let wi = f.spanCoords.startW; wi <= f.spanCoords.endW; wi++) {
+            const k = `${f.spanCoords.vIdx}:${wi}`;
+            const arr = (state.marks[k] || []).slice();
+            const idx = arr.findIndex(m => m.lensId === f.lensId);
+            if (idx >= 0) arr[idx] = makeMarkEntry(meta);
+            state.marks[k] = arr;
+          }
+        }
+        saveStorage();
+        render();
+        return;
+      }
+    }
+    saveStorage();
+    if (f.lensId === 'topics' && field === 'category') render();
+  }
+
+  function startOrCompletePairing(findingId) {
+    if (!pairingSourceId) {
+      pairingSourceId = findingId;
+      render();
+      return;
+    }
+    if (pairingSourceId === findingId) {
+      pairingSourceId = null;
+      render();
+      return;
+    }
+    const a = state.findings.find(x => x.id === pairingSourceId);
+    const b = state.findings.find(x => x.id === findingId);
+    pairingSourceId = null;
+    if (!a || !b || a.lensId !== b.lensId) {
+      render();
+      return;
+    }
+    pushUndo();
+    a.pairText = b.text;
+    a.userEditedPair = true;
+    if (b.spanKey) {
+      a.pairedSpanKey = b.spanKey;
+      a.pairedSpanCoords = b.spanCoords;
+    }
+    if (b.verse && !String(a.verse).includes(b.verse)) {
+      a.verse = `${a.verse}–${b.verse}`;
+    }
+    if (b.note && !a.note) a.note = b.note;
+    state.findings = state.findings.filter(x => x.id !== b.id);
+    saveStorage();
+    render();
+  }
+
+  function splitFindingPair(findingId) {
+    const f = state.findings.find(x => x.id === findingId);
+    if (!f) return;
+    pushUndo();
+    const oldPairText = f.pairText;
+    const hadPairedSpan = !!f.pairedSpanKey;
+    f.pairText = '';
+    f.userEditedPair = false;
+    f.pairedSpanKey = null;
+    f.pairedSpanCoords = null;
+    if (!hadPairedSpan && oldPairText) {
+      state.findings.push({
+        id: uid('fd_'),
+        spanKey: null,
+        spanCoords: null,
+        repTokenKeys: null,
+        manual: true,
+        userEditedText: true,
+        userEditedPair: false,
+        userEditedCategory: false,
+        lensId: f.lensId,
+        tagId: f.tagId,
+        verse: f.verse,
+        text: oldPairText,
+        pairText: '',
+        pairedSpanKey: null,
+        pairedSpanCoords: null,
+        category: f.category,
+        note: ''
+      });
+    }
+    syncFindingsFromMarks();
+    saveStorage();
+    render();
+  }
+
+  function deleteFinding(findingId) {
+    const f = (state.findings || []).find(x => x.id === findingId);
+    if (!f) return;
+    pushUndo();
+    const removeCoords = (coords) => {
+      if (!coords) return;
+      for (let wi = coords.startW; wi <= coords.endW; wi++) {
+        const k = `${coords.vIdx}:${wi}`;
+        const kept = (state.marks[k] || []).filter(m => m.lensId !== f.lensId);
+        if (kept.length) state.marks[k] = kept;
+        else delete state.marks[k];
+      }
+    };
+    if (Array.isArray(f.repTokenKeys) && f.repTokenKeys.length) {
+      f.repTokenKeys.forEach(k => {
+        const kept = (state.marks[k] || []).filter(m => !(m.lensId === 'attention' && m.tagId === 'att_rep'));
+        if (kept.length) state.marks[k] = kept;
+        else delete state.marks[k];
+      });
+    } else {
+      removeCoords(f.spanCoords);
+      removeCoords(f.pairedSpanCoords);
+    }
+    state.findings = state.findings.filter(x => x.id !== findingId);
+    syncFindingsFromMarks();
+    saveStorage();
+    render();
+  }
+
+  // ==========================================================================
   // MARCAJE DE LOS 7 LENTES + ESCÁNER OFFLINE + PREGUNTAS + NOTAS
   // ==========================================================================
   function toggleWordTag(vIdx, wIdx, tagId) {
     const key = `${vIdx}:${wIdx}`;
     pushUndo();
+    lastScanNotice = null;
     if (tagId === 'eraser') {
       const curLens = MK.getLensByNum(state.currentStep);
       if (curLens && state.currentStep >= 1 && state.currentStep <= 7) {
@@ -275,6 +790,7 @@ window.MarkupStudio = (function () {
       } else {
         delete state.marks[key];
       }
+      syncFindingsFromMarks();
       saveStorage();
       render();
       return;
@@ -289,17 +805,25 @@ window.MarkupStudio = (function () {
     } else {
       // Si ya tiene otro sub-tag del mismo lente, reemplazarlo por el nuevo sub-tag
       const sameLensIdx = arr.findIndex(m => m.lensId === meta.lensId);
-      const entry = { lensId: meta.lensId, tagId: meta.id, color: meta.color, label: meta.label, icon: meta.icon };
+      const entry = makeMarkEntry(meta);
       if (sameLensIdx >= 0) arr[sameLensIdx] = entry;
       else arr.push(entry);
     }
     if (arr.length) state.marks[key] = arr;
     else delete state.marks[key];
+    syncFindingsFromMarks();
     saveStorage();
     render();
   }
 
   function applyOfflineAutoScan(lensScope, silent) {
+    if (!state.verses || !state.verses.length) {
+      if (!silent) {
+        lastScanNotice = { tone: 'warn', text: 'Carga primero un pasaje bíblico para poder pre-marcar.' };
+        render();
+      }
+      return 0;
+    }
     const scan = Engine.scanPassageOffline(state.verses);
     const targetLensIds = lensScope === 'all'
       ? MK.LENSES.map(l => l.id)
@@ -307,33 +831,71 @@ window.MarkupStudio = (function () {
 
     if (!silent) pushUndo();
     let count = 0;
+    let totalDetected = 0;
 
     targetLensIds.forEach(lid => {
       const list = scan.hits[lid] || [];
+      totalDetected += list.length;
       list.forEach(h => {
         const key = `${h.vIdx}:${h.wIdx}`;
         const meta = MK.getTagMeta(h.tagId);
         if (!meta) return;
         const arr = Array.isArray(state.marks[key]) ? state.marks[key].slice() : [];
         if (!arr.some(m => m.lensId === lid)) {
-          arr.push({ lensId: lid, tagId: meta.id, color: meta.color, label: meta.label, icon: meta.icon });
+          arr.push(makeMarkEntry(meta));
           state.marks[key] = arr;
           count++;
         }
       });
     });
 
-    if ((lensScope === 'all' || lensScope === 'questions') && state.questions.length === 0 && scan.suggestedQuestions.length) {
+    let addedQs = 0;
+    if ((lensScope === 'all' || lensScope === 'questions') && scan.suggestedQuestions.length) {
       scan.suggestedQuestions.forEach(sq => {
-        state.questions.push({ id: uid('q_'), verse: state.verses[0] ? state.verses[0].verse : '1', word: '', qType: sq.type, text: sq.text, answer: '' });
+        const exists = state.questions.some(q => q.text === sq.text);
+        if (!exists && state.questions.length < 8) {
+          state.questions.push({
+            id: uid('q_'),
+            userEdited: false,
+            verse: sq.verse || (state.verses[0] ? state.verses[0].verse : '1'),
+            word: sq.word || '',
+            qType: sq.type || '¿Por qué / Cómo?',
+            text: sq.text,
+            answer: ''
+          });
+          addedQs++;
+        }
       });
     }
 
+    syncFindingsFromMarks(scan);
+
     if (!silent) {
+      const lensMeta = lensScope === 'all' ? null : MK.getLens(lensScope);
+      const scopeName = lensMeta ? lensMeta.shortTitle : 'los 7 Lentes';
+      if (count > 0 || addedQs > 0) {
+        const parts = [];
+        if (count > 0) parts.push(`${count} marca(s) nuevas`);
+        if (addedQs > 0) parts.push(`${addedQs} pregunta(s) sugeridas`);
+        lastScanNotice = {
+          tone: 'ok',
+          text: `🪄 Pre-marcado completado en ${scopeName}: ${parts.join(' y ')} añadidas y registradas abajo.`
+        };
+      } else if (totalDetected > 0) {
+        lastScanNotice = {
+          tone: 'info',
+          text: `ℹ️ Las pistas detectadas automáticamente en ${scopeName} ya están marcadas en tu pasaje y listadas abajo.`
+        };
+      } else {
+        lastScanNotice = {
+          tone: 'info',
+          text: `ℹ️ No hubo nuevas coincidencias automáticas obvias en ${scopeName}; puedes marcar frases con Clic / Shift+Clic o añadir una fila manual abajo.`
+        };
+      }
       saveStorage();
       render();
     }
-    return count;
+    return count + addedQs;
   }
 
   function markAllOccurrencesOfWord(wordClean, tagId) {
@@ -348,32 +910,38 @@ window.MarkupStudio = (function () {
           const key = `${vIdx}:${wIdx}`;
           const arr = Array.isArray(state.marks[key]) ? state.marks[key].slice() : [];
           if (!arr.some(m => m.lensId === meta.lensId)) {
-            arr.push({ lensId: meta.lensId, tagId: meta.id, color: meta.color, label: meta.label, icon: meta.icon });
+            arr.push(makeMarkEntry(meta));
             state.marks[key] = arr;
           }
         }
       });
     });
+    syncFindingsFromMarks();
     saveStorage();
     render();
   }
 
   function clearMarksForLens(lensId) {
     const msg = lensId === 'all'
-      ? '¿Limpiar TODAS las marcas de los 7 Lentes de este pasaje?'
-      : `¿Limpiar las marcas del lente actual?`;
+      ? '¿Limpiar TODAS las marcas y registros automáticos de los 7 Lentes de este pasaje?'
+      : '¿Limpiar las marcas de este lente?';
     if (!confirm(msg)) return;
     pushUndo();
+    lastScanNotice = null;
+    pairingSourceId = null;
     if (lensId === 'all') {
       state.marks = {};
       state.wordNotes = {};
+      state.findings = state.findings.filter(f => f.manual);
     } else {
       Object.keys(state.marks).forEach(k => {
         const kept = (state.marks[k] || []).filter(m => m.lensId !== lensId);
         if (kept.length) state.marks[k] = kept;
         else delete state.marks[k];
       });
+      state.findings = state.findings.filter(f => f.lensId !== lensId || f.manual);
     }
+    syncFindingsFromMarks();
     saveStorage();
     render();
   }
@@ -382,6 +950,7 @@ window.MarkupStudio = (function () {
     const s = Math.min(startW, endW);
     const e = Math.max(startW, endW);
     pushUndo();
+    lastScanNotice = null;
     for (let wi = s; wi <= e; wi++) {
       const key = `${vIdx}:${wi}`;
       if (tagId === 'eraser') {
@@ -398,12 +967,13 @@ window.MarkupStudio = (function () {
         if (!meta) continue;
         const arr = Array.isArray(state.marks[key]) ? state.marks[key].slice() : [];
         const sameLensIdx = arr.findIndex(m => m.lensId === meta.lensId);
-        const entry = { lensId: meta.lensId, tagId: meta.id, color: meta.color, label: meta.label, icon: meta.icon };
+        const entry = makeMarkEntry(meta);
         if (sameLensIdx >= 0) arr[sameLensIdx] = entry;
         else arr.push(entry);
         state.marks[key] = arr;
       }
     }
+    syncFindingsFromMarks();
     saveStorage();
     render();
   }
@@ -419,13 +989,6 @@ window.MarkupStudio = (function () {
         return;
       }
       toggleWordTag(vIdx, wIdx, activeTagId);
-      if (state.currentStep === 2 && activeTagId !== 'eraser') {
-        const inp = document.getElementById('mk-new-q-text');
-        if (inp && !inp.value.trim()) {
-          inp.value = `¿Qué significa «${cleanW}» en el v.${verse}?`;
-          inp.focus();
-        }
-      }
       return;
     }
     saveStorage();
@@ -452,20 +1015,44 @@ window.MarkupStudio = (function () {
     const verse = prefillVerse || (state.selectedToken ? state.selectedToken.verse : (state.verses[0] ? state.verses[0].verse : '1'));
     const word = prefillWord !== undefined ? prefillWord : (state.selectedToken ? state.selectedToken.word : '');
     pushUndo();
-    state.questions.push({ id: uid('q_'), verse, word, qType, text: qText, answer: '' });
+    state.questions.push({ id: uid('q_'), userEdited: true, verse, word, qType, text: qText, answer: '' });
     saveStorage();
     render();
   }
 
-  function updateQuestionAnswer(qId, ans) {
+  function updateQuestionField(qId, field, val) {
     const q = state.questions.find(x => x.id === qId);
     if (!q) return;
-    q.answer = ans;
+    if (field === 'text') {
+      q.text = String(val || '');
+      q.userEdited = true;
+    } else if (field === 'qType') {
+      q.qType = String(val || '');
+      q.userEdited = true;
+    } else if (field === 'verse') {
+      q.verse = String(val || '');
+      q.userEdited = true;
+    } else if (field === 'answer') {
+      q.answer = String(val || '');
+    }
     saveStorage();
   }
 
+  function updateQuestionAnswer(qId, ans) {
+    updateQuestionField(qId, 'answer', ans);
+  }
+
   function deleteQuestion(qId) {
+    const q = state.questions.find(x => x.id === qId);
     pushUndo();
+    if (q && q.spanCoords) {
+      for (let wi = q.spanCoords.startW; wi <= q.spanCoords.endW; wi++) {
+        const k = `${q.spanCoords.vIdx}:${wi}`;
+        const kept = (state.marks[k] || []).filter(m => m.lensId !== 'questions');
+        if (kept.length) state.marks[k] = kept;
+        else delete state.marks[k];
+      }
+    }
     state.questions = state.questions.filter(x => x.id !== qId);
     saveStorage();
     render();
@@ -523,12 +1110,18 @@ window.MarkupStudio = (function () {
         const w = (state.verses[vi]?.text || '').split(/\s+/)[wi] || '';
         return `v.${state.verses[vi]?.verse || '?'} «${w}»: ${arr.map(m => m.label).join(', ')}`;
       }).slice(0, 40).join('\n');
+      const summaryFindings = (state.findings || [])
+        .filter(f => !lens || f.lensId === lens.id)
+        .map(f => `- [v.${f.verse} · ${f.category || f.tagId}] ${f.text}${f.pairText ? ` ↔ ${f.pairText}` : ''}${f.note ? ` (${f.note})` : ''}`)
+        .join('\n');
 
       const prompt = [
         Engine.buildMasterSystemPrompt(),
         `\nPasaje: ${state.passageRef}\n${state.rawText}`,
         `\nLente activo: ${lensTitle}`,
         `\nMarcas del estudiante:\n${summaryMarks || '(ninguna aún)'}`,
+        `\nHallazgos clasificados del estudiante:\n${summaryFindings || '(ninguno aún)'}`,
+        state.coreIssue ? `\nAsunto Central (Core Issue): ${state.coreIssue}` : '',
         `\nPreguntas del estudiante:\n${state.questions.map(q => `- [v.${q.verse}] ${q.text}`).join('\n') || '(ninguna aún)'}`,
         `\nNotas del estudiante en este lente: ${lens ? (state.lensNotes[lens.id] || '(vacío)') : JSON.stringify(state.lensNotes)}`,
         kind === 'hint'
@@ -568,12 +1161,13 @@ window.MarkupStudio = (function () {
         Engine.buildMasterSystemPrompt(),
         `\nPasaje: ${state.passageRef}\n${state.rawText}`,
         '\nDevuelve ÚNICAMENTE un objeto JSON válido (sin markdown ni texto extra) con esta estructura exacta:',
-        '{"attention":"Síntesis de captadores de atención...","topics":"Asunto Central (Core Issue) y temas...","commands":"Mandatos, Anclas, Fines, Medios y Manera...","context":"Contexto literario, género e histórico...","transitions":"Estructura y giros clave...","theology":"Verdades sobre Dios, Cristo, el evangelio y respuesta...","questions":[{"verse":"1","qType":"¿Por qué / Cómo?","text":"Pregunta concreta anclada al texto"}]}'
+        '{"coreIssue":"Una oración concisa que unifique todo el pasaje...","attention":"Síntesis de captadores de atención...","topics":"Desarrollo de los temas secundarios y centrales...","commands":"Mandatos, Anclas, Fines, Medios y Manera...","context":"Contexto literario, género e histórico...","transitions":"Estructura y giros clave...","theology":"Verdades sobre Dios, Cristo, el evangelio y respuesta...","questions":[{"verse":"1","qType":"¿Por qué / Cómo?","text":"Pregunta concreta anclada al texto"}]}'
       ].join('\n');
       const raw = await callAi(prompt, true);
       const m = raw.match(/\{[\s\S]*\}/);
       if (m) {
         const data = JSON.parse(m[0]);
+        if (data.coreIssue) state.coreIssue = String(data.coreIssue);
         ['attention', 'topics', 'commands', 'context', 'transitions', 'theology'].forEach(k => {
           if (data[k]) state.lensNotes[k] = String(data[k]);
         });
@@ -747,6 +1341,10 @@ window.MarkupStudio = (function () {
     const found = getSavedList().find(x => x.id === id);
     if (!found || !found.data) return;
     state = Object.assign(state, found.data, { savedModalOpen: false });
+    if (!Array.isArray(state.findings)) state.findings = [];
+    if (typeof state.coreIssue !== 'string') state.coreIssue = '';
+    upgradeLegacyMarkColors();
+    syncFindingsFromMarks();
     saveStorage();
     render();
   }
@@ -756,30 +1354,41 @@ window.MarkupStudio = (function () {
     render();
   }
 
+  function formatFindingLine(f) {
+    const tm = MK.getTagMeta(f.tagId);
+    const sym = f.tagId === 'att_simile' ? ' ≈ ' : (f.tagId === 'att_contrast' ? ' ↔ ' : ' → ');
+    const main = f.pairText ? `«${f.text}»${sym}«${f.pairText}»` : `«${f.text}»`;
+    const cat = f.category ? `[${f.category}] ` : (tm ? `[${tm.label}] ` : '');
+    const nt = f.note ? ` — ${f.note}` : '';
+    return `[v.${f.verse || '?'}] ${cat}${main}${nt}`;
+  }
+
   function buildPlainTextReport() {
     const out = [`=== ${state.passageRef} — MARKUP (LOS 7 LENTES) ===`, ''];
-    state.verses.forEach((v, vi) => {
+    state.verses.forEach(v => {
       out.push(`v.${v.verse} ${v.text}`);
     });
     out.push('');
+    if (state.coreIssue && state.coreIssue.trim()) {
+      out.push(`🎯 ASUNTO CENTRAL (CORE ISSUE): ${state.coreIssue.trim()}`);
+      out.push('');
+    }
     MK.LENSES.forEach(l => {
-      const tagged = [];
-      Object.entries(state.marks).forEach(([k, arr]) => {
-        const hit = (arr || []).find(m => m.lensId === l.id);
-        if (hit) {
-          const [vi, wi] = k.split(':').map(Number);
-          const w = Engine.cleanWord((state.verses[vi]?.text || '').split(/\s+/)[wi] || '');
-          tagged.push(`«${w}» (v.${state.verses[vi]?.verse || '?'} · ${hit.label})`);
-        }
-      });
+      const lFindings = (state.findings || []).filter(f => f.lensId === l.id && (f.text || f.note));
       const note = (state.lensNotes[l.id] || '').trim();
-      if (tagged.length || note || (l.id === 'questions' && state.questions.length)) {
+      const hasQs = l.id === 'questions' && state.questions.length > 0;
+      if (lFindings.length || note || hasQs || (l.id === 'topics' && state.coreIssue)) {
         out.push(`${l.icon} ${l.name}`);
-        if (tagged.length) out.push('  Marcas: ' + tagged.join(', '));
-        if (l.id === 'questions' && state.questions.length) {
+        if (l.id === 'topics' && state.coreIssue) {
+          out.push(`  Asunto Central: ${state.coreIssue}`);
+        }
+        lFindings.forEach(f => {
+          out.push('  • ' + formatFindingLine(f));
+        });
+        if (hasQs) {
           state.questions.forEach((q, idx) => out.push(`  P${idx + 1} [v.${q.verse} · ${q.qType}]: ${q.text}${q.answer ? ' → ' + q.answer : ''}`));
         }
-        if (note) out.push('  Síntesis: ' + note);
+        if (note) out.push('  Cuaderno: ' + note);
         out.push('');
       }
     });
@@ -809,6 +1418,10 @@ window.MarkupStudio = (function () {
         const d = JSON.parse(reader.result);
         if (d && Array.isArray(d.verses)) {
           state = Object.assign(state, d);
+          if (!Array.isArray(state.findings)) state.findings = [];
+          if (typeof state.coreIssue !== 'string') state.coreIssue = '';
+          upgradeLegacyMarkColors();
+          syncFindingsFromMarks();
           saveStorage();
           render();
         }
@@ -832,21 +1445,31 @@ window.MarkupStudio = (function () {
       const wHtml = words.map((w, wIdx) => {
         const arr = state.marks[`${vIdx}:${wIdx}`] || [];
         const primary = arr[0];
-        const sty = primary ? `background:${primary.color}26;border-bottom:2.5px solid ${primary.color};padding:1px 4px;border-radius:4px;font-weight:700;` : '';
+        let sty = '';
+        if (primary) {
+          const bStyle = primary.strokeStyle === 'dashed' ? 'dashed' : (primary.strokeStyle === 'double' ? 'double' : 'solid');
+          const bWidth = primary.strokeStyle === 'double' ? '3.5px' : '2.5px';
+          const boxCss = primary.strokeStyle === 'box' ? `border:1.5px solid ${primary.color};` : `border-bottom:${bWidth} ${bStyle} ${primary.color};`;
+          sty = `background:${primary.color}22;${boxCss}padding:1px 4px;border-radius:4px;font-weight:700;`;
+        }
         return `<span style="${sty}">${esc(w)}</span>`;
       }).join(' ');
-      return `<div style="margin-bottom:10px;font-size:15px;line-height:1.9;"><strong style="color:#1e3c72;margin-right:6px;">${esc(v.verse)}</strong>${wHtml}</div>`;
+      return `<div style="margin-bottom:10px;font-size:15px;line-height:1.95;"><strong style="color:#1e3c72;margin-right:6px;">${esc(v.verse)}</strong>${wHtml}</div>`;
     }).join('');
 
     const lensesHtml = MK.LENSES.map(l => {
       const n = (state.lensNotes[l.id] || '').trim();
       const qs = l.id === 'questions' ? state.questions : [];
-      if (!n && !qs.length) return '';
+      const fds = (state.findings || []).filter(f => f.lensId === l.id && (f.text || f.note));
+      const core = l.id === 'topics' ? (state.coreIssue || '').trim() : '';
+      if (!n && !qs.length && !fds.length && !core) return '';
       return `
         <div style="margin-top:10px;padding:10px 12px;border-left:4px solid ${l.color};background:#f8fafc;border-radius:6px;">
           <strong style="color:${l.color};">${l.icon} ${esc(l.name)}</strong>
-          ${qs.length ? `<ul style="margin:6px 0 0;padding-left:18px;font-size:13px;">${qs.map(q => `<li><strong>[v.${esc(q.verse)}]</strong> ${esc(q.text)}${q.answer ? ` <em>→ ${esc(q.answer)}</em>` : ''}</li>`).join('')}</ul>` : ''}
-          ${n ? `<div style="margin-top:4px;font-size:13px;white-space:pre-line;">${esc(n)}</div>` : ''}
+          ${core ? `<div style="margin-top:5px;font-size:13px;font-weight:700;color:#065f46;">🎯 Asunto Central: ${esc(core)}</div>` : ''}
+          ${fds.length ? `<ul style="margin:6px 0 0;padding-left:18px;font-size:13px;">${fds.map(f => `<li>${esc(formatFindingLine(f))}</li>`).join('')}</ul>` : ''}
+          ${qs.length ? `<ul style="margin:6px 0 0;padding-left:18px;font-size:13px;">${qs.map(q => `<li><strong>[v.${esc(q.verse)} · ${esc(q.qType)}]</strong> ${esc(q.text)}${q.answer ? ` <em>→ ${esc(q.answer)}</em>` : ''}</li>`).join('')}</ul>` : ''}
+          ${n ? `<div style="margin-top:5px;font-size:13px;white-space:pre-line;">${esc(n)}</div>` : ''}
         </div>
       `;
     }).join('');
@@ -910,8 +1533,18 @@ window.MarkupStudio = (function () {
     if (!lens) return false;
     if (lens.id === 'questions') return state.questions.length > 0;
     const hasMark = Object.values(state.marks).some(arr => (arr || []).some(m => m.lensId === lens.id));
+    const hasFinding = (state.findings || []).some(f => f.lensId === lens.id && (f.text || f.note));
     const hasNote = !!(state.lensNotes[lens.id] && state.lensNotes[lens.id].trim().length >= 8);
-    return hasMark || hasNote;
+    const hasCore = lens.id === 'topics' && !!(state.coreIssue && state.coreIssue.trim().length >= 8);
+    return hasMark || hasFinding || hasNote || hasCore;
+  }
+
+  function strokeBadgeGlyph(strokeStyle) {
+    if (strokeStyle === 'double') return '═';
+    if (strokeStyle === 'dashed') return '╌';
+    if (strokeStyle === 'wavy') return '〰';
+    if (strokeStyle === 'box') return '▢';
+    return '─';
   }
 
   function renderLensRibbon() {
@@ -930,15 +1563,17 @@ window.MarkupStudio = (function () {
     }
     if (state.currentStep === 8) {
       const quickTags = [
-        { id: 'att_rep', icon: '👁️', label: 'Atención', color: '#f59e0b' },
-        { id: 'q_def', icon: '❓', label: 'Pregunta', color: '#0ea5e9' },
-        { id: 'top_core', icon: '🏷️', label: 'Tema', color: '#10b981' },
+        { id: 'att_rep', icon: '🔁', label: 'Repetición', color: '#f59e0b' },
+        { id: 'att_contrast', icon: '↔', label: 'Contraste', color: '#f43f5e' },
+        { id: 'att_simile', icon: '≈', label: 'Símil', color: '#06b6d4' },
+        { id: 'att_emph', icon: '✨', label: 'Énfasis', color: '#a855f7' },
+        { id: 'q_def', icon: '❓', label: 'Pregunta', color: '#0284c7' },
+        { id: 'top_core', icon: '🎯', label: 'Tema', color: '#059669' },
         { id: 'cmd_imp', icon: '📣', label: 'Mandato', color: '#dc2626' },
-        { id: 'cmd_anchor', icon: '⚓', label: 'Ancla', color: '#b45309' },
-        { id: 'cmd_aim', icon: '🎯', label: 'Fin', color: '#7c3aed' },
-        { id: 'ctx_ref', icon: '🗺️', label: 'Contexto', color: '#6366f1' },
-        { id: 'tr_contrast', icon: '🔀', label: 'Transición', color: '#ea580c' },
-        { id: 'theo_god', icon: '✝️', label: 'Teología', color: '#9333ea' }
+        { id: 'cmd_anchor', icon: '⚓', label: 'Ancla', color: '#d97706' },
+        { id: 'ctx_ref', icon: '🔗', label: 'Contexto', color: '#4f46e5' },
+        { id: 'tr_contrast', icon: '↩️', label: 'Transición', color: '#e11d48' },
+        { id: 'theo_god', icon: '👑', label: 'Teología', color: '#7e22ce' }
       ];
       return `
         <div class="st-ribbon mk-ribbon" style="flex-direction:column;align-items:stretch;gap:7px;">
@@ -965,7 +1600,7 @@ window.MarkupStudio = (function () {
             ${quickTags.map(qt => {
               const isAct = activeTagId === qt.id;
               return `<button type="button" class="st-brush-pill ${isAct ? 'active' : ''}"
-                style="${isAct ? `background:${qt.color};color:#fff;border-color:${qt.color};` : `border-color:${qt.color}55;`}"
+                style="${isAct ? `background:${qt.color};color:#fff;border-color:${qt.color};` : `border-color:${qt.color}66;`}"
                 onclick="MarkupStudio.selectBrush('${qt.id}')">
                 <span class="st-brush-dot" style="background:${qt.color};"></span>${qt.icon} ${esc(qt.label)}
               </button>`;
@@ -985,11 +1620,13 @@ window.MarkupStudio = (function () {
           <span class="st-ribbon-label" style="color:${lens.color};">${lens.icon} Pinceles · ${esc(lens.shortTitle)}</span>
           ${lens.tags.map(t => {
             const isAct = activeTagId === t.id;
+            const glyph = strokeBadgeGlyph(t.strokeStyle);
             return `
-              <button type="button" class="st-brush-pill ${isAct ? 'active' : ''}"
-                style="${isAct ? `background:${t.color};color:#fff;border-color:${t.color};` : `border-color:${t.color}66;`}"
-                onclick="MarkupStudio.selectBrush('${t.id}')" title="Clic en cualquier palabra para marcar como ${esc(t.label)}">
+              <button type="button" class="st-brush-pill mk-brush-pill ${isAct ? 'active' : ''}"
+                style="${isAct ? `background:${t.color};color:#fff;border-color:${t.color};` : `border-color:${t.color}88;`}"
+                onclick="MarkupStudio.selectBrush('${t.id}')" title="Clic o Shift+Clic en el pasaje para marcar como ${esc(t.label)}">
                 <span class="st-brush-dot" style="background:${t.color};"></span>${t.icon} ${esc(t.label)}
+                <span class="mk-brush-stroke-hint" style="${isAct ? 'color:rgba(255,255,255,0.9);' : `color:${t.color};`}">${glyph}</span>
               </button>
             `;
           }).join('')}
@@ -1075,28 +1712,260 @@ window.MarkupStudio = (function () {
     `;
   }
 
+  function renderFindingsRegistry(curLens) {
+    if (!curLens || curLens.id === 'questions') return '';
+    const items = (state.findings || []).filter(f => f.lensId === curLens.id);
+    const topicCatalog = MK.BIBLICAL_TOPICS_CATALOG || [];
+
+    // Resumen superior especializado por lente
+    let topSummaryHtml = '';
+    if (curLens.id === 'topics') {
+      const grouped = new Map();
+      items.forEach(f => {
+        const key = (f.category || 'Tema Observado').trim();
+        if (!grouped.has(key)) grouped.set(key, []);
+        if (f.text) grouped.get(key).push({ text: f.text, verse: f.verse, tagId: f.tagId });
+      });
+      topSummaryHtml = `
+        <datalist id="mk-biblical-topics-dl">
+          ${topicCatalog.map(tc => `<option value="${esc(tc.name)}"></option>`).join('')}
+        </datalist>
+        <div class="mk-topics-cluster-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <strong style="font-size:0.81rem;">🗂️ Mapa Automático de Temas en este Pasaje (${grouped.size}):</strong>
+            <span style="font-size:0.75rem;opacity:0.78;">Haz clic en palabras clave arriba (ej. «pecados», «redención», «reino») y se clasificarán aquí al instante</span>
+          </div>
+          ${grouped.size ? `
+            <div class="mk-topics-chips">
+              ${Array.from(grouped.entries()).map(([catName, arr]) => {
+                const catMeta = topicCatalog.find(c => c.name === catName);
+                const ico = catMeta ? catMeta.icon : '🏷️';
+                return `
+                  <div class="mk-topic-group-pill">
+                    <span class="mk-topic-group-name">${ico} ${esc(catName)}</span>
+                    <span class="mk-topic-group-words">${arr.map(w => `«${esc(w.text)}» <small>v.${esc(w.verse)}</small>`).join(' · ') || '<em>(sin término)</em>'}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : `<div style="font-size:0.79rem;opacity:0.75;">Aún no has marcado palabras temáticas. Selecciona cualquier sustantivo o verbo clave en el texto bíblico arriba (o pulsa <strong>🪄 Pre-marcar este Lente</strong>).</div>`}
+        </div>
+        <div class="mk-core-issue-bar">
+          <label class="mk-core-issue-lbl" for="mk-core-issue-inp">🎯 Asunto Central (Core Issue — una oración que unifica todo el pasaje):</label>
+          <input type="text" id="mk-core-issue-inp" class="st-input" value="${esc(state.coreIssue || '')}"
+            placeholder="Ej.: Dios el Padre nos libró del dominio de las tinieblas y nos trasladó al reino de su Hijo amado, en quien tenemos redención y perdón de pecados."
+            onchange="MarkupStudio.setCoreIssue(this.value)" />
+        </div>
+      `;
+    } else if (curLens.id === 'attention') {
+      const counts = {};
+      curLens.tags.forEach(t => { counts[t.id] = items.filter(x => x.tagId === t.id).length; });
+      topSummaryHtml = `
+        <div class="mk-subcounts-bar">
+          ${curLens.tags.map(t => `
+            <span class="mk-subcount-chip" style="border-color:${t.color}66;color:${t.color};">
+              <strong>${t.icon} ${esc(t.label)}:</strong> ${counts[t.id] || 0}
+            </span>
+          `).join('')}
+          ${pairingSourceId ? `
+            <span class="mk-pairing-banner">
+              🔗 Elige otra fila abajo y pulsa <strong>«Unir aquí»</strong> para formar el par (A ↔ B / A ≈ B)
+              <button type="button" class="st-btn secondary st-xs" onclick="MarkupStudio.cancelPairing()">Cancelar</button>
+            </span>
+          ` : ''}
+        </div>
+      `;
+    } else if (curLens.id === 'commands') {
+      topSummaryHtml = `
+        <div class="mk-subcounts-bar">
+          ${curLens.tags.map(t => {
+            const c = items.filter(x => x.tagId === t.id).length;
+            return `<span class="mk-subcount-chip" style="border-color:${t.color}66;color:${t.color};"><strong>${t.icon} ${esc(t.label.split(' ')[0])}:</strong> ${c}</span>`;
+          }).join('')}
+        </div>
+      `;
+    } else if (curLens.id === 'context') {
+      topSummaryHtml = `
+        <datalist id="mk-ctx-circles-dl">
+          <option value="Vínculo con Párrafo Previo / Posterior"></option>
+          <option value="Argumento General del Libro"></option>
+          <option value="Cita / Alusión Bíblica (AT/NT)"></option>
+          <option value="Trasfondo Histórico / Geográfico"></option>
+          <option value="Género Literario"></option>
+        </datalist>
+      `;
+    }
+
+    const rowsHtml = items.length ? items.map(f => {
+      const tm = MK.getTagMeta(f.tagId) || curLens.tags[0];
+      const isPairable = curLens.id === 'attention' && (f.tagId === 'att_contrast' || f.tagId === 'att_simile');
+      const pairSym = f.tagId === 'att_simile' ? '≈' : '↔';
+      const isPairSource = pairingSourceId === f.id;
+
+      // Selector de tipo (sub-pincel del lente actual)
+      const tagSelectHtml = `
+        <select class="st-sel mk-fd-tag-sel" style="border-color:${tm.color};color:${tm.color};font-weight:700;"
+          onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'tagId', this.value)">
+          ${curLens.tags.map(t => `<option value="${t.id}" ${f.tagId === t.id ? 'selected' : ''}>${t.icon} ${esc(t.label)}</option>`).join('')}
+        </select>
+      `;
+
+      let middleInputsHtml = '';
+      if (isPairable) {
+        middleInputsHtml = `
+          <input type="text" id="mk-fd-text-${esc(f.id)}" class="st-input mk-fd-inp" value="${esc(f.text)}"
+            placeholder="Elemento A en el texto…" onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'text', this.value)" />
+          <span class="mk-pair-symbol" style="background:${tm.color}20;color:${tm.color};border-color:${tm.color}66;" title="${f.tagId === 'att_simile' ? 'Símil / Comparación' : 'Contraste'}">${pairSym}</span>
+          <input type="text" class="st-input mk-fd-inp" value="${esc(f.pairText || '')}"
+            placeholder="${f.tagId === 'att_simile' ? 'Elemento B comparado (escribe o une)…' : 'Elemento B en contraste (escribe o une)…'}"
+            onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'pairText', this.value)" />
+          ${f.pairText ? `
+            <button type="button" class="st-btn secondary st-xs" onclick="MarkupStudio.splitFindingPair('${esc(f.id)}')" title="Separar este par en dos filas">✂</button>
+          ` : `
+            <button type="button" class="st-btn ${isPairSource ? 'primary' : 'secondary'} st-xs"
+              onclick="MarkupStudio.startOrCompletePairing('${esc(f.id)}')"
+              title="${pairingSourceId && !isPairSource ? 'Unir con el elemento seleccionado' : 'Unir con otro hallazgo marcado abajo'}">
+              ${pairingSourceId ? (isPairSource ? '⏳ Origen' : '🔗 Unir aquí') : '🔗 Unir'}
+            </button>
+          `}
+          <input type="text" class="st-input mk-fd-note" value="${esc(f.note || '')}"
+            placeholder="Nota u observación (editable)…" onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'note', this.value)" />
+        `;
+      } else if (curLens.id === 'topics') {
+        middleInputsHtml = `
+          <input type="text" list="mk-biblical-topics-dl" class="st-input mk-fd-cat" value="${esc(f.category || '')}"
+            placeholder="Tema (elige de la lista o escribe)…"
+            onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'category', this.value)" />
+          <input type="text" id="mk-fd-text-${esc(f.id)}" class="st-input mk-fd-inp" value="${esc(f.text)}"
+            placeholder="Palabra(s) del pasaje…" onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'text', this.value)" />
+          <input type="text" class="st-input mk-fd-note" value="${esc(f.note || '')}"
+            placeholder="¿Qué afirma el pasaje sobre este tema?…" onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'note', this.value)" />
+        `;
+      } else if (curLens.id === 'commands') {
+        middleInputsHtml = `
+          <input type="text" id="mk-fd-text-${esc(f.id)}" class="st-input mk-fd-inp" value="${esc(f.text)}"
+            placeholder="Expresión en el pasaje…" onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'text', this.value)" />
+          <input type="text" class="st-input mk-fd-cat" value="${esc(f.pairText || '')}"
+            placeholder="¿A qué mandato/idea se vincula?…" onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'pairText', this.value)" />
+          <input type="text" class="st-input mk-fd-note" value="${esc(f.note || '')}"
+            placeholder="Explicación exegética…" onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'note', this.value)" />
+        `;
+      } else if (curLens.id === 'context') {
+        middleInputsHtml = `
+          <input type="text" id="mk-fd-text-${esc(f.id)}" class="st-input mk-fd-inp" value="${esc(f.text)}"
+            placeholder="Pista o palabra del texto…" onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'text', this.value)" />
+          <input type="text" list="mk-ctx-circles-dl" class="st-input mk-fd-cat" value="${esc(f.category || '')}"
+            placeholder="Círculo contextual…" onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'category', this.value)" />
+          <input type="text" class="st-input mk-fd-note" value="${esc(f.note || '')}"
+            placeholder="¿Cómo ilumina el pasaje?…" onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'note', this.value)" />
+        `;
+      } else if (curLens.id === 'transitions') {
+        middleInputsHtml = `
+          <input type="text" id="mk-fd-text-${esc(f.id)}" class="st-input mk-fd-inp" style="max-width:160px;" value="${esc(f.text)}"
+            placeholder="Conector / bisagra…" onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'text', this.value)" />
+          <input type="text" class="st-input mk-fd-cat" value="${esc(f.category || '')}"
+            placeholder="Función lógica (causa, giro, meta)…" onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'category', this.value)" />
+          <input type="text" class="st-input mk-fd-note" value="${esc(f.note || '')}"
+            placeholder="¿Qué dos bloques o ideas conecta?…" onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'note', this.value)" />
+        `;
+      } else if (curLens.id === 'theology') {
+        middleInputsHtml = `
+          <input type="text" id="mk-fd-text-${esc(f.id)}" class="st-input mk-fd-inp" value="${esc(f.text)}"
+            placeholder="Término o frase del texto…" onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'text', this.value)" />
+          <input type="text" class="st-input mk-fd-cat" value="${esc(f.category || '')}"
+            placeholder="Categoría / Atributo…" onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'category', this.value)" />
+          <input type="text" class="st-input mk-fd-note" value="${esc(f.note || '')}"
+            placeholder="¿Qué revela de Dios / Evangelio / respuesta?…" onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'note', this.value)" />
+        `;
+      } else {
+        middleInputsHtml = `
+          <input type="text" id="mk-fd-text-${esc(f.id)}" class="st-input mk-fd-inp" value="${esc(f.text)}"
+            placeholder="Frase o término observado…" onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'text', this.value)" />
+          <input type="text" class="st-input mk-fd-note" value="${esc(f.note || '')}"
+            placeholder="Observación descriptiva (editable)…" onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'note', this.value)" />
+        `;
+      }
+
+      return `
+        <div class="mk-finding-row ${isPairSource ? 'pairing-origin' : ''}" style="border-left:4px solid ${tm.color};">
+          <div class="mk-fd-v-wrap" title="Versículo">
+            <span>v.</span>
+            <input type="text" class="mk-fd-v-inp" value="${esc(f.verse || '')}"
+              onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'verse', this.value)" />
+          </div>
+          ${tagSelectHtml}
+          ${middleInputsHtml}
+          <button type="button" class="st-btn secondary st-xs mk-fd-del" onclick="MarkupStudio.deleteFinding('${esc(f.id)}')" title="Eliminar esta fila${f.spanCoords ? ' y su marca en el texto' : ''}">✕</button>
+        </div>
+      `;
+    }).join('') : `
+      <div class="mk-empty-registry">
+        Marca cualquier palabra o frase arriba con los pinceles (o pulsa <strong>🪄 Pre-marcar este Lente</strong>) para que se registre aquí automáticamente, o pulsa <strong>+ Añadir manual</strong> para escribir directamente.
+      </div>
+    `;
+
+    return `
+      <div class="st-card mk-registry-card">
+        <div class="mk-registry-head">
+          <div>
+            <h4 style="margin:0;color:${curLens.color};">📌 Registro Vivo de Hallazgos · ${esc(curLens.shortTitle)} <span class="st-meta-chip" style="margin-left:4px;">${items.length}</span></h4>
+            <div style="font-size:0.76rem;opacity:0.78;margin-top:2px;">Sincronizado automáticamente con tus subrayados en el texto · Todos los campos son editables manualmente.</div>
+          </div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            ${curLens.id === 'attention' ? `
+              <button type="button" class="st-btn secondary st-xs" style="border-color:#f43f5e88;color:#f43f5e;" onclick="MarkupStudio.addManualFinding('attention', 'att_contrast')">+ ↔ Contraste</button>
+              <button type="button" class="st-btn secondary st-xs" style="border-color:#06b6d488;color:#06b6d4;" onclick="MarkupStudio.addManualFinding('attention', 'att_simile')">+ ≈ Símil</button>
+            ` : ''}
+            <button type="button" class="st-btn primary st-xs" onclick="MarkupStudio.addManualFinding('${curLens.id}', '${activeTagId && activeTagId !== 'eraser' ? activeTagId : curLens.tags[0].id}')">+ Añadir manual</button>
+          </div>
+        </div>
+        ${topSummaryHtml}
+        <div class="mk-findings-list">${rowsHtml}</div>
+      </div>
+    `;
+  }
+
   function renderCanvasAndNotebook() {
     const curLens = state.currentStep >= 1 && state.currentStep <= 7 ? MK.getLensByNum(state.currentStep) : null;
     const isIntegral = state.currentStep === 8;
     const aiReady = getGlobalAiSettings().ready;
+
+    const getVisibleMarksAt = (vIdx, wIdx) => {
+      const all = state.marks[`${vIdx}:${wIdx}`] || [];
+      return isIntegral
+        ? all.filter(m => state.activeLensToggles[m.lensId])
+        : (curLens ? all.filter(m => m.lensId === curLens.id) : all);
+    };
 
     let versesHtml = state.verses.map((v, vIdx) => {
       const words = String(v.text || '').trim().split(/\s+/).filter(Boolean);
       const tokensHtml = words.map((rawW, wIdx) => {
         const cleanW = Engine.cleanWord(rawW);
         const key = `${vIdx}:${wIdx}`;
-        const allMarks = state.marks[key] || [];
-        const visibleMarks = isIntegral
-          ? allMarks.filter(m => state.activeLensToggles[m.lensId])
-          : (curLens ? allMarks.filter(m => m.lensId === curLens.id) : allMarks);
+        const visibleMarks = getVisibleMarksAt(vIdx, wIdx);
         const primary = visibleMarks[0] || null;
+        const prevPrimary = wIdx > 0 ? (getVisibleMarksAt(vIdx, wIdx - 1)[0] || null) : null;
+        const nextPrimary = wIdx < words.length - 1 ? (getVisibleMarksAt(vIdx, wIdx + 1)[0] || null) : null;
+        const samePrev = !!(primary && prevPrimary && prevPrimary.tagId === primary.tagId);
+        const sameNext = !!(primary && nextPrimary && nextPrimary.tagId === primary.tagId);
+
         const note = state.wordNotes[key] || '';
         const isSel = state.selectedToken && state.selectedToken.vIdx === vIdx && state.selectedToken.wIdx === wIdx;
 
+        let strokeCls = '';
+        let spanCls = '';
         let styleStr = '';
         if (primary) {
-          styleStr = `background:${primary.color}28;border-bottom:2.5px solid ${primary.color};color:inherit;`;
+          const st = primary.strokeStyle || (MK.getTagMeta(primary.tagId)?.strokeStyle) || 'solid';
+          strokeCls = `mk-st-${st}`;
+          spanCls = samePrev && sameNext
+            ? 'mk-span-mid'
+            : (samePrev ? 'mk-span-end' : (sameNext ? 'mk-span-start' : 'mk-span-single'));
+          styleStr = `--mk-c:${primary.color};background:${primary.color}22;`;
         }
+        const leadBadge = (primary && !samePrev)
+          ? `<sup class="mk-tag-mini" style="color:${primary.color};" title="${esc(primary.label)}">${primary.icon}</sup>`
+          : '';
         const multiDots = visibleMarks.length > 1
           ? `<span class="mk-multi-dots">${visibleMarks.map(m => `<i style="background:${m.color};" title="${esc(m.label)}"></i>`).join('')}</span>`
           : '';
@@ -1105,10 +1974,10 @@ window.MarkupStudio = (function () {
           note ? `📝 ${note}` : ''
         ].filter(Boolean).join(' | ');
 
-        return `<span class="mk-word ${primary ? 'marked' : ''} ${isSel ? 'sel' : ''} ${activeTagId ? 'brush-on' : ''} ${note ? 'has-note' : ''}"
-          style="${styleStr}" title="${esc(titleTip || 'Clic para marcar · Clic derecho para Strong/Preguntas/Notas')}"
+        return `<span class="mk-word ${primary ? 'marked' : ''} ${strokeCls} ${spanCls} ${isSel ? 'sel' : ''} ${activeTagId ? 'brush-on' : ''} ${note ? 'has-note' : ''}"
+          style="${styleStr}" title="${esc(titleTip || 'Clic para marcar · Shift+Clic para frase completa · Clic derecho para Strong/Preguntas/Notas')}"
           onclick="MarkupStudio.onWordClick(event, ${vIdx}, ${wIdx}, '${esc(v.verse)}', '${esc(cleanW)}')"
-          oncontextmenu="MarkupStudio.onWordContextMenu(event, ${vIdx}, ${wIdx}, '${esc(v.verse)}', '${esc(rawW)}')">${esc(rawW)}${multiDots}${note ? '<sup class="st-note-dot">✦</sup>' : ''}</span>`;
+          oncontextmenu="MarkupStudio.onWordContextMenu(event, ${vIdx}, ${wIdx}, '${esc(v.verse)}', '${esc(rawW)}')">${leadBadge}${esc(rawW)}${multiDots}${note ? '<sup class="st-note-dot">✦</sup>' : ''}</span>`;
       }).join(' ');
 
       return `
@@ -1119,60 +1988,84 @@ window.MarkupStudio = (function () {
       `;
     }).join('');
 
-    // Cuaderno del Lente activo (o resumen en Vista Integral)
+    const noticeHtml = lastScanNotice ? `
+      <div class="mk-scan-toast ${esc(lastScanNotice.tone || 'info')}">
+        <span>${esc(lastScanNotice.text)}</span>
+        <button type="button" class="mk-scan-toast-close" onclick="MarkupStudio.dismissScanNotice()">✕</button>
+      </div>
+    ` : '';
+
+    // Registro Vivo + Cuaderno del Lente activo (o resumen en Vista Integral)
     let notebookHtml = '';
     if (curLens && curLens.id === 'questions') {
+      const qTypes = ['¿Qué significa?', '¿Por qué / Cómo?', '¿Quién / Cuándo / Dónde?', '¿Qué revela de Dios?'];
       notebookHtml = `
         <div class="st-card mk-notebook">
-          <h4 style="margin:0 0 8px;color:${curLens.color};">❓ Cuaderno de Preguntas de Observación (Lente 2 · L3)</h4>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <div>
+              <h4 style="margin:0;color:${curLens.color};">❓ Registro Vivo de Preguntas de Observación (Lente 2) <span class="st-meta-chip">${state.questions.length}</span></h4>
+              <div style="font-size:0.76rem;opacity:0.78;margin-top:2px;">Marca palabras o frases arriba con los 3 pinceles para crear preguntas automáticamente, o escríbelas y edítalas abajo.</div>
+            </div>
+            <button type="button" class="st-link-btn" onclick="MarkupStudio.jumpToCourseStep(${curLens.lessonId}, '${curLens.stepNum}')">📖 Ver Lección L${curLens.lessonId} →</button>
+          </div>
           <div class="mk-q-form">
             <select id="mk-new-q-type" class="st-sel">
-              <option value="¿Qué significa?">¿Qué significa?</option>
-              <option value="¿Por qué / Cómo?">¿Por qué / Cómo?</option>
-              <option value="¿Quién / Cuándo / Dónde?">¿Quién / Cuándo / Dónde?</option>
-              <option value="¿Qué revela de Dios?">¿Qué revela de Dios?</option>
+              ${qTypes.map(qt => `<option value="${esc(qt)}">${esc(qt)}</option>`).join('')}
             </select>
             <input type="text" id="mk-new-q-text" class="st-input" style="flex:1;"
-              placeholder="Escribe una pregunta anclada al texto (o haz clic en cualquier palabra arriba)…"
+              placeholder="Escribe una pregunta manual anclada al texto y pulsa Enter o + Añadir…"
               onkeydown="if(event.key==='Enter') MarkupStudio.addQuestion()" />
-            <button type="button" class="st-btn primary st-sm" onclick="MarkupStudio.addQuestion()">+ Añadir</button>
+            <button type="button" class="st-btn primary st-sm" onclick="MarkupStudio.addQuestion()">+ Añadir manual</button>
           </div>
           ${state.questions.length ? `
             <div class="mk-q-list">
               ${state.questions.map((q, idx) => `
                 <div class="mk-q-item">
                   <div class="mk-q-head">
-                    <span class="st-v-tag">v.${esc(q.verse)}</span>
-                    <span class="st-diag-badge">${esc(q.qType)}</span>
+                    <div class="mk-fd-v-wrap" title="Versículo">
+                      <span>v.</span>
+                      <input type="text" class="mk-fd-v-inp" value="${esc(q.verse)}" onchange="MarkupStudio.updateQuestionField('${esc(q.id)}', 'verse', this.value)" />
+                    </div>
+                    <select class="st-sel" style="font-size:0.77rem;padding:3px 7px;" onchange="MarkupStudio.updateQuestionField('${esc(q.id)}', 'qType', this.value)">
+                      ${Array.from(new Set([...qTypes, q.qType])).filter(Boolean).map(qt => `<option value="${esc(qt)}" ${q.qType === qt ? 'selected' : ''}>${esc(qt)}</option>`).join('')}
+                    </select>
                     ${q.word ? `<span class="st-diag-badge">«${esc(q.word)}»</span>` : ''}
-                    <strong style="flex:1;">P${idx + 1}. ${esc(q.text)}</strong>
+                    <span style="font-weight:800;font-size:0.78rem;color:${curLens.color};">P${idx + 1}</span>
+                    <input type="text" class="st-input" style="flex:1;min-width:210px;font-weight:600;font-size:0.84rem;" value="${esc(q.text)}"
+                      onchange="MarkupStudio.updateQuestionField('${esc(q.id)}', 'text', this.value)" />
                     <button type="button" class="st-btn secondary st-xs" onclick="MarkupStudio.deleteQuestion('${esc(q.id)}')" title="Eliminar pregunta">✕</button>
                   </div>
                   <input type="text" class="st-input" style="margin-top:6px;font-size:0.81rem;" value="${esc(q.answer || '')}"
-                    placeholder="Respuesta tentativa anclada al texto (opcional; puedes completarla tras Fraseo y Contexto)…"
+                    placeholder="Respuesta tentativa anclada al texto (editable en cualquier momento)…"
                     onchange="MarkupStudio.updateQuestionAnswer('${esc(q.id)}', this.value)" />
                 </div>
               `).join('')}
             </div>
-          ` : `<div style="font-size:0.82rem;opacity:0.75;margin-top:8px;">Aún no tienes preguntas. Escribe arriba o agrega con 1 clic las preguntas sugeridas del panel <strong>🧠 Diagnóstico</strong>.</div>`}
+          ` : `<div class="mk-empty-registry" style="margin-top:8px;">Haz clic en cualquier palabra arriba con un pincel de pregunta, pulsa <strong>🪄 Pre-marcar este Lente</strong>, o escribe una pregunta manual arriba.</div>`}
+          <div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--fs-border);">
+            <label class="st-lbl" style="font-size:0.78rem;">📝 Notas libres adicionales del Lente 2 (opcional)</label>
+            <textarea class="st-input" rows="2" placeholder="Apuntes libres sobre tus preguntas de observación…"
+              onchange="MarkupStudio.setLensNote('questions', this.value)">${esc(state.lensNotes.questions || '')}</textarea>
+          </div>
         </div>
       `;
     } else if (curLens) {
       const prompts = {
-        attention: 'Registra tus observaciones descriptivas (sin interpretar aún): ¿qué repeticiones, contrastes o imágenes te llamaron la atención?',
-        topics: '1) Lista los 2–4 temas principales del pasaje.\n2) Redacta en UNA oración el Asunto Central (Core Issue) que unifica todo el texto:',
-        commands: 'Conecta cada Mandato (imperativo) con su Ancla (gracia/fundamento), su Fin (propósito), su Medio y su Manera:',
-        context: '1) Género literario: ...\n2) Contexto inmediato (antes y después): ...\n3) Contexto histórico / citas del AT:',
-        transitions: 'Divide el pasaje en sus movimientos estructurales usando las bisagras («pero», «porque», «por tanto»):',
-        theology: '¿Qué revela este pasaje acerca de Dios Padre, Cristo, el Espíritu, la humanidad y el Evangelio? ¿Cómo responde tu corazón?'
+        attention: 'Notas adicionales o síntesis libre de tus Captadores de Atención (opcional):',
+        topics: 'Notas adicionales sobre cómo se entrelazan los temas secundarios con el Asunto Central (opcional):',
+        commands: 'Síntesis libre sobre cómo la gracia (Anclas) sostiene la obediencia (Mandatos, Fines, Medios y Manera):',
+        context: '1) Género literario: ...\n2) Contexto inmediato (antes y después): ...\n3) Situación histórica / autor / audiencia:',
+        transitions: 'Bosquejo o división del pasaje en movimientos según las transiciones marcadas arriba:',
+        theology: 'Síntesis teológica y aplicación devocional: ¿cómo revela este pasaje la gloria de Dios en Cristo y cómo responde tu corazón?'
       };
       notebookHtml = `
+        ${renderFindingsRegistry(curLens)}
         <div class="st-card mk-notebook">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
-            <h4 style="margin:0;color:${curLens.color};">${curLens.icon} Cuaderno de Observación · ${esc(curLens.name)}</h4>
+            <h4 style="margin:0;color:${curLens.color};">📝 Cuaderno Libre de Síntesis · ${esc(curLens.shortTitle)}</h4>
             <button type="button" class="st-link-btn" onclick="MarkupStudio.jumpToCourseStep(${curLens.lessonId}, '${curLens.stepNum}')">📖 Ver Lección L${curLens.lessonId} →</button>
           </div>
-          <textarea class="st-input" rows="4" placeholder="${esc(prompts[curLens.id] || '')}"
+          <textarea class="st-input" rows="3" placeholder="${esc(prompts[curLens.id] || '')}"
             onchange="MarkupStudio.setLensNote('${curLens.id}', this.value)">${esc(state.lensNotes[curLens.id] || '')}</textarea>
         </div>
       `;
@@ -1186,15 +2079,36 @@ window.MarkupStudio = (function () {
               <button type="button" class="st-btn secondary st-sm" onclick="MarkupStudio.sendToMainAiAssistant()">🧠 Enviar a IA 5 Etapas</button>
             </div>
           </div>
+          ${state.coreIssue ? `
+            <div class="mk-core-issue-bar" style="margin-bottom:10px;">
+              <strong style="font-size:0.81rem;color:#059669;">🎯 Asunto Central (Core Issue):</strong>
+              <div style="font-size:0.87rem;font-weight:600;margin-top:2px;">${esc(state.coreIssue)}</div>
+            </div>
+          ` : ''}
           <div class="mk-summary-grid">
             ${MK.LENSES.map(l => {
-              const txt = l.id === 'questions'
-                ? (state.questions.length ? `${state.questions.length} pregunta(s): ` + state.questions.slice(0, 2).map(q => q.text).join(' · ') : '')
-                : (state.lensNotes[l.id] || '').trim();
+              const lFds = (state.findings || []).filter(f => f.lensId === l.id && (f.text || f.note));
+              const noteTxt = (state.lensNotes[l.id] || '').trim();
+              let previewHtml = '';
+              if (l.id === 'questions') {
+                previewHtml = state.questions.length
+                  ? state.questions.slice(0, 3).map(q => `<div class="mk-sum-bullet">• <strong>[v.${esc(q.verse)}]</strong> ${esc(q.text)}</div>`).join('')
+                  : '<span style="opacity:0.6;">Clic para añadir preguntas…</span>';
+              } else if (lFds.length || noteTxt) {
+                previewHtml = [
+                  ...lFds.slice(0, 4).map(f => `<div class="mk-sum-bullet">• ${esc(formatFindingLine(f))}</div>`),
+                  noteTxt ? `<div class="mk-sum-bullet" style="margin-top:3px;font-style:italic;">📝 ${esc(noteTxt.slice(0, 110))}${noteTxt.length > 110 ? '…' : ''}</div>` : ''
+                ].join('');
+              } else {
+                previewHtml = '<span style="opacity:0.6;">Clic para abrir y registrar en este lente…</span>';
+              }
               return `
                 <div class="mk-sum-item" style="border-left-color:${l.color};" onclick="MarkupStudio.goToStep(${l.num})">
-                  <strong style="color:${l.color};">${l.icon} ${esc(l.shortTitle)}</strong>
-                  <div style="font-size:0.79rem;margin-top:3px;opacity:${txt ? '0.92' : '0.6'};">${esc(txt || 'Clic para completar este lente…')}</div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <strong style="color:${l.color};">${l.icon} ${esc(l.shortTitle)}</strong>
+                    <span class="st-meta-chip">${l.id === 'questions' ? state.questions.length : lFds.length}</span>
+                  </div>
+                  <div style="font-size:0.78rem;margin-top:5px;line-height:1.45;">${previewHtml}</div>
                 </div>
               `;
             }).join('')}
@@ -1210,9 +2124,10 @@ window.MarkupStudio = (function () {
           <button type="button" class="st-btn success st-sm" onclick="MarkupStudio.runFullAiAutopilot()" ${aiBusy ? 'disabled' : ''}>${aiBusy ? '⏳ Procesando…' : '▶ Ejecutar Demo 7 Lentes con IA'}</button>
         </div>
       ` : ''}
+      ${noticeHtml}
       <div class="st-canvas-toolbar st-exec-canvas-bar">
         <div class="st-canvas-tip">
-          ${curLens ? `<strong>${curLens.icon} ${esc(curLens.name)}:</strong> <strong>Clic</strong> = 1 palabra · <strong>Shift+Clic</strong> = marcar frase completa · <strong>Clic derecho</strong> → Strong, Pregunta o Nota.` : '⚡ <strong>Vista Integral:</strong> Enciende/apaga lentes arriba · <strong>Clic</strong> o <strong>Shift+Clic</strong> con un pincel rápido para marcar frases completas.'}
+          ${curLens ? `<strong>${curLens.icon} ${esc(curLens.name)}:</strong> <strong>Clic</strong> = palabra · <strong>Shift+Clic</strong> = frase completa (baja automáticamente al registro editable) · <strong>Clic derecho</strong> → Strong/Nota.` : '⚡ <strong>Vista Integral:</strong> Enciende/apaga lentes arriba · <strong>Clic</strong> o <strong>Shift+Clic</strong> con un pincel rápido para marcar frases completas.'}
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0;">
           <button type="button" class="st-btn secondary st-sm" onclick="MarkupStudio.runOfflineReview()">✅ Revisar (Offline)</button>
@@ -1255,24 +2170,28 @@ window.MarkupStudio = (function () {
         if (curLens && curLens.id === 'questions') {
           radarHtml += `
             <div class="st-diag-summary">
-              <strong style="font-size:0.8rem;">❓ Preguntas inductivas sugeridas (clic para añadir):</strong>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+                <strong style="font-size:0.8rem;">❓ Preguntas inductivas sugeridas:</strong>
+                ${scan.suggestedQuestions.length ? `<button type="button" class="st-btn primary st-xs" onclick="MarkupStudio.applyOfflineAutoScan('questions', false)">✓ Pre-marcar</button>` : ''}
+              </div>
               <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;">
                 ${scan.suggestedQuestions.map(sq => `
                   <div class="st-gram-hit" style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
                     <div style="font-size:0.78rem;"><strong>${esc(sq.type)}:</strong> ${esc(sq.text)}</div>
-                    <button type="button" class="st-btn primary st-xs" onclick="MarkupStudio.addQuestion('${esc(sq.text)}', '${esc(sq.type)}', '${esc(state.verses[0]?.verse || '1')}', '')">+</button>
+                    <button type="button" class="st-btn primary st-xs" onclick="MarkupStudio.addQuestion('${esc(sq.text)}', '${esc(sq.type)}', '${esc(sq.verse || state.verses[0]?.verse || '1')}', '${esc(sq.word || '')}')">+</button>
                   </div>
                 `).join('')}
               </div>
             </div>
           `;
         }
-        if (curLens && ['commands', 'context', 'transitions', 'theology'].includes(curLens.id)) {
-          const list = (scan.hits[curLens.id] || []).slice(0, 14);
+        if (curLens && ['attention', 'topics', 'commands', 'context', 'transitions', 'theology'].includes(curLens.id)) {
+          const fullList = (scan.hits[curLens.id] || []).filter(h => !h.isCont);
+          const list = fullList.slice(0, 14);
           radarHtml += `
-            <div class="st-diag-summary">
+            <div class="st-diag-summary" style="margin-top:8px;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
-                <strong style="font-size:0.8rem;">${curLens.icon} Hallazgos offline (${scan.hits[curLens.id].length}):</strong>
+                <strong style="font-size:0.8rem;">${curLens.icon} Pistas detectadas (${fullList.length}):</strong>
                 ${list.length ? `<button type="button" class="st-btn primary st-xs" onclick="MarkupStudio.applyOfflineAutoScan('${curLens.id}', false)">✓ Pre-marcar</button>` : ''}
               </div>
               ${list.length ? `
@@ -1281,11 +2200,11 @@ window.MarkupStudio = (function () {
                     const tm = MK.getTagMeta(h.tagId);
                     return `<div class="st-gram-hit" style="font-size:0.77rem;">
                       <span class="st-v-tag">v.${esc(h.verse)}</span>
-                      <strong style="color:${tm ? tm.color : 'inherit'};">«${esc(h.word)}»</strong> — ${esc(h.detail)}
+                      <strong style="color:${tm ? tm.color : 'inherit'};">${tm ? tm.icon : ''} «${esc(h.word)}»</strong> — ${esc(h.detail)}
                     </div>`;
                   }).join('')}
                 </div>
-              ` : `<div style="font-size:0.78rem;opacity:0.78;">No se detectaron pistas automáticas obvias en este lente; revisa manualmente el texto con las reglas de abajo.</div>`}
+              ` : `<div style="font-size:0.78rem;opacity:0.78;">No se detectaron pistas automáticas obvias en este lente; marca manualmente frases en el texto o añade una fila abajo.</div>`}
             </div>
           `;
         }
@@ -1499,6 +2418,7 @@ window.MarkupStudio = (function () {
             <div class="st-sub-meta">
               <span class="st-meta-chip">${state.verses.length} versículo${state.verses.length === 1 ? '' : 's'}</span>
               <span class="st-meta-chip">${markCount} marca${markCount === 1 ? '' : 's'}</span>
+              <span class="st-meta-chip">${(state.findings || []).length} hallazgo${(state.findings || []).length === 1 ? '' : 's'}</span>
               <span class="st-meta-chip">${state.questions.length} pregunta${state.questions.length === 1 ? '' : 's'}</span>
               <span class="st-meta-chip ok">Motor 7 Lentes Pro</span>
             </div>
@@ -1584,6 +2504,8 @@ window.MarkupStudio = (function () {
     const lens = MK.getLensByNum(state.currentStep);
     if (lens && lens.tags && lens.tags[0]) activeTagId = lens.tags[0].id;
     state.feedback = null;
+    lastScanNotice = null;
+    pairingSourceId = null;
     saveStorage();
     render();
   }
@@ -1596,6 +2518,8 @@ window.MarkupStudio = (function () {
     ctxState = null;
     noteModalState = null;
     exportMenuOpen = false;
+    lastScanNotice = null;
+    pairingSourceId = null;
     state.currentStep = 0;
     state.passageRef = 'Sin pasaje cargado';
     state.bibleMeta = null;
@@ -1604,6 +2528,8 @@ window.MarkupStudio = (function () {
     state.marks = {};
     state.wordNotes = {};
     state.questions = [];
+    state.findings = [];
+    state.coreIssue = '';
     state.lensNotes = { attention: '', questions: '', topics: '', commands: '', context: '', transitions: '', theology: '' };
     state.selectedToken = null;
     state.feedback = null;
@@ -1625,6 +2551,7 @@ window.MarkupStudio = (function () {
     toggleIntegralLens: (lid, checked) => { state.activeLensToggles[lid] = !!checked; saveStorage(); render(); },
     toggleExportMenu: () => { exportMenuOpen = !exportMenuOpen; render(); },
     closeExportMenu: () => { if (exportMenuOpen) { exportMenuOpen = false; render(); } },
+    dismissScanNotice: () => { lastScanNotice = null; render(); },
     loadPreset,
     loadExternalPassage,
     pullFromTopPassageBar,
@@ -1637,8 +2564,16 @@ window.MarkupStudio = (function () {
     onWordContextMenu,
     closeCtxMenu: () => { ctxState = null; render(); },
     addQuestion,
+    updateQuestionField,
     updateQuestionAnswer,
     deleteQuestion,
+    addManualFinding,
+    updateFindingField,
+    startOrCompletePairing,
+    cancelPairing: () => { pairingSourceId = null; render(); },
+    splitFindingPair,
+    deleteFinding,
+    setCoreIssue: val => { state.coreIssue = String(val || ''); saveStorage(); },
     setLensNote: (lid, val) => { state.lensNotes[lid] = val; saveStorage(); },
     openWordNoteModal,
     closeNoteModal: () => { noteModalState = null; render(); },

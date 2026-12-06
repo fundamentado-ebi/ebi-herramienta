@@ -22,9 +22,10 @@ window.MARKUP_KNOWLEDGE = (function () {
         'Marca los contrastes («pero», «sino», «más que») y comparaciones («como», «más dulces que…»).'
       ],
       tags: [
-        { id: 'att_rep', label: 'Repetición', color: '#f59e0b', icon: '🔁' },
-        { id: 'att_contrast', label: 'Contraste / Símil', color: '#d97706', icon: '⚡' },
-        { id: 'att_emph', label: 'Énfasis / Inusual', color: '#b45309', icon: '✨' }
+        { id: 'att_rep', label: 'Repetición', color: '#f59e0b', strokeStyle: 'double', icon: '🔁' },
+        { id: 'att_contrast', label: 'Contraste', color: '#f43f5e', strokeStyle: 'dashed', icon: '↔' },
+        { id: 'att_simile', label: 'Símil / Metáfora', color: '#06b6d4', strokeStyle: 'wavy', icon: '≈' },
+        { id: 'att_emph', label: 'Énfasis / Inusual', color: '#a855f7', strokeStyle: 'box', icon: '✨' }
       ],
       lessonLinks: [
         { lessonId: 2, stepNum: '2.2', label: 'L2.2 ¡Mira! ¡Mira! ¡Mira!' },
@@ -50,9 +51,9 @@ window.MARKUP_KNOWLEDGE = (function () {
         'No te apresures a responder todas de inmediato: primero acumula buenas preguntas sobre el texto.'
       ],
       tags: [
-        { id: 'q_def', label: '¿Qué significa?', color: '#0284c7', icon: '❓' },
-        { id: 'q_why', label: '¿Por qué / Cómo?', color: '#0369a1', icon: '🔎' },
-        { id: 'q_who', label: '¿Quién / Cuándo / Dónde?', color: '#0ea5e9', icon: '🧭' }
+        { id: 'q_def', label: '¿Qué significa?', color: '#0284c7', strokeStyle: 'solid', icon: '❓' },
+        { id: 'q_why', label: '¿Por qué / Cómo?', color: '#d97706', strokeStyle: 'dashed', icon: '🔎' },
+        { id: 'q_who', label: '¿Quién / Cuándo / Dónde?', color: '#0d9488', strokeStyle: 'box', icon: '🧭' }
       ],
       lessonLinks: [
         { lessonId: 3, stepNum: '3.2', label: 'L3.2 El Poder de las Preguntas' },
@@ -77,8 +78,8 @@ window.MARKUP_KNOWLEDGE = (function () {
         'Redacta en una línea el tema unificador en el cuaderno del Lente 3.'
       ],
       tags: [
-        { id: 'top_core', label: 'Tema Central', color: '#059669', icon: '🎯' },
-        { id: 'top_sub', label: 'Subtema / Motivo', color: '#10b981', icon: '🏷️' }
+        { id: 'top_core', label: 'Tema Central', color: '#059669', strokeStyle: 'box', icon: '🎯' },
+        { id: 'top_sub', label: 'Subtema / Motivo', color: '#0284c7', strokeStyle: 'dashed', icon: '🏷️' }
       ],
       lessonLinks: [
         { lessonId: 4, stepNum: '4.2', label: 'L4.2 Discierne el Asunto Central' },
@@ -103,11 +104,11 @@ window.MARKUP_KNOWLEDGE = (function () {
         'En pasajes narrativos o salmos sin imperativo explícito, busca exhortaciones implícitas, virtudes elogiadas o promesas ancla.'
       ],
       tags: [
-        { id: 'cmd_imp', label: 'Mandato (Imperativo)', color: '#dc2626', icon: '📣' },
-        { id: 'cmd_anchor', label: 'Ancla (Fundamento)', color: '#b45309', icon: '⚓' },
-        { id: 'cmd_aim', label: 'Fin (Propósito/Meta)', color: '#7c3aed', icon: '🎯' },
-        { id: 'cmd_means', label: 'Medio (Instrumento)', color: '#0d9488', icon: '🛠️' },
-        { id: 'cmd_manner', label: 'Manera (Actitud)', color: '#db2777', icon: '🌿' }
+        { id: 'cmd_imp', label: 'Mandato (Imperativo)', color: '#dc2626', strokeStyle: 'box', icon: '📣' },
+        { id: 'cmd_anchor', label: 'Ancla (Fundamento)', color: '#d97706', strokeStyle: 'double', icon: '⚓' },
+        { id: 'cmd_aim', label: 'Fin (Propósito/Meta)', color: '#7c3aed', strokeStyle: 'solid', icon: '🎯' },
+        { id: 'cmd_means', label: 'Medio (Instrumento)', color: '#0d9488', strokeStyle: 'dashed', icon: '🛠️' },
+        { id: 'cmd_manner', label: 'Manera (Actitud)', color: '#db2777', strokeStyle: 'wavy', icon: '🌿' }
       ],
       lessonLinks: [
         { lessonId: 5, stepNum: '5.2', label: 'L5 Mandatos (Imperativos)' },
@@ -133,9 +134,9 @@ window.MARKUP_KNOWLEDGE = (function () {
         'Señala cualquier cita del Antiguo Testamento o referencia histórica/geográfica.'
       ],
       tags: [
-        { id: 'ctx_ref', label: 'Vínculo Contextual', color: '#4f46e5', icon: '🔗' },
-        { id: 'ctx_ot', label: 'Cita / Alusión Bíblica', color: '#6366f1', icon: '📜' },
-        { id: 'ctx_hist', label: 'Dato Histórico / Geog.', color: '#4338ca', icon: '🗺️' }
+        { id: 'ctx_ref', label: 'Vínculo Contextual', color: '#4f46e5', strokeStyle: 'solid', icon: '🔗' },
+        { id: 'ctx_ot', label: 'Cita / Alusión Bíblica', color: '#b45309', strokeStyle: 'double', icon: '📜' },
+        { id: 'ctx_hist', label: 'Dato Histórico / Geog.', color: '#0891b2', strokeStyle: 'dashed', icon: '🗺️' }
       ],
       lessonLinks: [
         { lessonId: 8, stepNum: '8.2', label: 'L8.2 Explora el Contexto' },
@@ -160,9 +161,9 @@ window.MARKUP_KNOWLEDGE = (function () {
         'Este Lente prepara directamente el terreno para el Paso 2 (Fraseo DIALS) y el Paso 3 (Arqueo).'
       ],
       tags: [
-        { id: 'tr_contrast', label: 'Giro / Contraste', color: '#ea580c', icon: '↩️' },
-        { id: 'tr_infer', label: 'Conclusión / Causa', color: '#c2410c', icon: '➡️' },
-        { id: 'tr_time', label: 'Secuencia / Cambio', color: '#f97316', icon: '⏱️' }
+        { id: 'tr_contrast', label: 'Giro / Contraste', color: '#e11d48', strokeStyle: 'dashed', icon: '↩️' },
+        { id: 'tr_infer', label: 'Conclusión / Causa', color: '#ea580c', strokeStyle: 'box', icon: '➡️' },
+        { id: 'tr_time', label: 'Secuencia / Cambio', color: '#2563eb', strokeStyle: 'solid', icon: '⏱️' }
       ],
       lessonLinks: [
         { lessonId: 9, stepNum: '9.2', label: 'L9.2 Identifica la Estructura' },
@@ -187,9 +188,9 @@ window.MARKUP_KNOWLEDGE = (function () {
         'Concluye respondiendo en adoración y obediencia.'
       ],
       tags: [
-        { id: 'theo_god', label: 'Dios / Cristo / Espíritu', color: '#7e22ce', icon: '👑' },
-        { id: 'theo_gospel', label: 'Gracia / Salvación / Pacto', color: '#9333ea', icon: '✝️' },
-        { id: 'theo_man', label: 'Pecado / Fe / Iglesia / Fin', color: '#a855f7', icon: '🕊️' }
+        { id: 'theo_god', label: 'Dios / Cristo / Espíritu', color: '#7e22ce', strokeStyle: 'box', icon: '👑' },
+        { id: 'theo_gospel', label: 'Gracia / Salvación / Pacto', color: '#16a34a', strokeStyle: 'double', icon: '✝️' },
+        { id: 'theo_man', label: 'Pecado / Fe / Iglesia / Fin', color: '#be185d', strokeStyle: 'dashed', icon: '🕊️' }
       ],
       lessonLinks: [
         { lessonId: 10, stepNum: '10.2', label: 'L10.2 Traza los Temas Teológicos' },
@@ -256,6 +257,51 @@ window.MARKUP_KNOWLEDGE = (function () {
     }
   ];
 
+  // Catálogo bíblico de familias temáticas para clasificación automática y manual en Lente 3 (Temas)
+  const BIBLICAL_TOPICS_CATALOG = [
+    { id: 'sin', name: 'Pecado, Culpa y Caída', icon: '🌑', words: ['pecado','pecados','pecador','pecadores','delito','delitos','transgresión','transgresiones','iniquidad','maldad','engaño','falsedad','desobediencia','rebelión','caída','carne','pasiones','egoísmo','vanagloria','idolatría','tentación','corrupción','culpa','inmundicia'] },
+    { id: 'redemption', name: 'Redención, Perdón y Salvación', icon: '🩸', words: ['redención','redimir','redimidos','redentor','perdón','perdonar','perdonados','salvación','salvar','salvados','salvos','salvador','libró','librar','liberación','rescate','rescatar','propiciación','expiación','reconciliación','reconciliar','justificación','justificados','sangre','cruz','sacrificio'] },
+    { id: 'kingdom', name: 'Reino, Señorío y Dominio', icon: '👑', words: ['reino','rey','reyes','reinar','dominio','dominios','potestad','potestades','autoridad','trono','señorío','príncipe','principados','gobernar','soberano','soberanía','trasladó','sujeción','cetro'] },
+    { id: 'light_dark', name: 'Luz y Tinieblas', icon: '🌓', words: ['luz','tinieblas','oscuridad','alumbrar','alumbra','resplandor','resplandecer','lámpara','sombra','ceguera','ojos','día','noche'] },
+    { id: 'christ', name: 'Cristo: Persona y Filiación', icon: '✝️', words: ['cristo','jesús','jesucristo','hijo','primogénito','unigénito','mesías','cordero','verbo','mediador','pastor','cabeza','resucitó','resurrección','encarnación','imagen'] },
+    { id: 'god_father', name: 'Dios Padre: Carácter y Creación', icon: '🏛️', words: ['dios','padre','jehová','señor','creador','creación','creó','creadas','fundó','asentó','todopoderoso','altísimo','santidad','fidelidad','tierra','mundo','mares','ríos','cielos'] },
+    { id: 'spirit', name: 'Espíritu Santo y Vida Nueva', icon: '🕊️', words: ['espíritu','espiritual','espirituales','consolador','unción','poder','regeneración','nacer','sellados','arras','fruto','dones','llenura'] },
+    { id: 'grace_love', name: 'Gracia, Misericordia y Amor', icon: '💛', words: ['gracia','misericordia','amor','amó','amado','bondad','compasión','benignidad','paciencia','don','regalo','riquezas','favor','afecto','consuelo'] },
+    { id: 'word_law', name: 'Palabra y Ley de Dios', icon: '📜', words: ['ley','palabra','escritura','escrituras','testimonio','preceptos','mandamiento','mandamientos','estatutos','verdad','evangelio','promesa','promesas','voz','profecía','doctrina','enseñanza'] },
+    { id: 'faith_obed', name: 'Fe, Confianza y Obediencia', icon: '🛡️', words: ['fe','creer','cree','creyentes','confianza','confiar','fiel','obediente','obediencia','obedecer','guardar','guardarlos','andar','anduviéramos','anduvisteis','seguir','perseverar','buscar','buscan'] },
+    { id: 'worship', name: 'Adoración, Oración y Temor de Dios', icon: '🙌', words: ['adoración','adorar','alabanza','alabar','oración','orar','súplica','gratitud','gracias','temor','reverencia','monte','santuario','templo','altar','cantar','cántico','bendición','bendecir','rostro'] },
+    { id: 'holiness', name: 'Santidad, Pureza y Restauración', icon: '✨', words: ['santo','santa','santos','santificación','limpio','limpias','puro','pura','perfecto','perfecta','recto','rectos','íntegro','restaurar','restaura','renovar','buenas','obras'] },
+    { id: 'humility_church', name: 'Humildad, Servicio e Iglesia', icon: '🤝', words: ['humilde','humildad','humilló','despojó','siervo','siervos','servir','servicio','comunión','unidos','unidad','sentir','hermanos','iglesia','cuerpo','considerar','considere'] },
+    { id: 'judgment_justice', name: 'Juicio, Ira y Justicia Divina', icon: '⚖️', words: ['juicio','juicios','juzgar','ira','condenación','castigo','venganza','justicia','justo','justos','amonestado','advertencia','retribución','perdición'] },
+    { id: 'life_death', name: 'Vida y Muerte', icon: '🌿', words: ['vida','vivir','vivíamos','vivificar','mortal','muerte','muertos','morir','sepulcro','perecer'] },
+    { id: 'covenant_people', name: 'Pacto, Pueblo y Herencia', icon: '⛺', words: ['pacto','alianza','herencia','coherederos','adopción','hijos','pueblo','nación','linaje','generación','israel','jacob','abraham','david','ciudadanía','escogidos','elegidos','llamados'] },
+    { id: 'suffering_comfort', name: 'Sufrimiento, Prueba y Fortaleza', icon: '⛰️', words: ['sufrimiento','sufrir','padecer','aflicción','tribulación','prueba','pruebas','angustia','lágrimas','debilidad','persecución','fortaleza','refugio','roca'] },
+    { id: 'wisdom_heart', name: 'Sabiduría, Corazón y Mente', icon: '💡', words: ['sabio','sabiduría','sencillo','entendimiento','conocimiento','conocer','prudencia','discernimiento','necio','necedad','corazón','alma','mente','pensamientos','consejo'] },
+    { id: 'mission', name: 'Misión, Testimonio y Discipulado', icon: '🌍', words: ['enviar','enviado','apóstol','predicar','anunciar','proclamar','testigo','testigos','naciones','gentiles','discípulos'] },
+    { id: 'glory_hope', name: 'Gloria, Recompensa y Eternidad', icon: '🌅', words: ['gloria','glorificar','gloríe','esperanza','recompensa','corona','siglos','venideros','celestiales','cielo','permanecer','permanece','siempre','eterno','eterna'] }
+  ];
+
+  function normPlain(str) {
+    return String(str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ\s]/g, '').trim();
+  }
+
+  function inferBiblicalTopic(phraseOrWord) {
+    const raw = String(phraseOrWord || '').trim();
+    if (!raw) return { id: 'custom', name: 'Tema Observado', icon: '🏷️' };
+    const tokens = normPlain(raw).split(/\s+/).filter(w => w.length >= 2);
+    for (const cat of BIBLICAL_TOPICS_CATALOG) {
+      for (const kw of cat.words) {
+        const nkw = normPlain(kw);
+        if (tokens.some(t => t === nkw || (t.length >= 5 && nkw.length >= 5 && (t.startsWith(nkw.slice(0, -1)) || nkw.startsWith(t.slice(0, -1)))))) {
+          return { id: cat.id, name: cat.name, icon: cat.icon };
+        }
+      }
+    }
+    const cleanCap = raw.replace(/^[,.;:!?«»"“”‘’'¿¡(\[{]+|[,.;:!?«»"“”‘’')\]}]+$/g, '').trim();
+    const fallbackName = cleanCap ? (cleanCap.charAt(0).toUpperCase() + cleanCap.slice(1)) : 'Tema Observado';
+    return { id: 'custom', name: fallbackName, icon: '🏷️' };
+  }
+
   function getLens(id) {
     return LENSES.find(l => l.id === id) || null;
   }
@@ -274,6 +320,8 @@ window.MARKUP_KNOWLEDGE = (function () {
     LENSES,
     STEPS,
     SAMPLE_PASSAGES,
+    BIBLICAL_TOPICS_CATALOG,
+    inferBiblicalTopic,
     getLens,
     getLensByNum,
     getTagMeta
@@ -288,7 +336,7 @@ window.MarkupOfflineEngine = (function () {
   const STOPWORDS = new Set([
     'el','la','los','las','un','una','unos','unas','lo','de','del','al','a','en','con','por','para','sin','sobre','entre','hasta','desde','hacia','según','segun','ante','bajo','tras',
     'y','e','o','u','ni','que','quien','quienes','cual','cuales','como','cuando','donde','pero','mas','sino','porque','pues','si','aunque','mientras','ya','no','sí','ni','tampoco',
-    'es','son','era','eran','fue','fueron','ser','está','están','estaba','ha','han','había','hay','he','has','hemos','habéis','sea','sean',
+    'es','son','era','eran','fue','fueron','ser','está','están','estaba','ha','han','había','hay','he','has','hemos','habéis','sea','sean','tenemos','tiene','tienen',
     'su','sus','mi','mis','tu','tus','nuestro','nuestra','nuestros','nuestras','vuestro','vuestra','vuestros','vuestras',
     'yo','tú','él','ella','ello','nosotros','nosotras','vosotros','vosotras','ellos','ellas','me','te','se','nos','os','le','les','mí','ti','sí',
     'este','esta','estos','estas','ese','esa','esos','esas','aquel','aquella','aquellos','aquellas','esto','eso','aquello',
@@ -296,8 +344,40 @@ window.MarkupOfflineEngine = (function () {
   ]);
 
   const EMPHATIC_WORDS = new Set([
-    'ciertamente','verdaderamente','siempre','nunca','jamás','jamas','todo','todos','toda','todas','perfecta','perfecto','puro','pura','santo','santa','eterno','eterna','grande','gran','sobreabundantes','rico','rica','mucho','muchos','nada','nadie','ninguno','ningún','oh','ay','amén','amen','sí','he','mirad','ved','hecho'
+    'ciertamente','verdaderamente','siempre','nunca','jamás','jamas','todo','todos','toda','todas','perfecta','perfecto','puro','pura','santo','santa','eterno','eterna',
+    'grande','gran','sobreabundantes','rico','rica','mucho','muchos','nada','nadie','ninguno','ningún','oh','ay','amén','amen','mirad','ved','amado','amada','primogénito','unigénito','supremo','admirable'
   ]);
+
+  // Pares antitéticos frecuentes en la Escritura para detectar Contrastes reales incluso en pasajes de 1–2 versículos (ej. Col 1:13–14)
+  const ANTITHESIS_PAIRS = [
+    ['libró', 'trasladó'],
+    ['tinieblas', 'reino'],
+    ['tinieblas', 'luz'],
+    ['dominio', 'reino'],
+    ['muertos', 'vida'],
+    ['muerte', 'vida'],
+    ['delitos', 'gracia'],
+    ['pecados', 'perdón'],
+    ['pecado', 'justicia'],
+    ['ira', 'misericordia'],
+    ['ira', 'amor'],
+    ['carne', 'espíritu'],
+    ['obras', 'gracia'],
+    ['obras', 'fe'],
+    ['egoísmo', 'humilde'],
+    ['vanagloria', 'humilde'],
+    ['desobediencia', 'obediente'],
+    ['dios', 'siervo'],
+    ['falsedad', 'puro'],
+    ['engaño', 'limpias'],
+    ['mentira', 'verdad'],
+    ['mal', 'bien'],
+    ['tierra', 'cielos'],
+    ['perdición', 'salvación'],
+    ['condenación', 'justificación'],
+    ['esclavos', 'hijos'],
+    ['enemigos', 'reconciliados']
+  ];
 
   const TRANSITION_SINGLES = new Map([
     ['pero', { tagId: 'tr_contrast', label: 'Contraste fuerte (gr. ἀλλά / δέ)' }],
@@ -320,13 +400,14 @@ window.MarkupOfflineEngine = (function () {
     { re: /^(sin embargo|no obstante|a pesar de|en cambio|antes bien|sino que)\b/i, tagId: 'tr_contrast', label: 'Giro adversativo / concesivo (gr. ἀλλά / ὅμως)' },
     { re: /^(por cuanto|puesto que|ya que|dado que|a causa de|por causa de)\b/i, tagId: 'tr_infer', label: 'Fundamento causal (gr. διότι / ἐπεί)' },
     { re: /^(para que|a fin de que|con el fin de)\b/i, tagId: 'tr_infer', label: 'Propósito / Meta (gr. ἵνα / ὅπως)' },
+    { re: /^(en quien|en el cual|por quien|el cual|la cual|los cuales)\b/i, tagId: 'tr_infer', label: 'Eslabón relativo explicativo (gr. ἐν ᾧ / ὅς)' },
     { re: /^(ahora bien|ahora pues|en otro tiempo|en aquel día)\b/i, tagId: 'tr_time', label: 'Bisagra temporal / estructural (gr. νῦν δέ)' }
   ];
 
   const THEOLOGY_LEXICON = [
-    { tagId: 'theo_god', field: 'Dios / Trinidad', words: new Set(['dios','señor','jehová','jehova','padre','cristo','jesús','jesus','jesucristo','hijo','espíritu','espiritu','altísimo','creador','todopoderoso','rey','pastor','roca','salvador','redentor','cordero','verbo','mesías','santo']) },
-    { tagId: 'theo_gospel', field: 'Evangelio / Gracia / Pacto', words: new Set(['gracia','misericordia','amor','bondad','evangelio','salvación','salvacion','salvados','salvos','redención','perdón','justicia','justificados','justos','vida','resucitó','cruz','sangre','muerte','sacrificio','bendición','promesa','pacto','ley','testimonio','preceptos','mandamiento','juicios','palabra','verdad','luz','recompensa','don','herencia','gloria','reino','eterna','eterno','siempre']) },
-    { tagId: 'theo_man', field: 'Humanidad / Pecado / Fe / Iglesia', words: new Set(['pecado','pecados','delitos','maldad','iniquidad','engaño','falsedad','ira','carne','desobediencia','egoísmo','vanagloria','muertos','fe','creer','cree','obediente','obediencia','humilló','humilde','siervo','siervos','iglesia','santos','hermanos','pueblo','corazón','corazon','alma','mente','temor','adoración','comunión','gozo','paz','esperanza','obras','buenas','mundo','tierra','cielos','celestiales','generación']) }
+    { tagId: 'theo_god', field: 'Dios / Trinidad', words: new Set(['dios','señor','jehová','jehova','padre','cristo','jesús','jesus','jesucristo','hijo','espíritu','espiritu','altísimo','creador','todopoderoso','rey','pastor','roca','salvador','redentor','cordero','verbo','mesías','santo','primogénito','amado']) },
+    { tagId: 'theo_gospel', field: 'Evangelio / Gracia / Pacto', words: new Set(['gracia','misericordia','amor','bondad','evangelio','salvación','salvacion','salvados','salvos','redención','perdón','libró','trasladó','justicia','justificados','justos','vida','resucitó','cruz','sangre','muerte','sacrificio','bendición','promesa','pacto','ley','testimonio','preceptos','mandamiento','juicios','palabra','verdad','luz','recompensa','don','herencia','gloria','reino','eterna','eterno','siempre']) },
+    { tagId: 'theo_man', field: 'Humanidad / Pecado / Fe / Iglesia', words: new Set(['pecado','pecados','delitos','dominio','tinieblas','maldad','iniquidad','engaño','falsedad','ira','carne','desobediencia','egoísmo','vanagloria','muertos','fe','creer','cree','obediente','obediencia','humilló','humilde','siervo','siervos','iglesia','santos','hermanos','pueblo','corazón','corazon','alma','mente','temor','adoración','comunión','gozo','paz','esperanza','obras','buenas','mundo','tierra','cielos','celestiales','generación']) }
   ];
 
   const CONTEXT_CUES = new Set([
@@ -338,6 +419,10 @@ window.MarkupOfflineEngine = (function () {
       return window.ExegesisLinguistics.cleanToken(w);
     }
     return String(w || '').replace(/^[«»"“”‘’'¿¡(\[{•\-–—]+/, '').replace(/[,.;:!?«»"“”‘’')\]}]+$/g, '').trim();
+  }
+
+  function normToken(w) {
+    return String(w || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
   }
 
   function parseVerses(rawText) {
@@ -354,7 +439,10 @@ window.MarkupOfflineEngine = (function () {
 
   function scanPassageOffline(verses) {
     const vList = Array.isArray(verses) ? verses : [];
-    const wordCounts = new Map(); // low -> { word, count, positions: [{vIdx, wIdx, verse}] }
+    const MK = window.MARKUP_KNOWLEDGE;
+    const wordCounts = new Map(); // low -> { word, count, positions: [{vIdx, wIdx, verse, word}] }
+    const normIndex = new Map();  // norm -> [{vIdx, wIdx, verse, word, low}]
+    const topicHitsRaw = [];      // [{vIdx, wIdx, verse, word, cat}]
     const hits = {
       attention: [],
       questions: [],
@@ -365,6 +453,7 @@ window.MarkupOfflineEngine = (function () {
       theology: []
     };
     const suggestedQuestions = [];
+    const contrastPairsFound = [];
 
     vList.forEach((v, vIdx) => {
       const rawWords = String(v.text || '').trim().split(/\s+/).filter(Boolean);
@@ -376,7 +465,11 @@ window.MarkupOfflineEngine = (function () {
       rawWords.forEach((rw, wIdx) => {
         const cw = cleanWords[wIdx];
         const low = cw.toLowerCase();
+        const nrm = normToken(cw);
         if (!low || low.length < 2) return;
+
+        if (!normIndex.has(nrm)) normIndex.set(nrm, []);
+        normIndex.get(nrm).push({ vIdx, wIdx, verse: v.verse, word: cw, low });
 
         // Conteo para Lente 1 (Repeticiones) y Lente 3 (Temas)
         if (!STOPWORDS.has(low) && low.length >= 3 && !/^\d+$/.test(low)) {
@@ -384,20 +477,45 @@ window.MarkupOfflineEngine = (function () {
           const rec = wordCounts.get(low);
           rec.count++;
           rec.positions.push({ vIdx, wIdx, verse: v.verse, word: cw });
+
+          // Clasificación temática léxica (Lente 3) incluso si la palabra aparece 1 sola vez
+          if (MK && typeof MK.inferBiblicalTopic === 'function') {
+            const cat = MK.inferBiblicalTopic(cw);
+            if (cat && cat.id !== 'custom') {
+              topicHitsRaw.push({ vIdx, wIdx, verse: v.verse, word: cw, cat });
+            }
+          }
         }
 
         const restStr = cleanWords.slice(wIdx).join(' ');
+        const pushMulti = (arr, matchRes, tagId, detail) => {
+          const cnt = matchRes && matchRes[0] ? matchRes[0].trim().split(/\s+/).length : 1;
+          for (let k = 0; k < cnt && (wIdx + k) < cleanWords.length; k++) {
+            arr.push({
+              vIdx,
+              wIdx: wIdx + k,
+              verse: v.verse,
+              word: k === 0 ? matchRes[0].trim() : cleanWords[wIdx + k],
+              isCont: k > 0,
+              tagId,
+              detail
+            });
+          }
+        };
 
-        // Lente 1: Énfasis, signos de interrogación/exclamación y símiles
+        // Lente 1: Énfasis, signos de interrogación/exclamación y símiles explícitos
+        const mSim = restStr.match(/^(más que|más dulces que|más importante que|lo mismo que|igual a)\b/i);
         if (/[¿?¡!]/.test(rw)) {
           hits.attention.push({ vIdx, wIdx, verse: v.verse, word: cw, tagId: 'att_emph', detail: 'Pregunta o exclamación directa del texto' });
           if (rw.includes('¿')) {
             hits.questions.push({ vIdx, wIdx, verse: v.verse, word: cw, tagId: 'q_def', detail: 'Pregunta formulada por el propio autor bíblico' });
           }
-        } else if (EMPHATIC_WORDS.has(low) || /^más que\b/i.test(restStr)) {
-          hits.attention.push({ vIdx, wIdx, verse: v.verse, word: cw, tagId: 'att_emph', detail: `Término enfático o absoluto («${cw}»)` });
-        } else if (low === 'como' && wIdx > 0) {
-          hits.attention.push({ vIdx, wIdx, verse: v.verse, word: cw, tagId: 'att_contrast', detail: 'Posible símil o comparación («como…»)' });
+        } else if (/^(como|semejante|semejantes)\b/i.test(low) && wIdx > 0) {
+          hits.attention.push({ vIdx, wIdx, verse: v.verse, word: cw, tagId: 'att_simile', detail: `Comparación / Símil («${cleanWords.slice(wIdx, wIdx + 3).join(' ')}»)` });
+        } else if (mSim) {
+          pushMulti(hits.attention, mSim, 'att_simile', `Comparación intensiva («${mSim[0]}»)`);
+        } else if (EMPHATIC_WORDS.has(low)) {
+          hits.attention.push({ vIdx, wIdx, verse: v.verse, word: cw, tagId: 'att_emph', detail: `Término enfático o intensificador («${cw}»)` });
         }
 
         // Lente 4: Mandatos+ (Imperativos, Anclas, Fines, Medios, Manera)
@@ -407,24 +525,38 @@ window.MarkupOfflineEngine = (function () {
           hits.commands.push({ vIdx, wIdx, verse: v.verse, word: cw, tagId: 'cmd_imp', detail: `Imperativo / Mandato directo («${cw}»)` });
         } else if (prevLow === 'no' && /^(temáis|hagáis|seáis|busquéis|despreciéis|engañéis|améis|juzguéis|olvidéis|contristéis|apaguéis|dejéis|mintáis|pequéis|os)$/i.test(low)) {
           hits.commands.push({ vIdx, wIdx, verse: v.verse, word: cw, tagId: 'cmd_imp', detail: `Prohibición / Mandato negativo («no ${cw}»)` });
-        } else if (/^(haya|considere|guarda|guardad|amad|haced|andad|buscad|estad|sed|venid|id|orad|velad|perseverad|gozaos|regocijaos|someteos|vestíos|despojaos|esforzaos|manteneos|permaneced|considera|escucha|oye|teme|confía)$/i.test(low)) {
+        } else if (/^(haya|considere|guarda|guardad|amad|haced|andad|buscad|estad|sed|venid|id|orad|velad|perseverad|gozaos|regocijaos|someteos|vestíos|despojaos|esforzaos|manteneos|permaneced|considera|escucha|oye|teme|confía|dad|agradeced)$/i.test(low)) {
           hits.commands.push({ vIdx, wIdx, verse: v.verse, word: cw, tagId: 'cmd_imp', detail: `Mandato / Exhortación («${cw}»)` });
         }
 
-        if (/^(porque|pues|por cuanto|ya que|puesto que|por causa de|a causa de)\b/i.test(restStr)) {
-          hits.commands.push({ vIdx, wIdx, verse: v.verse, word: cw, tagId: 'cmd_anchor', detail: `Ancla / Fundamento causal («${cleanWords.slice(wIdx, wIdx + 2).join(' ')}»)` });
-        } else if (/^(para que|a fin de que|con el fin de|para hacer|para poder)\b/i.test(restStr)) {
-          hits.commands.push({ vIdx, wIdx, verse: v.verse, word: cw, tagId: 'cmd_aim', detail: `Fin / Propósito («${cleanWords.slice(wIdx, wIdx + 3).join(' ')}»)` });
-        } else if (/^(por medio de|mediante|a través de|por gracia|por la fe|en guardarlos)\b/i.test(restStr)) {
-          hits.commands.push({ vIdx, wIdx, verse: v.verse, word: cw, tagId: 'cmd_means', detail: `Medio / Instrumento («${cleanWords.slice(wIdx, wIdx + 3).join(' ')}»)` });
+        const mAnc = restStr.match(/^(por cuanto|ya que|puesto que|por causa de|a causa de|porque|pues)\b/i);
+        const mAim = restStr.match(/^(para que|a fin de que|a fin de|con el fin de|para hacer|para poder)\b/i);
+        const mMns = restStr.match(/^(por medio de|a través de|por gracia|por la fe|por su sangre|en guardarlos|en quien|por ellos|mediante)\b/i);
+        if (mAnc) {
+          pushMulti(hits.commands, mAnc, 'cmd_anchor', `Ancla / Fundamento causal («${mAnc[0]}»)`);
+        } else if (mAim) {
+          pushMulti(hits.commands, mAim, 'cmd_aim', `Fin / Propósito («${mAim[0]}»)`);
+        } else if (mMns) {
+          pushMulti(hits.commands, mMns, 'cmd_means', `Medio / Esfera («${mMns[0]}»)`);
         } else if (mt && mt.isParticiple && /^(siendo|conservando|buscando|tomando|haciéndose|hallándose|dando|andando|orando|viviendo|satisfaciendo)$/i.test(low)) {
           hits.commands.push({ vIdx, wIdx, verse: v.verse, word: cw, tagId: 'cmd_manner', detail: `Manera / Participio modal («${cw}»)` });
         } else if (low === 'con' && /^(actitud|gozo|humildad|amor|paciencia|engaño|fe|temor|mansedumbre|gratitud)$/i.test((cleanWords[wIdx + 1] || '').toLowerCase())) {
-          hits.commands.push({ vIdx, wIdx, verse: v.verse, word: cw, tagId: 'cmd_manner', detail: `Manera / Actitud («con ${cleanWords[wIdx + 1]}»)` });
+          pushMulti(hits.commands, [`con ${cleanWords[wIdx + 1]}`], 'cmd_manner', `Manera / Actitud («con ${cleanWords[wIdx + 1]}»)`);
         }
 
-        // Lente 5: Contexto
-        if (CONTEXT_CUES.has(low) || /^(en otro tiempo|en los siglos|en aquel día|lo mismo que)\b/i.test(restStr)) {
+        // Lente 5: Contexto (vínculos anafóricos al párrafo previo + citas AT + datos históricos)
+        const mCtxLead = (vIdx === 0 && wIdx <= 2) ? restStr.match(/^(por tanto|así que|en quien|el cual|porque|además|entonces|pero)\b/i) : null;
+        const mCtxAna = restStr.match(/^(en quien|el cual|la cual|los cuales|estas cosas|por esto)\b/i);
+        const mCtxTime = restStr.match(/^(en otro tiempo|en los siglos|en aquel día|lo mismo que)\b/i);
+        if (mCtxLead) {
+          pushMulti(hits.context, mCtxLead, 'ctx_ref', `Conector que enlaza con el versículo o párrafo anterior («${mCtxLead[0]}»)`);
+        } else if (vIdx === 0 && wIdx <= 2 && cw === 'Él') {
+          hits.context.push({ vIdx, wIdx, verse: v.verse, word: cw, tagId: 'ctx_ref', detail: 'Pronombre que remite al sujeto del versículo anterior («Él»)' });
+        } else if (mCtxAna) {
+          pushMulti(hits.context, mCtxAna, 'ctx_ref', `Vínculo contextual anafórico («${mCtxAna[0]}»)`);
+        } else if (mCtxTime) {
+          pushMulti(hits.context, mCtxTime, 'ctx_hist', `Marco temporal / contextual («${mCtxTime[0]}»)`);
+        } else if (CONTEXT_CUES.has(low)) {
           hits.context.push({
             vIdx, wIdx, verse: v.verse, word: cw,
             tagId: /^(escrito|escritura|escrituras|profeta|profetas|moisés|david|abraham|jacob|israel|sión|sion|jerusalén|egipto)$/i.test(low) ? 'ctx_ot' : 'ctx_hist',
@@ -433,22 +565,55 @@ window.MarkupOfflineEngine = (function () {
         }
 
         // Lente 6: Transiciones
-        const mTr = TRANSITION_MULTI.find(t => t.re.test(restStr));
-        if (mTr) {
-          hits.transitions.push({ vIdx, wIdx, verse: v.verse, word: cw, tagId: mTr.tagId, detail: mTr.label });
+        const mTrObj = TRANSITION_MULTI.find(t => t.re.test(restStr));
+        if (mTrObj) {
+          const mRes = restStr.match(mTrObj.re);
+          pushMulti(hits.transitions, mRes, mTrObj.tagId, mTrObj.label);
         } else if (TRANSITION_SINGLES.has(low)) {
           const sTr = TRANSITION_SINGLES.get(low);
           hits.transitions.push({ vIdx, wIdx, verse: v.verse, word: cw, tagId: sTr.tagId, detail: sTr.label });
+        } else if (low === 'y' && wIdx > 2 && /^(nos|con|él|también|ahora|así)\b/i.test((cleanWords[wIdx + 1] || '').toLowerCase())) {
+          hits.transitions.push({ vIdx, wIdx, verse: v.verse, word: cw, tagId: 'tr_time', detail: `Coordinación de progresión de cláusula («y ${cleanWords[wIdx + 1]}…»)` });
         }
 
-        // Lente 7: Teología
-        for (const grp of THEOLOGY_LEXICON) {
-          if (grp.words.has(low)) {
-            hits.theology.push({ vIdx, wIdx, verse: v.verse, word: cw, tagId: grp.tagId, detail: `${grp.field}: «${cw}»` });
-            break;
+        // Lente 7: Teología (incluye pronombres mayúsculos de Deidad como «Él»)
+        let matchedTheo = false;
+        if (cw === 'Él' || (cw === 'Hijo' || cw === 'Padre' || cw === 'Espíritu')) {
+          hits.theology.push({ vIdx, wIdx, verse: v.verse, word: cw, tagId: 'theo_god', detail: `Referencia directa a Dios / Cristo: «${cw}»` });
+          matchedTheo = true;
+        }
+        if (!matchedTheo) {
+          for (const grp of THEOLOGY_LEXICON) {
+            if (grp.words.has(low)) {
+              hits.theology.push({ vIdx, wIdx, verse: v.verse, word: cw, tagId: grp.tagId, detail: `${grp.field}: «${cw}»` });
+              break;
+            }
           }
         }
       });
+    });
+
+    // Detectar Pares de Contraste Antitéticos en Lente 1 (ej. libró ↔ trasladó, tinieblas ↔ reino)
+    ANTITHESIS_PAIRS.forEach(([a, b]) => {
+      const na = normToken(a);
+      const nb = normToken(b);
+      const hitsA = normIndex.get(na);
+      const hitsB = normIndex.get(nb);
+      if (hitsA && hitsA.length && hitsB && hitsB.length) {
+        const pA = hitsA[0];
+        const pB = hitsB[0];
+        contrastPairsFound.push({ a: pA, b: pB });
+        hits.attention.push({
+          vIdx: pA.vIdx, wIdx: pA.wIdx, verse: pA.verse, word: pA.word,
+          tagId: 'att_contrast', pairWith: pB.word,
+          detail: `Contraste antitético con «${pB.word}» (v.${pB.verse})`
+        });
+        hits.attention.push({
+          vIdx: pB.vIdx, wIdx: pB.wIdx, verse: pB.verse, word: pB.word,
+          tagId: 'att_contrast', pairWith: pA.word,
+          detail: `Contraste antitético con «${pA.word}» (v.${pA.verse})`
+        });
+      }
     });
 
     // Repeticiones (≥ 2) alimentan Lente 1 (Atención) y Lente 3 (Temas)
@@ -458,37 +623,84 @@ window.MarkupOfflineEngine = (function () {
 
     repeated.slice(0, 10).forEach((rep, idx) => {
       rep.positions.forEach(pos => {
-        hits.attention.push({ vIdx: pos.vIdx, wIdx: pos.wIdx, verse: pos.verse, word: pos.word, tagId: 'att_rep', detail: `Palabra repetida ${rep.count} veces en el pasaje` });
+        hits.attention.unshift({ vIdx: pos.vIdx, wIdx: pos.wIdx, verse: pos.verse, word: pos.word, tagId: 'att_rep', detail: `Palabra repetida ${rep.count} veces en el pasaje` });
         if (idx < 5) {
-          hits.topics.push({ vIdx: pos.vIdx, wIdx: pos.wIdx, verse: pos.verse, word: pos.word, tagId: idx < 2 ? 'top_core' : 'top_sub', detail: `Término temático recurrente (${rep.count}×)` });
+          const tCat = (MK && MK.inferBiblicalTopic) ? MK.inferBiblicalTopic(pos.word) : { name: 'Tema Recurrente' };
+          hits.topics.push({ vIdx: pos.vIdx, wIdx: pos.wIdx, verse: pos.verse, word: pos.word, tagId: idx < 2 ? 'top_core' : 'top_sub', topicName: tCat.name, detail: `${tCat.name} (${rep.count}×)` });
         }
       });
     });
 
-    // Generar preguntas inductivas sugeridas (Lente 2) ancladas al pasaje real
+    // Enriquecer Lente 3 (Temas) con familias temáticas bíblicas aun cuando no haya palabras repetidas ≥ 2 (ej. Col 1:13–14)
+    const catCounts = new Map();
+    topicHitsRaw.forEach(th => {
+      catCounts.set(th.cat.id, (catCounts.get(th.cat.id) || 0) + 1);
+    });
+    const rankedCats = Array.from(catCounts.entries()).sort((a, b) => b[1] - a[1]).map(e => e[0]);
+    const coreCatSet = new Set(rankedCats.slice(0, 2));
+    topicHitsRaw.forEach(th => {
+      const already = hits.topics.some(x => x.vIdx === th.vIdx && x.wIdx === th.wIdx);
+      if (!already) {
+        hits.topics.push({
+          vIdx: th.vIdx,
+          wIdx: th.wIdx,
+          verse: th.verse,
+          word: th.word,
+          tagId: coreCatSet.has(th.cat.id) ? 'top_core' : 'top_sub',
+          topicName: th.cat.name,
+          detail: `${th.cat.icon} ${th.cat.name}`
+        });
+      }
+    });
+
+    // Enriquecer Lente 2 (Preguntas): anclar palabras clave en el lienzo + generar preguntas sugeridas contextualizadas
+    if (hits.questions.length === 0) {
+      const keyTheo = hits.topics[0] || hits.theology[0];
+      if (keyTheo) {
+        hits.questions.push({ vIdx: keyTheo.vIdx, wIdx: keyTheo.wIdx, verse: keyTheo.verse, word: keyTheo.word, tagId: 'q_def', detail: `Término clave para definir («${keyTheo.word}»)` });
+      }
+      const keyPivot = hits.transitions[0] || hits.commands[0];
+      if (keyPivot && (!keyTheo || keyPivot.vIdx !== keyTheo.vIdx || keyPivot.wIdx !== keyTheo.wIdx)) {
+        hits.questions.push({ vIdx: keyPivot.vIdx, wIdx: keyPivot.wIdx, verse: keyPivot.verse, word: keyPivot.word, tagId: 'q_why', detail: `Conector/acción para preguntar ¿Por qué / Cómo? («${keyPivot.word}»)` });
+      }
+      const keyActor = hits.theology.find(h => h.tagId === 'theo_god');
+      if (keyActor && !hits.questions.some(q => q.vIdx === keyActor.vIdx && q.wIdx === keyActor.wIdx)) {
+        hits.questions.push({ vIdx: keyActor.vIdx, wIdx: keyActor.wIdx, verse: keyActor.verse, word: keyActor.word, tagId: 'q_who', detail: `Referente personal / teológico («${keyActor.word}»)` });
+      }
+    }
+
     if (repeated.length) {
       const top = repeated.slice(0, 3).map(r => `«${r.word}» (${r.count}×)`).join(', ');
-      suggestedQuestions.push({ type: 'Repetición (L1→L2)', text: `¿Por qué enfatiza el autor con tanta insistencia ${top} en este pasaje?` });
+      suggestedQuestions.push({ verse: repeated[0].positions[0]?.verse || '1', word: repeated[0].word, type: '¿Por qué / Cómo?', text: `¿Por qué enfatiza el autor con tanta insistencia ${top} en este pasaje?` });
+    }
+    if (contrastPairsFound.length) {
+      const cp = contrastPairsFound[0];
+      suggestedQuestions.push({ verse: cp.a.verse, word: `${cp.a.word} ↔ ${cp.b.word}`, type: '¿Por qué / Cómo?', text: `¿Qué contraste existe entre «${cp.a.word}» (v.${cp.a.verse}) y «${cp.b.word}» (v.${cp.b.verse}), y cómo ocurre ese cambio?` });
+    }
+    if (topicHitsRaw.length) {
+      const t0 = topicHitsRaw[0];
+      suggestedQuestions.push({ verse: t0.verse, word: t0.word, type: '¿Qué significa?', text: `¿Qué significa exactamente «${t0.word}» en el v.${t0.verse} dentro del argumento del autor?` });
     }
     const firstCmd = hits.commands.find(h => h.tagId === 'cmd_imp');
     if (firstCmd) {
-      suggestedQuestions.push({ type: 'Mandato+ (L4)', text: `En el v.${firstCmd.verse} aparece el mandato «${firstCmd.word}»: ¿cuál es el Ancla (razón de gracia) y el Fin (propósito) que lo sostienen?` });
+      suggestedQuestions.push({ verse: firstCmd.verse, word: firstCmd.word, type: '¿Por qué / Cómo?', text: `En el v.${firstCmd.verse} aparece el mandato «${firstCmd.word}»: ¿cuál es el Ancla (razón de gracia) y el Fin (propósito) que lo sostienen?` });
     }
     const firstContrast = hits.transitions.find(h => h.tagId === 'tr_contrast');
     if (firstContrast) {
-      suggestedQuestions.push({ type: 'Transición (L6)', text: `¿Qué giro decisivo introduce «${firstContrast.word}» en el v.${firstContrast.verse} respecto de lo que se acaba de decir?` });
+      suggestedQuestions.push({ verse: firstContrast.verse, word: firstContrast.word, type: '¿Por qué / Cómo?', text: `¿Qué giro decisivo introduce «${firstContrast.word}» en el v.${firstContrast.verse} respecto de lo anterior?` });
     }
     const firstInfer = hits.transitions.find(h => h.tagId === 'tr_infer');
     if (firstInfer) {
-      suggestedQuestions.push({ type: 'Lógica (L6)', text: `¿Qué afirmación previa fundamenta o concluye el conector «${firstInfer.word}» en el v.${firstInfer.verse}?` });
+      suggestedQuestions.push({ verse: firstInfer.verse, word: firstInfer.word, type: '¿Por qué / Cómo?', text: `¿Qué afirmación previa fundamenta o explica «${firstInfer.word}» en el v.${firstInfer.verse}?` });
     }
     const firstGod = hits.theology.find(h => h.tagId === 'theo_god');
     if (firstGod) {
-      suggestedQuestions.push({ type: 'Teología (L7)', text: `¿Qué atributo o acción de ${firstGod.word} resalta este pasaje y cómo debería transformar mi corazón?` });
+      suggestedQuestions.push({ verse: firstGod.verse, word: firstGod.word, type: '¿Quién / Cuándo / Dónde?', text: `¿Qué obra o atributo de «${firstGod.word}» (v.${firstGod.verse}) revela este pasaje y qué respuesta despierta?` });
     }
 
     return {
       repeated,
+      contrastPairsFound,
       hits,
       suggestedQuestions
     };
@@ -500,6 +712,8 @@ window.MarkupOfflineEngine = (function () {
     const marks = state.marks || {};
     const questions = state.questions || [];
     const notes = state.lensNotes || {};
+    const findings = Array.isArray(state.findings) ? state.findings : [];
+    const coreIssue = String(state.coreIssue || '').trim();
     const scan = scanPassageOffline(verses);
 
     const countMarksForLens = (lensId) => {
@@ -509,65 +723,78 @@ window.MarkupOfflineEngine = (function () {
       });
       return c;
     };
+    const countFindingsForLens = (lensId) => findings.filter(f => f.lensId === lensId).length;
 
     if (stepNum === 1) {
       const n = countMarksForLens('attention');
-      if (n === 0) {
-        items.push({ level: 'warn', message: 'Aún no has marcado ningún Captador de Atención. Empieza marcando palabras repetidas o contrastes (o pulsa «🪄 Pre-marcar este Lente»).', lessonLink: { lessonId: 2, stepNum: '2.6', label: 'L2.6 Atención' } });
+      const f = countFindingsForLens('attention');
+      if (n === 0 && f === 0) {
+        items.push({ level: 'warn', message: 'Aún no has marcado ni registrado Captadores de Atención. Marca palabras o frases arriba o pulsa «🪄 Pre-marcar este Lente».', lessonLink: { lessonId: 2, stepNum: '2.6', label: 'L2.6 Atención' } });
       } else {
-        items.push({ level: 'ok', message: `¡Buen ojo! Tienes ${n} marca(s) de Captadores de Atención.` });
+        items.push({ level: 'ok', message: `¡Buen ojo! Tienes ${n} palabra(s) marcada(s) y ${f} hallazgo(s) registrado(s) en Atención (repeticiones, contrastes, símiles o énfasis).` });
       }
       if (scan.repeated.length) {
         items.push({ level: 'tip', message: `Repeticiones detectadas en el texto: ${scan.repeated.slice(0, 5).map(r => `«${r.word}» (${r.count}×)`).join(', ')}. Verifica si las marcaste.` });
       }
+      if (scan.contrastPairsFound && scan.contrastPairsFound.length) {
+        items.push({ level: 'tip', message: `Contrastes léxicos detectados: ${scan.contrastPairsFound.slice(0, 3).map(cp => `«${cp.a.word}» ↔ «${cp.b.word}»`).join(', ')}.` });
+      }
     } else if (stepNum === 2) {
       if (questions.length < 2) {
-        items.push({ level: 'warn', message: `Tienes ${questions.length} pregunta(s) registrada(s). Intenta formular al menos 2–3 preguntas específicas ancladas a palabras del pasaje (¿Qué? ¿Por qué? ¿Cómo?).`, lessonLink: { lessonId: 3, stepNum: '3.2', label: 'L3.2 Preguntas' } });
+        items.push({ level: 'warn', message: `Tienes ${questions.length} pregunta(s) registrada(s). Formula al menos 2–3 preguntas específicas ancladas a palabras del pasaje (¿Qué significa? ¿Por qué / Cómo? ¿Quién?).`, lessonLink: { lessonId: 3, stepNum: '3.2', label: 'L3.2 Preguntas' } });
       } else {
-        items.push({ level: 'ok', message: `¡Excelente! Formulaste ${questions.length} preguntas de observación. Revisa que cada una nazca de un detalle concreto del texto.` });
+        items.push({ level: 'ok', message: `¡Excelente! Formulaste ${questions.length} preguntas de observación ancladas al texto.` });
       }
     } else if (stepNum === 3) {
       const n = countMarksForLens('topics');
-      if (!notes.topics || notes.topics.trim().length < 10) {
-        items.push({ level: 'warn', message: 'Falta redactar el Asunto Central (Core Issue) del pasaje en el cuaderno del Lente 3.', lessonLink: { lessonId: 4, stepNum: '4.2', label: 'L4.2 Asunto Central' } });
+      const f = countFindingsForLens('topics');
+      const hasCore = coreIssue.length >= 8 || (notes.topics && notes.topics.trim().length >= 10);
+      if (n === 0 && f === 0) {
+        items.push({ level: 'warn', message: 'Aún no has marcado ni añadido temas del pasaje. Haz clic en palabras clave (ej. «pecados», «redención», «reino») o añade un tema abajo.', lessonLink: { lessonId: 4, stepNum: '4.5', label: 'L4.5 Trazando Temas' } });
+      } else if (!hasCore) {
+        items.push({ level: 'warn', message: `Ya registraste ${f || n} tema(s); ahora redacta en UNA oración el Asunto Central (Core Issue) que unifica todo el texto.`, lessonLink: { lessonId: 4, stepNum: '4.2', label: 'L4.2 Asunto Central' } });
       } else {
-        items.push({ level: 'ok', message: `Asunto Central redactado y ${n} marca(s) temáticas en el texto.` });
+        items.push({ level: 'ok', message: `¡Muy bien! Tienes ${f} tema(s) clasificado(s) y el Asunto Central redactado.` });
       }
     } else if (stepNum === 4) {
       const n = countMarksForLens('commands');
+      const f = countFindingsForLens('commands');
       const detectedImp = scan.hits.commands.filter(h => h.tagId === 'cmd_imp');
-      if (n === 0 && detectedImp.length > 0) {
+      if (n === 0 && f === 0 && detectedImp.length > 0) {
         items.push({ level: 'warn', message: `El motor detectó posibles mandatos/imperativos (${detectedImp.slice(0, 4).map(x => `«${x.word}» v.${x.verse}`).join(', ')}), pero aún no has marcado el Lente 4.`, lessonLink: { lessonId: 5, stepNum: '5.2', label: 'L5 Mandatos' } });
-      } else if (n === 0) {
-        items.push({ level: 'tip', message: 'No se detectaron imperativos explícitos. Revisa si el pasaje contiene exhortaciones implícitas, Anclas («porque»), Fines («para que») o Medios («por medio de»).', lessonLink: { lessonId: 6, stepNum: '6.2', label: 'L6 Anclas y Fines' } });
+      } else if (n === 0 && f === 0) {
+        items.push({ level: 'tip', message: 'No hay imperativos explícitos marcados. Revisa si hay Anclas («porque»), Fines («para que»), Medios («en quien / por medio de») o anótalos abajo.', lessonLink: { lessonId: 6, stepNum: '6.2', label: 'L6 Anclas y Fines' } });
       } else {
-        items.push({ level: 'ok', message: `¡Muy bien! Tienes ${n} marca(s) en Mandatos+. Asegúrate de conectar cada mandato con su Ancla de gracia y su Fin.` });
+        items.push({ level: 'ok', message: `¡Muy bien! Tienes ${f || n} elemento(s) registrados en Mandatos+ (Mandato, Ancla, Fin, Medio o Manera).` });
       }
     } else if (stepNum === 5) {
-      if (!notes.context || notes.context.trim().length < 10) {
-        items.push({ level: 'warn', message: 'Anota al menos el contexto inmediato (qué precede y qué sigue al pasaje) y el género literario en el cuaderno de Contexto.', lessonLink: { lessonId: 8, stepNum: '8.2', label: 'L8 Contexto' } });
+      const f = countFindingsForLens('context');
+      if (f === 0 && (!notes.context || notes.context.trim().length < 10)) {
+        items.push({ level: 'warn', message: 'Marca vínculos contextuales arriba o anota abajo el contexto inmediato (qué precede y qué sigue) y el género literario.', lessonLink: { lessonId: 8, stepNum: '8.2', label: 'L8 Contexto' } });
       } else {
-        items.push({ level: 'ok', message: 'Notas de Contexto registradas. Verifica si hay citas o alusiones al AT/NT que debas marcar.' });
+        items.push({ level: 'ok', message: `Contexto registrado (${f} vínculo(s) + cuaderno). Verifica si hay citas o alusiones al AT/NT.` });
       }
     } else if (stepNum === 6) {
       const n = countMarksForLens('transitions');
-      if (n === 0 && scan.hits.transitions.length > 0) {
-        items.push({ level: 'warn', message: `Hay ${scan.hits.transitions.length} palabras bisagra detectadas (${scan.hits.transitions.slice(0, 5).map(t => `«${t.word}» v.${t.verse}`).join(', ')}). Márcalas para ver el esqueleto estructural del pasaje.`, lessonLink: { lessonId: 9, stepNum: '9.2', label: 'L9 Transiciones' } });
+      const f = countFindingsForLens('transitions');
+      if (n === 0 && f === 0 && scan.hits.transitions.length > 0) {
+        items.push({ level: 'warn', message: `Hay ${scan.hits.transitions.length} palabras bisagra detectadas (${scan.hits.transitions.slice(0, 5).map(t => `«${t.word}» v.${t.verse}`).join(', ')}). Márcalas o pulsa «🪄 Pre-marcar este Lente».`, lessonLink: { lessonId: 9, stepNum: '9.2', label: 'L9 Transiciones' } });
       } else {
-        items.push({ level: 'ok', message: `¡Estructura visible! Tienes ${n} transiciones marcadas. Ya puedes enviar este pasaje a Fraseo DIALS (Paso 2).` });
+        items.push({ level: 'ok', message: `¡Estructura visible! Tienes ${f || n} transición(es) registradas. Ya puedes llevar este pasaje a Fraseo DIALS.` });
       }
     } else if (stepNum === 7) {
       const n = countMarksForLens('theology');
-      if (n === 0 || !notes.theology || notes.theology.trim().length < 10) {
-        items.push({ level: 'warn', message: 'Marca los términos clave sobre Dios/Cristo/Evangelio y resume en el cuaderno de Teología qué revela el pasaje sobre Dios y cómo apunta a Cristo.', lessonLink: { lessonId: 10, stepNum: '10.2', label: 'L10 Teología' } });
+      const f = countFindingsForLens('theology');
+      if (n === 0 && f === 0 && (!notes.theology || notes.theology.trim().length < 10)) {
+        items.push({ level: 'warn', message: 'Marca términos sobre Dios/Cristo/Evangelio/Humanidad para registrarlos abajo y escribe cómo apunta el pasaje a Cristo.', lessonLink: { lessonId: 10, stepNum: '10.2', label: 'L10 Teología' } });
       } else {
-        items.push({ level: 'ok', message: `¡Excelente cierre! Tienes ${n} marca(s) teológicas y tu síntesis escrita. Guarda o exporta tu Markup, o avanza a Fraseo DIALS.` });
+        items.push({ level: 'ok', message: `¡Excelente cierre! Tienes ${f || n} hallazgo(s) teológico(s) registrados.` });
       }
     } else {
       const totalMarks = Object.keys(marks).length;
       items.push({
-        level: totalMarks >= 3 ? 'ok' : 'tip',
-        message: `Resumen Integral: ${totalMarks} palabra(s) marcada(s) en los 7 Lentes y ${questions.length} pregunta(s) de observación registradas.`
+        level: (totalMarks >= 3 || findings.length >= 2) ? 'ok' : 'tip',
+        message: `Resumen Integral: ${totalMarks} palabra(s) marcada(s), ${findings.length} hallazgo(s) clasificado(s) y ${questions.length} pregunta(s) de observación.`
       });
     }
 
