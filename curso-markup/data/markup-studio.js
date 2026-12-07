@@ -44,6 +44,8 @@ window.MarkupStudio = (function () {
     questions: [], // [{ id, verse, word, qType, text, answer, spanKey }]
     findings: [],  // [{ id, spanKey, manual, userEdited, lensId, tagId, verse, spanCoords, text, pairText, category, note }]
     coreIssue: '', // Oración unificadora del Asunto Central (Lente 3)
+    contextBefore: '', // Resumen del Contexto Precedente (Biblearc Lente 5)
+    contextAfter: '',  // Resumen del Contexto Posterior (Biblearc Lente 5)
     lensNotes: {
       attention: '',
       questions: '',
@@ -92,6 +94,8 @@ window.MarkupStudio = (function () {
           if (!Array.isArray(state.questions)) state.questions = [];
           if (!Array.isArray(state.findings)) state.findings = [];
           if (typeof state.coreIssue !== 'string') state.coreIssue = '';
+          if (typeof state.contextBefore !== 'string') state.contextBefore = '';
+          if (typeof state.contextAfter !== 'string') state.contextAfter = '';
           if (!Array.isArray(state.verses) || (!state.verses.length && state.rawText)) {
             state.verses = state.rawText ? Engine.parseVerses(state.rawText) : [];
           }
@@ -113,6 +117,8 @@ window.MarkupStudio = (function () {
       questions: state.questions,
       findings: state.findings,
       coreIssue: state.coreIssue,
+      contextBefore: state.contextBefore,
+      contextAfter: state.contextAfter,
       lensNotes: state.lensNotes
     }));
     if (undoStack.length > 30) undoStack.shift();
@@ -126,6 +132,8 @@ window.MarkupStudio = (function () {
     state.questions = snap.questions || [];
     state.findings = snap.findings || [];
     state.coreIssue = snap.coreIssue || '';
+    state.contextBefore = snap.contextBefore || '';
+    state.contextAfter = snap.contextAfter || '';
     state.lensNotes = snap.lensNotes || state.lensNotes;
     pairingSourceId = null;
     saveStorage();
@@ -210,6 +218,8 @@ window.MarkupStudio = (function () {
     state.questions = [];
     state.findings = [];
     state.coreIssue = '';
+    state.contextBefore = '';
+    state.contextAfter = '';
     state.lensNotes = { attention: '', questions: '', topics: '', commands: '', context: '', transitions: '', theology: '' };
     state.selectedToken = null;
     state.feedback = null;
@@ -364,27 +374,13 @@ window.MarkupStudio = (function () {
       const cat = MK.inferBiblicalTopic ? MK.inferBiblicalTopic(phraseText) : { name: 'Tema Observado' };
       return cat.name;
     }
-    if (lensId === 'commands') {
-      const tm = MK.getTagMeta(tagId);
-      return tm ? tm.label : 'Mandato+';
-    }
-    if (lensId === 'context') {
-      if (tagId === 'ctx_ot') return 'Cita / Alusión Bíblica (AT/NT)';
-      if (tagId === 'ctx_hist') return 'Trasfondo Histórico / Geográfico';
-      return 'Vínculo con Párrafo Previo / Posterior';
-    }
     if (lensId === 'transitions') {
       if (scanCache && scanCache.hits && scanCache.hits.transitions) {
-        const hit = scanCache.hits.transitions.find(h => phraseText.toLowerCase().startsWith(h.word.toLowerCase()));
+        const hit = scanCache.hits.transitions.find(h => !h.isCont && phraseText.toLowerCase().startsWith(h.word.toLowerCase()));
         if (hit && hit.detail) return hit.detail;
       }
       const tm = MK.getTagMeta(tagId);
       return tm ? tm.label : 'Transición estructural';
-    }
-    if (lensId === 'theology') {
-      if (tagId === 'theo_god') return 'Dios / Cristo / Espíritu';
-      if (tagId === 'theo_gospel') return 'Gracia / Salvación / Pacto';
-      return 'Humanidad / Pecado / Fe / Iglesia';
     }
     const tm = MK.getTagMeta(tagId);
     return tm ? tm.label : '';
@@ -656,6 +652,9 @@ window.MarkupStudio = (function () {
       const meta = MK.getTagMeta(value);
       if (meta) {
         f.tagId = meta.id;
+        if (!f.userEditedCategory && f.lensId !== 'topics') {
+          f.category = meta.label;
+        }
         // Si está vinculado al lienzo, actualizar también el color/pincel en el lienzo
         if (f.spanCoords) {
           for (let wi = f.spanCoords.startW; wi <= f.spanCoords.endW; wi++) {
@@ -1382,6 +1381,10 @@ window.MarkupStudio = (function () {
         if (l.id === 'topics' && state.coreIssue) {
           out.push(`  Asunto Central: ${state.coreIssue}`);
         }
+        if (l.id === 'context') {
+          if (state.contextBefore && state.contextBefore.trim()) out.push(`  ⬅ Contexto Precedente: ${state.contextBefore.trim()}`);
+          if (state.contextAfter && state.contextAfter.trim()) out.push(`  ➡ Contexto Posterior: ${state.contextAfter.trim()}`);
+        }
         lFindings.forEach(f => {
           out.push('  • ' + formatFindingLine(f));
         });
@@ -1462,11 +1465,15 @@ window.MarkupStudio = (function () {
       const qs = l.id === 'questions' ? state.questions : [];
       const fds = (state.findings || []).filter(f => f.lensId === l.id && (f.text || f.note));
       const core = l.id === 'topics' ? (state.coreIssue || '').trim() : '';
-      if (!n && !qs.length && !fds.length && !core) return '';
+      const ctxPre = l.id === 'context' ? (state.contextBefore || '').trim() : '';
+      const ctxPost = l.id === 'context' ? (state.contextAfter || '').trim() : '';
+      if (!n && !qs.length && !fds.length && !core && !ctxPre && !ctxPost) return '';
       return `
         <div style="margin-top:10px;padding:10px 12px;border-left:4px solid ${l.color};background:#f8fafc;border-radius:6px;">
           <strong style="color:${l.color};">${l.icon} ${esc(l.name)}</strong>
           ${core ? `<div style="margin-top:5px;font-size:13px;font-weight:700;color:#065f46;">🎯 Asunto Central: ${esc(core)}</div>` : ''}
+          ${ctxPre ? `<div style="margin-top:5px;font-size:13px;"><strong>⬅ Contexto Precedente:</strong> ${esc(ctxPre)}</div>` : ''}
+          ${ctxPost ? `<div style="margin-top:4px;font-size:13px;"><strong>➡ Contexto Posterior:</strong> ${esc(ctxPost)}</div>` : ''}
           ${fds.length ? `<ul style="margin:6px 0 0;padding-left:18px;font-size:13px;">${fds.map(f => `<li>${esc(formatFindingLine(f))}</li>`).join('')}</ul>` : ''}
           ${qs.length ? `<ul style="margin:6px 0 0;padding-left:18px;font-size:13px;">${qs.map(q => `<li><strong>[v.${esc(q.verse)} · ${esc(q.qType)}]</strong> ${esc(q.text)}${q.answer ? ` <em>→ ${esc(q.answer)}</em>` : ''}</li>`).join('')}</ul>` : ''}
           ${n ? `<div style="margin-top:5px;font-size:13px;white-space:pre-line;">${esc(n)}</div>` : ''}
@@ -1536,10 +1543,16 @@ window.MarkupStudio = (function () {
     const hasFinding = (state.findings || []).some(f => f.lensId === lens.id && (f.text || f.note));
     const hasNote = !!(state.lensNotes[lens.id] && state.lensNotes[lens.id].trim().length >= 8);
     const hasCore = lens.id === 'topics' && !!(state.coreIssue && state.coreIssue.trim().length >= 8);
-    return hasMark || hasFinding || hasNote || hasCore;
+    const hasCtxAdj = lens.id === 'context' && !!((state.contextBefore && state.contextBefore.trim().length >= 8) || (state.contextAfter && state.contextAfter.trim().length >= 8));
+    return hasMark || hasFinding || hasNote || hasCore || hasCtxAdj;
   }
 
   function strokeBadgeGlyph(strokeStyle) {
+    if (strokeStyle === 'arrow-left') return '⬅T';
+    if (strokeStyle === 'arrow-right') return 'T➡';
+    if (strokeStyle === 'arrow-both') return '⬅T➡';
+    if (strokeStyle === 'pill') return 'Ⓣ';
+    if (strokeStyle === 'bar') return '▃';
     if (strokeStyle === 'double') return '═';
     if (strokeStyle === 'dashed') return '╌';
     if (strokeStyle === 'wavy') return '〰';
@@ -1571,9 +1584,11 @@ window.MarkupStudio = (function () {
         { id: 'top_core', icon: '🎯', label: 'Tema', color: '#059669' },
         { id: 'cmd_imp', icon: '📣', label: 'Mandato', color: '#dc2626' },
         { id: 'cmd_anchor', icon: '⚓', label: 'Ancla', color: '#d97706' },
-        { id: 'ctx_ref', icon: '🔗', label: 'Contexto', color: '#4f46e5' },
-        { id: 'tr_contrast', icon: '↩️', label: 'Transición', color: '#e11d48' },
-        { id: 'theo_god', icon: '👑', label: 'Teología', color: '#7e22ce' }
+        { id: 'ctx_before', icon: '⬅', label: 'Contexto', color: '#4f46e5' },
+        { id: 'tr_shift', icon: '🔀', label: 'Transición', color: '#ea580c' },
+        { id: 'theo_god', icon: '👑', label: 'Dios', color: '#ca8a04' },
+        { id: 'theo_christ', icon: '✝️', label: 'Cristo', color: '#ef4444' },
+        { id: 'theo_gospel', icon: '🩸', label: 'Soteriología', color: '#16a34a' }
       ];
       return `
         <div class="st-ribbon mk-ribbon" style="flex-direction:column;align-items:stretch;gap:7px;">
@@ -1775,24 +1790,42 @@ window.MarkupStudio = (function () {
           ` : ''}
         </div>
       `;
-    } else if (curLens.id === 'commands') {
+    } else if (curLens.id === 'commands' || curLens.id === 'transitions' || curLens.id === 'theology') {
       topSummaryHtml = `
+        ${curLens.id === 'theology' ? `
+          <datalist id="mk-theo-doctrines-dl">
+            ${curLens.tags.map(t => `<option value="${esc(t.label)}"></option>`).join('')}
+            <option value="Justificación por la Fe"></option>
+            <option value="Reconciliación y Expiación"></option>
+            <option value="Unión con Cristo"></option>
+            <option value="Santificación"></option>
+            <option value="Elección y Gracia Soberana"></option>
+          </datalist>
+        ` : ''}
         <div class="mk-subcounts-bar">
           ${curLens.tags.map(t => {
             const c = items.filter(x => x.tagId === t.id).length;
-            return `<span class="mk-subcount-chip" style="border-color:${t.color}66;color:${t.color};"><strong>${t.icon} ${esc(t.label.split(' ')[0])}:</strong> ${c}</span>`;
+            return `<span class="mk-subcount-chip" style="border-color:${t.color}66;color:${t.color};"><strong>${t.icon} ${esc(t.label)}:</strong> ${c}</span>`;
           }).join('')}
         </div>
       `;
     } else if (curLens.id === 'context') {
       topSummaryHtml = `
         <datalist id="mk-ctx-circles-dl">
-          <option value="Vínculo con Párrafo Previo / Posterior"></option>
+          <option value="Conecta con lo que viene antes"></option>
+          <option value="Conecta con lo que viene después"></option>
+          <option value="Conecta con ambos"></option>
+          <option value="Cita A.T."></option>
           <option value="Argumento General del Libro"></option>
-          <option value="Cita / Alusión Bíblica (AT/NT)"></option>
           <option value="Trasfondo Histórico / Geográfico"></option>
           <option value="Género Literario"></option>
         </datalist>
+        <div class="mk-subcounts-bar">
+          ${curLens.tags.map(t => {
+            const c = items.filter(x => x.tagId === t.id).length;
+            return `<span class="mk-subcount-chip" style="border-color:${t.color}66;color:${t.color};"><strong>${t.icon} ${esc(t.label)}:</strong> ${c}</span>`;
+          }).join('')}
+        </div>
       `;
     }
 
@@ -1872,10 +1905,10 @@ window.MarkupStudio = (function () {
         middleInputsHtml = `
           <input type="text" id="mk-fd-text-${esc(f.id)}" class="st-input mk-fd-inp" value="${esc(f.text)}"
             placeholder="Término o frase del texto…" onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'text', this.value)" />
-          <input type="text" class="st-input mk-fd-cat" value="${esc(f.category || '')}"
-            placeholder="Categoría / Atributo…" onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'category', this.value)" />
+          <input type="text" list="mk-theo-doctrines-dl" class="st-input mk-fd-cat" value="${esc(f.category || '')}"
+            placeholder="Doctrina / Subtema…" onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'category', this.value)" />
           <input type="text" class="st-input mk-fd-note" value="${esc(f.note || '')}"
-            placeholder="¿Qué revela de Dios / Evangelio / respuesta?…" onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'note', this.value)" />
+            placeholder="¿Cómo desarrolla esta doctrina y apunta a Cristo?…" onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'note', this.value)" />
         `;
       } else {
         middleInputsHtml = `
@@ -2137,7 +2170,21 @@ window.MarkupStudio = (function () {
           ` : ''}
         </div>
       </div>
+      ${curLens && curLens.id === 'context' ? `
+        <div class="mk-ctx-summary-box before">
+          <label class="mk-ctx-sum-lbl">⬅ Resumen del Contexto Precedente (lo que viene antes del pasaje):</label>
+          <textarea rows="2" class="st-input" placeholder="Resume en 1–3 oraciones el capítulo o párrafo inmediatamente anterior (estilo Show Context Summaries de Biblearc)…"
+            onchange="MarkupStudio.setContextSummary('before', this.value)">${esc(state.contextBefore || '')}</textarea>
+        </div>
+      ` : ''}
       <div class="st-canvas-box mk-canvas">${versesHtml}</div>
+      ${curLens && curLens.id === 'context' ? `
+        <div class="mk-ctx-summary-box after">
+          <label class="mk-ctx-sum-lbl">➡ Resumen del Contexto Posterior (lo que viene después del pasaje):</label>
+          <textarea rows="2" class="st-input" placeholder="Resume en 1–3 oraciones el capítulo o párrafo inmediatamente siguiente…"
+            onchange="MarkupStudio.setContextSummary('after', this.value)">${esc(state.contextAfter || '')}</textarea>
+        </div>
+      ` : ''}
       ${notebookHtml}
     `;
   }
@@ -2530,6 +2577,8 @@ window.MarkupStudio = (function () {
     state.questions = [];
     state.findings = [];
     state.coreIssue = '';
+    state.contextBefore = '';
+    state.contextAfter = '';
     state.lensNotes = { attention: '', questions: '', topics: '', commands: '', context: '', transitions: '', theology: '' };
     state.selectedToken = null;
     state.feedback = null;
@@ -2574,6 +2623,11 @@ window.MarkupStudio = (function () {
     splitFindingPair,
     deleteFinding,
     setCoreIssue: val => { state.coreIssue = String(val || ''); saveStorage(); },
+    setContextSummary: (which, val) => {
+      if (which === 'before') state.contextBefore = String(val || '');
+      else state.contextAfter = String(val || '');
+      saveStorage();
+    },
     setLensNote: (lid, val) => { state.lensNotes[lid] = val; saveStorage(); },
     openWordNoteModal,
     closeNoteModal: () => { noteModalState = null; render(); },

@@ -95,6 +95,59 @@
 .mk-word.mk-st-solid {
   border-bottom: 2.5px solid var(--mk-c, #0284c7);
 }
+.mk-word.mk-st-bar {
+  border-bottom: 4.5px solid var(--mk-c, #2563eb);
+}
+.mk-word.mk-st-pill {
+  border: 1.8px solid var(--mk-c, #b45309);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+.mk-word.mk-st-arrow-left {
+  border-left: 3.5px solid var(--mk-c, #4f46e5);
+  border-bottom: 2px solid var(--mk-c, #4f46e5);
+  padding-left: 7px;
+}
+.mk-word.mk-st-arrow-right {
+  border-right: 3.5px solid var(--mk-c, #059669);
+  border-bottom: 2px solid var(--mk-c, #059669);
+  padding-right: 7px;
+}
+.mk-word.mk-st-arrow-both {
+  border-left: 3.5px solid var(--mk-c, #9333ea);
+  border-right: 3.5px solid var(--mk-c, #9333ea);
+  border-bottom: 2px solid var(--mk-c, #9333ea);
+  padding-left: 7px;
+  padding-right: 7px;
+}
+
+/* Recuadros de Resumen de Contexto Precedente y Posterior (Biblearc Lente 5) */
+.mk-ctx-summary-box {
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px dashed rgba(99, 102, 241, 0.45);
+  background: var(--fs-surface-alt);
+  margin-bottom: 10px;
+}
+.mk-ctx-summary-box.after {
+  border-color: rgba(5, 150, 105, 0.45);
+}
+.mk-ctx-sum-lbl {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #4f46e5;
+  margin-bottom: 5px;
+}
+body.dark-mode .mk-ctx-sum-lbl {
+  color: #a5b4fc;
+}
+.mk-ctx-summary-box.after .mk-ctx-sum-lbl {
+  color: #059669;
+}
+body.dark-mode .mk-ctx-summary-box.after .mk-ctx-sum-lbl {
+  color: #34d399;
+}
 
 /* Unión visual continua para frases de varias palabras marcadas con el mismo pincel */
 .mk-word.mk-span-start {
