@@ -1,0 +1,615 @@
+// ============================================================================
+// CONTROLADOR UNIVERSAL DE PANELES DE LA MESA DE TRABAJO EBI
+// Aplica a los 5 talleres (.st-shell / .st-workspace):
+//   1. Morfología (9 Colores) · 2. Markup (7 Lentes) · 3. Fraseo DIALS
+//   4. Arqueo / Arcing        · 5. Diagramming
+//
+// Capacidades:
+//  - Panel Derecho (.st-side-col): 📌 Fijo | 👁️ Auto (flotante al acercar cursor) | ✕ Oculto
+//  - Paneles Inferiores (Registro Vivo, Cuadernos, Resúmenes): 📌 Fijo | 👁️ Auto | ▾ Contraído
+//    + plegado individual por tarjeta conservando el contador en vivo
+//  - ⛶ Lienzo Completo (Modo Zen, atajo Alt+Z): despeja lateral e inferiores en 1 clic
+//  - Recálculo automático de flechas SVG (DIALS) y arcos Bézier (Arcing) al expandir ancho
+// ============================================================================
+window.EBIWorkspacePanels = (function () {
+  const PREF_KEY = 'ebi_workspace_panels_pref_v1';
+  const STUDIO_MOUNT_IDS = [
+    'morphologyGuidedStudioMount',
+    'markupGuidedStudioMount',
+    'phrasingGuidedStudioMount',
+    'arcingGuidedStudioMount',
+    'diagrammingStudioMount'
+  ];
+
+  let prefs = {
+    sideMode: 'pinned',      // 'pinned' | 'auto' | 'hidden'
+    bottomMode: 'pinned',    // 'pinned' | 'auto' | 'collapsed'
+    zenMode: false,
+    prevBeforeZen: null,     // { sideMode, bottomMode }
+    collapsedCards: {}       // { [cardKey]: boolean } (override manual cuando bottomMode === 'pinned')
+  };
+
+  let drawerOpen = false;
+  let drawerCloseTimer = null;
+  let ignoreAutoHoverUntil = 0;
+  let autoPeekCardKey = null;
+  let bottomCloseTimer = null;
+  let isApplying = false;
+  let mountObserver = null;
+  let attrObserver = null;
+
+  function setTextIfChanged(el, txt) {
+    if (el && el.textContent !== txt) el.textContent = txt;
+  }
+
+  function setClassIfChanged(el, cls) {
+    if (el && el.className !== cls) el.className = cls;
+  }
+
+  function flushObserverRecords() {
+    try { if (mountObserver) mountObserver.takeRecords(); } catch (e) {}
+    try { if (attrObserver) attrObserver.takeRecords(); } catch (e) {}
+  }
+
+  function loadPrefs() {
+    try {
+      const raw = localStorage.getItem(PREF_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (['pinned', 'auto', 'hidden'].includes(parsed.sideMode)) prefs.sideMode = parsed.sideMode;
+        if (['pinned', 'auto', 'collapsed'].includes(parsed.bottomMode)) prefs.bottomMode = parsed.bottomMode;
+        if (typeof parsed.zenMode === 'boolean') prefs.zenMode = parsed.zenMode;
+        if (parsed.prevBeforeZen && typeof parsed.prevBeforeZen === 'object') prefs.prevBeforeZen = parsed.prevBeforeZen;
+        if (parsed.collapsedCards && typeof parsed.collapsedCards === 'object') prefs.collapsedCards = parsed.collapsedCards;
+      }
+    } catch (e) {}
+  }
+
+  function savePrefs() {
+    try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) {}
+  }
+
+  function effectiveSideMode() {
+    return prefs.zenMode ? 'hidden' : prefs.sideMode;
+  }
+
+  function effectiveBottomMode() {
+    return prefs.zenMode ? 'collapsed' : prefs.bottomMode;
+  }
+
+  function scheduleSvgRefresh() {
+    requestAnimationFrame(() => {
+      try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+      setTimeout(() => {
+        try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+      }, 240);
+    });
+  }
+
+  function getActiveMount() {
+    const activeTab = document.querySelector('#mesaInteractiva .mesa-tab-content.active');
+    if (!activeTab) return null;
+    for (const id of STUDIO_MOUNT_IDS) {
+      const el = document.getElementById(id);
+      if (el && activeTab.contains(el)) return el;
+    }
+    return null;
+  }
+
+  function isMesaVisible() {
+    const mesa = document.getElementById('mesaInteractiva');
+    return Boolean(mesa && mesa.style.display !== 'none' && getActiveMount());
+  }
+
+  // Detecta las tarjetas inferiores (debajo del lienzo principal) dentro de .st-main-col
+  function findBottomCards(mainCol) {
+    if (!mainCol) return [];
+    const cards = [];
+    const children = Array.from(mainCol.children);
+    let afterCanvas = false;
+
+    children.forEach((child, idx) => {
+      if (child.classList.contains('st-canvas-box') || child.id === 'dg-canvas-shell') {
+        afterCanvas = true;
+        return;
+      }
+      if (child.classList.contains('st-footer-nav')) return;
+
+      const isExplicitBottom =
+        child.classList.contains('mk-registry-card') ||
+        child.classList.contains('mk-notebook') ||
+        child.classList.contains('mk-ctx-summary-box');
+
+      const isCardAfterCanvas = afterCanvas && child.classList.contains('st-card');
+
+      if (isExplicitBottom || isCardAfterCanvas) {
+        let key = 'btm_' + idx;
+        if (child.classList.contains('mk-registry-card')) key = 'registry';
+        else if (child.classList.contains('mk-notebook')) key = 'notebook';
+        else if (child.classList.contains('mk-ctx-summary-box')) {
+          key = child.classList.contains('before') ? 'ctx_before' : 'ctx_after';
+        }
+        else key = 'summary_' + idx;
+        cards.push({ el: child, key });
+      }
+    });
+    return cards;
+  }
+
+  function extractCardTitleInfo(cardEl, fallbackLabel) {
+    const h4 = cardEl.querySelector('h4');
+    if (h4) {
+      return { html: h4.innerHTML, text: h4.textContent.trim() };
+    }
+    const lbl = cardEl.querySelector('.mk-ctx-sum-lbl, .st-lbl, strong');
+    if (lbl) {
+      return { html: lbl.innerHTML, text: lbl.textContent.trim() };
+    }
+    return { html: fallbackLabel, text: fallbackLabel };
+  }
+
+  function isCardCollapsed(cardKey) {
+    const bMode = effectiveBottomMode();
+    if (bMode === 'collapsed') {
+      // En modo contraído/Zen, solo se abre si el usuario la desplegó temporalmente con autoPeekCardKey
+      return autoPeekCardKey !== cardKey;
+    }
+    if (bMode === 'auto') {
+      return autoPeekCardKey !== cardKey;
+    }
+    // bMode === 'pinned'
+    return Boolean(prefs.collapsedCards[cardKey]);
+  }
+
+  function decorateBottomCard(cardEl, cardKey) {
+    cardEl.classList.add('ebi-btm-card');
+    cardEl.dataset.ebiCardKey = cardKey;
+
+    if (!cardEl.querySelector(':scope > .ebi-btm-bar')) {
+      const info = extractCardTitleInfo(cardEl, 'Panel inferior');
+      // Envolver los hijos actuales en .ebi-btm-body conservando sus nodos e inputs intactos
+      const bodyWrap = document.createElement('div');
+      bodyWrap.className = 'ebi-btm-body';
+      while (cardEl.firstChild) {
+        bodyWrap.appendChild(cardEl.firstChild);
+      }
+
+      const bar = document.createElement('div');
+      bar.className = 'ebi-btm-bar';
+      bar.innerHTML = `
+        <div class="ebi-btm-bar-title" title="Clic para desplegar o contraer esta sección">
+          <span class="ebi-btm-chevron">▾</span>
+          <span class="ebi-btm-title-html">${info.html}</span>
+        </div>
+        <div class="ebi-btm-bar-actions" onclick="event.stopPropagation()">
+          <button type="button" class="ebi-pctrl-btn" data-btm-act="pinned" title="📌 Fijar paneles inferiores abiertos">📌 Fijo</button>
+          <button type="button" class="ebi-pctrl-btn" data-btm-act="auto" title="👁️ Modo Auto: se recoge al trabajar arriba en el texto y se despliega al acercar el cursor">👁️ Auto</button>
+          <button type="button" class="ebi-pctrl-btn" data-btm-act="toggle" title="Contraer o desplegar esta sección">▾</button>
+        </div>
+      `;
+
+      bar.addEventListener('click', () => {
+        toggleSingleBottomCard(cardKey);
+      });
+      bar.querySelector('[data-btm-act="pinned"]').addEventListener('click', () => setBottomMode('pinned', cardKey));
+      bar.querySelector('[data-btm-act="auto"]').addEventListener('click', () => setBottomMode('auto'));
+      bar.querySelector('[data-btm-act="toggle"]').addEventListener('click', () => toggleSingleBottomCard(cardKey));
+
+      // Comportamiento Auto-desplegable por hover y foco
+      cardEl.addEventListener('mouseenter', () => {
+        if (effectiveBottomMode() !== 'auto') return;
+        clearTimeout(bottomCloseTimer);
+        if (autoPeekCardKey !== cardKey) {
+          autoPeekCardKey = cardKey;
+          syncAllVisibleShells(false);
+        }
+      });
+
+      cardEl.addEventListener('mouseleave', () => {
+        if (effectiveBottomMode() !== 'auto') return;
+        clearTimeout(bottomCloseTimer);
+        bottomCloseTimer = setTimeout(() => {
+          if (cardEl.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/i.test(document.activeElement.tagName)) {
+            return;
+          }
+          if (autoPeekCardKey === cardKey) {
+            autoPeekCardKey = null;
+            syncAllVisibleShells(false);
+          }
+        }, 260);
+      });
+
+      cardEl.addEventListener('focusin', () => {
+        if (effectiveBottomMode() === 'auto' && autoPeekCardKey !== cardKey) {
+          clearTimeout(bottomCloseTimer);
+          autoPeekCardKey = cardKey;
+          syncAllVisibleShells(false);
+        }
+      });
+
+      cardEl.appendChild(bar);
+      cardEl.appendChild(bodyWrap);
+    }
+
+    syncBottomCardState(cardEl, cardKey);
+  }
+
+  function syncBottomCardState(cardEl, cardKey) {
+    const collapsed = isCardCollapsed(cardKey);
+    const bMode = effectiveBottomMode();
+    cardEl.classList.toggle('is-collapsed', collapsed);
+    cardEl.classList.toggle('is-auto-mode', bMode === 'auto');
+
+    const bar = cardEl.querySelector(':scope > .ebi-btm-bar');
+    if (!bar) return;
+    const chev = bar.querySelector('.ebi-btm-chevron');
+    setTextIfChanged(chev, collapsed ? '▸' : '▾');
+    const btnPinned = bar.querySelector('[data-btm-act="pinned"]');
+    const btnAuto = bar.querySelector('[data-btm-act="auto"]');
+    const btnToggle = bar.querySelector('[data-btm-act="toggle"]');
+    if (btnPinned) btnPinned.classList.toggle('active', bMode === 'pinned' && !collapsed);
+    if (btnAuto) btnAuto.classList.toggle('active', bMode === 'auto');
+    if (btnToggle) {
+      setTextIfChanged(btnToggle, collapsed ? '▴ Desplegar' : '▾ Ocultar');
+      const nextTitle = collapsed ? 'Desplegar esta sección inferior' : 'Contraer esta sección para ganar altura';
+      if (btnToggle.title !== nextTitle) btnToggle.title = nextTitle;
+    }
+  }
+
+  function decorateRightSide(sideCol) {
+    if (!sideCol) return;
+    if (!sideCol.querySelector(':scope > .ebi-side-pinbar')) {
+      const pinBar = document.createElement('div');
+      pinBar.className = 'ebi-side-pinbar';
+      pinBar.innerHTML = `
+        <span class="ebi-side-pinbar-lbl">Panel lateral</span>
+        <div class="ebi-side-pinbar-btns">
+          <button type="button" class="ebi-pctrl-btn" data-side-act="pinned" title="📌 Mantener fijo al lado del lienzo">📌 Fijo</button>
+          <button type="button" class="ebi-pctrl-btn" data-side-act="auto" title="👁️ Ocultar automáticamente y desplegar al acercar el cursor a la pestaña derecha (lienzo al 100%)">👁️ Auto</button>
+          <button type="button" class="ebi-pctrl-btn" data-side-act="hidden" title="✕ Ocultar panel lateral para usar toda la pantalla">✕ Ocultar</button>
+        </div>
+      `;
+      pinBar.querySelector('[data-side-act="pinned"]').addEventListener('click', () => setSideMode('pinned'));
+      pinBar.querySelector('[data-side-act="auto"]').addEventListener('click', () => {
+        drawerOpen = false;
+        ignoreAutoHoverUntil = Date.now() + 480;
+        setSideMode('auto');
+      });
+      pinBar.querySelector('[data-side-act="hidden"]').addEventListener('click', () => {
+        drawerOpen = false;
+        ignoreAutoHoverUntil = Date.now() + 480;
+        setSideMode('hidden');
+      });
+
+      sideCol.insertBefore(pinBar, sideCol.firstChild);
+
+      sideCol.addEventListener('mouseenter', () => {
+        clearTimeout(drawerCloseTimer);
+      });
+
+      sideCol.addEventListener('mouseleave', () => {
+        if (effectiveSideMode() !== 'auto') return;
+        clearTimeout(drawerCloseTimer);
+        drawerCloseTimer = setTimeout(() => {
+          const active = document.activeElement;
+          if (active && sideCol.contains(active) && /^(INPUT|TEXTAREA|SELECT)$/i.test(active.tagName)) {
+            return;
+          }
+          drawerOpen = false;
+          syncAllVisibleShells(true);
+        }, 280);
+      });
+    }
+
+    const sMode = effectiveSideMode();
+    const bPin = sideCol.querySelector('[data-side-act="pinned"]');
+    const bAuto = sideCol.querySelector('[data-side-act="auto"]');
+    const bHid = sideCol.querySelector('[data-side-act="hidden"]');
+    if (bPin) bPin.classList.toggle('active', sMode === 'pinned');
+    if (bAuto) bAuto.classList.toggle('active', sMode === 'auto');
+    if (bHid) bHid.classList.toggle('active', sMode === 'hidden');
+  }
+
+  function decorateTopToolbar(shell, hasBottomCards) {
+    const topControls = shell.querySelector('.st-top-controls');
+    if (!topControls) return;
+
+    let wrap = topControls.querySelector('.ebi-top-layout-group');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.className = 'ebi-top-layout-group';
+      wrap.innerHTML = `
+        <button type="button" class="st-btn secondary st-sm ebi-top-side-btn" title="Cambiar modo del panel derecho (📌 Fijo → 👁️ Auto → ✕ Oculto)"></button>
+        <button type="button" class="st-btn secondary st-sm ebi-top-btm-btn" title="Cambiar modo de paneles inferiores (📌 Fijo → 👁️ Auto → ▾ Oculto)"></button>
+        <button type="button" class="st-btn secondary st-sm ebi-top-zen-btn" title="Modo Lienzo Completo (Alt+Z): oculta o restaura paneles laterales e inferiores en 1 clic"></button>
+      `;
+      wrap.querySelector('.ebi-top-side-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        cycleSideMode();
+      });
+      wrap.querySelector('.ebi-top-btm-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        cycleBottomMode();
+      });
+      wrap.querySelector('.ebi-top-zen-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleZenMode();
+      });
+      topControls.insertBefore(wrap, topControls.firstChild);
+    }
+
+    const sMode = effectiveSideMode();
+    const bMode = effectiveBottomMode();
+    const sideBtn = wrap.querySelector('.ebi-top-side-btn');
+    const btmBtn = wrap.querySelector('.ebi-top-btm-btn');
+    const zenBtn = wrap.querySelector('.ebi-top-zen-btn');
+
+    if (sideBtn) {
+      const sideMeta = {
+        pinned: { txt: '📌 Lateral: Fijo', cls: '' },
+        auto:   { txt: '👁️ Lateral: Auto', cls: 'is-auto' },
+        hidden: { txt: '▢ Lateral: Oculto', cls: 'is-compact' }
+      }[sMode];
+      setTextIfChanged(sideBtn, sideMeta.txt);
+      setClassIfChanged(sideBtn, `st-btn secondary st-sm ebi-top-side-btn ${sideMeta.cls}`.trim());
+    }
+
+    if (btmBtn) {
+      const nextDisp = hasBottomCards ? '' : 'none';
+      if (btmBtn.style.display !== nextDisp) btmBtn.style.display = nextDisp;
+      const btmMeta = {
+        pinned:    { txt: '📌 Abajo: Fijo', cls: '' },
+        auto:      { txt: '👁️ Abajo: Auto', cls: 'is-auto' },
+        collapsed: { txt: '▭ Abajo: Oculto', cls: 'is-compact' }
+      }[bMode];
+      setTextIfChanged(btmBtn, btmMeta.txt);
+      setClassIfChanged(btmBtn, `st-btn secondary st-sm ebi-top-btm-btn ${btmMeta.cls}`.trim());
+    }
+
+    if (zenBtn) {
+      setTextIfChanged(zenBtn, prefs.zenMode ? '⛶ Salir Lienzo Completo' : '⛶ Lienzo Completo');
+      zenBtn.classList.toggle('is-zen-on', prefs.zenMode);
+    }
+  }
+
+  function bindCanvasFocusReturn(mainCol) {
+    if (!mainCol || mainCol.dataset.ebiCanvasBound === '1') return;
+    mainCol.dataset.ebiCanvasBound = '1';
+    mainCol.addEventListener('mousedown', (ev) => {
+      const inCanvas = ev.target.closest('.st-canvas-box, #dg-canvas-shell');
+      if (!inCanvas) return;
+      if (effectiveBottomMode() === 'auto' && autoPeekCardKey) {
+        autoPeekCardKey = null;
+        syncAllVisibleShells(false);
+      }
+      if (effectiveSideMode() !== 'pinned' && drawerOpen) {
+        drawerOpen = false;
+        syncAllVisibleShells(true);
+      }
+    });
+  }
+
+  function ensureWorkspaceRail(workspace) {
+    if (!workspace) return null;
+    let rail = workspace.querySelector(':scope > .ebi-side-rail');
+    if (!rail) {
+      rail = document.createElement('button');
+      rail.type = 'button';
+      rail.className = 'ebi-side-rail';
+      rail.setAttribute('aria-label', 'Desplegar panel lateral dentro del módulo');
+      rail.innerHTML = `
+        <span class="ebi-reh-arrow">‹</span>
+        <span class="ebi-reh-text">Guía · Léxico</span>
+        <span class="ebi-reh-badge">Auto</span>
+      `;
+
+      rail.addEventListener('mouseenter', () => {
+        if (effectiveSideMode() !== 'auto') return;
+        if (Date.now() < ignoreAutoHoverUntil) return;
+        clearTimeout(drawerCloseTimer);
+        if (!drawerOpen) {
+          drawerOpen = true;
+          syncAllVisibleShells(true);
+        }
+      });
+
+      rail.addEventListener('click', () => {
+        clearTimeout(drawerCloseTimer);
+        drawerOpen = !drawerOpen;
+        syncAllVisibleShells(true);
+      });
+
+      workspace.appendChild(rail);
+    }
+
+    const sMode = effectiveSideMode();
+    const badge = rail.querySelector('.ebi-reh-badge');
+    setTextIfChanged(badge, sMode === 'auto' ? 'Auto' : 'Abrir');
+    const nextTitle = sMode === 'auto'
+      ? 'Acerca el cursor o haz clic para desplegar el panel lateral dentro del módulo'
+      : 'Haz clic para desplegar el panel lateral dentro del módulo';
+    if (rail.title !== nextTitle) rail.title = nextTitle;
+    return rail;
+  }
+
+  function enhanceShell(shell) {
+    if (!shell) return;
+    isApplying = true;
+    try {
+      const workspace = shell.querySelector('.st-workspace');
+      const mainCol = workspace ? workspace.querySelector('.st-main-col') : null;
+      const sideCol = workspace ? workspace.querySelector('.st-side-col') : null;
+
+      const bottomCards = findBottomCards(mainCol);
+      bottomCards.forEach(({ el, key }) => decorateBottomCard(el, key));
+
+      decorateRightSide(sideCol);
+      if (sideCol) ensureWorkspaceRail(workspace);
+      decorateTopToolbar(shell, bottomCards.length > 0);
+      bindCanvasFocusReturn(mainCol);
+
+      const sMode = effectiveSideMode();
+      shell.classList.toggle('ebi-zen-active', Boolean(prefs.zenMode));
+      if (workspace) {
+        workspace.classList.toggle('ebi-side-pinned', sMode === 'pinned');
+        workspace.classList.toggle('ebi-side-auto', sMode === 'auto');
+        workspace.classList.toggle('ebi-side-hidden', sMode === 'hidden');
+        workspace.classList.toggle('ebi-drawer-open', sMode !== 'pinned' && drawerOpen);
+      }
+    } finally {
+      flushObserverRecords();
+      isApplying = false;
+    }
+  }
+
+  function syncAllVisibleShells(withResize) {
+    STUDIO_MOUNT_IDS.forEach(id => {
+      const mount = document.getElementById(id);
+      const shell = mount ? mount.querySelector('.st-shell') : null;
+      if (shell) enhanceShell(shell);
+    });
+    if (withResize) scheduleSvgRefresh();
+  }
+
+  // ==========================================================================
+  // ACCIONES PÚBLICAS DE USUARIO
+  // ==========================================================================
+  function setSideMode(mode) {
+    if (!['pinned', 'auto', 'hidden'].includes(mode)) return;
+    if (prefs.zenMode) prefs.zenMode = false;
+    prefs.sideMode = mode;
+    if (mode === 'pinned') drawerOpen = false;
+    savePrefs();
+    syncAllVisibleShells(true);
+  }
+
+  function cycleSideMode() {
+    const cur = effectiveSideMode();
+    const next = cur === 'pinned' ? 'auto' : (cur === 'auto' ? 'hidden' : 'pinned');
+    drawerOpen = false;
+    ignoreAutoHoverUntil = Date.now() + 480;
+    setSideMode(next);
+  }
+
+  function setBottomMode(mode, focusCardKey) {
+    if (!['pinned', 'auto', 'collapsed'].includes(mode)) return;
+    if (prefs.zenMode) prefs.zenMode = false;
+    prefs.bottomMode = mode;
+    if (mode === 'pinned') {
+      if (focusCardKey) delete prefs.collapsedCards[focusCardKey];
+      else prefs.collapsedCards = {};
+      autoPeekCardKey = null;
+    } else if (mode === 'collapsed') {
+      autoPeekCardKey = null;
+    }
+    savePrefs();
+    syncAllVisibleShells(false);
+  }
+
+  function cycleBottomMode() {
+    const cur = effectiveBottomMode();
+    const next = cur === 'pinned' ? 'auto' : (cur === 'auto' ? 'collapsed' : 'pinned');
+    setBottomMode(next);
+  }
+
+  function toggleSingleBottomCard(cardKey) {
+    const bMode = effectiveBottomMode();
+    if (bMode === 'auto' || bMode === 'collapsed') {
+      autoPeekCardKey = (autoPeekCardKey === cardKey) ? null : cardKey;
+      syncAllVisibleShells(false);
+      return;
+    }
+    prefs.collapsedCards[cardKey] = !prefs.collapsedCards[cardKey];
+    savePrefs();
+    syncAllVisibleShells(false);
+  }
+
+  function toggleZenMode() {
+    if (!prefs.zenMode) {
+      prefs.prevBeforeZen = { sideMode: prefs.sideMode, bottomMode: prefs.bottomMode };
+      prefs.zenMode = true;
+      drawerOpen = false;
+      autoPeekCardKey = null;
+    } else {
+      prefs.zenMode = false;
+      if (prefs.prevBeforeZen) {
+        prefs.sideMode = prefs.prevBeforeZen.sideMode || 'pinned';
+        prefs.bottomMode = prefs.prevBeforeZen.bottomMode || 'pinned';
+      }
+    }
+    savePrefs();
+    syncAllVisibleShells(true);
+  }
+
+  function initObservers() {
+    loadPrefs();
+
+    // IMPORTANTE: Observar SOLO childList DIRECTO en cada contenedor mount (sin subtree:true)
+    // para que las decoraciones internas dentro de .st-shell JAMÁS puedan disparar bucles.
+    mountObserver = new MutationObserver((mutations) => {
+      if (isApplying) return;
+      const touchedMounts = new Set();
+      for (const m of mutations) {
+        if (m.target && STUDIO_MOUNT_IDS.includes(m.target.id)) {
+          touchedMounts.add(m.target);
+        }
+      }
+      if (!touchedMounts.size) return;
+      touchedMounts.forEach(mount => {
+        const shell = mount.querySelector('.st-shell');
+        if (shell) enhanceShell(shell);
+      });
+    });
+
+    STUDIO_MOUNT_IDS.forEach(id => {
+      const mount = document.getElementById(id);
+      if (mount) mountObserver.observe(mount, { childList: true });
+    });
+
+    // Observar SOLO atributos directos de #mesaInteractiva y de cada .mesa-tab-content (sin subtree:true)
+    attrObserver = new MutationObserver(() => {
+      if (isApplying) return;
+      drawerOpen = false;
+      syncAllVisibleShells(true);
+    });
+    const mesaSection = document.getElementById('mesaInteractiva');
+    if (mesaSection) {
+      attrObserver.observe(mesaSection, { attributes: true, attributeFilter: ['style', 'class'] });
+      mesaSection.querySelectorAll('.mesa-tab-content').forEach(tabEl => {
+        attrObserver.observe(tabEl, { attributes: true, attributeFilter: ['class', 'style'] });
+      });
+    }
+
+    // Atajo global Alt+Z para Lienzo Completo (Modo Zen) y Escape para cerrar cajón flotante
+    document.addEventListener('keydown', (ev) => {
+      if (ev.altKey && (ev.key === 'z' || ev.key === 'Z')) {
+        if (isMesaVisible()) {
+          ev.preventDefault();
+          toggleZenMode();
+        }
+      } else if (ev.key === 'Escape' && drawerOpen && effectiveSideMode() !== 'pinned') {
+        drawerOpen = false;
+        syncAllVisibleShells(true);
+      }
+    });
+
+    syncAllVisibleShells(true);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initObservers);
+  } else {
+    initObservers();
+  }
+
+  return {
+    setSideMode,
+    cycleSideMode,
+    setBottomMode,
+    cycleBottomMode,
+    toggleSingleBottomCard,
+    toggleZenMode,
+    refresh: () => syncAllVisibleShells(true),
+    getPrefs: () => Object.assign({}, prefs)
+  };
+})();

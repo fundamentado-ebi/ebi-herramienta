@@ -145,6 +145,9 @@ document.addEventListener('DOMContentLoaded', () => {
         document.querySelectorAll('.sidebar-sub-btn').forEach(sb => {
             sb.classList.toggle('active-sub', sb.getAttribute('data-subtab') === tabId);
         });
+        if (tabId === 'mesa-morfologia' && window.MorphologyStudio && typeof window.MorphologyStudio.render === 'function') {
+            setTimeout(() => window.MorphologyStudio.render(), 40);
+        }
         if (tabId === 'mesa-markup' && window.MarkupStudio && typeof window.MarkupStudio.render === 'function') {
             setTimeout(() => window.MarkupStudio.render(), 40);
         }
@@ -384,7 +387,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (btnLoadText) {
             btnLoadText.addEventListener('click', async () => {
                 const activeTabEl = document.querySelector('.mesa-tab-content.active');
-                const activeTabId = activeTabEl ? activeTabEl.id : 'mesa-pizarra';
+                const activeTabId = activeTabEl ? activeTabEl.id : 'mesa-morfologia';
                 const parts    = bookSelect.value.split('|');
                 const bookName = parts[0];
                 const testament = parts[1];
@@ -462,7 +465,11 @@ document.addEventListener('DOMContentLoaded', () => {
                             window.EBIWorkspaceBridge.saveShared({ ref: fullRef, rawText: plainVerses, bibleMeta });
                         }
 
-                        if (activeTabId === 'mesa-markup') {
+                        if (activeTabId === 'mesa-morfologia') {
+                            if (window.MorphologyStudio && typeof window.MorphologyStudio.loadExternalPassage === 'function') {
+                                window.MorphologyStudio.loadExternalPassage({ ref: fullRef, rawText: plainVerses, bibleMeta, autoColor: false });
+                            }
+                        } else if (activeTabId === 'mesa-markup') {
                             if (window.MarkupStudio && typeof window.MarkupStudio.loadExternalPassage === 'function') {
                                 window.MarkupStudio.loadExternalPassage({ ref: fullRef, rawText: plainVerses, bibleMeta, autoPreMark: false });
                             }
@@ -522,7 +529,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     btnLoadText.style.opacity = '1';
                     if (window.EBIWorkspaceBridge && typeof window.EBIWorkspaceBridge.syncUniversalBarForTab === 'function') {
                         const curTab = document.querySelector('.mesa-tab-content.active');
-                        window.EBIWorkspaceBridge.syncUniversalBarForTab(curTab ? curTab.id : 'mesa-pizarra');
+                        window.EBIWorkspaceBridge.syncUniversalBarForTab(curTab ? curTab.id : 'mesa-morfologia');
                     }
                 }, 2200);
             });
@@ -1818,6 +1825,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (window.PhrasingStudio && typeof window.PhrasingStudio.refreshPalette === 'function') {
             window.PhrasingStudio.refreshPalette();
         }
+        if (window.MorphologyStudio && typeof window.MorphologyStudio.render === 'function') {
+            window.MorphologyStudio.render();
+        }
     };
 
     // Exportar paleta para uso de ai-engine.js
@@ -2568,12 +2578,13 @@ function renderDrawerTab(tabKey) {
 }
 
 const CMD_TARGETS = [
-    { label: '🎨 1. Pizarra Libre (Biblias, PDF y Dibujo)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-pizarra' },
+    { label: '🎨 1. Morfología y 9 Colores Gramaticales (Auto-colorear Offline)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-morfologia' },
     { label: '🔭 2. Estudio Markup (Los 7 Lentes — Offline e IA)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-markup' },
-    { label: '📐 3. Fraseo DIALS, 9 Colores, Strong y Notas', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-herramientas' },
+    { label: '📐 3. Fraseo DIALS (9 Tipos de Frases, 27 Relaciones y 19 Genitivos)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-herramientas' },
     { label: '🏹 4. Arqueo / Arcing (Arcos Curvos — Offline e IA)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-arcing' },
     { label: '🔬 5. Diagramming (Gramática Reed-Kellogg / BASDIAG)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-diagramming' },
     { label: '🧠 6. Asistente Exegético IA (5 Etapas)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-ai' },
+    { label: '🖊️ Pizarra Libre (Biblias, PDF y Dibujo)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-pizarra' },
     { label: '🔍 Búsqueda Gramatical y Referencia', tag: 'Buscador', step: 'herramientaGramatical', sub: '' },
     { label: '🎯 1.1 Fundamentos, Mapa EBI y Observación Básica', tag: 'Paso 1', step: 'paso1', sub: 'paso1-intro' },
     { label: '📚 1.2 Morfología (Categorías Gramaticales)', tag: 'Paso 1', step: 'paso1', sub: 'paso1-teoria' },
@@ -2984,6 +2995,10 @@ window.EBIWorkspaceBridge = (function () {
 
     function getPassageFromSource(sourceId) {
         try {
+            if (sourceId === 'morphology' && window.MorphologyStudio && window.MorphologyStudio.getState) {
+                const s = window.MorphologyStudio.getState();
+                if (s && s.rawText) return { ref: s.passageRef, rawText: s.rawText, bibleMeta: s.bibleMeta || null };
+            }
             if (sourceId === 'pizarra' && window.EBIPizarraAPI && typeof window.EBIPizarraAPI.getCurrentPassagePayload === 'function') {
                 const p = window.EBIPizarraAPI.getCurrentPassagePayload();
                 if (p && p.rawText) return p;
@@ -3027,7 +3042,13 @@ window.EBIWorkspaceBridge = (function () {
             if (closeBtn) closeBtn.click();
         }
 
-        if (targetTab === 'mesa-pizarra') {
+        if (targetTab === 'mesa-morfologia') {
+            if (window.MorphologyStudio && typeof window.MorphologyStudio.loadExternalPassage === 'function') {
+                window.MorphologyStudio.loadExternalPassage({ ref, rawText, bibleMeta: bm, autoColor: false });
+            }
+            if (typeof window.goToShortcut === 'function') window.goToShortcut('mesaInteractiva', 'mesa-morfologia');
+            showToast(`🎨 «${ref}» cargado en 1. Morfología (9 Colores)`);
+        } else if (targetTab === 'mesa-pizarra') {
             if (window.EBIPizarraAPI && typeof window.EBIPizarraAPI.loadRawPassage === 'function') {
                 window.EBIPizarraAPI.loadRawPassage({ ref, rawText, bibleMeta: bm });
             }
@@ -3079,54 +3100,61 @@ window.EBIWorkspaceBridge = (function () {
     }
 
     const TAB_BAR_CONFIG = {
-        'mesa-pizarra': {
-            loadLabel: 'Cargar a Pizarra',
-            loadTitle: 'Cargar este pasaje directamente en Pizarra Libre (usa tu configuración de bloques y formato)',
+        'mesa-morfologia': {
+            loadLabel: 'Cargar a Morfología',
+            loadTitle: 'Cargar este pasaje directamente en 1. Morfología (9 Colores Gramaticales)',
             prevChain: [],
             prevLabel: ''
         },
         'mesa-markup': {
             loadLabel: 'Cargar a Markup',
-            loadTitle: 'Cargar este pasaje independiente en Estudio Markup (7 Lentes)',
-            prevChain: ['pizarra'],
-            prevLabel: 'Traer de Pizarra'
+            loadTitle: 'Cargar este pasaje independiente en 2. Estudio Markup (7 Lentes)',
+            prevChain: ['morphology', 'pizarra'],
+            prevLabel: 'Traer de Morfología'
         },
         'mesa-herramientas': {
             loadLabel: 'Cargar a Fraseo',
-            loadTitle: 'Cargar este pasaje independiente en Fraseo DIALS',
-            prevChain: ['markup', 'pizarra'],
+            loadTitle: 'Cargar este pasaje independiente en 3. Fraseo DIALS',
+            prevChain: ['markup', 'morphology', 'pizarra'],
             prevLabel: 'Traer de Markup'
         },
         'mesa-arcing': {
             loadLabel: 'Cargar a Arcing',
-            loadTitle: 'Cargar este pasaje independiente en Arqueo / Arcing',
-            prevChain: ['phrasing', 'markup', 'pizarra'],
+            loadTitle: 'Cargar este pasaje independiente en 4. Arqueo / Arcing',
+            prevChain: ['phrasing', 'markup', 'morphology', 'pizarra'],
             prevLabel: 'Traer de Fraseo'
         },
         'mesa-diagramming': {
             loadLabel: 'Cargar a Diagramming',
-            loadTitle: 'Cargar este pasaje independiente en Diagramming (listo para diagramar)',
-            prevChain: ['arcing', 'phrasing', 'markup', 'pizarra'],
+            loadTitle: 'Cargar este pasaje independiente en 5. Diagramming (listo para diagramar)',
+            prevChain: ['arcing', 'phrasing', 'markup', 'morphology', 'pizarra'],
             prevLabel: 'Traer de Arcing'
         },
         'mesa-ai': {
             loadLabel: 'Cargar a Asistente IA',
             loadTitle: 'Cargar este pasaje independiente al cuadro de análisis del Asistente Exegético IA',
-            prevChain: ['diagramming', 'arcing', 'phrasing', 'markup', 'pizarra'],
+            prevChain: ['diagramming', 'arcing', 'phrasing', 'markup', 'morphology', 'pizarra'],
             prevLabel: 'Traer del paso anterior'
+        },
+        'mesa-pizarra': {
+            loadLabel: 'Cargar a Pizarra',
+            loadTitle: 'Cargar este pasaje directamente en Pizarra Libre (usa tu configuración de bloques y formato)',
+            prevChain: ['morphology', 'markup', 'phrasing', 'arcing', 'diagramming'],
+            prevLabel: 'Traer a Pizarra'
         }
     };
 
     const SOURCE_NAMES = {
+        morphology: '1. Morfología (9 Colores)',
         pizarra: 'Pizarra Libre',
-        markup: 'Estudio Markup',
-        phrasing: 'Fraseo DIALS',
-        arcing: 'Arqueo / Arcing',
-        diagramming: 'Diagramming'
+        markup: '2. Estudio Markup',
+        phrasing: '3. Fraseo DIALS',
+        arcing: '4. Arqueo / Arcing',
+        diagramming: '5. Diagramming'
     };
 
     function syncUniversalBarForTab(tabId) {
-        const cfg = TAB_BAR_CONFIG[tabId] || TAB_BAR_CONFIG['mesa-pizarra'];
+        const cfg = TAB_BAR_CONFIG[tabId] || TAB_BAR_CONFIG['mesa-morfologia'];
         const btnLoad = document.getElementById('btnLoadPassageText');
         const btnPrev = document.getElementById('btnPullPrevModulePassage');
         const dlIco = window.EBIIcons ? window.EBIIcons.svg('download', 14) : '';
@@ -3148,7 +3176,7 @@ window.EBIWorkspaceBridge = (function () {
 
     function pullFromPreviousModule() {
         const activeTabEl = document.querySelector('.mesa-tab-content.active');
-        const tabId = activeTabEl ? activeTabEl.id : 'mesa-pizarra';
+        const tabId = activeTabEl ? activeTabEl.id : 'mesa-morfologia';
         const cfg = TAB_BAR_CONFIG[tabId];
         if (!cfg || !cfg.prevChain.length) return;
 
@@ -3180,12 +3208,13 @@ window.EBIWorkspaceBridge = (function () {
     function renderFlowBar(currentKey) {
         const ico = (n) => (window.EBIIcons ? window.EBIIcons.svg(n, 13) : '');
         const steps = [
-            { key: 'pizarra', tab: 'mesa-pizarra', icon: 'pen-tool', label: 'Pizarra' },
-            { key: 'markup', tab: 'mesa-markup', icon: 'scan-eye', label: 'Markup' },
-            { key: 'phrasing', tab: 'mesa-herramientas', icon: 'indent', label: 'Fraseo DIALS' },
-            { key: 'arcing', tab: 'mesa-arcing', icon: 'spline', label: 'Arcing' },
-            { key: 'diagramming', tab: 'mesa-diagramming', icon: 'network', label: 'Diagramming' },
-            { key: 'ai', tab: 'mesa-ai', icon: 'sparkles', label: 'Asistente IA' }
+            { key: 'morphology', tab: 'mesa-morfologia', icon: 'palette', label: '1. Morfología' },
+            { key: 'markup', tab: 'mesa-markup', icon: 'scan-eye', label: '2. Markup' },
+            { key: 'phrasing', tab: 'mesa-herramientas', icon: 'indent', label: '3. Fraseo DIALS' },
+            { key: 'arcing', tab: 'mesa-arcing', icon: 'spline', label: '4. Arcing' },
+            { key: 'diagramming', tab: 'mesa-diagramming', icon: 'network', label: '5. Diagramming' },
+            { key: 'ai', tab: 'mesa-ai', icon: 'sparkles', label: '6. Asistente IA' },
+            { key: 'pizarra', tab: 'mesa-pizarra', icon: 'pen-tool', label: 'Pizarra' }
         ];
         return `
           <div class="st-flow-bar" role="navigation" aria-label="Flujo continuo del pasaje en la Mesa de Trabajo">
@@ -3202,7 +3231,7 @@ window.EBIWorkspaceBridge = (function () {
 
     document.addEventListener('DOMContentLoaded', () => {
         const curTab = document.querySelector('.mesa-tab-content.active');
-        syncUniversalBarForTab(curTab ? curTab.id : 'mesa-pizarra');
+        syncUniversalBarForTab(curTab ? curTab.id : 'mesa-morfologia');
     });
 
     return {

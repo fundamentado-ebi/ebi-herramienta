@@ -8,7 +8,8 @@
     <meta name="description" content="Mesa de Trabajo y Guía Completa de Exégesis Bíblica Inductiva (Método John Piper y Biblearc) con Pizarra Interactiva, Fraseo DIALS, 9 Biblias locales y Asistente IA.">
     <title>Guía Completa de Exégesis Bíblica - Método John Piper</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E%F0%9F%93%96%3C/text%3E%3C/svg%3E">
-    <style data-inlined="./style.css">
+    <!-- INLINED CSS: style.css -->
+<style>
 /* ========================================== */
         /* ESTILOS GENERALES DE LA HERRAMIENTA BASE   */
         /* ========================================== */
@@ -4337,7 +4338,8 @@ summary:focus-visible {
 
 
 </style>
-    <style data-inlined="./pizarra.css">
+    <!-- INLINED CSS: pizarra.css -->
+<style>
 /* ==========================================================================
    MÓDULO PIZARRA BÍBLICA INTERACTIVA (100% ENCAPSULADO)
    Evita colisiones con style.css mediante .pz-root y .pz-board-overlay
@@ -5490,7 +5492,8 @@ body.dark-mode .pz-vc-marked {
 }
 
 </style>
-    <style data-inlined="./curso-fraseo/fraseo-studio.css">
+    <!-- INLINED CSS: curso-fraseo/fraseo-studio.css -->
+<style>
 /* ============================================================================
    ESTILOS DEL ESTUDIO GUIADO DIALS (PhrasingStudio) + VISOR DEL CURSO EQUIP
    Soporte completo para Modo Claro y Modo Oscuro (body.dark-mode)
@@ -7641,8 +7644,282 @@ body.dark-mode .st-rel-live-hi.gen {
   color: var(--fs-muted);
 }
 
+
+/* ==========================================================================
+   CONTROLADOR UNIVERSAL DE PANELES DE LA MESA (FIJO / AUTO / OCULTO / ZEN)
+   ========================================================================== */
+.ebi-top-layout-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 6px;
+  margin-right: 2px;
+  border-right: 1px solid var(--fs-border);
+}
+.ebi-top-side-btn.is-auto,
+.ebi-top-btm-btn.is-auto {
+  border-color: #0284c7 !important;
+  color: #0369a1 !important;
+  background: rgba(2, 132, 199, 0.08) !important;
+}
+body.dark-mode .ebi-top-side-btn.is-auto,
+body.dark-mode .ebi-top-btm-btn.is-auto {
+  color: #7dd3fc !important;
+  background: rgba(56, 189, 248, 0.14) !important;
+}
+.ebi-top-zen-btn.is-zen-on {
+  background: #0f172a !important;
+  color: #ffffff !important;
+  border-color: #0f172a !important;
+}
+body.dark-mode .ebi-top-zen-btn.is-zen-on {
+  background: #38bdf8 !important;
+  color: #0f172a !important;
+  border-color: #38bdf8 !important;
+}
+
+/* En Modo Zen también se recoge la barra puente superior para máximo espacio */
+.st-shell.ebi-zen-active .st-flow-bar,
+.st-shell.ebi-zen-active .st-walkthrough-box {
+  display: none !important;
+}
+
+/* Barra superior interna del Panel Lateral (.st-side-col) */
+.ebi-side-pinbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+  margin-bottom: 7px;
+  border-radius: 9px;
+  background: var(--fs-surface-alt);
+  border: 1px solid var(--fs-border);
+}
+.ebi-side-pinbar-lbl {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--fs-muted);
+}
+.ebi-side-pinbar-btns,
+.ebi-btm-bar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ebi-pctrl-btn {
+  border: 1px solid var(--fs-border);
+  background: var(--fs-surface);
+  color: var(--fs-muted);
+  font-size: 0.71rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+.ebi-pctrl-btn:hover {
+  border-color: var(--fs-primary);
+  color: var(--fs-primary);
+}
+.ebi-pctrl-btn.active {
+  background: var(--fs-primary);
+  border-color: var(--fs-primary);
+  color: #ffffff;
+}
+body.dark-mode .ebi-pctrl-btn.active {
+  background: #38bdf8;
+  border-color: #38bdf8;
+  color: #0f172a;
+}
+
+/* Panel lateral integrado DENTRO del módulo (.st-workspace): se desliza y autoajusta sin tapar nada */
+.st-workspace.ebi-side-pinned,
+.st-workspace.ebi-side-auto,
+.st-workspace.ebi-side-hidden {
+  display: flex !important;
+  align-items: flex-start;
+  gap: 16px;
+}
+.st-workspace.ebi-side-pinned > .st-main-col,
+.st-workspace.ebi-side-auto > .st-main-col,
+.st-workspace.ebi-side-hidden > .st-main-col {
+  flex: 1 1 0%;
+  min-width: 0;
+  transition: width 0.22s ease;
+}
+.st-workspace.ebi-side-pinned > .st-side-col,
+.st-workspace.ebi-side-auto > .st-side-col,
+.st-workspace.ebi-side-hidden > .st-side-col {
+  position: sticky;
+  top: 68px;
+  flex: 0 0 clamp(290px, 34%, 410px);
+  width: clamp(290px, 34%, 410px);
+  max-width: 410px;
+  min-width: 0;
+  overflow: visible;
+  transition: flex-basis 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+              width 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+              max-width 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+              opacity 0.18s ease,
+              transform 0.22s ease;
+}
+
+/* Estado contraído: el panel derecho se desplaza hacia la derecha y desaparece dentro del módulo */
+.st-workspace.ebi-side-auto:not(.ebi-drawer-open),
+.st-workspace.ebi-side-hidden:not(.ebi-drawer-open) {
+  gap: 8px;
+}
+.st-workspace.ebi-side-auto:not(.ebi-drawer-open) > .st-side-col,
+.st-workspace.ebi-side-hidden:not(.ebi-drawer-open) > .st-side-col {
+  flex: 0 0 0px !important;
+  width: 0 !important;
+  max-width: 0 !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  opacity: 0;
+  transform: translateX(18px);
+  overflow: hidden !important;
+  pointer-events: none;
+  max-height: 0;
+}
+
+/* Pestaña vertical compacta integrada dentro del borde derecho del módulo */
+.ebi-side-rail {
+  display: none;
+  position: sticky;
+  top: 68px;
+  flex: 0 0 34px;
+  width: 34px;
+  padding: 12px 4px;
+  border-radius: 10px;
+  border: 1px solid var(--fs-border);
+  background: var(--fs-surface);
+  color: var(--fs-primary);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  cursor: pointer;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+.st-workspace.ebi-side-auto:not(.ebi-drawer-open) > .ebi-side-rail,
+.st-workspace.ebi-side-hidden:not(.ebi-drawer-open) > .ebi-side-rail {
+  display: flex;
+}
+.ebi-side-rail:hover {
+  background: var(--fs-surface-alt);
+  border-color: var(--fs-primary);
+  transform: translateX(-2px);
+}
+.ebi-reh-arrow {
+  font-size: 1.05rem;
+  font-weight: 900;
+  line-height: 1;
+}
+.ebi-reh-text {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  transform: rotate(180deg);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+.ebi-reh-badge {
+  font-size: 0.6rem;
+  font-weight: 800;
+  padding: 2px 4px;
+  border-radius: 5px;
+  background: rgba(2, 132, 199, 0.12);
+  color: #0369a1;
+}
+body.dark-mode .ebi-reh-badge {
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+}
+
+@media (max-width: 1020px) {
+  .st-workspace.ebi-side-pinned,
+  .st-workspace.ebi-side-auto,
+  .st-workspace.ebi-side-hidden {
+    flex-direction: column !important;
+  }
+  .st-workspace.ebi-side-pinned > .st-side-col,
+  .st-workspace.ebi-side-auto.ebi-drawer-open > .st-side-col,
+  .st-workspace.ebi-side-hidden.ebi-drawer-open > .st-side-col {
+    position: static;
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: 100%;
+  }
+  .ebi-side-rail {
+    position: static;
+    width: 100%;
+    flex: 0 0 auto;
+    flex-direction: row;
+    justify-content: center;
+    padding: 7px 12px;
+  }
+  .ebi-reh-text {
+    writing-mode: horizontal-tb;
+    transform: none;
+  }
+}
+
+/* Paneles Inferiores Plegables (Registro Vivo, Cuadernos y Resúmenes) */
+.st-workspace .ebi-btm-card {
+  transition: padding 0.16s ease;
+}
+.st-workspace .ebi-btm-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.st-workspace .ebi-btm-bar-title {
+  display: none;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--fs-ink);
+  cursor: pointer;
+  min-width: 0;
+  flex: 1;
+}
+.st-workspace .ebi-btm-chevron {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+.st-workspace .ebi-btm-card.is-collapsed {
+  padding-top: 9px !important;
+  padding-bottom: 9px !important;
+}
+.st-workspace .ebi-btm-card.is-collapsed > .ebi-btm-bar {
+  justify-content: space-between;
+  margin-bottom: 0;
+  cursor: pointer;
+}
+.st-workspace .ebi-btm-card.is-collapsed > .ebi-btm-bar .ebi-btm-bar-title {
+  display: flex;
+}
+.st-workspace .ebi-btm-card.is-collapsed > .ebi-btm-body {
+  display: none !important;
+}
+.st-workspace .ebi-btm-card.is-auto-mode.is-collapsed {
+  border-style: dashed;
+}
+
 </style>
-    <style data-inlined="./curso-markup/markup-studio.css">
+    <!-- INLINED CSS: curso-markup/markup-studio.css -->
+<style>
 /* ============================================================================
    ESTILOS DEL TALLER PRÁCTICO MARKUP (LOS 7 LENTES) — MODO CLARO Y OSCURO
    Complementa fraseo-studio.css manteniendo identidad ejecutiva unificada
@@ -8153,7 +8430,8 @@ body.dark-mode .section .st-modal h3 {
 }
 
 </style>
-    <style data-inlined="./curso-arcing/arcing-studio.css">
+    <!-- INLINED CSS: curso-arcing/arcing-studio.css -->
+<style>
 /* ============================================================================
    ESTILOS DEL TALLER DE ARQUEO BÍBLICO (ARCING STUDIO — ARCOS CURVOS SVG)
    Modo Claro y Modo Oscuro unificados con fraseo-studio.css
@@ -8270,7 +8548,8 @@ body.dark-mode .arc-prop-row.is-main-winner {
 }
 
 </style>
-    <style data-inlined="./curso-grammar/diagramming-studio.css">
+    <!-- INLINED CSS: curso-grammar/diagramming-studio.css -->
+<style>
 /* ============================================================================
    TALLER DE DIAGRAMACIÓN SINTÁCTICA (DIAGRAMMING — REED-KELLOGG / BASDIAG)
    + BARRA DE FLUJO CONTINUO COMPARTIDA (.st-flow-bar) PARA TODA LA MESA
@@ -9014,11 +9293,13 @@ body.dark-mode .ebi-auth-input {
     <div id="quickJumpsPopover" class="quick-jumps-popover" role="menu">
         <div class="quick-jumps-title"><i data-ebi-icon="zap" data-size="14"></i> Accesos Directos</div>
         <div class="quick-jumps-group-lbl">Mesa de Trabajo (Talleres)</div>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra'); closeQuickJumps();"><span><i data-ebi-icon="pen-tool" data-size="14"></i> Pizarra Bíblica</span><span>Taller 1</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-markup'); closeQuickJumps();"><span><i data-ebi-icon="scan-eye" data-size="14"></i> Estudio Markup (7 Lentes)</span><span>Taller 2</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-herramientas'); closeQuickJumps();"><span><i data-ebi-icon="indent" data-size="14"></i> Fraseo (DIALS)</span><span>Taller 3</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-arcing'); closeQuickJumps();"><span><i data-ebi-icon="spline" data-size="14"></i> Arqueo / Arcing (Arcos Curvos)</span><span>Taller 4</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-diagramming'); closeQuickJumps();"><span><i data-ebi-icon="network" data-size="14"></i> Diagramming (Gramática)</span><span>Taller 5</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-morfologia'); closeQuickJumps();"><span><i data-ebi-icon="palette" data-size="14"></i> 1. Morfología (9 Colores)</span><span>Taller 1</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-markup'); closeQuickJumps();"><span><i data-ebi-icon="scan-eye" data-size="14"></i> 2. Estudio Markup (7 Lentes)</span><span>Taller 2</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-herramientas'); closeQuickJumps();"><span><i data-ebi-icon="indent" data-size="14"></i> 3. Fraseo (DIALS)</span><span>Taller 3</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-arcing'); closeQuickJumps();"><span><i data-ebi-icon="spline" data-size="14"></i> 4. Arqueo / Arcing (Arcos Curvos)</span><span>Taller 4</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-diagramming'); closeQuickJumps();"><span><i data-ebi-icon="network" data-size="14"></i> 5. Diagramming (Gramática)</span><span>Taller 5</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-ai'); closeQuickJumps();"><span><i data-ebi-icon="sparkles" data-size="14"></i> 6. Asistente Exegético IA</span><span>Taller 6</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra'); closeQuickJumps();"><span><i data-ebi-icon="pen-tool" data-size="14"></i> Pizarra Libre (Biblias/PDF)</span><span>Pizarra</span></button>
         <div class="quick-jumps-group-lbl">Cursos Oficiales EQUIP</div>
         <button type="button" class="quick-jump-item" onclick="goToShortcut('pasoMarkup', 'paso1-explicacion-markup'); closeQuickJumps();"><span><i data-ebi-icon="graduation-cap" data-size="14"></i> Curso Markup (11 Lecc. / 7 Lentes)</span><span>Paso 2</span></button>
         <button type="button" class="quick-jump-item" onclick="goToShortcut('paso2', 'paso2-dials'); closeQuickJumps();"><span><i data-ebi-icon="graduation-cap" data-size="14"></i> Curso DIALS (10 Lecc.)</span><span>Paso 3.1</span></button>
@@ -9054,12 +9335,13 @@ body.dark-mode .ebi-auth-input {
                     <span class="sb-chevron"><i data-ebi-icon="chevron-down" data-size="13"></i></span>
                 </button>
                 <div class="sidebar-sublist">
-                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-pizarra" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra')"><i data-ebi-icon="pen-tool" data-size="13"></i> 1. Pizarra Libre (Biblias/PDF)</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-morfologia" onclick="goToShortcut('mesaInteractiva', 'mesa-morfologia')"><i data-ebi-icon="palette" data-size="13"></i> 1. Morfología (9 Colores)</button>
                     <button type="button" class="sidebar-sub-btn" data-subtab="mesa-markup" onclick="goToShortcut('mesaInteractiva', 'mesa-markup')"><i data-ebi-icon="scan-eye" data-size="13"></i> 2. Estudio Markup (7 Lentes)</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-herramientas" onclick="goToShortcut('mesaInteractiva', 'mesa-herramientas')"><i data-ebi-icon="indent" data-size="13"></i> 3. Fraseo DIALS, Colores y Notas</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-herramientas" onclick="goToShortcut('mesaInteractiva', 'mesa-herramientas')"><i data-ebi-icon="indent" data-size="13"></i> 3. Fraseo DIALS</button>
                     <button type="button" class="sidebar-sub-btn" data-subtab="mesa-arcing" onclick="goToShortcut('mesaInteractiva', 'mesa-arcing')"><i data-ebi-icon="spline" data-size="13"></i> 4. Arqueo / Arcing (Arcos Curvos)</button>
                     <button type="button" class="sidebar-sub-btn" data-subtab="mesa-diagramming" onclick="goToShortcut('mesaInteractiva', 'mesa-diagramming')"><i data-ebi-icon="network" data-size="13"></i> 5. Diagramming (Gramática)</button>
                     <button type="button" class="sidebar-sub-btn" data-subtab="mesa-ai" onclick="goToShortcut('mesaInteractiva', 'mesa-ai')"><i data-ebi-icon="sparkles" data-size="13"></i> 6. Asistente Exegético IA</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-pizarra" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra')"><i data-ebi-icon="pen-tool" data-size="13"></i> Pizarra Libre (Biblias/PDF)</button>
                 </div>
             </div>
         </nav>
@@ -9195,11 +9477,12 @@ body.dark-mode .ebi-auth-input {
                 <p>Academia Inductiva de 7 Pasos y Mesa de Trabajo Integrada (Método John Piper &amp; Biblearc)</p>
             </div>
             <div style="display:flex;gap:7px;flex-wrap:wrap;">
+                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-morfologia')"><i data-ebi-icon="palette" data-size="13"></i> 1. Morfología (9 Colores)</button>
+                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-markup')"><i data-ebi-icon="scan-eye" data-size="13"></i> 2. Markup (7 Lentes)</button>
+                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-herramientas')"><i data-ebi-icon="indent" data-size="13"></i> 3. Fraseo (DIALS)</button>
+                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-arcing')"><i data-ebi-icon="spline" data-size="13"></i> 4. Arcing</button>
+                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-diagramming')"><i data-ebi-icon="network" data-size="13"></i> 5. Diagramming</button>
                 <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra')"><i data-ebi-icon="pen-tool" data-size="13"></i> Pizarra</button>
-                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-markup')"><i data-ebi-icon="scan-eye" data-size="13"></i> Markup (7 Lentes)</button>
-                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-herramientas')"><i data-ebi-icon="indent" data-size="13"></i> Fraseo (DIALS)</button>
-                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-arcing')"><i data-ebi-icon="spline" data-size="13"></i> Arcing (Curvas)</button>
-                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-diagramming')"><i data-ebi-icon="network" data-size="13"></i> Diagramming</button>
                 <button type="button" class="shortcut-btn" onclick="openRefDrawer('colores')"><i data-ebi-icon="bookmark" data-size="13"></i> Chuleta de Referencia</button>
             </div>
         </div>
@@ -9230,17 +9513,19 @@ body.dark-mode .ebi-auth-input {
 
             <div class="sub-tabs-container">
                 <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn active"
-                    onclick="openSubTab(event, 'mesa-pizarra', 'mesa-tab')"><i data-ebi-icon="pen-tool" data-size="14"></i> 1. Pizarra Libre</button>
+                    onclick="openSubTab(event, 'mesa-morfologia', 'mesa-tab')"><i data-ebi-icon="palette" data-size="14"></i> 1. Morfología (9 Colores)</button>
                 <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
                     onclick="openSubTab(event, 'mesa-markup', 'mesa-tab')"><i data-ebi-icon="scan-eye" data-size="14"></i> 2. Estudio Markup (7 Lentes)</button>
                 <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
-                    onclick="openSubTab(event, 'mesa-herramientas', 'mesa-tab')"><i data-ebi-icon="indent" data-size="14"></i> 3. Fraseo DIALS y 9 Colores</button>
+                    onclick="openSubTab(event, 'mesa-herramientas', 'mesa-tab')"><i data-ebi-icon="indent" data-size="14"></i> 3. Fraseo DIALS</button>
                 <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
                     onclick="openSubTab(event, 'mesa-arcing', 'mesa-tab')"><i data-ebi-icon="spline" data-size="14"></i> 4. Arqueo / Arcing</button>
                 <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
                     onclick="openSubTab(event, 'mesa-diagramming', 'mesa-tab')"><i data-ebi-icon="network" data-size="14"></i> 5. Diagramming</button>
                 <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
                     onclick="openSubTab(event, 'mesa-ai', 'mesa-tab')"><i data-ebi-icon="sparkles" data-size="14"></i> 6. Asistente Exegético IA</button>
+                <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
+                    onclick="openSubTab(event, 'mesa-pizarra', 'mesa-tab')"><i data-ebi-icon="pen-tool" data-size="14"></i> Pizarra Libre (PDF)</button>
             </div>
 
             <!-- BARRA UNIVERSAL DE PASAJE BÍBLICO Y CONTINUIDAD (COMPARTIDA PARA LOS 6 MÓDULOS) -->
@@ -9339,7 +9624,7 @@ body.dark-mode .ebi-auth-input {
                 <input type="number" id="bibleVerseEnd" class="passage-num-ctrl" min="1" max="200" value="14" placeholder="Fin" aria-label="Versículo final">
 
                 <button type="button" id="btnLoadPassageText" class="passage-btn-load" title="Cargar este pasaje directamente en el módulo actual desde tus 9 Biblias locales">
-                    <i data-ebi-icon="download" data-size="14"></i> <span>Cargar a Pizarra</span>
+                    <i data-ebi-icon="download" data-size="14"></i> <span>Cargar a Morfología</span>
                 </button>
 
                 <button type="button" id="btnPullPrevModulePassage" class="passage-btn-prev" onclick="if(window.EBIWorkspaceBridge) EBIWorkspaceBridge.pullFromPreviousModule()" title="Traer automáticamente el texto bíblico del módulo anterior" style="display:none;">
@@ -9359,8 +9644,13 @@ body.dark-mode .ebi-auth-input {
                 </div>
             </div>
 
-            <!-- PESTAÑA 1: PIZARRA INTERACTIVA COMPLETA (9 BIBLIAS + 14 MARCAS + CANVAS + PDF) -->
-            <div id="mesa-pizarra" class="sub-tab-content mesa-tab-content mesaInteractiva-content active">
+            <!-- PESTAÑA 1: ESTUDIO MORFOLOGÍA Y 9 COLORES GRAMATICALES (AUTO-COLOREADO OFFLINE + REGISTRO VIVO) -->
+            <div id="mesa-morfologia" class="sub-tab-content mesa-tab-content mesaInteractiva-content active">
+                <div id="morphologyGuidedStudioMount"></div>
+            </div>
+
+            <!-- PESTAÑA EXTRA: PIZARRA INTERACTIVA COMPLETA (9 BIBLIAS + 14 MARCAS + CANVAS + PDF) -->
+            <div id="mesa-pizarra" class="sub-tab-content mesa-tab-content mesaInteractiva-content">
                 <div class="pz-root" id="pzRoot">
                     <div class="pz-subnav-bar">
                         <div class="pz-subnav-left">
@@ -9881,7 +10171,12 @@ body.dark-mode .ebi-auth-input {
         </section>
 
         <section id="paso1" class="section">
-            <h2>🔍 Paso 1: Fundamentos, Morfología y Guía de 9 Colores</h2>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px;">
+                <h2 style="margin:0;">🔍 Paso 1: Fundamentos, Morfología y Guía de 9 Colores</h2>
+                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-morfologia')" title="Practicar Morfología y Auto-colorear Gramática en el Paso 1 de la Mesa de Trabajo">
+                    <i data-ebi-icon="palette" data-size="14"></i> Practicar en Mesa · 1. Morfología (9 Colores) →
+                </button>
+            </div>
 
             <div class="sub-tabs-container">
                 <button type="button" class="sub-tab-btn paso1-btn active" onclick="openSubTab(event, 'paso1-intro', 'paso1')">🎯 1. Fundamentos, Mapa EBI y Observación</button>
@@ -11249,7 +11544,8 @@ body.dark-mode .ebi-auth-input {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Guía de Marcaje Exegético (Biblearc)</title>
-    <style data-inlined="./iframe-style.css">
+    <!-- INLINED CSS: iframe-style.css -->
+<style>
 body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             line-height: 1.6;
@@ -11970,7 +12266,8 @@ body {
 
 </div>
 
-<script data-inlined="./iframe-script.js">
+<!-- INLINED JS: iframe-script.js -->
+<script>
 document.addEventListener('mouseover', function (e) {
         const target = e.target.closest('.info-icon');
         if (target) {
@@ -13785,7 +14082,8 @@ document.addEventListener('mouseover', function (e) {
 
     <div class="pz-status-toast" id="pzStatusToast" role="status" aria-live="polite"></div>
 
-    <script data-inlined="./curso-fraseo/data/meta.js">
+    <!-- INLINED JS: curso-fraseo/data/meta.js -->
+<script>
 window.COURSE_META = {
   "title": "Phrasing: Trazando los Argumentos de las Escrituras",
   "subtitle": "Curso completo de Biblearc EQUIP adaptado al español (100% Offline)",
@@ -13849,7 +14147,8 @@ window.COURSE_META = {
 window.COURSE_LESSONS = window.COURSE_LESSONS || {};
 
 </script>
-    <script data-inlined="./curso-fraseo/data/leccion-01.js">
+    <!-- INLINED JS: curso-fraseo/data/leccion-01.js -->
+<script>
 window.COURSE_LESSONS = window.COURSE_LESSONS || {};
 window.COURSE_LESSONS[1] = {
   "id": 1,
@@ -14759,7 +15058,8 @@ window.COURSE_LESSONS[1] = {
 };
 
 </script>
-    <script data-inlined="./curso-fraseo/data/leccion-02.js">
+    <!-- INLINED JS: curso-fraseo/data/leccion-02.js -->
+<script>
 window.COURSE_LESSONS = window.COURSE_LESSONS || {};
 window.COURSE_LESSONS[2] = {
   "id": 2,
@@ -15556,7 +15856,8 @@ window.COURSE_LESSONS[2] = {
 };
 
 </script>
-    <script data-inlined="./curso-fraseo/data/leccion-03.js">
+    <!-- INLINED JS: curso-fraseo/data/leccion-03.js -->
+<script>
 window.COURSE_LESSONS = window.COURSE_LESSONS || {};
 window.COURSE_LESSONS[3] = {
   "id": 3,
@@ -16133,7 +16434,8 @@ window.COURSE_LESSONS[3] = {
 };
 
 </script>
-    <script data-inlined="./curso-fraseo/data/leccion-04.js">
+    <!-- INLINED JS: curso-fraseo/data/leccion-04.js -->
+<script>
 window.COURSE_LESSONS = window.COURSE_LESSONS || {};
 window.COURSE_LESSONS[4] = {
   "id": 4,
@@ -17122,7 +17424,8 @@ window.COURSE_LESSONS[4] = {
 };
 
 </script>
-    <script data-inlined="./curso-fraseo/data/leccion-05.js">
+    <!-- INLINED JS: curso-fraseo/data/leccion-05.js -->
+<script>
 window.COURSE_LESSONS = window.COURSE_LESSONS || {};
 window.COURSE_LESSONS[5] = {
   "id": 5,
@@ -17886,7 +18189,8 @@ window.COURSE_LESSONS[5] = {
 };
 
 </script>
-    <script data-inlined="./curso-fraseo/data/leccion-06.js">
+    <!-- INLINED JS: curso-fraseo/data/leccion-06.js -->
+<script>
 window.COURSE_LESSONS = window.COURSE_LESSONS || {};
 window.COURSE_LESSONS[6] = {
   "id": 6,
@@ -18321,7 +18625,8 @@ window.COURSE_LESSONS[6] = {
 };
 
 </script>
-    <script data-inlined="./curso-fraseo/data/leccion-07.js">
+    <!-- INLINED JS: curso-fraseo/data/leccion-07.js -->
+<script>
 window.COURSE_LESSONS = window.COURSE_LESSONS || {};
 window.COURSE_LESSONS[7] = {
   "id": 7,
@@ -19026,7 +19331,8 @@ window.COURSE_LESSONS[7] = {
 };
 
 </script>
-    <script data-inlined="./curso-fraseo/data/leccion-08.js">
+    <!-- INLINED JS: curso-fraseo/data/leccion-08.js -->
+<script>
 window.COURSE_LESSONS = window.COURSE_LESSONS || {};
 window.COURSE_LESSONS[8] = {
   "id": 8,
@@ -19644,7 +19950,8 @@ window.COURSE_LESSONS[8] = {
 };
 
 </script>
-    <script data-inlined="./curso-fraseo/data/leccion-09.js">
+    <!-- INLINED JS: curso-fraseo/data/leccion-09.js -->
+<script>
 window.COURSE_LESSONS = window.COURSE_LESSONS || {};
 window.COURSE_LESSONS[9] = {
   "id": 9,
@@ -20416,7 +20723,8 @@ window.COURSE_LESSONS[9] = {
 };
 
 </script>
-    <script data-inlined="./curso-fraseo/data/leccion-10.js">
+    <!-- INLINED JS: curso-fraseo/data/leccion-10.js -->
+<script>
 window.COURSE_LESSONS = window.COURSE_LESSONS || {};
 window.COURSE_LESSONS[10] = {
   "id": 10,
@@ -20781,7 +21089,8 @@ window.COURSE_LESSONS[10] = {
 };
 
 </script>
-    <script data-inlined="./curso-fraseo/data/phrasing-knowledge.js">
+    <!-- INLINED JS: curso-fraseo/data/phrasing-knowledge.js -->
+<script>
 // Base Pedagógica Completa (Lecciones 1–10) y Motor Gramatical Heurístico 100% Offline
 window.PHRASING_KNOWLEDGE = (function () {
   const PASSES = [
@@ -20928,6 +21237,7 @@ window.PHRASING_KNOWLEDGE = (function () {
     {
       id: 'Unmarked',
       es: 'Sin marca (No marcada)',
+      short: 'Sin marca',
       en: 'Unmarked',
       group: 'Verbal',
       color: '#334155',
@@ -20941,6 +21251,7 @@ window.PHRASING_KNOWLEDGE = (function () {
     {
       id: 'Conjunction',
       es: 'Conjunción',
+      short: 'Conjunción',
       en: 'Conjunction',
       group: 'Verbal / Coordinada',
       color: '#1d4ed8',
@@ -20954,6 +21265,7 @@ window.PHRASING_KNOWLEDGE = (function () {
     {
       id: 'Participle',
       es: 'Participio / Gerundio',
+      short: 'Participio',
       en: 'Participle',
       group: 'Verbal',
       color: '#7c3aed',
@@ -20967,9 +21279,10 @@ window.PHRASING_KNOWLEDGE = (function () {
     {
       id: 'Infinitive',
       es: 'Infinitivo',
+      short: 'Infinitivo',
       en: 'Infinitive',
       group: 'Verbal',
-      color: '#9333ea',
+      color: '#db2777',
       shortDesc: 'Frase verbal encabezada por un verbo en infinitivo (-ar, -er, -ir / «to + verbo»).',
       spotEs: 'Verbo terminado en -ar, -er, -ir (a menudo precedido por «a» o «para» con fuerza verbal: «para dar…», «dar gracias»).',
       spotEn: 'Starts with «to + verb» («to give thanks», «to make war», «not to be quickly shaken»).',
@@ -20980,9 +21293,10 @@ window.PHRASING_KNOWLEDGE = (function () {
     {
       id: 'Relative',
       es: 'Relativa',
+      short: 'Relativa',
       en: 'Relative',
       group: 'Verbal',
-      color: '#0284c7',
+      color: '#16a34a',
       shortDesc: 'Cláusula introducida por un pronombre o adverbio relativo que describe a un sustantivo antecedente (referente).',
       spotEs: 'Inicia con «que» (cuando equivale a «el cual/la cual» tras un sustantivo), «quien/quienes», «el cual/los cuales», «cuyo», «donde».',
       spotEn: 'Starts with who, whom, whose, which, whoever, where, or «that» modifying a preceding noun.',
@@ -20993,6 +21307,7 @@ window.PHRASING_KNOWLEDGE = (function () {
     {
       id: 'Prepositional',
       es: 'Preposicional',
+      short: 'Preposicional',
       en: 'Prepositional',
       group: 'No verbal',
       color: '#0d9488',
@@ -21006,9 +21321,10 @@ window.PHRASING_KNOWLEDGE = (function () {
     {
       id: 'Appositional',
       es: 'Aposicional',
+      short: 'Aposicional',
       en: 'Appositional',
       group: 'No verbal',
-      color: '#d97706',
+      color: '#ea580c',
       shortDesc: 'Sustantivo o grupo nominal adyacente a otro sustantivo que renombra o especifica a la misma persona o cosa.',
       spotEs: 'Renombra inmediatamente al sustantivo anterior («en Dios, nuestro Padre», «Pablo, siervo de Jesucristo»).',
       spotEn: 'Renames an adjacent noun («in God our Father», «before the Lord your God»).',
@@ -21019,6 +21335,7 @@ window.PHRASING_KNOWLEDGE = (function () {
     {
       id: 'Substantival',
       es: 'Sustantival',
+      short: 'Sustantival',
       en: 'Substantival',
       group: 'Verbal como Sustantivo',
       color: '#ca8a04',
@@ -21032,6 +21349,7 @@ window.PHRASING_KNOWLEDGE = (function () {
     {
       id: 'Genitive',
       es: 'Genitiva («de / del»)',
+      short: 'Genitiva',
       en: 'Genitive',
       group: 'No verbal (Genitivo)',
       color: '#2563eb',
@@ -22210,7 +22528,8 @@ window.PhrasingOfflineEngine = (function () {
 })();
 
 </script>
-    <script data-inlined="./curso-fraseo/data/offline-linguistics.js">
+    <!-- INLINED JS: curso-fraseo/data/offline-linguistics.js -->
+<script>
 // ============================================================================
 // MOTOR LINGÜÍSTICO, MORFOLÓGICO Y SINTÁCTICO 100% OFFLINE (ESPAÑOL BÍBLICO + EN)
 // Diseñado específicamente para Exégesis Bíblica Inductiva y Fraseo DIALS (Modo A)
@@ -23538,7 +23857,8 @@ window.ExegesisLinguistics = (function () {
 })();
 
 </script>
-    <script data-inlined="./gramatica.js">
+    <!-- INLINED JS: gramatica.js -->
+<script>
 // =============================================================================
 // LÓGICA Y BASE DE DATOS DE LA HERRAMIENTA GRAMATICAL
 // =============================================================================
@@ -24347,7 +24667,8 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 </script>
-    <script data-inlined="./ai-engine.js">
+    <!-- INLINED JS: ai-engine.js -->
+<script>
 // =========================================================================
 // MOTOR DE INTELIGENCIA ARTIFICIAL GEMINI - ASISTENTE EXEGÉTICO EBI (5 ETAPAS)
 // Alineado 100% con los 5 Pasos de la Guía EBI, DIALS (9 Frases, 3 Flechas,
@@ -25047,7 +25368,8 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 </script>
-    <script data-inlined="./js/pdf-offline-reader.js">
+    <!-- INLINED JS: js/pdf-offline-reader.js -->
+<script>
 // ============================================================================
 // Lector de PDF 100% Offline (JavaScript Puro + DecompressionStream nativo)
 // Extrae texto seleccionable de archivos PDF sin requerir conexión a internet.
@@ -25248,7 +25570,8 @@ document.addEventListener('DOMContentLoaded', () => {
 })(window);
 
 </script>
-    <script data-inlined="./pizarra.js">
+    <!-- INLINED JS: pizarra.js -->
+<script>
 // ============================================================================
 // MÓDULO PIZARRA INTERACTIVA DE TEXTOS Y VERSÍCULOS (INTEGRADO EN MESA DE TRABAJO)
 // Incluye: 9 Biblias locales (biblias/), PDF/MD/TXT offline (js/), Capa 1
@@ -27412,7 +27735,8 @@ document.addEventListener('DOMContentLoaded', () => {
 })();
 
 </script>
-    <script data-inlined="./script.js">
+    <!-- INLINED JS: script.js -->
+<script>
 // ============================================================================
 // SISTEMA ICONOGRÁFICO VECTORIAL SAAS OFFLINE (EBIIcons — Monoline 1.85px)
 // Sustituye emojis de interfaz por iconos SVG uniformes (currentColor) sin CDN
@@ -27560,6 +27884,9 @@ document.addEventListener('DOMContentLoaded', () => {
         document.querySelectorAll('.sidebar-sub-btn').forEach(sb => {
             sb.classList.toggle('active-sub', sb.getAttribute('data-subtab') === tabId);
         });
+        if (tabId === 'mesa-morfologia' && window.MorphologyStudio && typeof window.MorphologyStudio.render === 'function') {
+            setTimeout(() => window.MorphologyStudio.render(), 40);
+        }
         if (tabId === 'mesa-markup' && window.MarkupStudio && typeof window.MarkupStudio.render === 'function') {
             setTimeout(() => window.MarkupStudio.render(), 40);
         }
@@ -27799,7 +28126,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (btnLoadText) {
             btnLoadText.addEventListener('click', async () => {
                 const activeTabEl = document.querySelector('.mesa-tab-content.active');
-                const activeTabId = activeTabEl ? activeTabEl.id : 'mesa-pizarra';
+                const activeTabId = activeTabEl ? activeTabEl.id : 'mesa-morfologia';
                 const parts    = bookSelect.value.split('|');
                 const bookName = parts[0];
                 const testament = parts[1];
@@ -27877,7 +28204,11 @@ document.addEventListener('DOMContentLoaded', () => {
                             window.EBIWorkspaceBridge.saveShared({ ref: fullRef, rawText: plainVerses, bibleMeta });
                         }
 
-                        if (activeTabId === 'mesa-markup') {
+                        if (activeTabId === 'mesa-morfologia') {
+                            if (window.MorphologyStudio && typeof window.MorphologyStudio.loadExternalPassage === 'function') {
+                                window.MorphologyStudio.loadExternalPassage({ ref: fullRef, rawText: plainVerses, bibleMeta, autoColor: false });
+                            }
+                        } else if (activeTabId === 'mesa-markup') {
                             if (window.MarkupStudio && typeof window.MarkupStudio.loadExternalPassage === 'function') {
                                 window.MarkupStudio.loadExternalPassage({ ref: fullRef, rawText: plainVerses, bibleMeta, autoPreMark: false });
                             }
@@ -27937,7 +28268,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     btnLoadText.style.opacity = '1';
                     if (window.EBIWorkspaceBridge && typeof window.EBIWorkspaceBridge.syncUniversalBarForTab === 'function') {
                         const curTab = document.querySelector('.mesa-tab-content.active');
-                        window.EBIWorkspaceBridge.syncUniversalBarForTab(curTab ? curTab.id : 'mesa-pizarra');
+                        window.EBIWorkspaceBridge.syncUniversalBarForTab(curTab ? curTab.id : 'mesa-morfologia');
                     }
                 }, 2200);
             });
@@ -29233,6 +29564,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (window.PhrasingStudio && typeof window.PhrasingStudio.refreshPalette === 'function') {
             window.PhrasingStudio.refreshPalette();
         }
+        if (window.MorphologyStudio && typeof window.MorphologyStudio.render === 'function') {
+            window.MorphologyStudio.render();
+        }
     };
 
     // Exportar paleta para uso de ai-engine.js
@@ -29983,12 +30317,13 @@ function renderDrawerTab(tabKey) {
 }
 
 const CMD_TARGETS = [
-    { label: '🎨 1. Pizarra Libre (Biblias, PDF y Dibujo)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-pizarra' },
+    { label: '🎨 1. Morfología y 9 Colores Gramaticales (Auto-colorear Offline)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-morfologia' },
     { label: '🔭 2. Estudio Markup (Los 7 Lentes — Offline e IA)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-markup' },
-    { label: '📐 3. Fraseo DIALS, 9 Colores, Strong y Notas', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-herramientas' },
+    { label: '📐 3. Fraseo DIALS (9 Tipos de Frases, 27 Relaciones y 19 Genitivos)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-herramientas' },
     { label: '🏹 4. Arqueo / Arcing (Arcos Curvos — Offline e IA)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-arcing' },
     { label: '🔬 5. Diagramming (Gramática Reed-Kellogg / BASDIAG)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-diagramming' },
     { label: '🧠 6. Asistente Exegético IA (5 Etapas)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-ai' },
+    { label: '🖊️ Pizarra Libre (Biblias, PDF y Dibujo)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-pizarra' },
     { label: '🔍 Búsqueda Gramatical y Referencia', tag: 'Buscador', step: 'herramientaGramatical', sub: '' },
     { label: '🎯 1.1 Fundamentos, Mapa EBI y Observación Básica', tag: 'Paso 1', step: 'paso1', sub: 'paso1-intro' },
     { label: '📚 1.2 Morfología (Categorías Gramaticales)', tag: 'Paso 1', step: 'paso1', sub: 'paso1-teoria' },
@@ -30399,6 +30734,10 @@ window.EBIWorkspaceBridge = (function () {
 
     function getPassageFromSource(sourceId) {
         try {
+            if (sourceId === 'morphology' && window.MorphologyStudio && window.MorphologyStudio.getState) {
+                const s = window.MorphologyStudio.getState();
+                if (s && s.rawText) return { ref: s.passageRef, rawText: s.rawText, bibleMeta: s.bibleMeta || null };
+            }
             if (sourceId === 'pizarra' && window.EBIPizarraAPI && typeof window.EBIPizarraAPI.getCurrentPassagePayload === 'function') {
                 const p = window.EBIPizarraAPI.getCurrentPassagePayload();
                 if (p && p.rawText) return p;
@@ -30442,7 +30781,13 @@ window.EBIWorkspaceBridge = (function () {
             if (closeBtn) closeBtn.click();
         }
 
-        if (targetTab === 'mesa-pizarra') {
+        if (targetTab === 'mesa-morfologia') {
+            if (window.MorphologyStudio && typeof window.MorphologyStudio.loadExternalPassage === 'function') {
+                window.MorphologyStudio.loadExternalPassage({ ref, rawText, bibleMeta: bm, autoColor: false });
+            }
+            if (typeof window.goToShortcut === 'function') window.goToShortcut('mesaInteractiva', 'mesa-morfologia');
+            showToast(`🎨 «${ref}» cargado en 1. Morfología (9 Colores)`);
+        } else if (targetTab === 'mesa-pizarra') {
             if (window.EBIPizarraAPI && typeof window.EBIPizarraAPI.loadRawPassage === 'function') {
                 window.EBIPizarraAPI.loadRawPassage({ ref, rawText, bibleMeta: bm });
             }
@@ -30494,54 +30839,61 @@ window.EBIWorkspaceBridge = (function () {
     }
 
     const TAB_BAR_CONFIG = {
-        'mesa-pizarra': {
-            loadLabel: 'Cargar a Pizarra',
-            loadTitle: 'Cargar este pasaje directamente en Pizarra Libre (usa tu configuración de bloques y formato)',
+        'mesa-morfologia': {
+            loadLabel: 'Cargar a Morfología',
+            loadTitle: 'Cargar este pasaje directamente en 1. Morfología (9 Colores Gramaticales)',
             prevChain: [],
             prevLabel: ''
         },
         'mesa-markup': {
             loadLabel: 'Cargar a Markup',
-            loadTitle: 'Cargar este pasaje independiente en Estudio Markup (7 Lentes)',
-            prevChain: ['pizarra'],
-            prevLabel: 'Traer de Pizarra'
+            loadTitle: 'Cargar este pasaje independiente en 2. Estudio Markup (7 Lentes)',
+            prevChain: ['morphology', 'pizarra'],
+            prevLabel: 'Traer de Morfología'
         },
         'mesa-herramientas': {
             loadLabel: 'Cargar a Fraseo',
-            loadTitle: 'Cargar este pasaje independiente en Fraseo DIALS',
-            prevChain: ['markup', 'pizarra'],
+            loadTitle: 'Cargar este pasaje independiente en 3. Fraseo DIALS',
+            prevChain: ['markup', 'morphology', 'pizarra'],
             prevLabel: 'Traer de Markup'
         },
         'mesa-arcing': {
             loadLabel: 'Cargar a Arcing',
-            loadTitle: 'Cargar este pasaje independiente en Arqueo / Arcing',
-            prevChain: ['phrasing', 'markup', 'pizarra'],
+            loadTitle: 'Cargar este pasaje independiente en 4. Arqueo / Arcing',
+            prevChain: ['phrasing', 'markup', 'morphology', 'pizarra'],
             prevLabel: 'Traer de Fraseo'
         },
         'mesa-diagramming': {
             loadLabel: 'Cargar a Diagramming',
-            loadTitle: 'Cargar este pasaje independiente en Diagramming (listo para diagramar)',
-            prevChain: ['arcing', 'phrasing', 'markup', 'pizarra'],
+            loadTitle: 'Cargar este pasaje independiente en 5. Diagramming (listo para diagramar)',
+            prevChain: ['arcing', 'phrasing', 'markup', 'morphology', 'pizarra'],
             prevLabel: 'Traer de Arcing'
         },
         'mesa-ai': {
             loadLabel: 'Cargar a Asistente IA',
             loadTitle: 'Cargar este pasaje independiente al cuadro de análisis del Asistente Exegético IA',
-            prevChain: ['diagramming', 'arcing', 'phrasing', 'markup', 'pizarra'],
+            prevChain: ['diagramming', 'arcing', 'phrasing', 'markup', 'morphology', 'pizarra'],
             prevLabel: 'Traer del paso anterior'
+        },
+        'mesa-pizarra': {
+            loadLabel: 'Cargar a Pizarra',
+            loadTitle: 'Cargar este pasaje directamente en Pizarra Libre (usa tu configuración de bloques y formato)',
+            prevChain: ['morphology', 'markup', 'phrasing', 'arcing', 'diagramming'],
+            prevLabel: 'Traer a Pizarra'
         }
     };
 
     const SOURCE_NAMES = {
+        morphology: '1. Morfología (9 Colores)',
         pizarra: 'Pizarra Libre',
-        markup: 'Estudio Markup',
-        phrasing: 'Fraseo DIALS',
-        arcing: 'Arqueo / Arcing',
-        diagramming: 'Diagramming'
+        markup: '2. Estudio Markup',
+        phrasing: '3. Fraseo DIALS',
+        arcing: '4. Arqueo / Arcing',
+        diagramming: '5. Diagramming'
     };
 
     function syncUniversalBarForTab(tabId) {
-        const cfg = TAB_BAR_CONFIG[tabId] || TAB_BAR_CONFIG['mesa-pizarra'];
+        const cfg = TAB_BAR_CONFIG[tabId] || TAB_BAR_CONFIG['mesa-morfologia'];
         const btnLoad = document.getElementById('btnLoadPassageText');
         const btnPrev = document.getElementById('btnPullPrevModulePassage');
         const dlIco = window.EBIIcons ? window.EBIIcons.svg('download', 14) : '';
@@ -30563,7 +30915,7 @@ window.EBIWorkspaceBridge = (function () {
 
     function pullFromPreviousModule() {
         const activeTabEl = document.querySelector('.mesa-tab-content.active');
-        const tabId = activeTabEl ? activeTabEl.id : 'mesa-pizarra';
+        const tabId = activeTabEl ? activeTabEl.id : 'mesa-morfologia';
         const cfg = TAB_BAR_CONFIG[tabId];
         if (!cfg || !cfg.prevChain.length) return;
 
@@ -30595,12 +30947,13 @@ window.EBIWorkspaceBridge = (function () {
     function renderFlowBar(currentKey) {
         const ico = (n) => (window.EBIIcons ? window.EBIIcons.svg(n, 13) : '');
         const steps = [
-            { key: 'pizarra', tab: 'mesa-pizarra', icon: 'pen-tool', label: 'Pizarra' },
-            { key: 'markup', tab: 'mesa-markup', icon: 'scan-eye', label: 'Markup' },
-            { key: 'phrasing', tab: 'mesa-herramientas', icon: 'indent', label: 'Fraseo DIALS' },
-            { key: 'arcing', tab: 'mesa-arcing', icon: 'spline', label: 'Arcing' },
-            { key: 'diagramming', tab: 'mesa-diagramming', icon: 'network', label: 'Diagramming' },
-            { key: 'ai', tab: 'mesa-ai', icon: 'sparkles', label: 'Asistente IA' }
+            { key: 'morphology', tab: 'mesa-morfologia', icon: 'palette', label: '1. Morfología' },
+            { key: 'markup', tab: 'mesa-markup', icon: 'scan-eye', label: '2. Markup' },
+            { key: 'phrasing', tab: 'mesa-herramientas', icon: 'indent', label: '3. Fraseo DIALS' },
+            { key: 'arcing', tab: 'mesa-arcing', icon: 'spline', label: '4. Arcing' },
+            { key: 'diagramming', tab: 'mesa-diagramming', icon: 'network', label: '5. Diagramming' },
+            { key: 'ai', tab: 'mesa-ai', icon: 'sparkles', label: '6. Asistente IA' },
+            { key: 'pizarra', tab: 'mesa-pizarra', icon: 'pen-tool', label: 'Pizarra' }
         ];
         return `
           <div class="st-flow-bar" role="navigation" aria-label="Flujo continuo del pasaje en la Mesa de Trabajo">
@@ -30617,7 +30970,7 @@ window.EBIWorkspaceBridge = (function () {
 
     document.addEventListener('DOMContentLoaded', () => {
         const curTab = document.querySelector('.mesa-tab-content.active');
-        syncUniversalBarForTab(curTab ? curTab.id : 'mesa-pizarra');
+        syncUniversalBarForTab(curTab ? curTab.id : 'mesa-morfologia');
     });
 
     return {
@@ -30633,7 +30986,8 @@ window.EBIWorkspaceBridge = (function () {
 })();
 
 </script>
-    <script data-inlined="./curso-fraseo/data/phrasing-studio.js">
+    <!-- INLINED JS: curso-fraseo/data/phrasing-studio.js -->
+<script>
 // ============================================================================
 // MESA Y ESTUDIO UNIFICADO DE FRASEO BÍBLICO, CROMATISMO Y NOTAS (DIALS)
 // Fusiona en UNA SOLA HERRAMIENTA:
@@ -30682,6 +31036,7 @@ window.PhrasingStudio = (function () {
   let ctxState = null; // { x, y, lineId, wordIdx, cleanWord }
   let noteEditorState = null; // { lineId, wordIdx, cleanWord, text }
   let relPanelTabOverride = null; // null | 'core' | 'gen'
+  let lastAutoNotice = null; // null | { tone: 'ok' | 'warn', text: string }
 
   let aiConfig = {
     useGlobalAppKeys: true,
@@ -30701,7 +31056,7 @@ window.PhrasingStudio = (function () {
     showPrevContext: true,
     currentPass: 1,           // 0..5 + 6 ('Vista Integral Libre')
     subStage4: 'all',         // 'all' (unificado) | 'rels' | 'genitives' (filtro opcional)
-    lenses: { grammar: true, notes: true, structure: true },
+    lenses: { grammar: false, notes: true, structure: true },
     selectedLineId: null,
     rightTab: 'learn',        // 'learn' | 'grammar' | 'tutor'
     passageRef: 'Juan 3:16',
@@ -30759,7 +31114,9 @@ window.PhrasingStudio = (function () {
           state.bibleMeta = { bookName: 'Juan', testament: 'NT', abbrev: 'Jn', chapter: 3, vStart: 16, vEnd: 16, version: 'LBLA' };
         }
         if (!state.lenses) {
-          state.lenses = { grammar: true, notes: true, structure: true };
+          state.lenses = { grammar: false, notes: true, structure: true };
+        } else if (typeof state.lenses.grammar !== 'boolean') {
+          state.lenses.grammar = false;
         }
         state.subStage4 = 'all';
         (state.lines || []).forEach(ensureWordMarks);
@@ -31537,6 +31894,136 @@ window.PhrasingStudio = (function () {
     const idx = state.lines.findIndex(l => l.id === lineId);
     if (idx < 0 || idx + 1 >= state.lines.length) return;
     mergeWithPrev(state.lines[idx + 1].id);
+  }
+
+  function assignTypeToSelectedLine(typeId) {
+    const visibleNonCtx = getVisibleLines().filter(x => !x.isContext).map(x => x.line);
+    const sel = state.lines.find(l => l.id === state.selectedLineId) || visibleNonCtx[0] || null;
+    if (!sel) {
+      lastAutoNotice = { tone: 'warn', text: 'Haz clic primero en una línea de frase para asignarle su Tipo de Frase.' };
+      render();
+      return;
+    }
+    lastAutoNotice = null;
+    setLineField(sel.id, 'type', typeId || '');
+  }
+
+  function classifySingleLineType(ln) {
+    const d = getDeepDiagnosis(ln);
+    const i = state.lines.indexOf(ln);
+    const prev = i > 0 ? state.lines[i - 1] : null;
+    const next = i >= 0 && i + 1 < state.lines.length ? state.lines[i + 1] : null;
+    const hint = d || (Engine && typeof Engine.detectPhraseHint === 'function' ? Engine.detectPhraseHint(ln.text, prev, next, ln) : null);
+    const nextType = (hint && hint.suggestedType) || 'Unmarked';
+    ln.type = nextType;
+    if (nextType === 'Genitive') {
+      ln.rel = '';
+      if (hint && hint.suggestedGen && !ln.genRel) ln.genRel = hint.suggestedGen;
+    } else {
+      ln.genRel = '';
+      if (nextType === 'Relative') ln.rel = '';
+    }
+    return nextType;
+  }
+
+  function autoIdentifyPhraseTypes() {
+    const targets = getVisibleLines().filter(x => !x.isContext).map(x => x.line);
+    if (!targets.length) return 0;
+    pushUndo();
+    const counts = {};
+    targets.forEach(ln => {
+      const t = classifySingleLineType(ln);
+      const pt = K.getPhraseType(t);
+      const label = pt ? (pt.short || pt.es) : t;
+      counts[label] = (counts[label] || 0) + 1;
+    });
+    const summary = Object.entries(counts).map(([k, v]) => `${k}: ${v}`).join(' · ');
+    lastAutoNotice = {
+      tone: 'ok',
+      text: `🪄 Tipos de Frases identificados en ${targets.length} línea${targets.length === 1 ? '' : 's'} (respetando tus divisiones actuales) — ${summary}.`
+    };
+    saveStorage();
+    render();
+    return targets.length;
+  }
+
+  function autoSplitAndIdentifyAll() {
+    const initialTargets = getVisibleLines().filter(x => !x.isContext).map(x => x.line);
+    if (!initialTargets.length) return { splitsMade: 0, totalClassified: 0 };
+    pushUndo();
+    let splitsMade = 0;
+    const targetIds = new Set(initialTargets.map(l => l.id));
+
+    for (let idx = 0; idx < state.lines.length; idx++) {
+      const ln = state.lines[idx];
+      if (!targetIds.has(ln.id)) continue;
+      const d = getDeepDiagnosis(ln);
+      if (!d || !d.splitPlan || !d.splitPlan.cuts || !d.splitPlan.cuts.length) continue;
+      const words = (ln.text || '').trim().split(/\s+/).filter(Boolean);
+      const leadSkip = words.findIndex(w => !/^[•\-–—…]+$/.test(w));
+      const cuts = d.splitPlan.cuts
+        .map(c => c + Math.max(0, leadSkip))
+        .filter(c => c > 0 && c < words.length)
+        .sort((a, b) => a - b);
+      if (!cuts.length) continue;
+
+      const oldMarks = ensureWordMarks(ln);
+      const bounds = [0].concat(cuts, [words.length]);
+      const newLines = [];
+      for (let b = 0; b < bounds.length - 1; b++) {
+        const s = bounds[b], e = bounds[b + 1];
+        const marks = {};
+        Object.keys(oldMarks).forEach(k => {
+          const wi = parseInt(k, 10);
+          if (wi >= s && wi < e) marks[wi - s] = oldMarks[k];
+        });
+        if (b === 0) {
+          ln.text = words.slice(s, e).join(' ');
+          ln.wordMarks = marks;
+          newLines.push(ln);
+        } else {
+          const nl = Engine.makeLine(uid(), ln.verse, words.slice(s, e).join(' '));
+          nl.indent = ln.indent || 0;
+          nl.wordMarks = marks;
+          newLines.push(nl);
+        }
+      }
+      state.lines.splice(idx, 1, ...newLines);
+      splitsMade += (newLines.length - 1);
+      idx += (newLines.length - 1);
+    }
+
+    const finalTargets = getVisibleLines().filter(x => !x.isContext).map(x => x.line);
+    finalTargets.forEach(ln => classifySingleLineType(ln));
+    if (finalTargets[0] && !state.lines.some(l => l.id === state.selectedLineId)) {
+      state.selectedLineId = finalTargets[0].id;
+    }
+
+    lastAutoNotice = {
+      tone: 'ok',
+      text: splitsMade > 0
+        ? `✂ Se realizaron ${splitsMade} división(es) sintáctica(s) y se clasificaron ${finalTargets.length} frases según los 9 Tipos DIALS.`
+        : `🪄 Las frases ya estaban divididas en unidades mínimas; se clasificaron las ${finalTargets.length} frases según los 9 Tipos DIALS.`
+    };
+    saveStorage();
+    render();
+    return { splitsMade, totalClassified: finalTargets.length };
+  }
+
+  function clearAllPhraseTypes() {
+    const targets = getVisibleLines().filter(x => !x.isContext).map(x => x.line);
+    if (!targets.length) return;
+    if (!confirm('¿Quitar las etiquetas de Tipo de Frase de las líneas visibles? (Tus divisiones, sangrías y notas se conservarán intactas).')) return;
+    pushUndo();
+    targets.forEach(ln => { ln.type = ''; });
+    lastAutoNotice = null;
+    saveStorage();
+    render();
+  }
+
+  function dismissAutoNotice() {
+    lastAutoNotice = null;
+    render();
   }
 
   function autoColorLines(scope, overwrite) {
@@ -32564,44 +33051,41 @@ window.PhrasingStudio = (function () {
   // ==========================================================================
   function renderChromaticAndLensBar() {
     if (state.currentPass === 0) return '';
-    const pal = getPalette();
-    const lenses = state.lenses || { grammar: true, notes: true, structure: true };
-    const hasEngine = !!window.ExegesisLinguistics;
+    const lenses = state.lenses || { grammar: false, notes: true, structure: true };
+    const selLn = state.lines.find(l => l.id === state.selectedLineId) || null;
+    const hasWordColors = state.lines.some(ln => ln.wordMarks && Object.values(ln.wordMarks).some(m => m && m.color));
     return `
       <div class="st-ribbon">
         <div class="st-ribbon-group st-ribbon-brushes">
-          <button type="button" class="st-ribbon-toggle" onclick="PhrasingStudio.toggleColorBar()" title="${showColorBar ? 'Ocultar' : 'Mostrar'} los 9 pinceles gramaticales">
-            🎨 <span>${showColorBar ? '9 Colores' : 'Mostrar 9 Colores'}</span> <em>${showColorBar ? '▾' : '▸'}</em>
+          <button type="button" class="st-ribbon-toggle" onclick="PhrasingStudio.toggleColorBar()" title="${showColorBar ? 'Ocultar' : 'Mostrar'} los 9 Tipos de Frases DIALS (haz clic para etiquetar la frase seleccionada)">
+            🏷️ <span>${showColorBar ? '9 Tipos de Frases' : 'Mostrar 9 Tipos'}</span> <em>${showColorBar ? '▾' : '▸'}</em>
           </button>
           ${showColorBar ? `
-            ${pal.map(c => {
-              const isAct = activeBrush && activeBrush.id === c.id;
+            ${(K.PHRASE_TYPES || []).map(pt => {
+              const isAct = !!(selLn && selLn.type === pt.id);
               return `
                 <button type="button" class="st-brush-pill ${isAct ? 'active' : ''}"
-                  style="${isAct ? `background:${c.hex};color:${c.hex === '#eab308' ? '#0f172a' : '#fff'};border-color:${c.hex};` : ''}"
-                  onclick="PhrasingStudio.selectBrush('${c.id}')" title="Pintar ${esc(c.label)} (clic en palabras)">
-                  <span class="st-brush-dot" style="background:${c.hex};"></span>${esc(c.short)}
+                  style="${isAct ? `background:${pt.color};color:#fff;border-color:${pt.color};` : `border-color:${pt.color}40;`}"
+                  onclick="PhrasingStudio.assignTypeToSelectedLine('${pt.id}')" title="${esc(pt.es)}: ${esc(pt.def)} (clic para asignar a la frase seleccionada)">
+                  <span class="st-brush-dot" style="background:${pt.color};"></span>${esc(pt.short || pt.es)}
                 </button>
               `;
             }).join('')}
-            <span class="st-ribbon-sep"></span>
-            <button type="button" class="st-brush-pill ${activeBrush === 'eraser' ? 'active eraser' : ''}"
-              onclick="PhrasingStudio.selectBrush('eraser')" title="Borrador: quitar color de una palabra">🧹</button>
-            ${activeBrush ? `<button type="button" class="st-brush-pill" onclick="PhrasingStudio.selectBrush(null)" title="Soltar pincel activo">✋</button>` : ''}
+            ${selLn && selLn.type ? `
+              <button type="button" class="st-brush-pill" onclick="PhrasingStudio.assignTypeToSelectedLine('')" title="Quitar Tipo de Frase de la línea seleccionada">✕</button>
+            ` : ''}
           ` : ''}
         </div>
         <div class="st-ribbon-group st-lenses-inline" title="Clic derecho en cualquier palabra → Strong, Interlineal, Gramática o Nota Exegética">
-          <span class="st-ribbon-label">Lentes</span>
-          <label class="st-switch ${lenses.grammar ? 'on' : ''}"><input type="checkbox" ${lenses.grammar ? 'checked' : ''} onchange="PhrasingStudio.toggleLens('grammar', this.checked)" /> 🎨 Colores</label>
+          <span class="st-ribbon-label">Vista</span>
+          ${hasWordColors ? `<label class="st-switch ${lenses.grammar ? 'on' : ''}" title="Mostrar colores morfológicos previos"><input type="checkbox" ${lenses.grammar ? 'checked' : ''} onchange="PhrasingStudio.toggleLens('grammar', this.checked)" /> 🎨 Morfología</label>` : ''}
           <label class="st-switch ${lenses.notes ? 'on' : ''}"><input type="checkbox" ${lenses.notes ? 'checked' : ''} onchange="PhrasingStudio.toggleLens('notes', this.checked)" /> 📝 Notas</label>
           <label class="st-switch ${lenses.structure ? 'on' : ''}"><input type="checkbox" ${lenses.structure ? 'checked' : ''} onchange="PhrasingStudio.toggleLens('structure', this.checked)" /> 📐 Estructura</label>
         </div>
         <div class="st-ribbon-auto-group">
-          ${hasEngine ? `
-            <button type="button" class="st-brush-pill st-auto-color" onclick="PhrasingStudio.autoColorLines('all', false)" title="Colorear automáticamente (motor morfológico offline) todas las palabras sin color del pasaje visible">${window.EBIIcons ? EBIIcons.svg('wand', 13) : ''} Auto-colorear</button>
-            <button type="button" class="st-brush-pill" onclick="PhrasingStudio.autoColorLines('line', true)" title="Recolorear solo la frase seleccionada con el motor offline">${window.EBIIcons ? EBIIcons.svg('wand', 13) : ''} Frase</button>
-          ` : ''}
-          <button type="button" class="st-brush-pill" onclick="PhrasingStudio.clearAllColorsAndNotes()" title="Limpiar solo colores y notas conservando frases">${window.EBIIcons ? EBIIcons.svg('trash', 13) : ''}</button>
+          <button type="button" class="st-brush-pill st-auto-color" onclick="PhrasingStudio.autoIdentifyPhraseTypes()" title="Identificar automáticamente el Tipo de Frase (9 Tipos DIALS) en cada línea actual sin modificar tus divisiones">${window.EBIIcons ? EBIIcons.svg('wand', 13) : '🪄'} Auto-identificar Tipos</button>
+          <button type="button" class="st-brush-pill" onclick="PhrasingStudio.autoSplitAndIdentifyAll()" title="Dividir versículos largos en cláusulas/frases y clasificar automáticamente sus 9 Tipos de Frases">✂ Auto-dividir y Clasificar</button>
+          <button type="button" class="st-brush-pill" onclick="PhrasingStudio.clearAllPhraseTypes()" title="Limpiar solo las etiquetas de Tipos de Frases conservando tus divisiones y sangrías">${window.EBIIcons ? EBIIcons.svg('trash', 13) : '🗑️'}</button>
         </div>
       </div>
     `;
@@ -32631,11 +33115,11 @@ window.PhrasingStudio = (function () {
     const aiReady = hasAiReady();
     const passInfo = state.currentPass === 6
       ? {
-          title: 'Vista Integral Libre (Todo en Uno: DIALS + 9 Colores + Notas)',
-          goal: 'Edita, divide, sangra, conecta flechas 🟦🟩🟨, etiqueta relaciones y colorea palabras en un único lienzo sin cambiar de etapa.',
+          title: 'Vista Integral Libre (Todo en Uno: Fraseo DIALS · 9 Tipos · Relaciones)',
+          goal: 'Divide frases, clasifica sus 9 Tipos de Frases DIALS, sangra subordinadas, conecta flechas 🟦🟩🟨 y etiqueta las 27 Relaciones y 19 Genitivos en un solo lienzo.',
           goldenRules: [
-            'Pasa el cursor entre palabras y pulsa | para dividir una nueva frase conservando colores y notas.',
-            'Selecciona cualquiera de los 9 pinceles arriba (o pulsa 🪄 Auto-colorear) para aplicar cromatismo morfológico.',
+            'Pasa el cursor entre palabras y pulsa | para dividir una nueva frase, o usa ✂ Auto-dividir y Clasificar.',
+            'Selecciona una frase y pulsa cualquiera de los 9 Tipos de Frases arriba (o 🪄 Auto-identificar Tipos).',
             'Haz clic derecho sobre cualquier palabra para consultar Strong Griego/Hebreo, abrir el Interlineal o guardar una Nota Exegética.'
           ],
           lessonLinks: [
@@ -32650,7 +33134,7 @@ window.PhrasingStudio = (function () {
       <div class="st-shell st-exec" onclick="if(!event.target.closest('.st-dropdown')) PhrasingStudio.closeExportMenu()">
         <div class="st-header st-exec-header">
           <div class="st-exec-title">
-            <div class="st-kicker">Módulo 3 · Fraseo DIALS · 9 Colores · Strong · Notas</div>
+            <div class="st-kicker">Paso 3 · Fraseo DIALS · 9 Tipos de Frases · 27 Relaciones + 19 Genitivos</div>
             <h3 class="st-main-title">${window.EBIIcons ? EBIIcons.svg('indent', 19) : ''} ${esc(state.passageRef)}</h3>
             <div class="st-sub-meta">
               <span class="st-meta-chip">${state.verses.length} versículo${state.verses.length === 1 ? '' : 's'}</span>
@@ -32706,7 +33190,7 @@ window.PhrasingStudio = (function () {
           `;
           }).join('<span class="st-step-link"></span>')}
           <button type="button" class="st-step-tab all-in-one ${state.currentPass === 6 ? 'active' : ''}"
-            onclick="PhrasingStudio.goToPass(6)" title="Ver y editar simultáneamente división, sangría, flechas, etiquetas, 9 colores y notas">
+            onclick="PhrasingStudio.goToPass(6)" title="Ver y editar simultáneamente división, 9 Tipos de Frases, sangría, flechas, etiquetas y notas">
             <span class="st-step-num">⚡</span><span class="st-step-lbl">Vista Integral</span>
           </button>
         </div>
@@ -32947,7 +33431,7 @@ window.PhrasingStudio = (function () {
             ${state.currentPass === 2 ? '💡 Usa <strong>◀ / ▶</strong> para sangrar subordinadas y <strong>☰</strong> para alinear listas.' : ''}
             ${state.currentPass === 3 ? '💡 Conecta cada frase a su ancla (🟦 Genitiva, 🟩 Relativa, 🟨 Subordinada) o usa <strong>🔗 Agrupar en 1 flecha</strong> para bloques paralelos.' : ''}
             ${state.currentPass === 4 ? '💡 Etiqueta en una sola vista las <strong>27 Subordinadas (🟨)</strong>, los <strong>19 Genitivos (🟦)</strong> y, si deseas, <strong>Coordinadas (🔗 Puente a Arqueo)</strong>.' : ''}
-            ${state.currentPass === 6 ? '⚡ <strong>Vista Integral:</strong> divide con <strong>|</strong>, sangra, agrupa flechas, etiqueta 27/19/Coordinadas y pinta 9 colores.' : ''}
+            ${state.currentPass === 6 ? '⚡ <strong>Vista Integral:</strong> divide con <strong>|</strong>, clasifica los <strong>9 Tipos de Frases</strong>, sangra, conecta flechas y etiqueta 27/19/Coordinadas.' : ''}
           </div>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap; flex-shrink:0;">
@@ -33020,9 +33504,17 @@ window.PhrasingStudio = (function () {
       `;
     });
 
+    const autoToastHtml = lastAutoNotice ? `
+      <div class="st-action-banner" style="margin-bottom:8px; border-color:${lastAutoNotice.tone === 'warn' ? '#d97706' : '#16a34a'}; background:${lastAutoNotice.tone === 'warn' ? 'rgba(245,158,11,0.08)' : 'rgba(22,163,74,0.08)'};">
+        <span style="font-size:0.83rem;">${esc(lastAutoNotice.text)}</span>
+        <button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.dismissAutoNotice()" title="Cerrar aviso">✕</button>
+      </div>
+    ` : '';
+
     return `
       ${walkNote}
       ${banner}
+      ${autoToastHtml}
       ${coachBtns}
       <div class="st-canvas-box" id="studio-canvas-rows">
         <svg id="studio-arrows-svg" class="st-arrows-svg"></svg>
@@ -33044,7 +33536,7 @@ window.PhrasingStudio = (function () {
 
     const words = (ln.text || '').trim().split(/\s+/).filter(Boolean);
     const wm = ensureWordMarks(ln);
-    const showGrammar = !state.lenses || state.lenses.grammar;
+    const showGrammar = Boolean(state.lenses && state.lenses.grammar);
     const showNotes = !state.lenses || state.lenses.notes;
 
     if (isWordTargetRow) {
@@ -33106,7 +33598,7 @@ window.PhrasingStudio = (function () {
     let b = '';
     const pt = K.getPhraseType(ln.type);
     if (pt && state.currentPass !== 6) {
-      b += `<span class="st-type-pill" style="border-color:${pt.color}; color:${pt.color};">${esc(pt.es)}</span>`;
+      b += `<span class="st-type-pill" style="border-color:${pt.color}; color:${pt.color}; background:${pt.color}14;">${esc(pt.es)}</span>`;
     }
     if ((state.currentPass >= 3) && ln.targetWord && (ln.type === 'Genitive' || ln.type === 'Relative')) {
       const cls = ln.type === 'Relative' ? 'green' : 'blue';
@@ -33146,9 +33638,10 @@ window.PhrasingStudio = (function () {
     }
 
     if (state.currentPass === 1) {
+      const pt = K.getPhraseType(ln.type);
       const opts = K.PHRASE_TYPES.map(t => `<option value="${t.id}" ${ln.type === t.id ? 'selected' : ''}>${esc(t.es)}</option>`).join('');
       return `
-        <select class="st-sel" onchange="PhrasingStudio.setLineField('${esc(ln.id)}', 'type', this.value)">
+        <select class="st-sel" style="${pt ? `border-color:${pt.color};color:${pt.color};font-weight:700;` : ''}" onchange="PhrasingStudio.setLineField('${esc(ln.id)}', 'type', this.value)">
           <option value="">-- 9 Tipos de Frases --</option>
           ${opts}
         </select>
@@ -33204,6 +33697,7 @@ window.PhrasingStudio = (function () {
 
     // PASE 6: VISTA INTEGRAL LIBRE (TODO EN UNO)
     if (state.currentPass === 6) {
+      const pt = K.getPhraseType(ln.type);
       const typeOpts = K.PHRASE_TYPES.map(t => `<option value="${t.id}" ${ln.type === t.id ? 'selected' : ''}>${esc(t.es)}</option>`).join('');
       let relControl = '';
       if (ln.type === 'Genitive') {
@@ -33217,7 +33711,7 @@ window.PhrasingStudio = (function () {
       return `
         <button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.changeIndent('${esc(ln.id)}', -1)" ${(ln.indent || 0) <= 0 ? 'disabled' : ''} title="Menos sangría">◀</button>
         <button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.changeIndent('${esc(ln.id)}', 1)" title="Sangrar subordinada">▶</button>
-        <select class="st-sel st-sel-compact" onchange="PhrasingStudio.setLineField('${esc(ln.id)}', 'type', this.value)">
+        <select class="st-sel st-sel-compact" style="${pt ? `border-color:${pt.color};color:${pt.color};font-weight:700;` : ''}" onchange="PhrasingStudio.setLineField('${esc(ln.id)}', 'type', this.value)">
           <option value="">- Tipo (9) -</option>
           ${typeOpts}
         </select>
@@ -33557,15 +34051,16 @@ window.PhrasingStudio = (function () {
 
   function renderWordContextMenu() {
     if (!ctxState) return '';
-    const pal = getPalette();
     const isOT = state.bibleMeta && state.bibleMeta.testament === 'AT';
+    const ctxLn = state.lines.find(l => l.id === ctxState.lineId);
     return `
       <div class="st-ctx-backdrop" onclick="PhrasingStudio.closeCtxMenu()">
         <div class="st-ctx-menu" style="left:${ctxState.x}px; top:${ctxState.y}px;" onclick="event.stopPropagation()">
           <div class="st-ctx-head">«${esc(ctxState.cleanWord)}»</div>
+          <div style="font-size:0.68rem;font-weight:700;opacity:0.7;padding:2px 8px 4px;">Tipo de esta Frase (9 Tipos DIALS):</div>
           <div class="st-ctx-colors">
-            ${pal.map(c => `<button type="button" class="st-ctx-dot" style="background:${c.hex};" title="${esc(c.label)}" onclick="PhrasingStudio.applyWordColor('${esc(ctxState.lineId)}', ${ctxState.wordIdx}, {id:'${c.id}', hex:'${c.hex}'}); PhrasingStudio.closeCtxMenu();"></button>`).join('')}
-            <button type="button" class="st-ctx-dot eraser" title="Quitar color" onclick="PhrasingStudio.applyWordColor('${esc(ctxState.lineId)}', ${ctxState.wordIdx}, 'eraser'); PhrasingStudio.closeCtxMenu();">✕</button>
+            ${(K.PHRASE_TYPES || []).map(pt => `<button type="button" class="st-ctx-dot" style="background:${pt.color};${ctxLn && ctxLn.type === pt.id ? 'outline:2px solid #0f172a;outline-offset:1px;' : ''}" title="${esc(pt.es)}" onclick="PhrasingStudio.setLineField('${esc(ctxState.lineId)}', 'type', '${pt.id}'); PhrasingStudio.closeCtxMenu();"></button>`).join('')}
+            <button type="button" class="st-ctx-dot eraser" title="Quitar Tipo de Frase" onclick="PhrasingStudio.setLineField('${esc(ctxState.lineId)}', 'type', ''); PhrasingStudio.closeCtxMenu();">✕</button>
           </div>
           <button type="button" class="st-ctx-item" onclick="PhrasingStudio.openWordStrong('${esc(ctxState.cleanWord)}')">🔍 Buscar ${isOT ? 'Hebreo' : 'Griego'} Strong</button>
           <button type="button" class="st-ctx-item" onclick="PhrasingStudio.openChapterInterlinear()">📖 Ver capítulo en Interlineal</button>
@@ -33698,8 +34193,8 @@ window.PhrasingStudio = (function () {
             ${deep && deep.tokens && deep.tokens.length ? `
               <details class="st-morph-details">
                 <summary>
-                  <span>🎨 Desglose Morfológico (${deep.tokens.filter(t => t.catId).length} palabras)</span>
-                  <button type="button" class="st-link-btn" onclick="event.preventDefault(); event.stopPropagation(); PhrasingStudio.autoColorLines('line', true)">🪄 Pintar frase</button>
+                  <span>🔎 Desglose Morfológico (${deep.tokens.filter(t => t.catId).length} palabras)</span>
+                  <button type="button" class="st-link-btn" onclick="event.preventDefault(); event.stopPropagation(); if(window.EBIWorkspaceBridge) EBIWorkspaceBridge.sendPassage('mesa-morfologia', 'phrasing')" title="Abrir este pasaje en el Paso 1 · Morfología (9 Colores)">🎨 Ver en Paso 1 →</button>
                 </summary>
                 <div class="st-morph-chips">
                   ${deep.tokens.filter(t => t.catId).map(t => {
@@ -34197,6 +34692,11 @@ window.PhrasingStudio = (function () {
     applyOfflineSuggestion,
     applyOfflineSplitPlan,
     mergeGoldenRule,
+    assignTypeToSelectedLine,
+    autoIdentifyPhraseTypes,
+    autoSplitAndIdentifyAll,
+    clearAllPhraseTypes,
+    dismissAutoNotice,
     autoColorLines,
     toggleExportMenu: () => { exportMenuOpen = !exportMenuOpen; render(); },
     closeExportMenu: () => { if (exportMenuOpen) { exportMenuOpen = false; render(); } },
@@ -34255,7 +34755,8 @@ window.PhrasingStudio = (function () {
 })();
 
 </script>
-    <script data-inlined="./curso-fraseo/data/course-viewer.js">
+    <!-- INLINED JS: curso-fraseo/data/course-viewer.js -->
+<script>
 // ============================================================================
 // VISOR INTEGRADO DEL CURSO OFICIAL PHRASING EQUIP (10 LECCIONES) Y GUÍAS PDF
 // Conectado bidireccionalmente con Mesa de Trabajo (9 Biblias + Estudio Guiado + Búsqueda Gramatical)
@@ -34881,7 +35382,8 @@ window.EquipCourseViewer = (function () {
 
 </script>
     <!-- CURSO OFICIAL EQUIP DE MARKUP (11 LECCIONES) + TALLER PRÁCTICO LOS 7 LENTES -->
-    <script data-inlined="./curso-markup/data/meta.js">
+    <!-- INLINED JS: curso-markup/data/meta.js -->
+<script>
 window.MARKUP_COURSE_META = {
   "courseTitle": "Markup: Los 7 Lentes del Estudio Bíblico",
   "courseSubtitle": "Observa Más Detalles. Haz Mejores Preguntas.",
@@ -34897,7 +35399,8 @@ window.MARKUP_COURSE_META = {
 };
 
 </script>
-    <script data-inlined="./curso-markup/data/leccion-01.js">
+    <!-- INLINED JS: curso-markup/data/leccion-01.js -->
+<script>
 window.MARKUP_COURSE_LESSONS = window.MARKUP_COURSE_LESSONS || {};
 window.MARKUP_COURSE_LESSONS[1] = {
   "id": 1,
@@ -35710,7 +36213,8 @@ window.MARKUP_COURSE_LESSONS[1] = {
 };
 
 </script>
-    <script data-inlined="./curso-markup/data/leccion-02.js">
+    <!-- INLINED JS: curso-markup/data/leccion-02.js -->
+<script>
 window.MARKUP_COURSE_LESSONS = window.MARKUP_COURSE_LESSONS || {};
 window.MARKUP_COURSE_LESSONS[2] = {
   "id": 2,
@@ -36537,7 +37041,8 @@ window.MARKUP_COURSE_LESSONS[2] = {
 };
 
 </script>
-    <script data-inlined="./curso-markup/data/leccion-03.js">
+    <!-- INLINED JS: curso-markup/data/leccion-03.js -->
+<script>
 window.MARKUP_COURSE_LESSONS = window.MARKUP_COURSE_LESSONS || {};
 window.MARKUP_COURSE_LESSONS[3] = {
   "id": 3,
@@ -37180,7 +37685,8 @@ window.MARKUP_COURSE_LESSONS[3] = {
 };
 
 </script>
-    <script data-inlined="./curso-markup/data/leccion-04.js">
+    <!-- INLINED JS: curso-markup/data/leccion-04.js -->
+<script>
 window.MARKUP_COURSE_LESSONS = window.MARKUP_COURSE_LESSONS || {};
 window.MARKUP_COURSE_LESSONS[4] = {
   "id": 4,
@@ -37847,7 +38353,8 @@ window.MARKUP_COURSE_LESSONS[4] = {
 };
 
 </script>
-    <script data-inlined="./curso-markup/data/leccion-05.js">
+    <!-- INLINED JS: curso-markup/data/leccion-05.js -->
+<script>
 window.MARKUP_COURSE_LESSONS = window.MARKUP_COURSE_LESSONS || {};
 window.MARKUP_COURSE_LESSONS[5] = {
   "id": 5,
@@ -38498,7 +39005,8 @@ window.MARKUP_COURSE_LESSONS[5] = {
 };
 
 </script>
-    <script data-inlined="./curso-markup/data/leccion-06.js">
+    <!-- INLINED JS: curso-markup/data/leccion-06.js -->
+<script>
 window.MARKUP_COURSE_LESSONS = window.MARKUP_COURSE_LESSONS || {};
 window.MARKUP_COURSE_LESSONS[6] = {
   "id": 6,
@@ -39144,7 +39652,8 @@ window.MARKUP_COURSE_LESSONS[6] = {
 };
 
 </script>
-    <script data-inlined="./curso-markup/data/leccion-07.js">
+    <!-- INLINED JS: curso-markup/data/leccion-07.js -->
+<script>
 window.MARKUP_COURSE_LESSONS = window.MARKUP_COURSE_LESSONS || {};
 window.MARKUP_COURSE_LESSONS[7] = {
   "id": 7,
@@ -39770,7 +40279,8 @@ window.MARKUP_COURSE_LESSONS[7] = {
 };
 
 </script>
-    <script data-inlined="./curso-markup/data/leccion-08.js">
+    <!-- INLINED JS: curso-markup/data/leccion-08.js -->
+<script>
 window.MARKUP_COURSE_LESSONS = window.MARKUP_COURSE_LESSONS || {};
 window.MARKUP_COURSE_LESSONS[8] = {
   "id": 8,
@@ -40455,7 +40965,8 @@ window.MARKUP_COURSE_LESSONS[8] = {
 };
 
 </script>
-    <script data-inlined="./curso-markup/data/leccion-09.js">
+    <!-- INLINED JS: curso-markup/data/leccion-09.js -->
+<script>
 window.MARKUP_COURSE_LESSONS = window.MARKUP_COURSE_LESSONS || {};
 window.MARKUP_COURSE_LESSONS[9] = {
   "id": 9,
@@ -41060,7 +41571,8 @@ window.MARKUP_COURSE_LESSONS[9] = {
 };
 
 </script>
-    <script data-inlined="./curso-markup/data/leccion-10.js">
+    <!-- INLINED JS: curso-markup/data/leccion-10.js -->
+<script>
 window.MARKUP_COURSE_LESSONS = window.MARKUP_COURSE_LESSONS || {};
 window.MARKUP_COURSE_LESSONS[10] = {
   "id": 10,
@@ -41721,7 +42233,8 @@ window.MARKUP_COURSE_LESSONS[10] = {
 };
 
 </script>
-    <script data-inlined="./curso-markup/data/leccion-11.js">
+    <!-- INLINED JS: curso-markup/data/leccion-11.js -->
+<script>
 window.MARKUP_COURSE_LESSONS = window.MARKUP_COURSE_LESSONS || {};
 window.MARKUP_COURSE_LESSONS[11] = {
   "id": 11,
@@ -41773,7 +42286,8 @@ window.MARKUP_COURSE_LESSONS[11] = {
 };
 
 </script>
-    <script data-inlined="./curso-markup/data/markup-knowledge.js">
+    <!-- INLINED JS: curso-markup/data/markup-knowledge.js -->
+<script>
 // ============================================================================
 // BASE PEDAGÓGICA DE LOS 7 LENTES (MARKUP EQUIP) + MOTOR ANALÍTICO 100% OFFLINE
 // Integrado con ExegesisLinguistics (offline-linguistics.js) y ExegesisGrammarDB
@@ -42651,7 +43165,8 @@ window.MarkupOfflineEngine = (function () {
 })();
 
 </script>
-    <script data-inlined="./curso-markup/data/markup-studio.js">
+    <!-- INLINED JS: curso-markup/data/markup-studio.js -->
+<script>
 // ============================================================================
 // MESA Y ESTUDIO GUIADO DE MARKUP: LOS 7 LENTES DEL ESTUDIO BÍBLICO (PASO 1)
 // Arquitectura ejecutiva homóloga a PhrasingStudio:
@@ -45316,7 +45831,8 @@ window.MarkupStudio = (function () {
 })();
 
 </script>
-    <script data-inlined="./curso-markup/data/markup-course-viewer.js">
+    <!-- INLINED JS: curso-markup/data/markup-course-viewer.js -->
+<script>
 // ============================================================================
 // VISOR INTEGRADO DEL CURSO OFICIAL MARKUP EQUIP (11 LECCIONES · 7 LENTES)
 // Usa el sistema visual .ecv-layout idéntico al Curso EQUIP de Fraseo (2 columnas)
@@ -45766,8 +46282,1270 @@ window.MarkupCourseViewer = (function () {
 })();
 
 </script>
+    <!-- PASO 1 DE LA MESA: ESTUDIO DE MORFOLOGÍA Y 9 COLORES GRAMATICALES -->
+    <!-- INLINED JS: js/morphology-studio.js -->
+<script>
+// ============================================================================
+// MÓDULO 1: GRAMÁTICA INICIAL — LOS 9 COLORES MORFOLÓGICOS (PASO 1 EN MESA)
+// Espejo práctico 1:1 del Curso 01 «Morfología y 9 Colores» (antes de Markup):
+//  - Paleta oficial de los 9 Colores Analíticos sincronizada con Configuración Global
+//  - Coloreado manual (Clic / Shift+Clic) + 🪄 Auto-colorear Gramática 100% Offline
+//  - Registro Vivo y Editable abajo agrupado por las 9 Categorías Morfológicas
+//  - Menú Contextual (Clic Derecho): Strong Hebreo/Griego, Interlineal, Gramática y Notas
+//  - Exportación PNG, PDF Vertical/Horizontal, Texto y JSON + Puente a Markup y DIALS
+// ============================================================================
+window.MorphologyStudio = (function () {
+  const STUDIO_KEY = 'ebi_morphology_studio_v1';
+  const SAVED_KEY = 'ebi_morphology_saved_list_v1';
+
+  const DEFAULT_CATEGORIES = [
+    { id: 'sustantivo', label: 'Sustantivos', short: 'Sustantivos', defaultHex: '#dc3545', icon: '🔴', roleDesc: 'Personas, lugares, objetos y conceptos teológicos (ej. Dios, reino, redención, pecado).' },
+    { id: 'verbo', label: 'Verbos', short: 'Verbos', defaultHex: '#28a745', icon: '🟢', roleDesc: 'Acciones, estados, imperativos, participios e infinitivos que mueven la oración.' },
+    { id: 'pronombre', label: 'Pronombres', short: 'Pronombres', defaultHex: '#6f42c1', icon: '🟣', roleDesc: 'Sustitutos nominales: personales, posesivos, relativos y demostrativos (Él, nos, quien, su).' },
+    { id: 'determinante', label: 'Artículos / Det.', short: 'Artículos / Det.', defaultHex: '#fd7e14', icon: '🟠', roleDesc: 'Artículos definidos/indefinidos y determinantes cuantificadores (el, la, los, un, todo).' },
+    { id: 'genitivo', label: 'Genitivos («de / del»)', short: 'Genitivos', defaultHex: '#007bff', icon: '🔵', roleDesc: 'Construcciones con «de / del» que modifican o especifican a un sustantivo antecedente.' },
+    { id: 'preposicion', label: 'Preposiciones', short: 'Preposiciones', defaultHex: '#eab308', icon: '🟡', roleDesc: 'Palabras de relación espacial, temporal, instrumental o esférica (en, a, al, por, para, con).' },
+    { id: 'adjetivo', label: 'Adjetivos', short: 'Adjetivos', defaultHex: '#e91e63', icon: '🌸', roleDesc: 'Cualidades, epítetos y atributos que califican al sustantivo (santo, amado, perfecto, eterno).' },
+    { id: 'adverbio', label: 'Adverbios / Conj.', short: 'Adverbios / Conj.', defaultHex: '#6c757d', icon: '⚪', roleDesc: 'Conectores lógicos (porque, pero, sino, y) y modificadores circunstanciales (siempre, no, así).' },
+    { id: 'secundario', label: 'Secundarios', short: 'Secundarios', defaultHex: '#b19cd9', icon: '🪻', roleDesc: 'Auxiliares, partículas enfáticas, interjecciones y elementos complementarios.' }
+  ];
+
+  const SAMPLE_PASSAGES = [
+    {
+      id: 'col1_13_14',
+      title: 'Colosenses 1:13–14 (LBLA — Redención en el Hijo)',
+      ref: 'Colosenses 1:13–14 (LBLA)',
+      bookMeta: { bookName: 'Colosenses', testament: 'NT', abbrev: 'Col', chapter: 1, vStart: 13, vEnd: 14, version: 'LBLA' },
+      rawText: '13 Porque Él nos libró del dominio de las tinieblas y nos trasladó al reino de su Hijo amado,\n14 en quien tenemos redención: el perdón de los pecados.'
+    },
+    {
+      id: 'jn3_16',
+      title: 'Juan 3:16 (LBLA — El Amor de Dios)',
+      ref: 'Juan 3:16 (LBLA)',
+      bookMeta: { bookName: 'Juan', testament: 'NT', abbrev: 'Jn', chapter: 3, vStart: 16, vEnd: 16, version: 'LBLA' },
+      rawText: '16 Porque de tal manera amó Dios al mundo, que dio a su Hijo unigénito, para que todo aquel que cree en Él, no se pierda, mas tenga vida eterna.'
+    },
+    {
+      id: 'sal19_7_9',
+      title: 'Salmo 19:7–9 (LBLA — La Ley del Señor)',
+      ref: 'Salmo 19:7–9 (LBLA)',
+      bookMeta: { bookName: 'Salmos', testament: 'AT', abbrev: 'Sal', chapter: 19, vStart: 7, vEnd: 9, version: 'LBLA' },
+      rawText: '7 La ley del Señor es perfecta, que restaura el alma; el testimonio del Señor es seguro, que hace sabio al sencillo.\n8 Los preceptos del Señor son rectos, que alegran el corazón; el mandamiento del Señor es puro, que alumbra los ojos.\n9 El temor del Señor es limpio, que permanece para siempre; los juicios del Señor son verdaderos, todos ellos justos.'
+    },
+    {
+      id: 'ef2_8_10',
+      title: 'Efesios 2:8–10 (LBLA — Salvos por Gracia)',
+      ref: 'Efesios 2:8–10 (LBLA)',
+      bookMeta: { bookName: 'Efesios', testament: 'NT', abbrev: 'Ef', chapter: 2, vStart: 8, vEnd: 10, version: 'LBLA' },
+      rawText: '8 Porque por gracia habéis sido salvados por medio de la fe, y esto no de vosotros, sino que es don de Dios;\n9 no por obras, para que nadie se gloríe.\n10 Porque somos hechura suya, creados en Cristo Jesús para hacer buenas obras, las cuales Dios preparó de antemano para que anduviéramos en ellas.'
+    }
+  ];
+
+  let undoStack = [];
+  let activeBrushId = 'verbo'; // catId | 'eraser' | null
+  let filterCatId = 'all';
+  let exportMenuOpen = false;
+  let exportBusy = false;
+  let aiBusy = false;
+  let ctxState = null;
+  let noteModalState = null;
+  let lastScanNotice = null;
+  let inlineGrammarQuery = '';
+  let bibleCompareCache = { key: '', rows: [], loading: false };
+
+  let state = {
+    mode: 'offline', // 'offline' | 'copilot'
+    currentStep: 1,  // 0=Pasaje, 1=Taller 9 Colores
+    rightTab: 'summary', // 'summary' | 'lexicon' | 'tutor'
+    passageRef: SAMPLE_PASSAGES[0].ref,
+    bibleMeta: Object.assign({}, SAMPLE_PASSAGES[0].bookMeta),
+    rawText: SAMPLE_PASSAGES[0].rawText,
+    verses: parseVerses(SAMPLE_PASSAGES[0].rawText),
+    wordColors: {}, // "vIdx:wIdx" -> { catId, detail }
+    wordNotes: {},  // "vIdx:wIdx" -> string
+    manualNotes: [], // [{ id, verse, word, catId, note }]
+    summaryNote: '',
+    selectedToken: null,
+    feedback: null,
+    tutorChat: [],
+    savedModalOpen: false
+  };
+
+  function getRootEl() {
+    return document.getElementById('morphologyGuidedStudioMount');
+  }
+
+  function esc(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function uid(p) {
+    return (p || 'mp_') + Math.random().toString(36).slice(2, 9);
+  }
+
+  function cleanWord(w) {
+    if (window.ExegesisLinguistics && window.ExegesisLinguistics.cleanToken) {
+      return window.ExegesisLinguistics.cleanToken(w);
+    }
+    return String(w || '').replace(/^[«»"“”‘’'¿¡(\[{•\-–—]+/, '').replace(/[,.;:!?«»"“”‘’')\]}]+$/g, '').trim();
+  }
+
+  function parseVerses(rawText) {
+    const clean = String(rawText || '').trim();
+    if (!clean) return [];
+    return clean.split(/\n+/).map((line, i) => {
+      const m = line.trim().match(/^(\d{1,3})\s+(.+)$/);
+      return m ? { verse: m[1], text: m[2].trim() } : { verse: String(i + 1), text: line.trim() };
+    }).filter(v => v.text);
+  }
+
+  function getPalette() {
+    let customSaved = null;
+    try { customSaved = JSON.parse(localStorage.getItem('exegesisColorConfig') || 'null'); } catch (e) {}
+    const customMap = (typeof window.getExegesisColorMap === 'function') ? window.getExegesisColorMap() : null;
+    return DEFAULT_CATEGORIES.map(c => {
+      let hex = c.defaultHex;
+      if (customMap && customMap[c.id] && customMap[c.id].hex) hex = customMap[c.id].hex;
+      else if (customSaved && customSaved[c.id]) hex = customSaved[c.id];
+      return Object.assign({}, c, { hex });
+    });
+  }
+
+  function getCatMeta(catId) {
+    return getPalette().find(c => c.id === catId) || null;
+  }
+
+  function loadStorage() {
+    try {
+      const raw = localStorage.getItem(STUDIO_KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (p && typeof p === 'object') {
+          state = Object.assign(state, p);
+          if (!state.wordColors) state.wordColors = {};
+          if (!state.wordNotes) state.wordNotes = {};
+          if (!Array.isArray(state.manualNotes)) state.manualNotes = [];
+          if (typeof state.summaryNote !== 'string') state.summaryNote = '';
+          if (!Array.isArray(state.verses) || (!state.verses.length && state.rawText)) {
+            state.verses = state.rawText ? parseVerses(state.rawText) : [];
+          }
+        }
+      }
+    } catch (e) {}
+  }
+
+  function saveStorage() {
+    try { localStorage.setItem(STUDIO_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function pushUndo() {
+    undoStack.push(JSON.stringify({
+      wordColors: state.wordColors,
+      wordNotes: state.wordNotes,
+      manualNotes: state.manualNotes,
+      summaryNote: state.summaryNote
+    }));
+    if (undoStack.length > 30) undoStack.shift();
+  }
+
+  function undo() {
+    if (!undoStack.length) return;
+    const snap = JSON.parse(undoStack.pop());
+    state.wordColors = snap.wordColors || {};
+    state.wordNotes = snap.wordNotes || {};
+    state.manualNotes = snap.manualNotes || [];
+    state.summaryNote = snap.summaryNote || '';
+    saveStorage();
+    render();
+  }
+
+  function getGlobalAiSettings() {
+    const keyFree = (localStorage.getItem('geminiExtApiKeyFree') || '').trim();
+    const keyPaid = (localStorage.getItem('geminiExtApiKeyPaid') || '').trim();
+    const modelFree = (localStorage.getItem('geminiModelFree') || 'gemini-2.5-flash').trim();
+    const modelPaid = (localStorage.getItem('geminiModelPaid') || 'gemini-2.5-flash').trim();
+    const apiMode = (localStorage.getItem('geminiApiMode') || 'auto').trim();
+    let primaryKey = '', primaryModel = 'gemini-2.5-flash', fallbackKey = '', fallbackModel = '';
+    if (apiMode === 'free') { primaryKey = keyFree; primaryModel = modelFree; }
+    else if (apiMode === 'paid') { primaryKey = keyPaid; primaryModel = modelPaid; }
+    else if (keyFree) { primaryKey = keyFree; primaryModel = modelFree; fallbackKey = keyPaid; fallbackModel = modelPaid; }
+    else if (keyPaid) { primaryKey = keyPaid; primaryModel = modelPaid; }
+    return { ready: !!primaryKey, primaryKey, primaryModel, fallbackKey, fallbackModel, apiMode };
+  }
+
+  async function callAi(promptText) {
+    const g = getGlobalAiSettings();
+    if (!g.ready) throw new Error('Configura tu API Key en «⚙️ Configuración → IA y APIs».');
+    const execReq = async (key, model) => {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const d = await resp.json();
+      return d.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+    };
+    try { return await execReq(g.primaryKey, g.primaryModel); }
+    catch (e) { if (g.fallbackKey) return await execReq(g.fallbackKey, g.fallbackModel); throw e; }
+  }
+
+  // ==========================================================================
+  // CARGA DE PASAJE Y AUTO-COLOREADO MORFOLÓGICO OFFLINE
+  // ==========================================================================
+  function resetAndLoad(ref, rawText, bibleMeta, autoColor) {
+    pushUndo();
+    state.passageRef = ref || 'Pasaje Bíblico';
+    state.rawText = String(rawText || '').trim();
+    state.verses = parseVerses(state.rawText);
+    if (bibleMeta) state.bibleMeta = Object.assign({}, bibleMeta);
+    state.wordColors = {};
+    state.wordNotes = {};
+    state.manualNotes = [];
+    state.summaryNote = '';
+    state.selectedToken = null;
+    state.feedback = null;
+    lastScanNotice = null;
+    bibleCompareCache = { key: '', rows: [], loading: false };
+    state.currentStep = 1;
+    if (autoColor) autoColorPassage(true, true);
+    saveStorage();
+    render();
+  }
+
+  function loadPreset(id, autoColor) {
+    const p = SAMPLE_PASSAGES.find(x => x.id === id);
+    if (!p) return;
+    resetAndLoad(p.ref, p.rawText, p.bookMeta, !!autoColor);
+  }
+
+  function loadExternalPassage(opts) {
+    if (!opts || !opts.rawText) return;
+    resetAndLoad(opts.ref || 'Pasaje activo', opts.rawText, opts.bibleMeta || null, !!opts.autoColor);
+  }
+
+  async function pullFromPassageBar(autoColor) {
+    const bookSel = document.getElementById('mp-bible-book') || document.getElementById('bibleBook');
+    const verSel = document.getElementById('mp-bible-ver') || document.getElementById('phrasingBibleVersion');
+    const chInp = document.getElementById('mp-bible-ch') || document.getElementById('bibleChapter');
+    const vsInp = document.getElementById('mp-bible-vs') || document.getElementById('bibleVerseStart');
+    const veInp = document.getElementById('mp-bible-ve') || document.getElementById('bibleVerseEnd');
+
+    const parts = bookSel ? String(bookSel.value || 'Colosenses|NT|Col').split('|') : ['Colosenses', 'NT', 'Col'];
+    const bookName = parts[0] || 'Colosenses';
+    const testament = parts[1] || 'NT';
+    const abbrev = parts[2] || 'Col';
+    const verKey = verSel ? verSel.value : 'LBLA';
+    const ch = parseInt(chInp ? chInp.value : '1', 10) || 1;
+    const vs = parseInt(vsInp ? vsInp.value : '13', 10) || 1;
+    const veRaw = parseInt(veInp ? veInp.value : String(vs), 10) || vs;
+    const ve = veRaw >= vs ? veRaw : vs;
+
+    if (!window.ExegesisBibleStore || typeof window.ExegesisBibleStore.getVersesForPassage !== 'function') {
+      alert('No se pudo acceder al almacén de Biblias locales.');
+      return;
+    }
+    const rows = await window.ExegesisBibleStore.getVersesForPassage(verKey, bookName, ch, vs, ve);
+    if (!rows || !rows.length) {
+      alert(`No se halló ${bookName} ${ch}:${vs}–${ve} en ${verKey}.`);
+      return;
+    }
+    const raw = rows.map(r => `${r.verse} ${String(r.text || '').replace(/<[^>]*>/g, '').trim()}`).join('\n');
+    const rangeStr = vs === ve ? `${vs}` : `${vs}–${ve}`;
+    const bm = { bookName, testament, abbrev, chapter: ch, vStart: vs, vEnd: ve, version: verKey };
+    if (window.EBIWorkspaceBridge?.saveShared) {
+      window.EBIWorkspaceBridge.saveShared({ ref: `${bookName} ${ch}:${rangeStr} (${verKey})`, rawText: raw, bibleMeta: bm });
+    }
+    resetAndLoad(`${bookName} ${ch}:${rangeStr} (${verKey})`, raw, bm, !!autoColor);
+  }
+
+  function startFromCustomText(autoColor) {
+    const refEl = document.getElementById('mp-ref-input');
+    const rawEl = document.getElementById('mp-raw-input');
+    const raw = rawEl ? rawEl.value.trim() : state.rawText;
+    if (!raw) { alert('Pega un texto bíblico o cárgalo desde las 9 Biblias locales.'); return; }
+    const ref = (refEl && refEl.value.trim()) || state.passageRef || 'Pasaje de Estudio';
+    resetAndLoad(ref, raw, state.bibleMeta, !!autoColor);
+  }
+
+  function autoColorPassage(overwrite, silent) {
+    if (!window.ExegesisLinguistics || typeof window.ExegesisLinguistics.analyzeTokensOffline !== 'function') {
+      alert('El motor morfológico offline no está disponible.');
+      return 0;
+    }
+    if (!state.verses || !state.verses.length) {
+      lastScanNotice = { tone: 'warn', text: 'Carga primero un pasaje bíblico para autocolorear su gramática.' };
+      render();
+      return 0;
+    }
+    if (!silent) pushUndo();
+    const validIds = new Set(DEFAULT_CATEGORIES.map(c => c.id));
+    let count = 0;
+
+    state.verses.forEach((v, vIdx) => {
+      const toks = window.ExegesisLinguistics.analyzeTokensOffline(v.text);
+      toks.forEach((t, wIdx) => {
+        if (!t || !t.catId || !validIds.has(t.catId)) return;
+        const key = `${vIdx}:${wIdx}`;
+        if (state.wordColors[key] && !overwrite) return;
+        state.wordColors[key] = { catId: t.catId, detail: t.detail || '' };
+        count++;
+      });
+    });
+
+    if (!silent) {
+      if (count > 0) {
+        lastScanNotice = {
+          tone: 'ok',
+          text: `🪄 Auto-coloreado gramatical completado: ${count} palabra(s) clasificadas en los 9 colores y agrupadas abajo.`
+        };
+      } else {
+        // Si todas las palabras ya tenían color y el usuario vuelve a pulsar, recolorear completo
+        return autoColorPassage(true, false);
+      }
+      saveStorage();
+      render();
+    }
+    return count;
+  }
+
+  function toggleWordColor(vIdx, wIdx, catId) {
+    const key = `${vIdx}:${wIdx}`;
+    pushUndo();
+    lastScanNotice = null;
+    if (catId === 'eraser') {
+      delete state.wordColors[key];
+    } else if (state.wordColors[key] && state.wordColors[key].catId === catId) {
+      delete state.wordColors[key];
+    } else {
+      const meta = getCatMeta(catId);
+      if (meta) state.wordColors[key] = { catId: meta.id, detail: meta.label };
+    }
+    saveStorage();
+    render();
+  }
+
+  function applyRangeWordColor(vIdx, startW, endW, catId) {
+    const s = Math.min(startW, endW);
+    const e = Math.max(startW, endW);
+    pushUndo();
+    lastScanNotice = null;
+    for (let wi = s; wi <= e; wi++) {
+      const key = `${vIdx}:${wi}`;
+      if (catId === 'eraser') delete state.wordColors[key];
+      else {
+        const meta = getCatMeta(catId);
+        if (meta) state.wordColors[key] = { catId: meta.id, detail: meta.label };
+      }
+    }
+    saveStorage();
+    render();
+  }
+
+  function onWordClick(ev, vIdx, wIdx, verse, cleanW) {
+    ev.stopPropagation();
+    const prev = state.selectedToken;
+    state.selectedToken = { vIdx, wIdx, verse, word: cleanW };
+    if (activeBrushId) {
+      if (ev.shiftKey && prev && prev.vIdx === vIdx && prev.wIdx !== wIdx) {
+        applyRangeWordColor(vIdx, prev.wIdx, wIdx, activeBrushId);
+        return;
+      }
+      toggleWordColor(vIdx, wIdx, activeBrushId);
+      return;
+    }
+    saveStorage();
+    render();
+  }
+
+  function onWordContextMenu(ev, vIdx, wIdx, verse, rawW) {
+    ev.preventDefault();
+    ev.stopPropagation();
+    const cw = cleanWord(rawW);
+    state.selectedToken = { vIdx, wIdx, verse, word: cw };
+    ctxState = {
+      x: Math.min(window.innerWidth - 270, Math.max(10, ev.clientX)),
+      y: Math.min(window.innerHeight - 340, Math.max(10, ev.clientY)),
+      vIdx, wIdx, verse, word: cw
+    };
+    render();
+  }
+
+  function clearAllColors() {
+    if (!confirm('¿Limpiar todos los colores gramaticales de este pasaje?')) return;
+    pushUndo();
+    state.wordColors = {};
+    lastScanNotice = null;
+    saveStorage();
+    render();
+  }
+
+  function addManualEntry() {
+    const verse = state.selectedToken ? state.selectedToken.verse : (state.verses[0] ? state.verses[0].verse : '1');
+    const word = state.selectedToken ? state.selectedToken.word : '';
+    const catId = (activeBrushId && activeBrushId !== 'eraser') ? activeBrushId : 'verbo';
+    pushUndo();
+    const item = { id: uid('mn_'), verse: String(verse), word, catId, note: '' };
+    state.manualNotes.push(item);
+    saveStorage();
+    render();
+    setTimeout(() => document.getElementById(`mp-mn-word-${item.id}`)?.focus(), 20);
+  }
+
+  function updateManualEntry(id, field, val) {
+    const it = state.manualNotes.find(x => x.id === id);
+    if (!it) return;
+    it[field] = String(val || '');
+    saveStorage();
+    if (field === 'catId') render();
+  }
+
+  function deleteManualEntry(id) {
+    pushUndo();
+    state.manualNotes = state.manualNotes.filter(x => x.id !== id);
+    saveStorage();
+    render();
+  }
+
+  function openWordNoteModal(vIdx, wIdx, verse, word) {
+    const key = `${vIdx}:${wIdx}`;
+    noteModalState = { vIdx, wIdx, verse, word, text: state.wordNotes[key] || '' };
+    ctxState = null;
+    render();
+    setTimeout(() => document.getElementById('mp-word-note-inp')?.focus(), 20);
+  }
+
+  function saveWordNote(remove) {
+    if (!noteModalState) return;
+    const key = `${noteModalState.vIdx}:${noteModalState.wIdx}`;
+    pushUndo();
+    if (remove) delete state.wordNotes[key];
+    else {
+      const txt = (document.getElementById('mp-word-note-inp')?.value || '').trim();
+      if (txt) state.wordNotes[key] = txt;
+      else delete state.wordNotes[key];
+    }
+    noteModalState = null;
+    saveStorage();
+    render();
+  }
+
+  // ==========================================================================
+  // PUENTES LÉXICOS, REVISOR OFFLINE / IA Y EXPORTACIONES
+  // ==========================================================================
+  function openWordStrong(word) {
+    ctxState = null;
+    const clean = cleanWord(word);
+    if (!clean) { render(); return; }
+    const isOT = state.bibleMeta && state.bibleMeta.testament === 'AT';
+    const base = isOT ? 'https://logosklogos.com/strong_hebrew?search=' : 'https://logosklogos.com/strongcodes?search=';
+    const url = base + encodeURIComponent(clean);
+    if (typeof window.openURL === 'function') window.openURL(url);
+    else window.open(url, '_blank', 'noopener');
+    render();
+  }
+
+  function openChapterInterlinear() {
+    ctxState = null;
+    if (!state.bibleMeta || !state.bibleMeta.abbrev) {
+      alert('Carga primero el pasaje desde las 9 Biblias locales para conocer libro y capítulo.');
+      render();
+      return;
+    }
+    const url = `https://logosklogos.com/interlinears/${state.bibleMeta.testament || 'NT'}/${state.bibleMeta.abbrev}/${state.bibleMeta.chapter || 1}`;
+    if (typeof window.openURL === 'function') window.openURL(url);
+    else window.open(url, '_blank', 'noopener');
+    render();
+  }
+
+  async function loadParallelVersions(verseNum) {
+    const bm = state.bibleMeta;
+    if (!bm || !bm.bookName || !window.ExegesisBibleStore) return;
+    const key = `${bm.bookName}:${bm.chapter}:${verseNum}`;
+    if (bibleCompareCache.key === key && (bibleCompareCache.rows.length || bibleCompareCache.loading)) return;
+    bibleCompareCache = { key, rows: [], loading: true };
+    const out = [];
+    for (const v of ['LBLA', 'RVR1960', 'NBLA', 'NVI', 'NTV']) {
+      try {
+        const res = await window.ExegesisBibleStore.getVersesForPassage(v, bm.bookName, bm.chapter, Number(verseNum), Number(verseNum));
+        if (res && res[0] && res[0].text) out.push({ ver: v, text: String(res[0].text).replace(/<[^>]*>/g, '').trim() });
+      } catch (e) {}
+    }
+    bibleCompareCache = { key, rows: out, loading: false };
+    render();
+  }
+
+  function collectGroupedTokens() {
+    const pal = getPalette();
+    const groups = new Map();
+    pal.forEach(c => groups.set(c.id, []));
+
+    (state.verses || []).forEach((v, vIdx) => {
+      const words = String(v.text || '').trim().split(/\s+/).filter(Boolean);
+      words.forEach((rw, wIdx) => {
+        const key = `${vIdx}:${wIdx}`;
+        const mk = state.wordColors[key];
+        if (mk && groups.has(mk.catId)) {
+          groups.get(mk.catId).push({
+            key,
+            vIdx,
+            wIdx,
+            verse: v.verse,
+            word: cleanWord(rw) || rw,
+            detail: mk.detail || '',
+            note: state.wordNotes[key] || ''
+          });
+        }
+      });
+    });
+    return groups;
+  }
+
+  function runOfflineReview() {
+    const groups = collectGroupedTokens();
+    const totalColored = Object.keys(state.wordColors).length;
+    const verbs = groups.get('verbo') || [];
+    const nouns = groups.get('sustantivo') || [];
+    const items = [];
+    if (totalColored === 0) {
+      items.push({ level: 'warn', message: 'Aún no has coloreado palabras en el pasaje. Pulsa «🪄 Auto-colorear Gramática» o pinta manualmente los verbos y sustantivos.' });
+    } else {
+      items.push({ level: 'ok', message: `¡Excelente lectura gramatical! Tienes ${totalColored} palabra(s) clasificadas en el pasaje.` });
+      items.push({ level: 'tip', message: `Núcleo verbal y nominal: ${verbs.length} verbo(s) (${verbs.slice(0, 5).map(x => `«${x.word}»`).join(', ') || 'ninguno'}) y ${nouns.length} sustantivo(s) (${nouns.slice(0, 6).map(x => `«${x.word}»`).join(', ') || 'ninguno'}).` });
+      items.push({ level: 'tip', message: 'Siguiente paso inductivo: lleva este pasaje a «2. Estudio Markup (7 Lentes)» para observar contrastes, temas, mandatos, transiciones y teología.' });
+    }
+    state.feedback = { source: 'offline', ok: totalColored > 0, summary: items[0].message, items };
+    state.rightTab = 'tutor';
+    saveStorage();
+    render();
+  }
+
+  async function askAiTutor() {
+    aiBusy = true;
+    state.rightTab = 'tutor';
+    render();
+    try {
+      const groups = collectGroupedTokens();
+      const summary = Array.from(groups.entries())
+        .filter(([, arr]) => arr.length > 0)
+        .map(([cid, arr]) => `${getCatMeta(cid)?.label}: ${arr.map(x => `${x.word} (v.${x.verse})`).join(', ')}`)
+        .join('\n');
+      const reply = await callAi([
+        'Eres profesor experto de Gramática Bíblica y Exégesis Inductiva (Paso 1: Morfología y los 9 Colores).',
+        `Pasaje: ${state.passageRef}\n${state.rawText}`,
+        `Palabras clasificadas por el estudiante:\n${summary || '(ninguna aún)'}`,
+        'Revisa con precisión pedagógica: 1) Cuáles son los verbos principales y verboides del pasaje, 2) Los sustantivos y genitivos clave, 3) Preposiciones y conectores decisivos para preparar el siguiente paso (Markup y Fraseo DIALS).'
+      ].join('\n\n'));
+      state.feedback = { source: 'ai', ok: true, summary: reply.trim(), items: [] };
+    } catch (err) {
+      state.feedback = { source: 'ai', ok: false, summary: 'Error IA: ' + err.message, items: [] };
+    } finally {
+      aiBusy = false;
+      saveStorage();
+      render();
+    }
+  }
+
+  function buildPlainTextReport() {
+    const out = [`=== ${state.passageRef} — PASO 1: GRAMÁTICA INICIAL (9 COLORES) ===`, ''];
+    state.verses.forEach(v => out.push(`v.${v.verse} ${v.text}`));
+    out.push('');
+    const groups = collectGroupedTokens();
+    getPalette().forEach(c => {
+      const arr = groups.get(c.id) || [];
+      if (arr.length) {
+        out.push(`${c.icon} ${c.label} (${arr.length}): ${arr.map(x => `«${x.word}» (v.${x.verse}${x.note ? ' · ' + x.note : ''})`).join(', ')}`);
+      }
+    });
+    if (state.manualNotes.length) {
+      out.push('\nNotas Morfológicas Manuales:');
+      state.manualNotes.forEach(m => out.push(`  • [v.${m.verse} · ${getCatMeta(m.catId)?.label || m.catId}] «${m.word}»: ${m.note}`));
+    }
+    if (state.summaryNote.trim()) {
+      out.push('\nSíntesis Gramatical:\n' + state.summaryNote.trim());
+    }
+    return out.join('\n');
+  }
+
+  function copyPlainReport() {
+    navigator.clipboard.writeText(buildPlainTextReport()).then(
+      () => alert('¡Reporte de Morfología (9 Colores) copiado al portapapeles!'),
+      () => alert('No se pudo copiar automáticamente; usa Exportar JSON.')
+    );
+  }
+
+  function exportJson() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `morfologia_${(state.passageRef || 'estudio').replace(/[^a-z0-9]+/gi, '_').toLowerCase()}.json`;
+    a.click();
+  }
+
+  function importJsonFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const d = JSON.parse(reader.result);
+        if (d && Array.isArray(d.verses)) {
+          state = Object.assign(state, d);
+          saveStorage();
+          render();
+        }
+      } catch (e) { alert('Archivo JSON de Morfología no válido.'); }
+    };
+    reader.readAsText(file);
+  }
+
+  async function exportDocument(format) {
+    if (exportBusy || typeof window.html2canvas !== 'function') return;
+    exportBusy = true;
+    render();
+    const pal = getPalette();
+    const byId = {};
+    pal.forEach(c => { byId[c.id] = c; });
+    const host = document.createElement('div');
+    host.style.cssText = 'position:fixed;left:-9999px;top:0;width:960px;background:#ffffff;color:#0f172a;padding:28px 34px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;';
+
+    const versesHtml = state.verses.map((v, vIdx) => {
+      const words = String(v.text || '').trim().split(/\s+/).filter(Boolean);
+      const wHtml = words.map((rw, wIdx) => {
+        const mk = state.wordColors[`${vIdx}:${wIdx}`];
+        const cat = mk ? byId[mk.catId] : null;
+        if (!cat) return `<span>${esc(rw)}</span>`;
+        const darkTxt = cat.hex.toLowerCase() === '#eab308' || cat.hex.toLowerCase() === '#ffc107';
+        return `<span style="background:${cat.hex};color:${darkTxt ? '#0f172a' : '#fff'};padding:1px 5px;border-radius:4px;font-weight:700;">${esc(rw)}</span>`;
+      }).join(' ');
+      return `<div style="margin-bottom:10px;font-size:15px;line-height:2;"><strong style="color:#1e3c72;margin-right:6px;">${esc(v.verse)}</strong>${wHtml}</div>`;
+    }).join('');
+
+    const groups = collectGroupedTokens();
+    const groupsHtml = pal.map(c => {
+      const arr = groups.get(c.id) || [];
+      if (!arr.length) return '';
+      return `<div style="padding:7px 10px;border-left:4px solid ${c.hex};background:#f8fafc;border-radius:6px;font-size:12.5px;">
+        <strong style="color:${c.hex};">${esc(c.label)} (${arr.length}):</strong> ${arr.map(x => `«${esc(x.word)}» <small>v.${esc(x.verse)}</small>`).join(', ')}
+      </div>`;
+    }).filter(Boolean).join('');
+
+    host.innerHTML = `
+      <div style="border-bottom:2px solid #1e3c72;padding-bottom:10px;margin-bottom:14px;">
+        <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#1d4ed8;">Estudio Bíblico Inductivo · Paso 1: Gramática Inicial (Los 9 Colores)</div>
+        <h2 style="margin:4px 0 0;color:#1e3c72;">🎨 ${esc(state.passageRef)}</h2>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
+        ${pal.map(c => `<span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:${c.hex};color:${c.hex.toLowerCase() === '#eab308' ? '#0f172a' : '#fff'};">${esc(c.label)}</span>`).join('')}
+      </div>
+      <div style="padding:14px 16px;border:1px solid #cbd5e1;border-radius:10px;margin-bottom:14px;">${versesHtml}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">${groupsHtml}</div>
+      ${state.summaryNote.trim() ? `<div style="margin-top:12px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;white-space:pre-line;"><strong>Síntesis Gramatical:</strong>\n${esc(state.summaryNote.trim())}</div>` : ''}
+    `;
+    document.body.appendChild(host);
+    try {
+      const canvas = await window.html2canvas(host, { scale: 2, backgroundColor: '#ffffff' });
+      const fname = `morfologia_${(state.passageRef || 'estudio').replace(/[^a-z0-9]+/gi, '_').toLowerCase()}`;
+      if (format === 'png') {
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = fname + '.png';
+        a.click();
+      } else if (window.jspdf && window.jspdf.jsPDF) {
+        const pdf = new window.jspdf.jsPDF({ orientation: format === 'pdf-landscape' ? 'l' : 'p', unit: 'mm', format: 'a4' });
+        const pw = pdf.internal.pageSize.getWidth() - 16;
+        const imgH = (canvas.height * pw) / canvas.width;
+        pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 8, 8, pw, imgH);
+        pdf.save(fname + '.pdf');
+      }
+    } finally {
+      host.remove();
+      exportBusy = false;
+      render();
+    }
+  }
+
+  function getSavedList() {
+    try { return JSON.parse(localStorage.getItem(SAVED_KEY) || '[]') || []; } catch (e) { return []; }
+  }
+  function saveCurrentToList() {
+    const list = getSavedList();
+    list.unshift({ id: uid('mps_'), passageRef: state.passageRef, date: new Date().toLocaleDateString('es-ES'), data: JSON.parse(JSON.stringify(state)) });
+    try { localStorage.setItem(SAVED_KEY, JSON.stringify(list.slice(0, 30))); } catch (e) {}
+    alert(`Estudio de Morfología «${state.passageRef}» guardado en el navegador.`);
+    render();
+  }
+  function loadSavedStudy(id) {
+    const found = getSavedList().find(x => x.id === id);
+    if (!found || !found.data) return;
+    state = Object.assign(state, found.data, { savedModalOpen: false });
+    saveStorage();
+    render();
+  }
+  function deleteSavedStudy(id) {
+    try { localStorage.setItem(SAVED_KEY, JSON.stringify(getSavedList().filter(x => x.id !== id))); } catch (e) {}
+    render();
+  }
+
+  function sendToMarkup() {
+    if (window.EBIWorkspaceBridge) {
+      window.EBIWorkspaceBridge.sendPassage('mesa-markup', 'morphology');
+    }
+  }
+
+  function resetModule() {
+    undoStack = [];
+    ctxState = null;
+    noteModalState = null;
+    exportMenuOpen = false;
+    lastScanNotice = null;
+    filterCatId = 'all';
+    state.currentStep = 0;
+    state.passageRef = 'Sin pasaje cargado';
+    state.bibleMeta = null;
+    state.rawText = '';
+    state.verses = [];
+    state.wordColors = {};
+    state.wordNotes = {};
+    state.manualNotes = [];
+    state.summaryNote = '';
+    state.selectedToken = null;
+    state.feedback = null;
+    state.tutorChat = [];
+    saveStorage();
+    render();
+  }
+
+  // ==========================================================================
+  // RENDERIZADO EJECUTIVO DEL PASO 1: MORFOLOGÍA Y 9 COLORES
+  // ==========================================================================
+  function renderStep0Setup() {
+    const srcBookEl = document.getElementById('bibleBook');
+    const bm = state.bibleMeta || { bookName: 'Colosenses', version: 'LBLA', chapter: 1, vStart: 13, vEnd: 14 };
+    let bookOptsHtml = srcBookEl
+      ? srcBookEl.innerHTML.replace(/\s+selected(?:="[^"]*")?/gi, '')
+      : '<option value="Colosenses|NT|Col">Colosenses</option><option value="Juan|NT|Jn">Juan</option><option value="Salmos|AT|Sal">Salmos</option><option value="Efesios|NT|Ef">Efesios</option>';
+    if (bm.bookName) {
+      const targetVal = `value="${bm.bookName}|`;
+      bookOptsHtml = bookOptsHtml.replace(targetVal, `selected ${targetVal}`);
+    }
+    const versions = ['LBLA', 'NBLA', 'RVR1960', 'NVI', 'NTV', 'RVC', 'DHH94I', 'DHHS94', 'TLAI'];
+    return `
+      <div class="st-card">
+        <div class="st-local-bible-banner" style="flex-direction:column;align-items:stretch;">
+          <div>
+            <strong>📚 Cargar desde tus 9 Biblias Locales (100% Offline):</strong>
+            <div style="font-size:0.81rem;opacity:0.86;margin-top:2px;">Elige versión, libro, capítulo y rango de versículos para identificar sus 9 categorías morfológicas:</div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;">
+            <select id="mp-bible-ver" class="st-sel" style="font-weight:700;">
+              ${versions.map(v => `<option value="${v}" ${bm.version === v ? 'selected' : ''}>${v}</option>`).join('')}
+            </select>
+            <select id="mp-bible-book" class="st-sel" style="min-width:150px;">${bookOptsHtml}</select>
+            <span style="font-size:0.78rem;opacity:0.8;">Cap.</span>
+            <input type="number" id="mp-bible-ch" class="st-input" style="width:66px;padding:4px 7px;" min="1" max="150" value="${bm.chapter || 1}" />
+            <span style="font-size:0.78rem;opacity:0.8;">v.</span>
+            <input type="number" id="mp-bible-vs" class="st-input" style="width:62px;padding:4px 7px;" min="1" max="200" value="${bm.vStart || 1}" />
+            <span>—</span>
+            <input type="number" id="mp-bible-ve" class="st-input" style="width:62px;padding:4px 7px;" min="1" max="200" value="${bm.vEnd || 10}" />
+            <button type="button" class="st-btn primary st-sm" onclick="MorphologyStudio.pullFromPassageBar(false)">📥 Cargar Pasaje</button>
+            <button type="button" class="st-btn secondary st-sm" onclick="MorphologyStudio.pullFromPassageBar(true)">🪄 Cargar + Auto-colorear</button>
+          </div>
+        </div>
+
+        <h4 style="margin:14px 0 8px;">O elige un pasaje modelo para practicar los 9 Colores:</h4>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-bottom:14px;">
+          ${SAMPLE_PASSAGES.map(p => `
+            <div class="mk-preset-card">
+              <div style="font-weight:700;font-size:0.84rem;margin-bottom:6px;">📖 ${esc(p.title)}</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="st-btn primary st-xs" onclick="MorphologyStudio.loadPreset('${esc(p.id)}', false)">Practicar</button>
+                <button type="button" class="st-btn secondary st-xs" onclick="MorphologyStudio.loadPreset('${esc(p.id)}', true)">🪄 Auto-colorear</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div style="margin-bottom:10px;">
+          <label class="st-lbl">Referencia del pasaje</label>
+          <input type="text" id="mp-ref-input" class="st-input" value="${esc(state.passageRef)}" placeholder="Ej. Colosenses 1:13–14 (LBLA)" />
+        </div>
+        <div style="margin-bottom:12px;">
+          <label class="st-lbl">Texto bíblico (conserva números de versículo al inicio de cada línea)</label>
+          <textarea id="mp-raw-input" class="st-input" rows="5" style="line-height:1.65;">${esc(state.rawText)}</textarea>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button type="button" class="st-btn primary" onclick="MorphologyStudio.startFromCustomText(false)">🎨 Iniciar Taller de 9 Colores</button>
+          <button type="button" class="st-btn secondary" onclick="MorphologyStudio.startFromCustomText(true)">🪄 Iniciar con Auto-coloreado Offline</button>
+          <label class="st-btn secondary" style="cursor:pointer;">
+            ⬆ Importar JSON
+            <input type="file" accept=".json" style="display:none;" onchange="MorphologyStudio.importJsonFile(this.files[0])" />
+          </label>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderCanvasAndRegistry() {
+    const pal = getPalette();
+    const byId = {};
+    pal.forEach(c => { byId[c.id] = c; });
+    const groups = collectGroupedTokens();
+    const aiReady = getGlobalAiSettings().ready;
+
+    const versesHtml = state.verses.map((v, vIdx) => {
+      const words = String(v.text || '').trim().split(/\s+/).filter(Boolean);
+      const tokensHtml = words.map((rawW, wIdx) => {
+        const cw = cleanWord(rawW);
+        const key = `${vIdx}:${wIdx}`;
+        const mk = state.wordColors[key] || null;
+        const cat = mk ? byId[mk.catId] : null;
+        const note = state.wordNotes[key] || '';
+        const isSel = state.selectedToken && state.selectedToken.vIdx === vIdx && state.selectedToken.wIdx === wIdx;
+        const dimmed = filterCatId !== 'all' && (!cat || cat.id !== filterCatId);
+
+        let styleStr = '';
+        if (cat) {
+          const darkTxt = cat.hex.toLowerCase() === '#eab308' || cat.hex.toLowerCase() === '#ffc107';
+          styleStr = `background:${cat.hex};color:${darkTxt ? '#0f172a' : '#ffffff'};border-bottom-color:${cat.hex};font-weight:700;${dimmed ? 'opacity:0.25;' : ''}`;
+        } else if (dimmed) {
+          styleStr = 'opacity:0.38;';
+        }
+        const tip = [
+          cat ? `${cat.icon} ${cat.label}${mk.detail && mk.detail !== cat.label ? ' · ' + mk.detail : ''}` : '',
+          note ? `📝 ${note}` : ''
+        ].filter(Boolean).join(' | ');
+
+        return `<span class="mk-word ${cat ? 'marked' : ''} ${isSel ? 'sel' : ''} ${activeBrushId ? 'brush-on' : ''} ${note ? 'has-note' : ''}"
+          style="${styleStr}" title="${esc(tip || 'Clic para colorear categoría gramatical · Shift+Clic rango · Clic derecho Strong/Nota')}"
+          onclick="MorphologyStudio.onWordClick(event, ${vIdx}, ${wIdx}, '${esc(v.verse)}', '${esc(cw)}')"
+          oncontextmenu="MorphologyStudio.onWordContextMenu(event, ${vIdx}, ${wIdx}, '${esc(v.verse)}', '${esc(rawW)}')">${esc(rawW)}${note ? '<sup class="st-note-dot">✦</sup>' : ''}</span>`;
+      }).join(' ');
+
+      return `
+        <div class="mk-verse-row">
+          <span class="st-v-tag mk-v-num">v.${esc(v.verse)}</span>
+          <div class="mk-verse-text">${tokensHtml}</div>
+        </div>
+      `;
+    }).join('');
+
+    const noticeHtml = lastScanNotice ? `
+      <div class="mk-scan-toast ${esc(lastScanNotice.tone || 'info')}">
+        <span>${esc(lastScanNotice.text)}</span>
+        <button type="button" class="mk-scan-toast-close" onclick="MorphologyStudio.dismissNotice()">✕</button>
+      </div>
+    ` : '';
+
+    const activeGroups = pal.filter(c => (groups.get(c.id) || []).length > 0);
+    const registryCardsHtml = activeGroups.length ? `
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px;margin-bottom:10px;">
+        ${activeGroups.map(c => {
+          const arr = groups.get(c.id) || [];
+          const isFilt = filterCatId === c.id;
+          return `
+            <div class="mk-sum-item" style="border-left-color:${c.hex};${isFilt ? `box-shadow:0 0 0 2px ${c.hex}55;` : ''}"
+              onclick="MorphologyStudio.setFilterCat('${isFilt ? 'all' : c.id}')" title="Clic para resaltar solo ${esc(c.label)} en el pasaje">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="color:${c.hex};">${c.icon} ${esc(c.label)}</strong>
+                <span class="st-meta-chip">${arr.length}</span>
+              </div>
+              <div style="font-size:0.79rem;margin-top:5px;line-height:1.5;">
+                ${arr.map(x => `<span style="display:inline-block;margin-right:5px;">«<strong>${esc(x.word)}</strong>» <small style="opacity:0.72;">v.${esc(x.verse)}</small></span>`).join('')}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    ` : `
+      <div class="mk-empty-registry" style="margin-bottom:10px;">
+        Pulsa <strong>🪄 Auto-colorear Gramática</strong> arriba a la derecha o haz clic en las palabras del pasaje con cualquiera de los <strong>9 Colores</strong> para ver aquí automáticamente todos los verbos, sustantivos, pronombres, genitivos y preposiciones clasificados.
+      </div>
+    `;
+
+    const manualRowsHtml = state.manualNotes.length ? `
+      <div class="mk-findings-list" style="margin-top:8px;">
+        ${state.manualNotes.map(m => {
+          const cat = byId[m.catId] || pal[0];
+          return `
+            <div class="mk-finding-row" style="border-left:4px solid ${cat.hex};">
+              <div class="mk-fd-v-wrap"><span>v.</span><input type="text" class="mk-fd-v-inp" value="${esc(m.verse)}" onchange="MorphologyStudio.updateManualEntry('${esc(m.id)}', 'verse', this.value)" /></div>
+              <select class="st-sel mk-fd-tag-sel" style="border-color:${cat.hex};color:${cat.hex};font-weight:700;" onchange="MorphologyStudio.updateManualEntry('${esc(m.id)}', 'catId', this.value)">
+                ${pal.map(c => `<option value="${c.id}" ${m.catId === c.id ? 'selected' : ''}>${c.icon} ${esc(c.label)}</option>`).join('')}
+              </select>
+              <input type="text" id="mp-mn-word-${esc(m.id)}" class="st-input mk-fd-inp" style="max-width:180px;" value="${esc(m.word)}" placeholder="Palabra o giro…" onchange="MorphologyStudio.updateManualEntry('${esc(m.id)}', 'word', this.value)" />
+              <input type="text" class="st-input mk-fd-note" value="${esc(m.note)}" placeholder="Anotación morfológica (ej. verbo aoristo, sustantivo clave, genitivo objetivo)…" onchange="MorphologyStudio.updateManualEntry('${esc(m.id)}', 'note', this.value)" />
+              <button type="button" class="st-btn secondary st-xs" onclick="MorphologyStudio.deleteManualEntry('${esc(m.id)}')">✕</button>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    ` : '';
+
+    return `
+      ${noticeHtml}
+      <div class="st-canvas-toolbar st-exec-canvas-bar">
+        <div class="st-canvas-tip">
+          🎨 <strong>Paso 1 · Gramática Inicial (9 Colores):</strong> <strong>Clic</strong> = colorear palabra · <strong>Shift+Clic</strong> = rango · <strong>Clic derecho</strong> → Strong/Interlineal/Nota. ${filterCatId !== 'all' ? `<button type="button" class="st-btn secondary st-xs" style="margin-left:6px;" onclick="MorphologyStudio.setFilterCat('all')">Mostrar los 9 colores</button>` : ''}
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0;">
+          <button type="button" class="st-btn secondary st-sm" onclick="MorphologyStudio.runOfflineReview()">✅ Revisar (Offline)</button>
+          ${aiReady ? `<button type="button" class="st-btn primary st-sm" onclick="MorphologyStudio.askAiTutor()" ${aiBusy ? 'disabled' : ''}>${aiBusy ? '⏳…' : '🧑‍🏫 Evaluar IA'}</button>` : ''}
+        </div>
+      </div>
+
+      <div class="st-canvas-box mk-canvas">${versesHtml}</div>
+
+      <div class="st-card mk-registry-card">
+        <div class="mk-registry-head">
+          <div>
+            <h4 style="margin:0;">📌 Registro Vivo de las 9 Categorías Gramaticales <span class="st-meta-chip">${Object.keys(state.wordColors).length} palabra(s)</span></h4>
+            <div style="font-size:0.76rem;opacity:0.78;margin-top:2px;">Haz clic en cualquier tarjeta de categoría para resaltar solo esa función en el texto, o añade apuntes morfológicos manuales.</div>
+          </div>
+          <button type="button" class="st-btn primary st-xs" onclick="MorphologyStudio.addManualEntry()">+ Añadir apunte manual</button>
+        </div>
+        ${registryCardsHtml}
+        ${manualRowsHtml}
+      </div>
+
+      <div class="st-card mk-notebook">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+          <h4 style="margin:0;">📝 Cuaderno de Síntesis Gramatical Inicial</h4>
+          <button type="button" class="st-link-btn" onclick="if(window.goToShortcut) window.goToShortcut('paso1', 'paso1-colores')">📖 Ver Guía Curso 01 (9 Colores) →</button>
+        </div>
+        <textarea class="st-input" rows="3" placeholder="Resume qué verbos gobiernan el pasaje, quién es el sujeto principal y qué sustantivos o preposiciones destacan antes de pasar a Markup (7 Lentes)…"
+          onchange="MorphologyStudio.setSummaryNote(this.value)">${esc(state.summaryNote || '')}</textarea>
+      </div>
+    `;
+  }
+
+  function renderRightPanel() {
+    const pal = getPalette();
+    const groups = collectGroupedTokens();
+    const selVerse = state.selectedToken ? state.selectedToken.verse : (state.verses[0] ? state.verses[0].verse : '1');
+    const vObj = state.verses.find(x => x.verse === selVerse) || state.verses[0];
+
+    let body = '';
+    if (state.rightTab === 'summary') {
+      body = `
+        <div class="st-side-box highlight st-diag-card">
+          <div class="st-diag-head">
+            <span class="st-diag-kicker">Guía Rápida · Los 9 Colores</span>
+            <button type="button" class="st-link-btn" onclick="if(window.goToShortcut) window.goToShortcut('configGeneral', 'config-colors')" title="Personalizar tonos">⚙️ Ajustar</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:5px;">
+            ${pal.map(c => {
+              const cnt = (groups.get(c.id) || []).length;
+              return `
+                <div class="st-gram-hit" style="cursor:pointer;border-left:4px solid ${c.hex};" onclick="MorphologyStudio.selectBrush('${c.id}')">
+                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <strong style="color:${c.hex};font-size:0.8rem;">${c.icon} ${esc(c.label)}</strong>
+                    <span class="st-meta-chip">${cnt}</span>
+                  </div>
+                  <div style="font-size:0.75rem;opacity:0.82;margin-top:2px;">${esc(c.roleDesc)}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    } else if (state.rightTab === 'lexicon') {
+      loadParallelVersions(selVerse);
+      const words = vObj ? String(vObj.text || '').split(/\s+/).map(cleanWord).filter(Boolean) : [];
+      const quickHits = (inlineGrammarQuery.trim() && window.ExegesisGrammarDB)
+        ? window.ExegesisGrammarDB.search(inlineGrammarQuery).slice(0, 5)
+        : [];
+      body = `
+        <div class="st-side-box highlight">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <strong style="font-size:0.83rem;">🏛️ Strong e Interlineal (v.${esc(selVerse)})</strong>
+            <button type="button" class="st-link-btn" onclick="MorphologyStudio.openChapterInterlinear()">📖 Interlineal Cap.</button>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;">
+            ${words.slice(0, 24).map(w => `<button type="button" class="st-chip-link" onclick="MorphologyStudio.openWordStrong('${esc(w)}')">🔍 ${esc(w)}</button>`).join('')}
+          </div>
+        </div>
+        <div class="st-side-box">
+          <strong style="font-size:0.83rem;display:block;margin-bottom:5px;">🔎 Búsqueda Gramatical</strong>
+          <input type="text" id="mp-inline-gram-inp" class="st-input" style="font-size:0.8rem;padding:6px 8px;" value="${esc(inlineGrammarQuery)}"
+            placeholder="Ej: sustantivo, aoristo, participio, genitivo, διά…" oninput="MorphologyStudio.onInlineGrammarSearch(this.value)" />
+          ${quickHits.length ? `<div style="margin-top:8px;max-height:170px;overflow-y:auto;">
+            ${quickHits.map(h => `<div class="st-gram-hit"><strong>${esc(h.title)}</strong><div>${esc(h.description || h.basicMeaning || '')}</div></div>`).join('')}
+          </div>` : ''}
+        </div>
+        <div class="st-side-box">
+          <strong style="font-size:0.83rem;display:block;margin-bottom:4px;">📚 Comparar v.${esc(selVerse)} en 5 Biblias</strong>
+          ${bibleCompareCache.rows.length ? `
+            <div style="max-height:190px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;margin-top:6px;">
+              ${bibleCompareCache.rows.map(r => `<div class="st-gram-hit"><strong style="color:#2563eb;">${esc(r.ver)}:</strong> ${esc(r.text)}</div>`).join('')}
+            </div>
+          ` : `<div style="font-size:0.78rem;opacity:0.76;">${bibleCompareCache.loading ? '⏳ Consultando Biblias…' : 'Selecciona un versículo cargado desde Biblias locales.'}</div>`}
+        </div>
+      `;
+    } else {
+      body = `
+        <div class="st-side-box">
+          ${state.feedback ? `
+            <strong style="font-size:0.84rem;display:block;margin-bottom:6px;">${state.feedback.source === 'ai' ? '🤖 Tutor IA Gramatical' : '🧭 Revisor Morfológico Offline'}</strong>
+            <div style="font-size:0.82rem;white-space:pre-line;margin-bottom:8px;">${esc(state.feedback.summary)}</div>
+            ${(state.feedback.items || []).map(it => `<div class="st-fb-item ${esc(it.level || 'tip')}">${it.level === 'ok' ? '✅' : (it.level === 'warn' ? '⚠️' : '💡')} ${esc(it.message)}</div>`).join('')}
+          ` : `<p style="font-size:0.82rem;opacity:0.85;margin:0;">Pulsa <strong>«✅ Revisar (Offline)»</strong> para verificar la distribución de verbos y sustantivos del pasaje.</p>`}
+        </div>
+      `;
+    }
+
+    return `
+      <div class="st-side-tabs">
+        <button type="button" class="st-side-tab ${state.rightTab === 'summary' ? 'active' : ''}" onclick="MorphologyStudio.setRightTab('summary')">🎨 9 Colores</button>
+        <button type="button" class="st-side-tab ${state.rightTab === 'lexicon' ? 'active' : ''}" onclick="MorphologyStudio.setRightTab('lexicon')">🔎 Léxico</button>
+        <button type="button" class="st-side-tab ${state.rightTab === 'tutor' ? 'active' : ''}" onclick="MorphologyStudio.setRightTab('tutor')">🧑‍🏫 Tutor</button>
+      </div>
+      ${body}
+    `;
+  }
+
+  function renderCtxMenu() {
+    if (!ctxState) return '';
+    const pal = getPalette();
+    return `
+      <div class="st-ctx-backdrop" onclick="MorphologyStudio.closeCtxMenu()">
+        <div class="st-ctx-menu" style="left:${ctxState.x}px;top:${ctxState.y}px;" onclick="event.stopPropagation()">
+          <div class="st-ctx-head">«${esc(ctxState.word)}» · v.${esc(ctxState.verse)}</div>
+          <div class="st-ctx-colors">
+            ${pal.map(c => `<button type="button" class="st-ctx-dot" style="background:${c.hex};" title="${esc(c.label)}"
+              onclick="MorphologyStudio.toggleWordColor(${ctxState.vIdx}, ${ctxState.wIdx}, '${c.id}'); MorphologyStudio.closeCtxMenu();"></button>`).join('')}
+            <button type="button" class="st-ctx-dot eraser" title="Quitar color" onclick="MorphologyStudio.toggleWordColor(${ctxState.vIdx}, ${ctxState.wIdx}, 'eraser'); MorphologyStudio.closeCtxMenu();">✕</button>
+          </div>
+          <button type="button" class="st-ctx-item" onclick="MorphologyStudio.openWordNoteModal(${ctxState.vIdx}, ${ctxState.wIdx}, '${esc(ctxState.verse)}', '${esc(ctxState.word)}')">📝 Nota morfológica en esta palabra</button>
+          <div class="st-ctx-sep"></div>
+          <button type="button" class="st-ctx-item" onclick="MorphologyStudio.openWordStrong('${esc(ctxState.word)}')">🔍 Buscar Strong (Hebreo/Griego)</button>
+          <button type="button" class="st-ctx-item" onclick="MorphologyStudio.openChapterInterlinear()">📖 Ver capítulo en Interlineal</button>
+          <button type="button" class="st-ctx-item" onclick="MorphologyStudio.closeCtxMenu(); if(window.openGrammarSearchWithQuery) window.openGrammarSearchWithQuery('${esc(ctxState.word)}');">🔎 Analizar en Búsqueda Gramatical</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderNoteModal() {
+    if (!noteModalState) return '';
+    return `
+      <div class="st-modal-backdrop" onclick="MorphologyStudio.closeNoteModal()">
+        <div class="st-modal" style="max-width:440px;" onclick="event.stopPropagation()">
+          <h4 style="margin-top:0;">📝 Nota Morfológica sobre «${esc(noteModalState.word)}» (v.${esc(noteModalState.verse)})</h4>
+          <textarea id="mp-word-note-inp" class="st-input" rows="4" placeholder="Ej.: Verbo aoristo indicativo activo; sustantivo en caso dativo; genitivo objetivo…">${esc(noteModalState.text)}</textarea>
+          <div style="display:flex;justify-content:space-between;gap:8px;margin-top:12px;">
+            ${noteModalState.text ? `<button type="button" class="st-btn secondary st-sm" style="color:#dc2626;" onclick="MorphologyStudio.saveWordNote(true)">🗑️ Eliminar</button>` : '<span></span>'}
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="st-btn secondary st-sm" onclick="MorphologyStudio.closeNoteModal()">Cancelar</button>
+              <button type="button" class="st-btn primary st-sm" onclick="MorphologyStudio.saveWordNote(false)">Guardar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderSavedModal() {
+    const list = getSavedList();
+    return `
+      <div class="st-modal-backdrop" onclick="MorphologyStudio.closeSavedModal()">
+        <div class="st-modal" onclick="event.stopPropagation()">
+          <h3 style="margin-top:0;">📂 Mis Estudios de Morfología Guardados</h3>
+          ${list.length === 0 ? `<p style="font-size:0.88rem;opacity:0.8;">Aún no has guardado estudios de Morfología en este navegador.</p>` : `
+            <div style="max-height:300px;overflow-y:auto;">
+              ${list.map(it => `
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px;border-bottom:1px solid rgba(148,163,184,0.25);">
+                  <div><strong>${esc(it.passageRef)}</strong><div style="font-size:0.76rem;opacity:0.75;">${esc(it.date)}</div></div>
+                  <div style="display:flex;gap:6px;">
+                    <button type="button" class="st-btn primary st-xs" onclick="MorphologyStudio.loadSavedStudy('${esc(it.id)}')">Abrir</button>
+                    <button type="button" class="st-btn secondary st-xs" onclick="MorphologyStudio.deleteSavedStudy('${esc(it.id)}')">✕</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+          <div style="display:flex;justify-content:space-between;margin-top:14px;">
+            <button type="button" class="st-btn success st-sm" onclick="MorphologyStudio.saveCurrentToList()">💾 Guardar estudio actual</button>
+            <button type="button" class="st-btn secondary st-sm" onclick="MorphologyStudio.closeSavedModal()">Cerrar</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function render() {
+    const root = getRootEl();
+    if (!root) return;
+    const pal = getPalette();
+    const colorCount = Object.keys(state.wordColors).length;
+    const aiReady = getGlobalAiSettings().ready;
+
+    const ribbonHtml = state.currentStep === 0 ? `
+      <div class="st-ribbon">
+        <div class="st-ribbon-group">
+          <span class="st-ribbon-label">🎨 Los 9 Colores Morfológicos</span>
+          <span style="font-size:0.76rem;opacity:0.82;">${state.verses.length ? `${state.verses.length} versículo(s) listo(s)` : 'Carga un pasaje desde 📖 PASAJE arriba o abajo'}</span>
+        </div>
+        <div class="st-ribbon-auto-group">
+          <button type="button" class="st-brush-pill st-auto-color" onclick="if(!MorphologyStudio.getState().rawText){alert('Carga un pasaje primero.');return;} MorphologyStudio.goToStep(1); MorphologyStudio.autoColorPassage(false, false);">🪄 Auto-colorear Gramática</button>
+        </div>
+      </div>
+    ` : `
+      <div class="st-ribbon">
+        <div class="st-ribbon-group st-ribbon-brushes">
+          <span class="st-ribbon-label">🎨 9 Colores</span>
+          ${pal.map(c => {
+            const isAct = activeBrushId === c.id;
+            const darkTxt = c.hex.toLowerCase() === '#eab308' || c.hex.toLowerCase() === '#ffc107';
+            return `
+              <button type="button" class="st-brush-pill ${isAct ? 'active' : ''}"
+                style="${isAct ? `background:${c.hex};color:${darkTxt ? '#0f172a' : '#fff'};border-color:${c.hex};` : `border-color:${c.hex}77;`}"
+                onclick="MorphologyStudio.selectBrush('${c.id}')" title="${esc(c.label)}: ${esc(c.roleDesc)}">
+                <span class="st-brush-dot" style="background:${c.hex};"></span>${esc(c.short)}
+              </button>
+            `;
+          }).join('')}
+          <span class="st-ribbon-sep"></span>
+          <button type="button" class="st-brush-pill ${activeBrushId === 'eraser' ? 'active eraser' : ''}" onclick="MorphologyStudio.selectBrush('eraser')" title="Borrador: quitar color de una palabra">🧹</button>
+          ${activeBrushId ? `<button type="button" class="st-brush-pill" onclick="MorphologyStudio.selectBrush(null)" title="Soltar pincel">✋</button>` : ''}
+        </div>
+        <div class="st-ribbon-auto-group">
+          <button type="button" class="st-brush-pill st-auto-color" onclick="MorphologyStudio.autoColorPassage(false, false)" title="Identificar y colorear automáticamente las 9 categorías gramaticales (100% offline)">${window.EBIIcons ? EBIIcons.svg('wand', 13) : ''} Auto-colorear Gramática</button>
+          <button type="button" class="st-brush-pill" onclick="MorphologyStudio.clearAllColors()" title="Limpiar todos los colores">${window.EBIIcons ? EBIIcons.svg('trash', 13) : ''}</button>
+        </div>
+      </div>
+    `;
+
+    root.innerHTML = `
+      <div class="st-shell st-exec" onclick="if(!event.target.closest('.st-dropdown')) MorphologyStudio.closeExportMenu()">
+        <div class="st-header st-exec-header">
+          <div class="st-exec-title">
+            <div class="st-kicker">Módulo 1 · Gramática Inicial · Los 9 Colores Morfológicos · Strong</div>
+            <h3 class="st-main-title">${window.EBIIcons ? EBIIcons.svg('palette', 19) : '🎨'} ${esc(state.passageRef)}</h3>
+            <div class="st-sub-meta">
+              <span class="st-meta-chip">${state.verses.length} versículo${state.verses.length === 1 ? '' : 's'}</span>
+              <span class="st-meta-chip">${colorCount} palabra${colorCount === 1 ? '' : 's'} coloreada${colorCount === 1 ? '' : 's'}</span>
+              <span class="st-meta-chip ok">Motor Morfológico Offline</span>
+            </div>
+          </div>
+          <div class="st-exec-right">
+            <div class="st-seg" role="tablist">
+              <button type="button" class="st-seg-btn ${state.currentStep === 0 ? 'active' : ''}" onclick="MorphologyStudio.goToStep(0)">0 · Pasaje</button>
+              <button type="button" class="st-seg-btn ${state.currentStep === 1 ? 'active' : ''}" onclick="MorphologyStudio.goToStep(1)">1 · Taller 9 Colores</button>
+            </div>
+            <div class="st-top-controls">
+              <button type="button" class="st-icon-btn" onclick="MorphologyStudio.undo()" ${undoStack.length ? '' : 'disabled'} title="Deshacer">↶</button>
+              <div class="st-dropdown ${exportMenuOpen ? 'open' : ''}">
+                <button type="button" class="st-btn primary st-sm" onclick="event.stopPropagation(); MorphologyStudio.toggleExportMenu()" ${exportBusy ? 'disabled' : ''}>${window.EBIIcons ? EBIIcons.svg('upload', 13) : ''} Exportar ▾</button>
+                ${exportMenuOpen ? `
+                  <div class="st-dropdown-menu" onclick="event.stopPropagation(); MorphologyStudio.closeExportMenu()">
+                    <button type="button" onclick="MorphologyStudio.exportDocument('png')">📸 Imagen PNG (9 Colores)</button>
+                    <button type="button" onclick="MorphologyStudio.exportDocument('pdf-portrait')">📄 PDF Vertical (A4)</button>
+                    <button type="button" onclick="MorphologyStudio.exportDocument('pdf-landscape')">📄 PDF Horizontal (A4)</button>
+                    <button type="button" onclick="MorphologyStudio.copyPlainReport()">📋 Copiar como texto</button>
+                    <button type="button" onclick="MorphologyStudio.exportJson()">⬇ Archivo JSON</button>
+                    <div class="st-dropdown-sep"></div>
+                    <button type="button" onclick="MorphologyStudio.sendToMarkup()">🔭 Continuar a 2. Markup (7 Lentes) →</button>
+                  </div>
+                ` : ''}
+              </div>
+              <button type="button" class="st-btn secondary st-sm" onclick="MorphologyStudio.openSavedModal()">${window.EBIIcons ? EBIIcons.svg('database', 13) : ''} En navegador (${getSavedList().length})</button>
+              <button type="button" class="st-btn secondary st-sm" onclick="if(window.goToShortcut) window.goToShortcut('paso1', 'paso1-colores')">${window.EBIIcons ? EBIIcons.svg('graduation-cap', 14) : ''} Curso 01</button>
+              <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="if(window.EBIStudiesStore) EBIStudiesStore.clearCurrentTab('mesa-morfologia')">${window.EBIIcons ? EBIIcons.svg('eraser', 13) : ''} Borrar módulo</button>
+              <button type="button" class="st-btn secondary st-sm" onclick="if(window.selectMainSection) window.selectMainSection('configGeneral')">
+                ${window.EBIIcons ? EBIIcons.svg('settings', 13) : ''} <span class="st-ai-dot ${aiReady ? 'on' : ''}"></span>${aiReady ? 'IA Activa' : 'Solo Offline'}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        ${window.EBIWorkspaceBridge ? window.EBIWorkspaceBridge.renderFlowBar('morphology') : ''}
+        ${ribbonHtml}
+
+        <div class="st-workspace">
+          <div class="st-main-col">
+            ${state.currentStep === 0 ? renderStep0Setup() : renderCanvasAndRegistry()}
+            ${state.currentStep === 1 ? `
+              <div class="st-footer-nav">
+                <button type="button" class="st-btn secondary" onclick="MorphologyStudio.goToStep(0)">← Cambiar pasaje</button>
+                <button type="button" class="st-btn success" onclick="MorphologyStudio.sendToMarkup()">🔭 Continuar a Paso 2: Estudio Markup (7 Lentes) →</button>
+              </div>
+            ` : ''}
+          </div>
+          <aside class="st-side-col">${renderRightPanel()}</aside>
+        </div>
+        ${renderCtxMenu()}
+        ${renderNoteModal()}
+        ${state.savedModalOpen ? renderSavedModal() : ''}
+      </div>
+    `;
+  }
+
+  loadStorage();
+  document.addEventListener('DOMContentLoaded', render);
+
+  return {
+    render,
+    resetModule,
+    undo,
+    goToStep: n => { state.currentStep = n ? 1 : 0; lastScanNotice = null; saveStorage(); render(); },
+    setRightTab: t => { state.rightTab = t; saveStorage(); render(); },
+    selectBrush: id => { activeBrushId = (activeBrushId === id) ? null : id; render(); },
+    setFilterCat: id => { filterCatId = id || 'all'; render(); },
+    dismissNotice: () => { lastScanNotice = null; render(); },
+    toggleExportMenu: () => { exportMenuOpen = !exportMenuOpen; render(); },
+    closeExportMenu: () => { if (exportMenuOpen) { exportMenuOpen = false; render(); } },
+    loadPreset,
+    loadExternalPassage,
+    pullFromPassageBar,
+    startFromCustomText,
+    autoColorPassage,
+    toggleWordColor,
+    clearAllColors,
+    onWordClick,
+    onWordContextMenu,
+    closeCtxMenu: () => { ctxState = null; render(); },
+    addManualEntry,
+    updateManualEntry,
+    deleteManualEntry,
+    setSummaryNote: val => { state.summaryNote = String(val || ''); saveStorage(); },
+    openWordNoteModal,
+    closeNoteModal: () => { noteModalState = null; render(); },
+    saveWordNote,
+    openWordStrong,
+    openChapterInterlinear,
+    onInlineGrammarSearch: val => {
+      inlineGrammarQuery = val || '';
+      render();
+      const inp = document.getElementById('mp-inline-gram-inp');
+      if (inp) { inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {} }
+    },
+    runOfflineReview,
+    askAiTutor,
+    copyPlainReport,
+    exportJson,
+    importJsonFile,
+    exportDocument,
+    openSavedModal: () => { state.savedModalOpen = true; render(); },
+    closeSavedModal: () => { state.savedModalOpen = false; render(); },
+    saveCurrentToList,
+    loadSavedStudy,
+    deleteSavedStudy,
+    sendToMarkup,
+    getState: () => state
+  };
+})();
+
+</script>
     <!-- CURSO OFICIAL EQUIP DE ARCING (11 LECCIONES · SANTIAGO 1) + TALLER DE ARCOS CURVOS -->
-    <script data-inlined="./curso-arcing/data/meta.js">
+    <!-- INLINED JS: curso-arcing/data/meta.js -->
+<script>
 window.ARCING_COURSE_META = {
   "title": "Arcing (Español)",
   "subtitle": "Aprendiendo la Lógica de la Biblia",
@@ -45815,7 +47593,8 @@ window.ARCING_COURSE_META = {
 };
 
 </script>
-    <script data-inlined="./curso-arcing/data/leccion-01.js">
+    <!-- INLINED JS: curso-arcing/data/leccion-01.js -->
+<script>
 window.ARCING_COURSE_LESSONS = window.ARCING_COURSE_LESSONS || {};
 window.ARCING_COURSE_LESSONS[1] = {
   "id": 1,
@@ -46532,7 +48311,8 @@ window.ARCING_COURSE_LESSONS[1] = {
 };
 
 </script>
-    <script data-inlined="./curso-arcing/data/leccion-02.js">
+    <!-- INLINED JS: curso-arcing/data/leccion-02.js -->
+<script>
 window.ARCING_COURSE_LESSONS = window.ARCING_COURSE_LESSONS || {};
 window.ARCING_COURSE_LESSONS[2] = {
   "id": 2,
@@ -46888,7 +48668,8 @@ window.ARCING_COURSE_LESSONS[2] = {
 };
 
 </script>
-    <script data-inlined="./curso-arcing/data/leccion-03.js">
+    <!-- INLINED JS: curso-arcing/data/leccion-03.js -->
+<script>
 window.ARCING_COURSE_LESSONS = window.ARCING_COURSE_LESSONS || {};
 window.ARCING_COURSE_LESSONS[3] = {
   "id": 3,
@@ -47094,7 +48875,8 @@ window.ARCING_COURSE_LESSONS[3] = {
 };
 
 </script>
-    <script data-inlined="./curso-arcing/data/leccion-04.js">
+    <!-- INLINED JS: curso-arcing/data/leccion-04.js -->
+<script>
 window.ARCING_COURSE_LESSONS = window.ARCING_COURSE_LESSONS || {};
 window.ARCING_COURSE_LESSONS[4] = {
   "id": 4,
@@ -47392,7 +49174,8 @@ window.ARCING_COURSE_LESSONS[4] = {
 };
 
 </script>
-    <script data-inlined="./curso-arcing/data/leccion-05.js">
+    <!-- INLINED JS: curso-arcing/data/leccion-05.js -->
+<script>
 window.ARCING_COURSE_LESSONS = window.ARCING_COURSE_LESSONS || {};
 window.ARCING_COURSE_LESSONS[5] = {
   "id": 5,
@@ -47558,7 +49341,8 @@ window.ARCING_COURSE_LESSONS[5] = {
 };
 
 </script>
-    <script data-inlined="./curso-arcing/data/leccion-06.js">
+    <!-- INLINED JS: curso-arcing/data/leccion-06.js -->
+<script>
 window.ARCING_COURSE_LESSONS = window.ARCING_COURSE_LESSONS || {};
 window.ARCING_COURSE_LESSONS[6] = {
   "id": 6,
@@ -47707,7 +49491,8 @@ window.ARCING_COURSE_LESSONS[6] = {
 };
 
 </script>
-    <script data-inlined="./curso-arcing/data/leccion-07.js">
+    <!-- INLINED JS: curso-arcing/data/leccion-07.js -->
+<script>
 window.ARCING_COURSE_LESSONS = window.ARCING_COURSE_LESSONS || {};
 window.ARCING_COURSE_LESSONS[7] = {
   "id": 7,
@@ -48054,7 +49839,8 @@ window.ARCING_COURSE_LESSONS[7] = {
 };
 
 </script>
-    <script data-inlined="./curso-arcing/data/leccion-08.js">
+    <!-- INLINED JS: curso-arcing/data/leccion-08.js -->
+<script>
 window.ARCING_COURSE_LESSONS = window.ARCING_COURSE_LESSONS || {};
 window.ARCING_COURSE_LESSONS[8] = {
   "id": 8,
@@ -48491,7 +50277,8 @@ window.ARCING_COURSE_LESSONS[8] = {
 };
 
 </script>
-    <script data-inlined="./curso-arcing/data/leccion-09.js">
+    <!-- INLINED JS: curso-arcing/data/leccion-09.js -->
+<script>
 window.ARCING_COURSE_LESSONS = window.ARCING_COURSE_LESSONS || {};
 window.ARCING_COURSE_LESSONS[9] = {
   "id": 9,
@@ -48688,7 +50475,8 @@ window.ARCING_COURSE_LESSONS[9] = {
 };
 
 </script>
-    <script data-inlined="./curso-arcing/data/leccion-10.js">
+    <!-- INLINED JS: curso-arcing/data/leccion-10.js -->
+<script>
 window.ARCING_COURSE_LESSONS = window.ARCING_COURSE_LESSONS || {};
 window.ARCING_COURSE_LESSONS[10] = {
   "id": 10,
@@ -48830,7 +50618,8 @@ window.ARCING_COURSE_LESSONS[10] = {
 };
 
 </script>
-    <script data-inlined="./curso-arcing/data/leccion-11.js">
+    <!-- INLINED JS: curso-arcing/data/leccion-11.js -->
+<script>
 window.ARCING_COURSE_LESSONS = window.ARCING_COURSE_LESSONS || {};
 window.ARCING_COURSE_LESSONS[11] = {
   "id": 11,
@@ -48863,7 +50652,8 @@ window.ARCING_COURSE_LESSONS[11] = {
 };
 
 </script>
-    <script data-inlined="./curso-arcing/data/arcing-knowledge.js">
+    <!-- INLINED JS: curso-arcing/data/arcing-knowledge.js -->
+<script>
 // ============================================================================
 // BASE PEDAGÓGICA DEL ARQUEO BÍBLICO (ARCING — 18 RELACIONES + 4 EXTENDIDAS)
 // + MOTOR LÓGICO 100% OFFLINE (PROPOSICIONES, ARCOS MULTINIVEL E IDEA CENTRAL)
@@ -49536,7 +51326,8 @@ window.ArcingOfflineEngine = (function () {
 })();
 
 </script>
-    <script data-inlined="./curso-arcing/data/arcing-studio.js">
+    <!-- INLINED JS: curso-arcing/data/arcing-studio.js -->
+<script>
 // ============================================================================
 // TALLER INTERACTIVO DE ARQUEO BÍBLICO (ARCING STUDIO — PASO 3)
 // Motor SVG de Arcos Curvos Multinivel (Curvas Bézier Cúbicas tipo Biblearc)
@@ -51132,7 +52923,8 @@ window.ArcingStudio = (function () {
 })();
 
 </script>
-    <script data-inlined="./curso-arcing/data/arcing-course-viewer.js">
+    <!-- INLINED JS: curso-arcing/data/arcing-course-viewer.js -->
+<script>
 // ============================================================================
 // VISOR INTEGRADO DEL CURSO OFICIAL ARCING EQUIP (11 LECCIONES · SANTIAGO 1)
 // Usa .ecv-layout (2 columnas) idéntico a Fraseo y Markup + Biblioteca PDF
@@ -51567,7 +53359,8 @@ window.ArcingCourseViewer = (function () {
 
 </script>
     <!-- CURSO OFICIAL EQUIP DE GRAMMAR (6 LECCIONES · 81 PASOS) + TALLER DIAGRAMMING SVG -->
-    <script data-inlined="./curso-grammar/data/meta.js">
+    <!-- INLINED JS: curso-grammar/data/meta.js -->
+<script>
 window.GRAMMAR_COURSE_META = {
   "title": "Grammar | Gramática Inglesa de 6.º Grado para Adultos",
   "subtitle": "Curso intensivo de análisis sintáctico (parsing) y diagramación de oraciones — Biblearc EQUIP",
@@ -51594,7 +53387,8 @@ window.GRAMMAR_COURSE_META = {
 };
 
 </script>
-    <script data-inlined="./curso-grammar/data/leccion-01.js">
+    <!-- INLINED JS: curso-grammar/data/leccion-01.js -->
+<script>
 window.GRAMMAR_COURSE_LESSONS = window.GRAMMAR_COURSE_LESSONS || {};
 window.GRAMMAR_COURSE_LESSONS[1] = {
   "id": 1,
@@ -53057,7 +54851,8 @@ window.GRAMMAR_COURSE_LESSONS[1] = {
 };
 
 </script>
-    <script data-inlined="./curso-grammar/data/leccion-02.js">
+    <!-- INLINED JS: curso-grammar/data/leccion-02.js -->
+<script>
 window.GRAMMAR_COURSE_LESSONS = window.GRAMMAR_COURSE_LESSONS || {};
 window.GRAMMAR_COURSE_LESSONS[2] = {
   "id": 2,
@@ -54527,7 +56322,8 @@ window.GRAMMAR_COURSE_LESSONS[2] = {
 };
 
 </script>
-    <script data-inlined="./curso-grammar/data/leccion-03.js">
+    <!-- INLINED JS: curso-grammar/data/leccion-03.js -->
+<script>
 window.GRAMMAR_COURSE_LESSONS = window.GRAMMAR_COURSE_LESSONS || {};
 window.GRAMMAR_COURSE_LESSONS[3] = {
   "id": 3,
@@ -55650,7 +57446,8 @@ window.GRAMMAR_COURSE_LESSONS[3] = {
 };
 
 </script>
-    <script data-inlined="./curso-grammar/data/leccion-04.js">
+    <!-- INLINED JS: curso-grammar/data/leccion-04.js -->
+<script>
 window.GRAMMAR_COURSE_LESSONS = window.GRAMMAR_COURSE_LESSONS || {};
 window.GRAMMAR_COURSE_LESSONS[4] = {
   "id": 4,
@@ -56865,7 +58662,8 @@ window.GRAMMAR_COURSE_LESSONS[4] = {
 };
 
 </script>
-    <script data-inlined="./curso-grammar/data/leccion-05.js">
+    <!-- INLINED JS: curso-grammar/data/leccion-05.js -->
+<script>
 window.GRAMMAR_COURSE_LESSONS = window.GRAMMAR_COURSE_LESSONS || {};
 window.GRAMMAR_COURSE_LESSONS[5] = {
   "id": 5,
@@ -57805,7 +59603,8 @@ window.GRAMMAR_COURSE_LESSONS[5] = {
 };
 
 </script>
-    <script data-inlined="./curso-grammar/data/leccion-06.js">
+    <!-- INLINED JS: curso-grammar/data/leccion-06.js -->
+<script>
 window.GRAMMAR_COURSE_LESSONS = window.GRAMMAR_COURSE_LESSONS || {};
 window.GRAMMAR_COURSE_LESSONS[6] = {
   "id": 6,
@@ -58830,7 +60629,8 @@ window.GRAMMAR_COURSE_LESSONS[6] = {
 };
 
 </script>
-    <script data-inlined="./curso-grammar/data/grammar-knowledge.js">
+    <!-- INLINED JS: curso-grammar/data/grammar-knowledge.js -->
+<script>
 // ============================================================================
 // BASE PEDAGÓGICA DE GRAMÁTICA Y DIAGRAMACIÓN SINTÁCTICA (REED-KELLOGG / BASDIAG)
 // Incluye las 19 piezas oficiales de BASDIAG.pdf + QUICKR.pdf + Biblearc Diagramming,
@@ -59680,7 +61480,8 @@ window.GrammarOfflineEngine = (function () {
 })();
 
 </script>
-    <script data-inlined="./curso-grammar/data/diagramming-studio.js">
+    <!-- INLINED JS: curso-grammar/data/diagramming-studio.js -->
+<script>
 // ============================================================================
 // TALLER INTERACTIVO DE DIAGRAMACIÓN GRAMATICAL (DIAGRAMMING — PASO 4)
 // Design System Ejecutivo unificado (.st-shell.st-exec) idéntico a Markup, DIALS y Arcing
@@ -61363,7 +63164,8 @@ window.DiagrammingStudio = (function () {
 })();
 
 </script>
-    <script data-inlined="./curso-grammar/data/grammar-course-viewer.js">
+    <!-- INLINED JS: curso-grammar/data/grammar-course-viewer.js -->
+<script>
 // ============================================================================
 // VISOR INTEGRADO DEL CURSO OFICIAL GRAMMAR EQUIP (6 LECCIONES · 81 PASOS)
 // + BIBLIOTECA PDF LOCAL (BASDIAG, QUICKR, INTDIAG, EJEMPLOS NT)
@@ -61886,7 +63688,8 @@ window.GrammarCourseViewer = (function () {
 
 </script>
     <!-- GESTOR UNIFICADO DE ESTUDIOS (./estudios/ VPS Coolify + Local) Y LIMPIADOR GLOBAL -->
-    <script data-inlined="./js/ebi-studies-store.js">
+    <!-- INLINED JS: js/ebi-studies-store.js -->
+<script>
 // ============================================================================
 // GESTOR UNIFICADO DE ESTUDIOS EN GITHUB + LIMPIADOR GLOBAL DE MESA
 // Por defecto guarda y lee en: fundamentado-ebi/ebi-herramienta · rama main · estudios/
@@ -61905,13 +63708,14 @@ window.EBIStudiesStore = (function () {
 
   const MODULE_META = {
     packs:       { icon: '📦', label: 'Paquete Completo (Toda la Mesa)', tab: null },
-    pizarra:     { icon: '🎨', label: 'Pizarra Libre', tab: 'mesa-pizarra' },
-    markup:      { icon: '🔭', label: 'Markup (7 Lentes)', tab: 'mesa-markup' },
-    phrasing:    { icon: '📐', label: 'Fraseo DIALS', tab: 'mesa-herramientas' },
-    arcing:      { icon: '🏹', label: 'Arqueo / Arcing', tab: 'mesa-arcing' },
-    diagramming: { icon: '🔬', label: 'Diagramming', tab: 'mesa-diagramming' }
+    morphology:  { icon: '🎨', label: '1. Morfología (9 Colores)', tab: 'mesa-morfologia' },
+    markup:      { icon: '🔭', label: '2. Markup (7 Lentes)', tab: 'mesa-markup' },
+    phrasing:    { icon: '📐', label: '3. Fraseo DIALS', tab: 'mesa-herramientas' },
+    arcing:      { icon: '🏹', label: '4. Arqueo / Arcing', tab: 'mesa-arcing' },
+    diagramming: { icon: '🔬', label: '5. Diagramming', tab: 'mesa-diagramming' },
+    pizarra:     { icon: '🖊️', label: 'Pizarra Libre', tab: 'mesa-pizarra' }
   };
-  const ALLOWED_MODULES = ['packs', 'markup', 'phrasing', 'arcing', 'diagramming', 'pizarra'];
+  const ALLOWED_MODULES = ['packs', 'morphology', 'markup', 'phrasing', 'arcing', 'diagramming', 'pizarra'];
 
   let backend = {
     checked: false,
@@ -62049,10 +63853,11 @@ window.EBIStudiesStore = (function () {
   // ==========================================================================
   function getActiveMesaTabId() {
     const active = document.querySelector('.mesa-tab-content.active');
-    return active ? active.id : 'mesa-pizarra';
+    return active ? active.id : 'mesa-morfologia';
   }
 
   function tabIdToModule(tabId) {
+    if (tabId === 'mesa-morfologia') return 'morphology';
     if (tabId === 'mesa-pizarra') return 'pizarra';
     if (tabId === 'mesa-markup') return 'markup';
     if (tabId === 'mesa-herramientas') return 'phrasing';
@@ -62062,6 +63867,10 @@ window.EBIStudiesStore = (function () {
   }
 
   function captureModuleSnapshot(mod) {
+    if (mod === 'morphology' && window.MorphologyStudio?.getState) {
+      const s = JSON.parse(JSON.stringify(window.MorphologyStudio.getState()));
+      return { passageRef: s.passageRef || 'Morfología', data: s };
+    }
     if (mod === 'markup' && window.MarkupStudio?.getState) {
       const s = JSON.parse(JSON.stringify(window.MarkupStudio.getState()));
       return { passageRef: s.passageRef || 'Markup', data: s };
@@ -62090,6 +63899,7 @@ window.EBIStudiesStore = (function () {
       return { passageRef: firstRef, data: { verses: arr } };
     }
     const shared = window.EBIWorkspaceBridge?.getShared ? window.EBIWorkspaceBridge.getShared() : null;
+    const mp = window.MorphologyStudio?.getState ? JSON.parse(JSON.stringify(window.MorphologyStudio.getState())) : null;
     const mk = window.MarkupStudio?.getState ? JSON.parse(JSON.stringify(window.MarkupStudio.getState())) : null;
     const ph = window.PhrasingStudio?.getState ? JSON.parse(JSON.stringify(window.PhrasingStudio.getState())) : null;
     const ar = window.ArcingStudio?.getState ? JSON.parse(JSON.stringify(window.ArcingStudio.getState())) : null;
@@ -62097,10 +63907,10 @@ window.EBIStudiesStore = (function () {
     const pz = captureModuleSnapshot('pizarra').data;
     const curMod = tabIdToModule(getActiveMesaTabId());
     const curSnap = curMod !== 'packs' ? captureModuleSnapshot(curMod) : null;
-    const ref = (curSnap && curSnap.passageRef) || (shared && shared.ref) || (dg && dg.passageRef) || (ar && ar.passageRef) || (ph && ph.passageRef) || (mk && mk.passageRef) || 'Estudio Completo';
+    const ref = (curSnap && curSnap.passageRef) || (shared && shared.ref) || (dg && dg.passageRef) || (ar && ar.passageRef) || (ph && ph.passageRef) || (mk && mk.passageRef) || (mp && mp.passageRef) || 'Estudio Completo';
     return {
       passageRef: ref,
-      data: { sharedPassage: shared, pizarra: pz, markup: mk, phrasing: ph, arcing: ar, diagramming: dg }
+      data: { sharedPassage: shared, morphology: mp, pizarra: pz, markup: mk, phrasing: ph, arcing: ar, diagramming: dg }
     };
   }
 
@@ -62111,7 +63921,10 @@ window.EBIStudiesStore = (function () {
 
     const applySingle = (m, payload) => {
       if (!payload) return;
-      if (m === 'markup') {
+      if (m === 'morphology') {
+        try { localStorage.setItem('ebi_morphology_studio_v1', JSON.stringify(payload)); } catch (e) {}
+        if (window.MorphologyStudio?.getState) { Object.assign(window.MorphologyStudio.getState(), payload); window.MorphologyStudio.render(); }
+      } else if (m === 'markup') {
         try { localStorage.setItem('ebi_markup_studio_v1', JSON.stringify(payload)); } catch (e) {}
         if (window.MarkupStudio?.getState) { Object.assign(window.MarkupStudio.getState(), payload); window.MarkupStudio.render(); }
       } else if (m === 'phrasing') {
@@ -62146,6 +63959,7 @@ window.EBIStudiesStore = (function () {
     if (mod === 'packs') {
       const d = study.data;
       if (d.sharedPassage && window.EBIWorkspaceBridge) window.EBIWorkspaceBridge.saveShared(d.sharedPassage);
+      applySingle('morphology', d.morphology);
       applySingle('markup', d.markup);
       applySingle('phrasing', d.phrasing);
       applySingle('arcing', d.arcing);
@@ -62409,10 +64223,13 @@ window.EBIStudiesStore = (function () {
     if (typeof parsed !== 'object') return null;
 
     // 3. Paquete completo sin envoltorio `data`
-    if (parsed.markup || parsed.phrasing || parsed.arcing || parsed.diagramming || parsed.pizarra) {
+    if (parsed.morphology || parsed.markup || parsed.phrasing || parsed.arcing || parsed.diagramming || parsed.pizarra) {
       return { module: 'packs', title: parsed.title || baseTitle, passageRef: baseTitle, data: parsed };
     }
-    // 4. Exportación individual de cualquiera de los 4 talleres
+    // 4. Exportación individual de cualquiera de los talleres
+    if (parsed.wordColors && !Array.isArray(parsed.lines) && Array.isArray(parsed.verses)) {
+      return { module: 'morphology', title: parsed.passageRef || baseTitle, passageRef: parsed.passageRef || baseTitle, data: parsed };
+    }
     if (Array.isArray(parsed.propositions) && Array.isArray(parsed.arcs)) {
       return { module: 'arcing', title: parsed.passageRef || baseTitle, passageRef: parsed.passageRef || baseTitle, data: parsed };
     }
@@ -62455,7 +64272,10 @@ window.EBIStudiesStore = (function () {
   function triggerActiveModuleExport(evt) {
     if (evt && typeof evt.stopPropagation === 'function') evt.stopPropagation();
     const tabId = getActiveMesaTabId();
-    if (tabId === 'mesa-markup' && window.MarkupStudio?.toggleExportMenu) {
+    if (tabId === 'mesa-morfologia' && window.MorphologyStudio?.toggleExportMenu) {
+      window.MorphologyStudio.toggleExportMenu();
+      document.getElementById('morphologyGuidedStudioMount')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } else if (tabId === 'mesa-markup' && window.MarkupStudio?.toggleExportMenu) {
       window.MarkupStudio.toggleExportMenu();
       document.getElementById('markupGuidedStudioMount')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     } else if (tabId === 'mesa-herramientas' && window.PhrasingStudio?.toggleExportMenu) {
@@ -62641,12 +64461,13 @@ window.EBIStudiesStore = (function () {
   function clearCurrentTab(explicitTabId) {
     const tabId = explicitTabId || getActiveMesaTabId();
     const labelMap = {
-      'mesa-pizarra': '1. Pizarra Libre',
+      'mesa-morfologia': '1. Morfología (9 Colores)',
       'mesa-markup': '2. Estudio Markup (7 Lentes)',
       'mesa-herramientas': '3. Fraseo DIALS',
       'mesa-arcing': '4. Arqueo / Arcing',
       'mesa-diagramming': '5. Diagramming',
-      'mesa-ai': '6. Asistente Exegético IA'
+      'mesa-ai': '6. Asistente Exegético IA',
+      'mesa-pizarra': 'Pizarra Libre'
     };
     if (!confirm(`¿Borrar únicamente el módulo «${labelMap[tabId] || tabId}»?\n\n✅ Los demás módulos y tus estudios guardados en GitHub / PC NO se borrarán.`)) return;
     resetSingleModule(tabId);
@@ -62654,8 +64475,8 @@ window.EBIStudiesStore = (function () {
   }
 
   function clearEntireMesa() {
-    if (!confirm('⚠️ ¿Borrar TODA la Mesa de Trabajo activa (los 6 módulos: Pizarra, Markup, Fraseo DIALS, Arcing, Diagramming y Asistente IA) para empezar un pasaje desde cero?\n\n✅ Tus archivos guardados en GitHub y en tu PC permanecerán intactos.')) return;
-    ['mesa-pizarra', 'mesa-markup', 'mesa-herramientas', 'mesa-arcing', 'mesa-diagramming', 'mesa-ai'].forEach(resetSingleModule);
+    if (!confirm('⚠️ ¿Borrar TODA la Mesa de Trabajo activa (Morfología, Markup, Fraseo DIALS, Arcing, Diagramming, Asistente IA y Pizarra) para empezar un pasaje desde cero?\n\n✅ Tus archivos guardados en GitHub y en tu PC permanecerán intactos.')) return;
+    ['mesa-morfologia', 'mesa-markup', 'mesa-herramientas', 'mesa-arcing', 'mesa-diagramming', 'mesa-ai', 'mesa-pizarra'].forEach(resetSingleModule);
     try {
       localStorage.removeItem('ebi_shared_passage_v1');
       localStorage.removeItem('activeBibleRef');
@@ -62672,7 +64493,17 @@ window.EBIStudiesStore = (function () {
   }
 
   function resetSingleModule(tabId) {
-    if (tabId === 'mesa-diagramming') {
+    if (tabId === 'mesa-morfologia') {
+      if (window.MorphologyStudio && typeof window.MorphologyStudio.resetModule === 'function') {
+        window.MorphologyStudio.resetModule();
+      } else if (window.MorphologyStudio?.getState) {
+        const s = window.MorphologyStudio.getState();
+        s.passageRef = 'Sin pasaje cargado'; s.rawText = ''; s.verses = []; s.bibleMeta = null;
+        s.wordColors = {}; s.wordNotes = {}; s.manualEntries = []; s.summaryNote = '';
+        try { localStorage.setItem('ebi_morphology_studio_v1', JSON.stringify(s)); } catch (e) {}
+        window.MorphologyStudio.render();
+      }
+    } else if (tabId === 'mesa-diagramming') {
       if (window.DiagrammingStudio && typeof window.DiagrammingStudio.resetModule === 'function') {
         window.DiagrammingStudio.resetModule();
       } else if (window.DiagrammingStudio?.getState) {
@@ -62876,8 +64707,629 @@ window.EBIStudiesStore = (function () {
 })();
 
 </script>
+    <!-- CONTROLADOR UNIVERSAL DE PANELES PLEGABLES, MODO AUTO Y LIENZO COMPLETO (ZEN) -->
+    <!-- INLINED JS: js/ebi-workspace-panels.js -->
+<script>
+// ============================================================================
+// CONTROLADOR UNIVERSAL DE PANELES DE LA MESA DE TRABAJO EBI
+// Aplica a los 5 talleres (.st-shell / .st-workspace):
+//   1. Morfología (9 Colores) · 2. Markup (7 Lentes) · 3. Fraseo DIALS
+//   4. Arqueo / Arcing        · 5. Diagramming
+//
+// Capacidades:
+//  - Panel Derecho (.st-side-col): 📌 Fijo | 👁️ Auto (flotante al acercar cursor) | ✕ Oculto
+//  - Paneles Inferiores (Registro Vivo, Cuadernos, Resúmenes): 📌 Fijo | 👁️ Auto | ▾ Contraído
+//    + plegado individual por tarjeta conservando el contador en vivo
+//  - ⛶ Lienzo Completo (Modo Zen, atajo Alt+Z): despeja lateral e inferiores en 1 clic
+//  - Recálculo automático de flechas SVG (DIALS) y arcos Bézier (Arcing) al expandir ancho
+// ============================================================================
+window.EBIWorkspacePanels = (function () {
+  const PREF_KEY = 'ebi_workspace_panels_pref_v1';
+  const STUDIO_MOUNT_IDS = [
+    'morphologyGuidedStudioMount',
+    'markupGuidedStudioMount',
+    'phrasingGuidedStudioMount',
+    'arcingGuidedStudioMount',
+    'diagrammingStudioMount'
+  ];
+
+  let prefs = {
+    sideMode: 'pinned',      // 'pinned' | 'auto' | 'hidden'
+    bottomMode: 'pinned',    // 'pinned' | 'auto' | 'collapsed'
+    zenMode: false,
+    prevBeforeZen: null,     // { sideMode, bottomMode }
+    collapsedCards: {}       // { [cardKey]: boolean } (override manual cuando bottomMode === 'pinned')
+  };
+
+  let drawerOpen = false;
+  let drawerCloseTimer = null;
+  let ignoreAutoHoverUntil = 0;
+  let autoPeekCardKey = null;
+  let bottomCloseTimer = null;
+  let isApplying = false;
+  let mountObserver = null;
+  let attrObserver = null;
+
+  function setTextIfChanged(el, txt) {
+    if (el && el.textContent !== txt) el.textContent = txt;
+  }
+
+  function setClassIfChanged(el, cls) {
+    if (el && el.className !== cls) el.className = cls;
+  }
+
+  function flushObserverRecords() {
+    try { if (mountObserver) mountObserver.takeRecords(); } catch (e) {}
+    try { if (attrObserver) attrObserver.takeRecords(); } catch (e) {}
+  }
+
+  function loadPrefs() {
+    try {
+      const raw = localStorage.getItem(PREF_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (['pinned', 'auto', 'hidden'].includes(parsed.sideMode)) prefs.sideMode = parsed.sideMode;
+        if (['pinned', 'auto', 'collapsed'].includes(parsed.bottomMode)) prefs.bottomMode = parsed.bottomMode;
+        if (typeof parsed.zenMode === 'boolean') prefs.zenMode = parsed.zenMode;
+        if (parsed.prevBeforeZen && typeof parsed.prevBeforeZen === 'object') prefs.prevBeforeZen = parsed.prevBeforeZen;
+        if (parsed.collapsedCards && typeof parsed.collapsedCards === 'object') prefs.collapsedCards = parsed.collapsedCards;
+      }
+    } catch (e) {}
+  }
+
+  function savePrefs() {
+    try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) {}
+  }
+
+  function effectiveSideMode() {
+    return prefs.zenMode ? 'hidden' : prefs.sideMode;
+  }
+
+  function effectiveBottomMode() {
+    return prefs.zenMode ? 'collapsed' : prefs.bottomMode;
+  }
+
+  function scheduleSvgRefresh() {
+    requestAnimationFrame(() => {
+      try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+      setTimeout(() => {
+        try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+      }, 240);
+    });
+  }
+
+  function getActiveMount() {
+    const activeTab = document.querySelector('#mesaInteractiva .mesa-tab-content.active');
+    if (!activeTab) return null;
+    for (const id of STUDIO_MOUNT_IDS) {
+      const el = document.getElementById(id);
+      if (el && activeTab.contains(el)) return el;
+    }
+    return null;
+  }
+
+  function isMesaVisible() {
+    const mesa = document.getElementById('mesaInteractiva');
+    return Boolean(mesa && mesa.style.display !== 'none' && getActiveMount());
+  }
+
+  // Detecta las tarjetas inferiores (debajo del lienzo principal) dentro de .st-main-col
+  function findBottomCards(mainCol) {
+    if (!mainCol) return [];
+    const cards = [];
+    const children = Array.from(mainCol.children);
+    let afterCanvas = false;
+
+    children.forEach((child, idx) => {
+      if (child.classList.contains('st-canvas-box') || child.id === 'dg-canvas-shell') {
+        afterCanvas = true;
+        return;
+      }
+      if (child.classList.contains('st-footer-nav')) return;
+
+      const isExplicitBottom =
+        child.classList.contains('mk-registry-card') ||
+        child.classList.contains('mk-notebook') ||
+        child.classList.contains('mk-ctx-summary-box');
+
+      const isCardAfterCanvas = afterCanvas && child.classList.contains('st-card');
+
+      if (isExplicitBottom || isCardAfterCanvas) {
+        let key = 'btm_' + idx;
+        if (child.classList.contains('mk-registry-card')) key = 'registry';
+        else if (child.classList.contains('mk-notebook')) key = 'notebook';
+        else if (child.classList.contains('mk-ctx-summary-box')) {
+          key = child.classList.contains('before') ? 'ctx_before' : 'ctx_after';
+        }
+        else key = 'summary_' + idx;
+        cards.push({ el: child, key });
+      }
+    });
+    return cards;
+  }
+
+  function extractCardTitleInfo(cardEl, fallbackLabel) {
+    const h4 = cardEl.querySelector('h4');
+    if (h4) {
+      return { html: h4.innerHTML, text: h4.textContent.trim() };
+    }
+    const lbl = cardEl.querySelector('.mk-ctx-sum-lbl, .st-lbl, strong');
+    if (lbl) {
+      return { html: lbl.innerHTML, text: lbl.textContent.trim() };
+    }
+    return { html: fallbackLabel, text: fallbackLabel };
+  }
+
+  function isCardCollapsed(cardKey) {
+    const bMode = effectiveBottomMode();
+    if (bMode === 'collapsed') {
+      // En modo contraído/Zen, solo se abre si el usuario la desplegó temporalmente con autoPeekCardKey
+      return autoPeekCardKey !== cardKey;
+    }
+    if (bMode === 'auto') {
+      return autoPeekCardKey !== cardKey;
+    }
+    // bMode === 'pinned'
+    return Boolean(prefs.collapsedCards[cardKey]);
+  }
+
+  function decorateBottomCard(cardEl, cardKey) {
+    cardEl.classList.add('ebi-btm-card');
+    cardEl.dataset.ebiCardKey = cardKey;
+
+    if (!cardEl.querySelector(':scope > .ebi-btm-bar')) {
+      const info = extractCardTitleInfo(cardEl, 'Panel inferior');
+      // Envolver los hijos actuales en .ebi-btm-body conservando sus nodos e inputs intactos
+      const bodyWrap = document.createElement('div');
+      bodyWrap.className = 'ebi-btm-body';
+      while (cardEl.firstChild) {
+        bodyWrap.appendChild(cardEl.firstChild);
+      }
+
+      const bar = document.createElement('div');
+      bar.className = 'ebi-btm-bar';
+      bar.innerHTML = `
+        <div class="ebi-btm-bar-title" title="Clic para desplegar o contraer esta sección">
+          <span class="ebi-btm-chevron">▾</span>
+          <span class="ebi-btm-title-html">${info.html}</span>
+        </div>
+        <div class="ebi-btm-bar-actions" onclick="event.stopPropagation()">
+          <button type="button" class="ebi-pctrl-btn" data-btm-act="pinned" title="📌 Fijar paneles inferiores abiertos">📌 Fijo</button>
+          <button type="button" class="ebi-pctrl-btn" data-btm-act="auto" title="👁️ Modo Auto: se recoge al trabajar arriba en el texto y se despliega al acercar el cursor">👁️ Auto</button>
+          <button type="button" class="ebi-pctrl-btn" data-btm-act="toggle" title="Contraer o desplegar esta sección">▾</button>
+        </div>
+      `;
+
+      bar.addEventListener('click', () => {
+        toggleSingleBottomCard(cardKey);
+      });
+      bar.querySelector('[data-btm-act="pinned"]').addEventListener('click', () => setBottomMode('pinned', cardKey));
+      bar.querySelector('[data-btm-act="auto"]').addEventListener('click', () => setBottomMode('auto'));
+      bar.querySelector('[data-btm-act="toggle"]').addEventListener('click', () => toggleSingleBottomCard(cardKey));
+
+      // Comportamiento Auto-desplegable por hover y foco
+      cardEl.addEventListener('mouseenter', () => {
+        if (effectiveBottomMode() !== 'auto') return;
+        clearTimeout(bottomCloseTimer);
+        if (autoPeekCardKey !== cardKey) {
+          autoPeekCardKey = cardKey;
+          syncAllVisibleShells(false);
+        }
+      });
+
+      cardEl.addEventListener('mouseleave', () => {
+        if (effectiveBottomMode() !== 'auto') return;
+        clearTimeout(bottomCloseTimer);
+        bottomCloseTimer = setTimeout(() => {
+          if (cardEl.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/i.test(document.activeElement.tagName)) {
+            return;
+          }
+          if (autoPeekCardKey === cardKey) {
+            autoPeekCardKey = null;
+            syncAllVisibleShells(false);
+          }
+        }, 260);
+      });
+
+      cardEl.addEventListener('focusin', () => {
+        if (effectiveBottomMode() === 'auto' && autoPeekCardKey !== cardKey) {
+          clearTimeout(bottomCloseTimer);
+          autoPeekCardKey = cardKey;
+          syncAllVisibleShells(false);
+        }
+      });
+
+      cardEl.appendChild(bar);
+      cardEl.appendChild(bodyWrap);
+    }
+
+    syncBottomCardState(cardEl, cardKey);
+  }
+
+  function syncBottomCardState(cardEl, cardKey) {
+    const collapsed = isCardCollapsed(cardKey);
+    const bMode = effectiveBottomMode();
+    cardEl.classList.toggle('is-collapsed', collapsed);
+    cardEl.classList.toggle('is-auto-mode', bMode === 'auto');
+
+    const bar = cardEl.querySelector(':scope > .ebi-btm-bar');
+    if (!bar) return;
+    const chev = bar.querySelector('.ebi-btm-chevron');
+    setTextIfChanged(chev, collapsed ? '▸' : '▾');
+    const btnPinned = bar.querySelector('[data-btm-act="pinned"]');
+    const btnAuto = bar.querySelector('[data-btm-act="auto"]');
+    const btnToggle = bar.querySelector('[data-btm-act="toggle"]');
+    if (btnPinned) btnPinned.classList.toggle('active', bMode === 'pinned' && !collapsed);
+    if (btnAuto) btnAuto.classList.toggle('active', bMode === 'auto');
+    if (btnToggle) {
+      setTextIfChanged(btnToggle, collapsed ? '▴ Desplegar' : '▾ Ocultar');
+      const nextTitle = collapsed ? 'Desplegar esta sección inferior' : 'Contraer esta sección para ganar altura';
+      if (btnToggle.title !== nextTitle) btnToggle.title = nextTitle;
+    }
+  }
+
+  function decorateRightSide(sideCol) {
+    if (!sideCol) return;
+    if (!sideCol.querySelector(':scope > .ebi-side-pinbar')) {
+      const pinBar = document.createElement('div');
+      pinBar.className = 'ebi-side-pinbar';
+      pinBar.innerHTML = `
+        <span class="ebi-side-pinbar-lbl">Panel lateral</span>
+        <div class="ebi-side-pinbar-btns">
+          <button type="button" class="ebi-pctrl-btn" data-side-act="pinned" title="📌 Mantener fijo al lado del lienzo">📌 Fijo</button>
+          <button type="button" class="ebi-pctrl-btn" data-side-act="auto" title="👁️ Ocultar automáticamente y desplegar al acercar el cursor a la pestaña derecha (lienzo al 100%)">👁️ Auto</button>
+          <button type="button" class="ebi-pctrl-btn" data-side-act="hidden" title="✕ Ocultar panel lateral para usar toda la pantalla">✕ Ocultar</button>
+        </div>
+      `;
+      pinBar.querySelector('[data-side-act="pinned"]').addEventListener('click', () => setSideMode('pinned'));
+      pinBar.querySelector('[data-side-act="auto"]').addEventListener('click', () => {
+        drawerOpen = false;
+        ignoreAutoHoverUntil = Date.now() + 480;
+        setSideMode('auto');
+      });
+      pinBar.querySelector('[data-side-act="hidden"]').addEventListener('click', () => {
+        drawerOpen = false;
+        ignoreAutoHoverUntil = Date.now() + 480;
+        setSideMode('hidden');
+      });
+
+      sideCol.insertBefore(pinBar, sideCol.firstChild);
+
+      sideCol.addEventListener('mouseenter', () => {
+        clearTimeout(drawerCloseTimer);
+      });
+
+      sideCol.addEventListener('mouseleave', () => {
+        if (effectiveSideMode() !== 'auto') return;
+        clearTimeout(drawerCloseTimer);
+        drawerCloseTimer = setTimeout(() => {
+          const active = document.activeElement;
+          if (active && sideCol.contains(active) && /^(INPUT|TEXTAREA|SELECT)$/i.test(active.tagName)) {
+            return;
+          }
+          drawerOpen = false;
+          syncAllVisibleShells(true);
+        }, 280);
+      });
+    }
+
+    const sMode = effectiveSideMode();
+    const bPin = sideCol.querySelector('[data-side-act="pinned"]');
+    const bAuto = sideCol.querySelector('[data-side-act="auto"]');
+    const bHid = sideCol.querySelector('[data-side-act="hidden"]');
+    if (bPin) bPin.classList.toggle('active', sMode === 'pinned');
+    if (bAuto) bAuto.classList.toggle('active', sMode === 'auto');
+    if (bHid) bHid.classList.toggle('active', sMode === 'hidden');
+  }
+
+  function decorateTopToolbar(shell, hasBottomCards) {
+    const topControls = shell.querySelector('.st-top-controls');
+    if (!topControls) return;
+
+    let wrap = topControls.querySelector('.ebi-top-layout-group');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.className = 'ebi-top-layout-group';
+      wrap.innerHTML = `
+        <button type="button" class="st-btn secondary st-sm ebi-top-side-btn" title="Cambiar modo del panel derecho (📌 Fijo → 👁️ Auto → ✕ Oculto)"></button>
+        <button type="button" class="st-btn secondary st-sm ebi-top-btm-btn" title="Cambiar modo de paneles inferiores (📌 Fijo → 👁️ Auto → ▾ Oculto)"></button>
+        <button type="button" class="st-btn secondary st-sm ebi-top-zen-btn" title="Modo Lienzo Completo (Alt+Z): oculta o restaura paneles laterales e inferiores en 1 clic"></button>
+      `;
+      wrap.querySelector('.ebi-top-side-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        cycleSideMode();
+      });
+      wrap.querySelector('.ebi-top-btm-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        cycleBottomMode();
+      });
+      wrap.querySelector('.ebi-top-zen-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleZenMode();
+      });
+      topControls.insertBefore(wrap, topControls.firstChild);
+    }
+
+    const sMode = effectiveSideMode();
+    const bMode = effectiveBottomMode();
+    const sideBtn = wrap.querySelector('.ebi-top-side-btn');
+    const btmBtn = wrap.querySelector('.ebi-top-btm-btn');
+    const zenBtn = wrap.querySelector('.ebi-top-zen-btn');
+
+    if (sideBtn) {
+      const sideMeta = {
+        pinned: { txt: '📌 Lateral: Fijo', cls: '' },
+        auto:   { txt: '👁️ Lateral: Auto', cls: 'is-auto' },
+        hidden: { txt: '▢ Lateral: Oculto', cls: 'is-compact' }
+      }[sMode];
+      setTextIfChanged(sideBtn, sideMeta.txt);
+      setClassIfChanged(sideBtn, `st-btn secondary st-sm ebi-top-side-btn ${sideMeta.cls}`.trim());
+    }
+
+    if (btmBtn) {
+      const nextDisp = hasBottomCards ? '' : 'none';
+      if (btmBtn.style.display !== nextDisp) btmBtn.style.display = nextDisp;
+      const btmMeta = {
+        pinned:    { txt: '📌 Abajo: Fijo', cls: '' },
+        auto:      { txt: '👁️ Abajo: Auto', cls: 'is-auto' },
+        collapsed: { txt: '▭ Abajo: Oculto', cls: 'is-compact' }
+      }[bMode];
+      setTextIfChanged(btmBtn, btmMeta.txt);
+      setClassIfChanged(btmBtn, `st-btn secondary st-sm ebi-top-btm-btn ${btmMeta.cls}`.trim());
+    }
+
+    if (zenBtn) {
+      setTextIfChanged(zenBtn, prefs.zenMode ? '⛶ Salir Lienzo Completo' : '⛶ Lienzo Completo');
+      zenBtn.classList.toggle('is-zen-on', prefs.zenMode);
+    }
+  }
+
+  function bindCanvasFocusReturn(mainCol) {
+    if (!mainCol || mainCol.dataset.ebiCanvasBound === '1') return;
+    mainCol.dataset.ebiCanvasBound = '1';
+    mainCol.addEventListener('mousedown', (ev) => {
+      const inCanvas = ev.target.closest('.st-canvas-box, #dg-canvas-shell');
+      if (!inCanvas) return;
+      if (effectiveBottomMode() === 'auto' && autoPeekCardKey) {
+        autoPeekCardKey = null;
+        syncAllVisibleShells(false);
+      }
+      if (effectiveSideMode() !== 'pinned' && drawerOpen) {
+        drawerOpen = false;
+        syncAllVisibleShells(true);
+      }
+    });
+  }
+
+  function ensureWorkspaceRail(workspace) {
+    if (!workspace) return null;
+    let rail = workspace.querySelector(':scope > .ebi-side-rail');
+    if (!rail) {
+      rail = document.createElement('button');
+      rail.type = 'button';
+      rail.className = 'ebi-side-rail';
+      rail.setAttribute('aria-label', 'Desplegar panel lateral dentro del módulo');
+      rail.innerHTML = `
+        <span class="ebi-reh-arrow">‹</span>
+        <span class="ebi-reh-text">Guía · Léxico</span>
+        <span class="ebi-reh-badge">Auto</span>
+      `;
+
+      rail.addEventListener('mouseenter', () => {
+        if (effectiveSideMode() !== 'auto') return;
+        if (Date.now() < ignoreAutoHoverUntil) return;
+        clearTimeout(drawerCloseTimer);
+        if (!drawerOpen) {
+          drawerOpen = true;
+          syncAllVisibleShells(true);
+        }
+      });
+
+      rail.addEventListener('click', () => {
+        clearTimeout(drawerCloseTimer);
+        drawerOpen = !drawerOpen;
+        syncAllVisibleShells(true);
+      });
+
+      workspace.appendChild(rail);
+    }
+
+    const sMode = effectiveSideMode();
+    const badge = rail.querySelector('.ebi-reh-badge');
+    setTextIfChanged(badge, sMode === 'auto' ? 'Auto' : 'Abrir');
+    const nextTitle = sMode === 'auto'
+      ? 'Acerca el cursor o haz clic para desplegar el panel lateral dentro del módulo'
+      : 'Haz clic para desplegar el panel lateral dentro del módulo';
+    if (rail.title !== nextTitle) rail.title = nextTitle;
+    return rail;
+  }
+
+  function enhanceShell(shell) {
+    if (!shell) return;
+    isApplying = true;
+    try {
+      const workspace = shell.querySelector('.st-workspace');
+      const mainCol = workspace ? workspace.querySelector('.st-main-col') : null;
+      const sideCol = workspace ? workspace.querySelector('.st-side-col') : null;
+
+      const bottomCards = findBottomCards(mainCol);
+      bottomCards.forEach(({ el, key }) => decorateBottomCard(el, key));
+
+      decorateRightSide(sideCol);
+      if (sideCol) ensureWorkspaceRail(workspace);
+      decorateTopToolbar(shell, bottomCards.length > 0);
+      bindCanvasFocusReturn(mainCol);
+
+      const sMode = effectiveSideMode();
+      shell.classList.toggle('ebi-zen-active', Boolean(prefs.zenMode));
+      if (workspace) {
+        workspace.classList.toggle('ebi-side-pinned', sMode === 'pinned');
+        workspace.classList.toggle('ebi-side-auto', sMode === 'auto');
+        workspace.classList.toggle('ebi-side-hidden', sMode === 'hidden');
+        workspace.classList.toggle('ebi-drawer-open', sMode !== 'pinned' && drawerOpen);
+      }
+    } finally {
+      flushObserverRecords();
+      isApplying = false;
+    }
+  }
+
+  function syncAllVisibleShells(withResize) {
+    STUDIO_MOUNT_IDS.forEach(id => {
+      const mount = document.getElementById(id);
+      const shell = mount ? mount.querySelector('.st-shell') : null;
+      if (shell) enhanceShell(shell);
+    });
+    if (withResize) scheduleSvgRefresh();
+  }
+
+  // ==========================================================================
+  // ACCIONES PÚBLICAS DE USUARIO
+  // ==========================================================================
+  function setSideMode(mode) {
+    if (!['pinned', 'auto', 'hidden'].includes(mode)) return;
+    if (prefs.zenMode) prefs.zenMode = false;
+    prefs.sideMode = mode;
+    if (mode === 'pinned') drawerOpen = false;
+    savePrefs();
+    syncAllVisibleShells(true);
+  }
+
+  function cycleSideMode() {
+    const cur = effectiveSideMode();
+    const next = cur === 'pinned' ? 'auto' : (cur === 'auto' ? 'hidden' : 'pinned');
+    drawerOpen = false;
+    ignoreAutoHoverUntil = Date.now() + 480;
+    setSideMode(next);
+  }
+
+  function setBottomMode(mode, focusCardKey) {
+    if (!['pinned', 'auto', 'collapsed'].includes(mode)) return;
+    if (prefs.zenMode) prefs.zenMode = false;
+    prefs.bottomMode = mode;
+    if (mode === 'pinned') {
+      if (focusCardKey) delete prefs.collapsedCards[focusCardKey];
+      else prefs.collapsedCards = {};
+      autoPeekCardKey = null;
+    } else if (mode === 'collapsed') {
+      autoPeekCardKey = null;
+    }
+    savePrefs();
+    syncAllVisibleShells(false);
+  }
+
+  function cycleBottomMode() {
+    const cur = effectiveBottomMode();
+    const next = cur === 'pinned' ? 'auto' : (cur === 'auto' ? 'collapsed' : 'pinned');
+    setBottomMode(next);
+  }
+
+  function toggleSingleBottomCard(cardKey) {
+    const bMode = effectiveBottomMode();
+    if (bMode === 'auto' || bMode === 'collapsed') {
+      autoPeekCardKey = (autoPeekCardKey === cardKey) ? null : cardKey;
+      syncAllVisibleShells(false);
+      return;
+    }
+    prefs.collapsedCards[cardKey] = !prefs.collapsedCards[cardKey];
+    savePrefs();
+    syncAllVisibleShells(false);
+  }
+
+  function toggleZenMode() {
+    if (!prefs.zenMode) {
+      prefs.prevBeforeZen = { sideMode: prefs.sideMode, bottomMode: prefs.bottomMode };
+      prefs.zenMode = true;
+      drawerOpen = false;
+      autoPeekCardKey = null;
+    } else {
+      prefs.zenMode = false;
+      if (prefs.prevBeforeZen) {
+        prefs.sideMode = prefs.prevBeforeZen.sideMode || 'pinned';
+        prefs.bottomMode = prefs.prevBeforeZen.bottomMode || 'pinned';
+      }
+    }
+    savePrefs();
+    syncAllVisibleShells(true);
+  }
+
+  function initObservers() {
+    loadPrefs();
+
+    // IMPORTANTE: Observar SOLO childList DIRECTO en cada contenedor mount (sin subtree:true)
+    // para que las decoraciones internas dentro de .st-shell JAMÁS puedan disparar bucles.
+    mountObserver = new MutationObserver((mutations) => {
+      if (isApplying) return;
+      const touchedMounts = new Set();
+      for (const m of mutations) {
+        if (m.target && STUDIO_MOUNT_IDS.includes(m.target.id)) {
+          touchedMounts.add(m.target);
+        }
+      }
+      if (!touchedMounts.size) return;
+      touchedMounts.forEach(mount => {
+        const shell = mount.querySelector('.st-shell');
+        if (shell) enhanceShell(shell);
+      });
+    });
+
+    STUDIO_MOUNT_IDS.forEach(id => {
+      const mount = document.getElementById(id);
+      if (mount) mountObserver.observe(mount, { childList: true });
+    });
+
+    // Observar SOLO atributos directos de #mesaInteractiva y de cada .mesa-tab-content (sin subtree:true)
+    attrObserver = new MutationObserver(() => {
+      if (isApplying) return;
+      drawerOpen = false;
+      syncAllVisibleShells(true);
+    });
+    const mesaSection = document.getElementById('mesaInteractiva');
+    if (mesaSection) {
+      attrObserver.observe(mesaSection, { attributes: true, attributeFilter: ['style', 'class'] });
+      mesaSection.querySelectorAll('.mesa-tab-content').forEach(tabEl => {
+        attrObserver.observe(tabEl, { attributes: true, attributeFilter: ['class', 'style'] });
+      });
+    }
+
+    // Atajo global Alt+Z para Lienzo Completo (Modo Zen) y Escape para cerrar cajón flotante
+    document.addEventListener('keydown', (ev) => {
+      if (ev.altKey && (ev.key === 'z' || ev.key === 'Z')) {
+        if (isMesaVisible()) {
+          ev.preventDefault();
+          toggleZenMode();
+        }
+      } else if (ev.key === 'Escape' && drawerOpen && effectiveSideMode() !== 'pinned') {
+        drawerOpen = false;
+        syncAllVisibleShells(true);
+      }
+    });
+
+    syncAllVisibleShells(true);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initObservers);
+  } else {
+    initObservers();
+  }
+
+  return {
+    setSideMode,
+    cycleSideMode,
+    setBottomMode,
+    cycleBottomMode,
+    toggleSingleBottomCard,
+    toggleZenMode,
+    refresh: () => syncAllVisibleShells(true),
+    getPrefs: () => Object.assign({}, prefs)
+  };
+})();
+
+</script>
     <!-- CONTROL DE ACCESO PRIVADO CON CONTRASEÑA (SERVIDOR SCRYPT + LOCAL) -->
-    <script data-inlined="./js/ebi-auth-gate.js">
+    <!-- INLINED JS: js/ebi-auth-gate.js -->
+<script>
 // ============================================================================
 // CONTROL DE ACCESO CON CONTRASEÑA (PANTALLA DE INGRESO + CAMBIO EN CONFIGURACIÓN)
 // Modo Híbrido Automático:

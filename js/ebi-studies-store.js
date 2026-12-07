@@ -16,13 +16,14 @@ window.EBIStudiesStore = (function () {
 
   const MODULE_META = {
     packs:       { icon: '📦', label: 'Paquete Completo (Toda la Mesa)', tab: null },
-    pizarra:     { icon: '🎨', label: 'Pizarra Libre', tab: 'mesa-pizarra' },
-    markup:      { icon: '🔭', label: 'Markup (7 Lentes)', tab: 'mesa-markup' },
-    phrasing:    { icon: '📐', label: 'Fraseo DIALS', tab: 'mesa-herramientas' },
-    arcing:      { icon: '🏹', label: 'Arqueo / Arcing', tab: 'mesa-arcing' },
-    diagramming: { icon: '🔬', label: 'Diagramming', tab: 'mesa-diagramming' }
+    morphology:  { icon: '🎨', label: '1. Morfología (9 Colores)', tab: 'mesa-morfologia' },
+    markup:      { icon: '🔭', label: '2. Markup (7 Lentes)', tab: 'mesa-markup' },
+    phrasing:    { icon: '📐', label: '3. Fraseo DIALS', tab: 'mesa-herramientas' },
+    arcing:      { icon: '🏹', label: '4. Arqueo / Arcing', tab: 'mesa-arcing' },
+    diagramming: { icon: '🔬', label: '5. Diagramming', tab: 'mesa-diagramming' },
+    pizarra:     { icon: '🖊️', label: 'Pizarra Libre', tab: 'mesa-pizarra' }
   };
-  const ALLOWED_MODULES = ['packs', 'markup', 'phrasing', 'arcing', 'diagramming', 'pizarra'];
+  const ALLOWED_MODULES = ['packs', 'morphology', 'markup', 'phrasing', 'arcing', 'diagramming', 'pizarra'];
 
   let backend = {
     checked: false,
@@ -160,10 +161,11 @@ window.EBIStudiesStore = (function () {
   // ==========================================================================
   function getActiveMesaTabId() {
     const active = document.querySelector('.mesa-tab-content.active');
-    return active ? active.id : 'mesa-pizarra';
+    return active ? active.id : 'mesa-morfologia';
   }
 
   function tabIdToModule(tabId) {
+    if (tabId === 'mesa-morfologia') return 'morphology';
     if (tabId === 'mesa-pizarra') return 'pizarra';
     if (tabId === 'mesa-markup') return 'markup';
     if (tabId === 'mesa-herramientas') return 'phrasing';
@@ -173,6 +175,10 @@ window.EBIStudiesStore = (function () {
   }
 
   function captureModuleSnapshot(mod) {
+    if (mod === 'morphology' && window.MorphologyStudio?.getState) {
+      const s = JSON.parse(JSON.stringify(window.MorphologyStudio.getState()));
+      return { passageRef: s.passageRef || 'Morfología', data: s };
+    }
     if (mod === 'markup' && window.MarkupStudio?.getState) {
       const s = JSON.parse(JSON.stringify(window.MarkupStudio.getState()));
       return { passageRef: s.passageRef || 'Markup', data: s };
@@ -201,6 +207,7 @@ window.EBIStudiesStore = (function () {
       return { passageRef: firstRef, data: { verses: arr } };
     }
     const shared = window.EBIWorkspaceBridge?.getShared ? window.EBIWorkspaceBridge.getShared() : null;
+    const mp = window.MorphologyStudio?.getState ? JSON.parse(JSON.stringify(window.MorphologyStudio.getState())) : null;
     const mk = window.MarkupStudio?.getState ? JSON.parse(JSON.stringify(window.MarkupStudio.getState())) : null;
     const ph = window.PhrasingStudio?.getState ? JSON.parse(JSON.stringify(window.PhrasingStudio.getState())) : null;
     const ar = window.ArcingStudio?.getState ? JSON.parse(JSON.stringify(window.ArcingStudio.getState())) : null;
@@ -208,10 +215,10 @@ window.EBIStudiesStore = (function () {
     const pz = captureModuleSnapshot('pizarra').data;
     const curMod = tabIdToModule(getActiveMesaTabId());
     const curSnap = curMod !== 'packs' ? captureModuleSnapshot(curMod) : null;
-    const ref = (curSnap && curSnap.passageRef) || (shared && shared.ref) || (dg && dg.passageRef) || (ar && ar.passageRef) || (ph && ph.passageRef) || (mk && mk.passageRef) || 'Estudio Completo';
+    const ref = (curSnap && curSnap.passageRef) || (shared && shared.ref) || (dg && dg.passageRef) || (ar && ar.passageRef) || (ph && ph.passageRef) || (mk && mk.passageRef) || (mp && mp.passageRef) || 'Estudio Completo';
     return {
       passageRef: ref,
-      data: { sharedPassage: shared, pizarra: pz, markup: mk, phrasing: ph, arcing: ar, diagramming: dg }
+      data: { sharedPassage: shared, morphology: mp, pizarra: pz, markup: mk, phrasing: ph, arcing: ar, diagramming: dg }
     };
   }
 
@@ -222,7 +229,10 @@ window.EBIStudiesStore = (function () {
 
     const applySingle = (m, payload) => {
       if (!payload) return;
-      if (m === 'markup') {
+      if (m === 'morphology') {
+        try { localStorage.setItem('ebi_morphology_studio_v1', JSON.stringify(payload)); } catch (e) {}
+        if (window.MorphologyStudio?.getState) { Object.assign(window.MorphologyStudio.getState(), payload); window.MorphologyStudio.render(); }
+      } else if (m === 'markup') {
         try { localStorage.setItem('ebi_markup_studio_v1', JSON.stringify(payload)); } catch (e) {}
         if (window.MarkupStudio?.getState) { Object.assign(window.MarkupStudio.getState(), payload); window.MarkupStudio.render(); }
       } else if (m === 'phrasing') {
@@ -257,6 +267,7 @@ window.EBIStudiesStore = (function () {
     if (mod === 'packs') {
       const d = study.data;
       if (d.sharedPassage && window.EBIWorkspaceBridge) window.EBIWorkspaceBridge.saveShared(d.sharedPassage);
+      applySingle('morphology', d.morphology);
       applySingle('markup', d.markup);
       applySingle('phrasing', d.phrasing);
       applySingle('arcing', d.arcing);
@@ -520,10 +531,13 @@ window.EBIStudiesStore = (function () {
     if (typeof parsed !== 'object') return null;
 
     // 3. Paquete completo sin envoltorio `data`
-    if (parsed.markup || parsed.phrasing || parsed.arcing || parsed.diagramming || parsed.pizarra) {
+    if (parsed.morphology || parsed.markup || parsed.phrasing || parsed.arcing || parsed.diagramming || parsed.pizarra) {
       return { module: 'packs', title: parsed.title || baseTitle, passageRef: baseTitle, data: parsed };
     }
-    // 4. Exportación individual de cualquiera de los 4 talleres
+    // 4. Exportación individual de cualquiera de los talleres
+    if (parsed.wordColors && !Array.isArray(parsed.lines) && Array.isArray(parsed.verses)) {
+      return { module: 'morphology', title: parsed.passageRef || baseTitle, passageRef: parsed.passageRef || baseTitle, data: parsed };
+    }
     if (Array.isArray(parsed.propositions) && Array.isArray(parsed.arcs)) {
       return { module: 'arcing', title: parsed.passageRef || baseTitle, passageRef: parsed.passageRef || baseTitle, data: parsed };
     }
@@ -566,7 +580,10 @@ window.EBIStudiesStore = (function () {
   function triggerActiveModuleExport(evt) {
     if (evt && typeof evt.stopPropagation === 'function') evt.stopPropagation();
     const tabId = getActiveMesaTabId();
-    if (tabId === 'mesa-markup' && window.MarkupStudio?.toggleExportMenu) {
+    if (tabId === 'mesa-morfologia' && window.MorphologyStudio?.toggleExportMenu) {
+      window.MorphologyStudio.toggleExportMenu();
+      document.getElementById('morphologyGuidedStudioMount')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } else if (tabId === 'mesa-markup' && window.MarkupStudio?.toggleExportMenu) {
       window.MarkupStudio.toggleExportMenu();
       document.getElementById('markupGuidedStudioMount')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     } else if (tabId === 'mesa-herramientas' && window.PhrasingStudio?.toggleExportMenu) {
@@ -752,12 +769,13 @@ window.EBIStudiesStore = (function () {
   function clearCurrentTab(explicitTabId) {
     const tabId = explicitTabId || getActiveMesaTabId();
     const labelMap = {
-      'mesa-pizarra': '1. Pizarra Libre',
+      'mesa-morfologia': '1. Morfología (9 Colores)',
       'mesa-markup': '2. Estudio Markup (7 Lentes)',
       'mesa-herramientas': '3. Fraseo DIALS',
       'mesa-arcing': '4. Arqueo / Arcing',
       'mesa-diagramming': '5. Diagramming',
-      'mesa-ai': '6. Asistente Exegético IA'
+      'mesa-ai': '6. Asistente Exegético IA',
+      'mesa-pizarra': 'Pizarra Libre'
     };
     if (!confirm(`¿Borrar únicamente el módulo «${labelMap[tabId] || tabId}»?\n\n✅ Los demás módulos y tus estudios guardados en GitHub / PC NO se borrarán.`)) return;
     resetSingleModule(tabId);
@@ -765,8 +783,8 @@ window.EBIStudiesStore = (function () {
   }
 
   function clearEntireMesa() {
-    if (!confirm('⚠️ ¿Borrar TODA la Mesa de Trabajo activa (los 6 módulos: Pizarra, Markup, Fraseo DIALS, Arcing, Diagramming y Asistente IA) para empezar un pasaje desde cero?\n\n✅ Tus archivos guardados en GitHub y en tu PC permanecerán intactos.')) return;
-    ['mesa-pizarra', 'mesa-markup', 'mesa-herramientas', 'mesa-arcing', 'mesa-diagramming', 'mesa-ai'].forEach(resetSingleModule);
+    if (!confirm('⚠️ ¿Borrar TODA la Mesa de Trabajo activa (Morfología, Markup, Fraseo DIALS, Arcing, Diagramming, Asistente IA y Pizarra) para empezar un pasaje desde cero?\n\n✅ Tus archivos guardados en GitHub y en tu PC permanecerán intactos.')) return;
+    ['mesa-morfologia', 'mesa-markup', 'mesa-herramientas', 'mesa-arcing', 'mesa-diagramming', 'mesa-ai', 'mesa-pizarra'].forEach(resetSingleModule);
     try {
       localStorage.removeItem('ebi_shared_passage_v1');
       localStorage.removeItem('activeBibleRef');
@@ -783,7 +801,17 @@ window.EBIStudiesStore = (function () {
   }
 
   function resetSingleModule(tabId) {
-    if (tabId === 'mesa-diagramming') {
+    if (tabId === 'mesa-morfologia') {
+      if (window.MorphologyStudio && typeof window.MorphologyStudio.resetModule === 'function') {
+        window.MorphologyStudio.resetModule();
+      } else if (window.MorphologyStudio?.getState) {
+        const s = window.MorphologyStudio.getState();
+        s.passageRef = 'Sin pasaje cargado'; s.rawText = ''; s.verses = []; s.bibleMeta = null;
+        s.wordColors = {}; s.wordNotes = {}; s.manualEntries = []; s.summaryNote = '';
+        try { localStorage.setItem('ebi_morphology_studio_v1', JSON.stringify(s)); } catch (e) {}
+        window.MorphologyStudio.render();
+      }
+    } else if (tabId === 'mesa-diagramming') {
       if (window.DiagrammingStudio && typeof window.DiagrammingStudio.resetModule === 'function') {
         window.DiagrammingStudio.resetModule();
       } else if (window.DiagrammingStudio?.getState) {

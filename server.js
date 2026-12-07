@@ -31,7 +31,7 @@ const DEFAULT_GH_BRANCH = (process.env.GITHUB_BRANCH || 'main').trim();
 const DEFAULT_GH_FOLDER = (process.env.GITHUB_FOLDER || 'estudios').trim().replace(/^\/+|\/+$/g, '');
 const ENV_GH_TOKEN = (process.env.GITHUB_TOKEN || '').trim();
 
-const ALLOWED_MODULES = new Set(['packs', 'markup', 'phrasing', 'arcing', 'diagramming', 'pizarra']);
+const ALLOWED_MODULES = new Set(['packs', 'morphology', 'markup', 'phrasing', 'arcing', 'diagramming', 'pizarra']);
 const loginAttempts = new Map();
 
 const MIME_TYPES = {

@@ -55,11 +55,13 @@
     <div id="quickJumpsPopover" class="quick-jumps-popover" role="menu">
         <div class="quick-jumps-title"><i data-ebi-icon="zap" data-size="14"></i> Accesos Directos</div>
         <div class="quick-jumps-group-lbl">Mesa de Trabajo (Talleres)</div>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra'); closeQuickJumps();"><span><i data-ebi-icon="pen-tool" data-size="14"></i> Pizarra Bíblica</span><span>Taller 1</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-markup'); closeQuickJumps();"><span><i data-ebi-icon="scan-eye" data-size="14"></i> Estudio Markup (7 Lentes)</span><span>Taller 2</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-herramientas'); closeQuickJumps();"><span><i data-ebi-icon="indent" data-size="14"></i> Fraseo (DIALS)</span><span>Taller 3</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-arcing'); closeQuickJumps();"><span><i data-ebi-icon="spline" data-size="14"></i> Arqueo / Arcing (Arcos Curvos)</span><span>Taller 4</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-diagramming'); closeQuickJumps();"><span><i data-ebi-icon="network" data-size="14"></i> Diagramming (Gramática)</span><span>Taller 5</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-morfologia'); closeQuickJumps();"><span><i data-ebi-icon="palette" data-size="14"></i> 1. Morfología (9 Colores)</span><span>Taller 1</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-markup'); closeQuickJumps();"><span><i data-ebi-icon="scan-eye" data-size="14"></i> 2. Estudio Markup (7 Lentes)</span><span>Taller 2</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-herramientas'); closeQuickJumps();"><span><i data-ebi-icon="indent" data-size="14"></i> 3. Fraseo (DIALS)</span><span>Taller 3</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-arcing'); closeQuickJumps();"><span><i data-ebi-icon="spline" data-size="14"></i> 4. Arqueo / Arcing (Arcos Curvos)</span><span>Taller 4</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-diagramming'); closeQuickJumps();"><span><i data-ebi-icon="network" data-size="14"></i> 5. Diagramming (Gramática)</span><span>Taller 5</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-ai'); closeQuickJumps();"><span><i data-ebi-icon="sparkles" data-size="14"></i> 6. Asistente Exegético IA</span><span>Taller 6</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra'); closeQuickJumps();"><span><i data-ebi-icon="pen-tool" data-size="14"></i> Pizarra Libre (Biblias/PDF)</span><span>Pizarra</span></button>
         <div class="quick-jumps-group-lbl">Cursos Oficiales EQUIP</div>
         <button type="button" class="quick-jump-item" onclick="goToShortcut('pasoMarkup', 'paso1-explicacion-markup'); closeQuickJumps();"><span><i data-ebi-icon="graduation-cap" data-size="14"></i> Curso Markup (11 Lecc. / 7 Lentes)</span><span>Paso 2</span></button>
         <button type="button" class="quick-jump-item" onclick="goToShortcut('paso2', 'paso2-dials'); closeQuickJumps();"><span><i data-ebi-icon="graduation-cap" data-size="14"></i> Curso DIALS (10 Lecc.)</span><span>Paso 3.1</span></button>
@@ -95,12 +97,13 @@
                     <span class="sb-chevron"><i data-ebi-icon="chevron-down" data-size="13"></i></span>
                 </button>
                 <div class="sidebar-sublist">
-                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-pizarra" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra')"><i data-ebi-icon="pen-tool" data-size="13"></i> 1. Pizarra Libre (Biblias/PDF)</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-morfologia" onclick="goToShortcut('mesaInteractiva', 'mesa-morfologia')"><i data-ebi-icon="palette" data-size="13"></i> 1. Morfología (9 Colores)</button>
                     <button type="button" class="sidebar-sub-btn" data-subtab="mesa-markup" onclick="goToShortcut('mesaInteractiva', 'mesa-markup')"><i data-ebi-icon="scan-eye" data-size="13"></i> 2. Estudio Markup (7 Lentes)</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-herramientas" onclick="goToShortcut('mesaInteractiva', 'mesa-herramientas')"><i data-ebi-icon="indent" data-size="13"></i> 3. Fraseo DIALS, Colores y Notas</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-herramientas" onclick="goToShortcut('mesaInteractiva', 'mesa-herramientas')"><i data-ebi-icon="indent" data-size="13"></i> 3. Fraseo DIALS</button>
                     <button type="button" class="sidebar-sub-btn" data-subtab="mesa-arcing" onclick="goToShortcut('mesaInteractiva', 'mesa-arcing')"><i data-ebi-icon="spline" data-size="13"></i> 4. Arqueo / Arcing (Arcos Curvos)</button>
                     <button type="button" class="sidebar-sub-btn" data-subtab="mesa-diagramming" onclick="goToShortcut('mesaInteractiva', 'mesa-diagramming')"><i data-ebi-icon="network" data-size="13"></i> 5. Diagramming (Gramática)</button>
                     <button type="button" class="sidebar-sub-btn" data-subtab="mesa-ai" onclick="goToShortcut('mesaInteractiva', 'mesa-ai')"><i data-ebi-icon="sparkles" data-size="13"></i> 6. Asistente Exegético IA</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-pizarra" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra')"><i data-ebi-icon="pen-tool" data-size="13"></i> Pizarra Libre (Biblias/PDF)</button>
                 </div>
             </div>
         </nav>
@@ -236,11 +239,12 @@
                 <p>Academia Inductiva de 7 Pasos y Mesa de Trabajo Integrada (Método John Piper &amp; Biblearc)</p>
             </div>
             <div style="display:flex;gap:7px;flex-wrap:wrap;">
+                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-morfologia')"><i data-ebi-icon="palette" data-size="13"></i> 1. Morfología (9 Colores)</button>
+                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-markup')"><i data-ebi-icon="scan-eye" data-size="13"></i> 2. Markup (7 Lentes)</button>
+                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-herramientas')"><i data-ebi-icon="indent" data-size="13"></i> 3. Fraseo (DIALS)</button>
+                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-arcing')"><i data-ebi-icon="spline" data-size="13"></i> 4. Arcing</button>
+                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-diagramming')"><i data-ebi-icon="network" data-size="13"></i> 5. Diagramming</button>
                 <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra')"><i data-ebi-icon="pen-tool" data-size="13"></i> Pizarra</button>
-                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-markup')"><i data-ebi-icon="scan-eye" data-size="13"></i> Markup (7 Lentes)</button>
-                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-herramientas')"><i data-ebi-icon="indent" data-size="13"></i> Fraseo (DIALS)</button>
-                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-arcing')"><i data-ebi-icon="spline" data-size="13"></i> Arcing (Curvas)</button>
-                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-diagramming')"><i data-ebi-icon="network" data-size="13"></i> Diagramming</button>
                 <button type="button" class="shortcut-btn" onclick="openRefDrawer('colores')"><i data-ebi-icon="bookmark" data-size="13"></i> Chuleta de Referencia</button>
             </div>
         </div>
@@ -271,17 +275,19 @@
 
             <div class="sub-tabs-container">
                 <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn active"
-                    onclick="openSubTab(event, 'mesa-pizarra', 'mesa-tab')"><i data-ebi-icon="pen-tool" data-size="14"></i> 1. Pizarra Libre</button>
+                    onclick="openSubTab(event, 'mesa-morfologia', 'mesa-tab')"><i data-ebi-icon="palette" data-size="14"></i> 1. Morfología (9 Colores)</button>
                 <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
                     onclick="openSubTab(event, 'mesa-markup', 'mesa-tab')"><i data-ebi-icon="scan-eye" data-size="14"></i> 2. Estudio Markup (7 Lentes)</button>
                 <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
-                    onclick="openSubTab(event, 'mesa-herramientas', 'mesa-tab')"><i data-ebi-icon="indent" data-size="14"></i> 3. Fraseo DIALS y 9 Colores</button>
+                    onclick="openSubTab(event, 'mesa-herramientas', 'mesa-tab')"><i data-ebi-icon="indent" data-size="14"></i> 3. Fraseo DIALS</button>
                 <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
                     onclick="openSubTab(event, 'mesa-arcing', 'mesa-tab')"><i data-ebi-icon="spline" data-size="14"></i> 4. Arqueo / Arcing</button>
                 <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
                     onclick="openSubTab(event, 'mesa-diagramming', 'mesa-tab')"><i data-ebi-icon="network" data-size="14"></i> 5. Diagramming</button>
                 <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
                     onclick="openSubTab(event, 'mesa-ai', 'mesa-tab')"><i data-ebi-icon="sparkles" data-size="14"></i> 6. Asistente Exegético IA</button>
+                <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
+                    onclick="openSubTab(event, 'mesa-pizarra', 'mesa-tab')"><i data-ebi-icon="pen-tool" data-size="14"></i> Pizarra Libre (PDF)</button>
             </div>
 
             <!-- BARRA UNIVERSAL DE PASAJE BÍBLICO Y CONTINUIDAD (COMPARTIDA PARA LOS 6 MÓDULOS) -->
@@ -380,7 +386,7 @@
                 <input type="number" id="bibleVerseEnd" class="passage-num-ctrl" min="1" max="200" value="14" placeholder="Fin" aria-label="Versículo final">
 
                 <button type="button" id="btnLoadPassageText" class="passage-btn-load" title="Cargar este pasaje directamente en el módulo actual desde tus 9 Biblias locales">
-                    <i data-ebi-icon="download" data-size="14"></i> <span>Cargar a Pizarra</span>
+                    <i data-ebi-icon="download" data-size="14"></i> <span>Cargar a Morfología</span>
                 </button>
 
                 <button type="button" id="btnPullPrevModulePassage" class="passage-btn-prev" onclick="if(window.EBIWorkspaceBridge) EBIWorkspaceBridge.pullFromPreviousModule()" title="Traer automáticamente el texto bíblico del módulo anterior" style="display:none;">
@@ -400,8 +406,13 @@
                 </div>
             </div>
 
-            <!-- PESTAÑA 1: PIZARRA INTERACTIVA COMPLETA (9 BIBLIAS + 14 MARCAS + CANVAS + PDF) -->
-            <div id="mesa-pizarra" class="sub-tab-content mesa-tab-content mesaInteractiva-content active">
+            <!-- PESTAÑA 1: ESTUDIO MORFOLOGÍA Y 9 COLORES GRAMATICALES (AUTO-COLOREADO OFFLINE + REGISTRO VIVO) -->
+            <div id="mesa-morfologia" class="sub-tab-content mesa-tab-content mesaInteractiva-content active">
+                <div id="morphologyGuidedStudioMount"></div>
+            </div>
+
+            <!-- PESTAÑA EXTRA: PIZARRA INTERACTIVA COMPLETA (9 BIBLIAS + 14 MARCAS + CANVAS + PDF) -->
+            <div id="mesa-pizarra" class="sub-tab-content mesa-tab-content mesaInteractiva-content">
                 <div class="pz-root" id="pzRoot">
                     <div class="pz-subnav-bar">
                         <div class="pz-subnav-left">
@@ -922,7 +933,12 @@
         </section>
 
         <section id="paso1" class="section">
-            <h2>🔍 Paso 1: Fundamentos, Morfología y Guía de 9 Colores</h2>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px;">
+                <h2 style="margin:0;">🔍 Paso 1: Fundamentos, Morfología y Guía de 9 Colores</h2>
+                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-morfologia')" title="Practicar Morfología y Auto-colorear Gramática en el Paso 1 de la Mesa de Trabajo">
+                    <i data-ebi-icon="palette" data-size="14"></i> Practicar en Mesa · 1. Morfología (9 Colores) →
+                </button>
+            </div>
 
             <div class="sub-tabs-container">
                 <button type="button" class="sub-tab-btn paso1-btn active" onclick="openSubTab(event, 'paso1-intro', 'paso1')">🎯 1. Fundamentos, Mapa EBI y Observación</button>
@@ -4534,6 +4550,8 @@
     <script src="./curso-markup/data/markup-knowledge.js"></script>
     <script src="./curso-markup/data/markup-studio.js"></script>
     <script src="./curso-markup/data/markup-course-viewer.js"></script>
+    <!-- PASO 1 DE LA MESA: ESTUDIO DE MORFOLOGÍA Y 9 COLORES GRAMATICALES -->
+    <script src="./js/morphology-studio.js"></script>
     <!-- CURSO OFICIAL EQUIP DE ARCING (11 LECCIONES · SANTIAGO 1) + TALLER DE ARCOS CURVOS -->
     <script src="./curso-arcing/data/meta.js"></script>
     <script src="./curso-arcing/data/leccion-01.js"></script>
@@ -4563,6 +4581,8 @@
     <script src="./curso-grammar/data/grammar-course-viewer.js"></script>
     <!-- GESTOR UNIFICADO DE ESTUDIOS (./estudios/ VPS Coolify + Local) Y LIMPIADOR GLOBAL -->
     <script src="./js/ebi-studies-store.js"></script>
+    <!-- CONTROLADOR UNIVERSAL DE PANELES PLEGABLES, MODO AUTO Y LIENZO COMPLETO (ZEN) -->
+    <script src="./js/ebi-workspace-panels.js"></script>
     <!-- CONTROL DE ACCESO PRIVADO CON CONTRASEÑA (SERVIDOR SCRYPT + LOCAL) -->
     <script src="./js/ebi-auth-gate.js"></script>
 

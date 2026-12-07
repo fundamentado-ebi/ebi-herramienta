@@ -1,0 +1,1256 @@
+// ============================================================================
+// MÓDULO 1: GRAMÁTICA INICIAL — LOS 9 COLORES MORFOLÓGICOS (PASO 1 EN MESA)
+// Espejo práctico 1:1 del Curso 01 «Morfología y 9 Colores» (antes de Markup):
+//  - Paleta oficial de los 9 Colores Analíticos sincronizada con Configuración Global
+//  - Coloreado manual (Clic / Shift+Clic) + 🪄 Auto-colorear Gramática 100% Offline
+//  - Registro Vivo y Editable abajo agrupado por las 9 Categorías Morfológicas
+//  - Menú Contextual (Clic Derecho): Strong Hebreo/Griego, Interlineal, Gramática y Notas
+//  - Exportación PNG, PDF Vertical/Horizontal, Texto y JSON + Puente a Markup y DIALS
+// ============================================================================
+window.MorphologyStudio = (function () {
+  const STUDIO_KEY = 'ebi_morphology_studio_v1';
+  const SAVED_KEY = 'ebi_morphology_saved_list_v1';
+
+  const DEFAULT_CATEGORIES = [
+    { id: 'sustantivo', label: 'Sustantivos', short: 'Sustantivos', defaultHex: '#dc3545', icon: '🔴', roleDesc: 'Personas, lugares, objetos y conceptos teológicos (ej. Dios, reino, redención, pecado).' },
+    { id: 'verbo', label: 'Verbos', short: 'Verbos', defaultHex: '#28a745', icon: '🟢', roleDesc: 'Acciones, estados, imperativos, participios e infinitivos que mueven la oración.' },
+    { id: 'pronombre', label: 'Pronombres', short: 'Pronombres', defaultHex: '#6f42c1', icon: '🟣', roleDesc: 'Sustitutos nominales: personales, posesivos, relativos y demostrativos (Él, nos, quien, su).' },
+    { id: 'determinante', label: 'Artículos / Det.', short: 'Artículos / Det.', defaultHex: '#fd7e14', icon: '🟠', roleDesc: 'Artículos definidos/indefinidos y determinantes cuantificadores (el, la, los, un, todo).' },
+    { id: 'genitivo', label: 'Genitivos («de / del»)', short: 'Genitivos', defaultHex: '#007bff', icon: '🔵', roleDesc: 'Construcciones con «de / del» que modifican o especifican a un sustantivo antecedente.' },
+    { id: 'preposicion', label: 'Preposiciones', short: 'Preposiciones', defaultHex: '#eab308', icon: '🟡', roleDesc: 'Palabras de relación espacial, temporal, instrumental o esférica (en, a, al, por, para, con).' },
+    { id: 'adjetivo', label: 'Adjetivos', short: 'Adjetivos', defaultHex: '#e91e63', icon: '🌸', roleDesc: 'Cualidades, epítetos y atributos que califican al sustantivo (santo, amado, perfecto, eterno).' },
+    { id: 'adverbio', label: 'Adverbios / Conj.', short: 'Adverbios / Conj.', defaultHex: '#6c757d', icon: '⚪', roleDesc: 'Conectores lógicos (porque, pero, sino, y) y modificadores circunstanciales (siempre, no, así).' },
+    { id: 'secundario', label: 'Secundarios', short: 'Secundarios', defaultHex: '#b19cd9', icon: '🪻', roleDesc: 'Auxiliares, partículas enfáticas, interjecciones y elementos complementarios.' }
+  ];
+
+  const SAMPLE_PASSAGES = [
+    {
+      id: 'col1_13_14',
+      title: 'Colosenses 1:13–14 (LBLA — Redención en el Hijo)',
+      ref: 'Colosenses 1:13–14 (LBLA)',
+      bookMeta: { bookName: 'Colosenses', testament: 'NT', abbrev: 'Col', chapter: 1, vStart: 13, vEnd: 14, version: 'LBLA' },
+      rawText: '13 Porque Él nos libró del dominio de las tinieblas y nos trasladó al reino de su Hijo amado,\n14 en quien tenemos redención: el perdón de los pecados.'
+    },
+    {
+      id: 'jn3_16',
+      title: 'Juan 3:16 (LBLA — El Amor de Dios)',
+      ref: 'Juan 3:16 (LBLA)',
+      bookMeta: { bookName: 'Juan', testament: 'NT', abbrev: 'Jn', chapter: 3, vStart: 16, vEnd: 16, version: 'LBLA' },
+      rawText: '16 Porque de tal manera amó Dios al mundo, que dio a su Hijo unigénito, para que todo aquel que cree en Él, no se pierda, mas tenga vida eterna.'
+    },
+    {
+      id: 'sal19_7_9',
+      title: 'Salmo 19:7–9 (LBLA — La Ley del Señor)',
+      ref: 'Salmo 19:7–9 (LBLA)',
+      bookMeta: { bookName: 'Salmos', testament: 'AT', abbrev: 'Sal', chapter: 19, vStart: 7, vEnd: 9, version: 'LBLA' },
+      rawText: '7 La ley del Señor es perfecta, que restaura el alma; el testimonio del Señor es seguro, que hace sabio al sencillo.\n8 Los preceptos del Señor son rectos, que alegran el corazón; el mandamiento del Señor es puro, que alumbra los ojos.\n9 El temor del Señor es limpio, que permanece para siempre; los juicios del Señor son verdaderos, todos ellos justos.'
+    },
+    {
+      id: 'ef2_8_10',
+      title: 'Efesios 2:8–10 (LBLA — Salvos por Gracia)',
+      ref: 'Efesios 2:8–10 (LBLA)',
+      bookMeta: { bookName: 'Efesios', testament: 'NT', abbrev: 'Ef', chapter: 2, vStart: 8, vEnd: 10, version: 'LBLA' },
+      rawText: '8 Porque por gracia habéis sido salvados por medio de la fe, y esto no de vosotros, sino que es don de Dios;\n9 no por obras, para que nadie se gloríe.\n10 Porque somos hechura suya, creados en Cristo Jesús para hacer buenas obras, las cuales Dios preparó de antemano para que anduviéramos en ellas.'
+    }
+  ];
+
+  let undoStack = [];
+  let activeBrushId = 'verbo'; // catId | 'eraser' | null
+  let filterCatId = 'all';
+  let exportMenuOpen = false;
+  let exportBusy = false;
+  let aiBusy = false;
+  let ctxState = null;
+  let noteModalState = null;
+  let lastScanNotice = null;
+  let inlineGrammarQuery = '';
+  let bibleCompareCache = { key: '', rows: [], loading: false };
+
+  let state = {
+    mode: 'offline', // 'offline' | 'copilot'
+    currentStep: 1,  // 0=Pasaje, 1=Taller 9 Colores
+    rightTab: 'summary', // 'summary' | 'lexicon' | 'tutor'
+    passageRef: SAMPLE_PASSAGES[0].ref,
+    bibleMeta: Object.assign({}, SAMPLE_PASSAGES[0].bookMeta),
+    rawText: SAMPLE_PASSAGES[0].rawText,
+    verses: parseVerses(SAMPLE_PASSAGES[0].rawText),
+    wordColors: {}, // "vIdx:wIdx" -> { catId, detail }
+    wordNotes: {},  // "vIdx:wIdx" -> string
+    manualNotes: [], // [{ id, verse, word, catId, note }]
+    summaryNote: '',
+    selectedToken: null,
+    feedback: null,
+    tutorChat: [],
+    savedModalOpen: false
+  };
+
+  function getRootEl() {
+    return document.getElementById('morphologyGuidedStudioMount');
+  }
+
+  function esc(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function uid(p) {
+    return (p || 'mp_') + Math.random().toString(36).slice(2, 9);
+  }
+
+  function cleanWord(w) {
+    if (window.ExegesisLinguistics && window.ExegesisLinguistics.cleanToken) {
+      return window.ExegesisLinguistics.cleanToken(w);
+    }
+    return String(w || '').replace(/^[«»"“”‘’'¿¡(\[{•\-–—]+/, '').replace(/[,.;:!?«»"“”‘’')\]}]+$/g, '').trim();
+  }
+
+  function parseVerses(rawText) {
+    const clean = String(rawText || '').trim();
+    if (!clean) return [];
+    return clean.split(/\n+/).map((line, i) => {
+      const m = line.trim().match(/^(\d{1,3})\s+(.+)$/);
+      return m ? { verse: m[1], text: m[2].trim() } : { verse: String(i + 1), text: line.trim() };
+    }).filter(v => v.text);
+  }
+
+  function getPalette() {
+    let customSaved = null;
+    try { customSaved = JSON.parse(localStorage.getItem('exegesisColorConfig') || 'null'); } catch (e) {}
+    const customMap = (typeof window.getExegesisColorMap === 'function') ? window.getExegesisColorMap() : null;
+    return DEFAULT_CATEGORIES.map(c => {
+      let hex = c.defaultHex;
+      if (customMap && customMap[c.id] && customMap[c.id].hex) hex = customMap[c.id].hex;
+      else if (customSaved && customSaved[c.id]) hex = customSaved[c.id];
+      return Object.assign({}, c, { hex });
+    });
+  }
+
+  function getCatMeta(catId) {
+    return getPalette().find(c => c.id === catId) || null;
+  }
+
+  function loadStorage() {
+    try {
+      const raw = localStorage.getItem(STUDIO_KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (p && typeof p === 'object') {
+          state = Object.assign(state, p);
+          if (!state.wordColors) state.wordColors = {};
+          if (!state.wordNotes) state.wordNotes = {};
+          if (!Array.isArray(state.manualNotes)) state.manualNotes = [];
+          if (typeof state.summaryNote !== 'string') state.summaryNote = '';
+          if (!Array.isArray(state.verses) || (!state.verses.length && state.rawText)) {
+            state.verses = state.rawText ? parseVerses(state.rawText) : [];
+          }
+        }
+      }
+    } catch (e) {}
+  }
+
+  function saveStorage() {
+    try { localStorage.setItem(STUDIO_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function pushUndo() {
+    undoStack.push(JSON.stringify({
+      wordColors: state.wordColors,
+      wordNotes: state.wordNotes,
+      manualNotes: state.manualNotes,
+      summaryNote: state.summaryNote
+    }));
+    if (undoStack.length > 30) undoStack.shift();
+  }
+
+  function undo() {
+    if (!undoStack.length) return;
+    const snap = JSON.parse(undoStack.pop());
+    state.wordColors = snap.wordColors || {};
+    state.wordNotes = snap.wordNotes || {};
+    state.manualNotes = snap.manualNotes || [];
+    state.summaryNote = snap.summaryNote || '';
+    saveStorage();
+    render();
+  }
+
+  function getGlobalAiSettings() {
+    const keyFree = (localStorage.getItem('geminiExtApiKeyFree') || '').trim();
+    const keyPaid = (localStorage.getItem('geminiExtApiKeyPaid') || '').trim();
+    const modelFree = (localStorage.getItem('geminiModelFree') || 'gemini-2.5-flash').trim();
+    const modelPaid = (localStorage.getItem('geminiModelPaid') || 'gemini-2.5-flash').trim();
+    const apiMode = (localStorage.getItem('geminiApiMode') || 'auto').trim();
+    let primaryKey = '', primaryModel = 'gemini-2.5-flash', fallbackKey = '', fallbackModel = '';
+    if (apiMode === 'free') { primaryKey = keyFree; primaryModel = modelFree; }
+    else if (apiMode === 'paid') { primaryKey = keyPaid; primaryModel = modelPaid; }
+    else if (keyFree) { primaryKey = keyFree; primaryModel = modelFree; fallbackKey = keyPaid; fallbackModel = modelPaid; }
+    else if (keyPaid) { primaryKey = keyPaid; primaryModel = modelPaid; }
+    return { ready: !!primaryKey, primaryKey, primaryModel, fallbackKey, fallbackModel, apiMode };
+  }
+
+  async function callAi(promptText) {
+    const g = getGlobalAiSettings();
+    if (!g.ready) throw new Error('Configura tu API Key en «⚙️ Configuración → IA y APIs».');
+    const execReq = async (key, model) => {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const d = await resp.json();
+      return d.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+    };
+    try { return await execReq(g.primaryKey, g.primaryModel); }
+    catch (e) { if (g.fallbackKey) return await execReq(g.fallbackKey, g.fallbackModel); throw e; }
+  }
+
+  // ==========================================================================
+  // CARGA DE PASAJE Y AUTO-COLOREADO MORFOLÓGICO OFFLINE
+  // ==========================================================================
+  function resetAndLoad(ref, rawText, bibleMeta, autoColor) {
+    pushUndo();
+    state.passageRef = ref || 'Pasaje Bíblico';
+    state.rawText = String(rawText || '').trim();
+    state.verses = parseVerses(state.rawText);
+    if (bibleMeta) state.bibleMeta = Object.assign({}, bibleMeta);
+    state.wordColors = {};
+    state.wordNotes = {};
+    state.manualNotes = [];
+    state.summaryNote = '';
+    state.selectedToken = null;
+    state.feedback = null;
+    lastScanNotice = null;
+    bibleCompareCache = { key: '', rows: [], loading: false };
+    state.currentStep = 1;
+    if (autoColor) autoColorPassage(true, true);
+    saveStorage();
+    render();
+  }
+
+  function loadPreset(id, autoColor) {
+    const p = SAMPLE_PASSAGES.find(x => x.id === id);
+    if (!p) return;
+    resetAndLoad(p.ref, p.rawText, p.bookMeta, !!autoColor);
+  }
+
+  function loadExternalPassage(opts) {
+    if (!opts || !opts.rawText) return;
+    resetAndLoad(opts.ref || 'Pasaje activo', opts.rawText, opts.bibleMeta || null, !!opts.autoColor);
+  }
+
+  async function pullFromPassageBar(autoColor) {
+    const bookSel = document.getElementById('mp-bible-book') || document.getElementById('bibleBook');
+    const verSel = document.getElementById('mp-bible-ver') || document.getElementById('phrasingBibleVersion');
+    const chInp = document.getElementById('mp-bible-ch') || document.getElementById('bibleChapter');
+    const vsInp = document.getElementById('mp-bible-vs') || document.getElementById('bibleVerseStart');
+    const veInp = document.getElementById('mp-bible-ve') || document.getElementById('bibleVerseEnd');
+
+    const parts = bookSel ? String(bookSel.value || 'Colosenses|NT|Col').split('|') : ['Colosenses', 'NT', 'Col'];
+    const bookName = parts[0] || 'Colosenses';
+    const testament = parts[1] || 'NT';
+    const abbrev = parts[2] || 'Col';
+    const verKey = verSel ? verSel.value : 'LBLA';
+    const ch = parseInt(chInp ? chInp.value : '1', 10) || 1;
+    const vs = parseInt(vsInp ? vsInp.value : '13', 10) || 1;
+    const veRaw = parseInt(veInp ? veInp.value : String(vs), 10) || vs;
+    const ve = veRaw >= vs ? veRaw : vs;
+
+    if (!window.ExegesisBibleStore || typeof window.ExegesisBibleStore.getVersesForPassage !== 'function') {
+      alert('No se pudo acceder al almacén de Biblias locales.');
+      return;
+    }
+    const rows = await window.ExegesisBibleStore.getVersesForPassage(verKey, bookName, ch, vs, ve);
+    if (!rows || !rows.length) {
+      alert(`No se halló ${bookName} ${ch}:${vs}–${ve} en ${verKey}.`);
+      return;
+    }
+    const raw = rows.map(r => `${r.verse} ${String(r.text || '').replace(/<[^>]*>/g, '').trim()}`).join('\n');
+    const rangeStr = vs === ve ? `${vs}` : `${vs}–${ve}`;
+    const bm = { bookName, testament, abbrev, chapter: ch, vStart: vs, vEnd: ve, version: verKey };
+    if (window.EBIWorkspaceBridge?.saveShared) {
+      window.EBIWorkspaceBridge.saveShared({ ref: `${bookName} ${ch}:${rangeStr} (${verKey})`, rawText: raw, bibleMeta: bm });
+    }
+    resetAndLoad(`${bookName} ${ch}:${rangeStr} (${verKey})`, raw, bm, !!autoColor);
+  }
+
+  function startFromCustomText(autoColor) {
+    const refEl = document.getElementById('mp-ref-input');
+    const rawEl = document.getElementById('mp-raw-input');
+    const raw = rawEl ? rawEl.value.trim() : state.rawText;
+    if (!raw) { alert('Pega un texto bíblico o cárgalo desde las 9 Biblias locales.'); return; }
+    const ref = (refEl && refEl.value.trim()) || state.passageRef || 'Pasaje de Estudio';
+    resetAndLoad(ref, raw, state.bibleMeta, !!autoColor);
+  }
+
+  function autoColorPassage(overwrite, silent) {
+    if (!window.ExegesisLinguistics || typeof window.ExegesisLinguistics.analyzeTokensOffline !== 'function') {
+      alert('El motor morfológico offline no está disponible.');
+      return 0;
+    }
+    if (!state.verses || !state.verses.length) {
+      lastScanNotice = { tone: 'warn', text: 'Carga primero un pasaje bíblico para autocolorear su gramática.' };
+      render();
+      return 0;
+    }
+    if (!silent) pushUndo();
+    const validIds = new Set(DEFAULT_CATEGORIES.map(c => c.id));
+    let count = 0;
+
+    state.verses.forEach((v, vIdx) => {
+      const toks = window.ExegesisLinguistics.analyzeTokensOffline(v.text);
+      toks.forEach((t, wIdx) => {
+        if (!t || !t.catId || !validIds.has(t.catId)) return;
+        const key = `${vIdx}:${wIdx}`;
+        if (state.wordColors[key] && !overwrite) return;
+        state.wordColors[key] = { catId: t.catId, detail: t.detail || '' };
+        count++;
+      });
+    });
+
+    if (!silent) {
+      if (count > 0) {
+        lastScanNotice = {
+          tone: 'ok',
+          text: `🪄 Auto-coloreado gramatical completado: ${count} palabra(s) clasificadas en los 9 colores y agrupadas abajo.`
+        };
+      } else {
+        // Si todas las palabras ya tenían color y el usuario vuelve a pulsar, recolorear completo
+        return autoColorPassage(true, false);
+      }
+      saveStorage();
+      render();
+    }
+    return count;
+  }
+
+  function toggleWordColor(vIdx, wIdx, catId) {
+    const key = `${vIdx}:${wIdx}`;
+    pushUndo();
+    lastScanNotice = null;
+    if (catId === 'eraser') {
+      delete state.wordColors[key];
+    } else if (state.wordColors[key] && state.wordColors[key].catId === catId) {
+      delete state.wordColors[key];
+    } else {
+      const meta = getCatMeta(catId);
+      if (meta) state.wordColors[key] = { catId: meta.id, detail: meta.label };
+    }
+    saveStorage();
+    render();
+  }
+
+  function applyRangeWordColor(vIdx, startW, endW, catId) {
+    const s = Math.min(startW, endW);
+    const e = Math.max(startW, endW);
+    pushUndo();
+    lastScanNotice = null;
+    for (let wi = s; wi <= e; wi++) {
+      const key = `${vIdx}:${wi}`;
+      if (catId === 'eraser') delete state.wordColors[key];
+      else {
+        const meta = getCatMeta(catId);
+        if (meta) state.wordColors[key] = { catId: meta.id, detail: meta.label };
+      }
+    }
+    saveStorage();
+    render();
+  }
+
+  function onWordClick(ev, vIdx, wIdx, verse, cleanW) {
+    ev.stopPropagation();
+    const prev = state.selectedToken;
+    state.selectedToken = { vIdx, wIdx, verse, word: cleanW };
+    if (activeBrushId) {
+      if (ev.shiftKey && prev && prev.vIdx === vIdx && prev.wIdx !== wIdx) {
+        applyRangeWordColor(vIdx, prev.wIdx, wIdx, activeBrushId);
+        return;
+      }
+      toggleWordColor(vIdx, wIdx, activeBrushId);
+      return;
+    }
+    saveStorage();
+    render();
+  }
+
+  function onWordContextMenu(ev, vIdx, wIdx, verse, rawW) {
+    ev.preventDefault();
+    ev.stopPropagation();
+    const cw = cleanWord(rawW);
+    state.selectedToken = { vIdx, wIdx, verse, word: cw };
+    ctxState = {
+      x: Math.min(window.innerWidth - 270, Math.max(10, ev.clientX)),
+      y: Math.min(window.innerHeight - 340, Math.max(10, ev.clientY)),
+      vIdx, wIdx, verse, word: cw
+    };
+    render();
+  }
+
+  function clearAllColors() {
+    if (!confirm('¿Limpiar todos los colores gramaticales de este pasaje?')) return;
+    pushUndo();
+    state.wordColors = {};
+    lastScanNotice = null;
+    saveStorage();
+    render();
+  }
+
+  function addManualEntry() {
+    const verse = state.selectedToken ? state.selectedToken.verse : (state.verses[0] ? state.verses[0].verse : '1');
+    const word = state.selectedToken ? state.selectedToken.word : '';
+    const catId = (activeBrushId && activeBrushId !== 'eraser') ? activeBrushId : 'verbo';
+    pushUndo();
+    const item = { id: uid('mn_'), verse: String(verse), word, catId, note: '' };
+    state.manualNotes.push(item);
+    saveStorage();
+    render();
+    setTimeout(() => document.getElementById(`mp-mn-word-${item.id}`)?.focus(), 20);
+  }
+
+  function updateManualEntry(id, field, val) {
+    const it = state.manualNotes.find(x => x.id === id);
+    if (!it) return;
+    it[field] = String(val || '');
+    saveStorage();
+    if (field === 'catId') render();
+  }
+
+  function deleteManualEntry(id) {
+    pushUndo();
+    state.manualNotes = state.manualNotes.filter(x => x.id !== id);
+    saveStorage();
+    render();
+  }
+
+  function openWordNoteModal(vIdx, wIdx, verse, word) {
+    const key = `${vIdx}:${wIdx}`;
+    noteModalState = { vIdx, wIdx, verse, word, text: state.wordNotes[key] || '' };
+    ctxState = null;
+    render();
+    setTimeout(() => document.getElementById('mp-word-note-inp')?.focus(), 20);
+  }
+
+  function saveWordNote(remove) {
+    if (!noteModalState) return;
+    const key = `${noteModalState.vIdx}:${noteModalState.wIdx}`;
+    pushUndo();
+    if (remove) delete state.wordNotes[key];
+    else {
+      const txt = (document.getElementById('mp-word-note-inp')?.value || '').trim();
+      if (txt) state.wordNotes[key] = txt;
+      else delete state.wordNotes[key];
+    }
+    noteModalState = null;
+    saveStorage();
+    render();
+  }
+
+  // ==========================================================================
+  // PUENTES LÉXICOS, REVISOR OFFLINE / IA Y EXPORTACIONES
+  // ==========================================================================
+  function openWordStrong(word) {
+    ctxState = null;
+    const clean = cleanWord(word);
+    if (!clean) { render(); return; }
+    const isOT = state.bibleMeta && state.bibleMeta.testament === 'AT';
+    const base = isOT ? 'https://logosklogos.com/strong_hebrew?search=' : 'https://logosklogos.com/strongcodes?search=';
+    const url = base + encodeURIComponent(clean);
+    if (typeof window.openURL === 'function') window.openURL(url);
+    else window.open(url, '_blank', 'noopener');
+    render();
+  }
+
+  function openChapterInterlinear() {
+    ctxState = null;
+    if (!state.bibleMeta || !state.bibleMeta.abbrev) {
+      alert('Carga primero el pasaje desde las 9 Biblias locales para conocer libro y capítulo.');
+      render();
+      return;
+    }
+    const url = `https://logosklogos.com/interlinears/${state.bibleMeta.testament || 'NT'}/${state.bibleMeta.abbrev}/${state.bibleMeta.chapter || 1}`;
+    if (typeof window.openURL === 'function') window.openURL(url);
+    else window.open(url, '_blank', 'noopener');
+    render();
+  }
+
+  async function loadParallelVersions(verseNum) {
+    const bm = state.bibleMeta;
+    if (!bm || !bm.bookName || !window.ExegesisBibleStore) return;
+    const key = `${bm.bookName}:${bm.chapter}:${verseNum}`;
+    if (bibleCompareCache.key === key && (bibleCompareCache.rows.length || bibleCompareCache.loading)) return;
+    bibleCompareCache = { key, rows: [], loading: true };
+    const out = [];
+    for (const v of ['LBLA', 'RVR1960', 'NBLA', 'NVI', 'NTV']) {
+      try {
+        const res = await window.ExegesisBibleStore.getVersesForPassage(v, bm.bookName, bm.chapter, Number(verseNum), Number(verseNum));
+        if (res && res[0] && res[0].text) out.push({ ver: v, text: String(res[0].text).replace(/<[^>]*>/g, '').trim() });
+      } catch (e) {}
+    }
+    bibleCompareCache = { key, rows: out, loading: false };
+    render();
+  }
+
+  function collectGroupedTokens() {
+    const pal = getPalette();
+    const groups = new Map();
+    pal.forEach(c => groups.set(c.id, []));
+
+    (state.verses || []).forEach((v, vIdx) => {
+      const words = String(v.text || '').trim().split(/\s+/).filter(Boolean);
+      words.forEach((rw, wIdx) => {
+        const key = `${vIdx}:${wIdx}`;
+        const mk = state.wordColors[key];
+        if (mk && groups.has(mk.catId)) {
+          groups.get(mk.catId).push({
+            key,
+            vIdx,
+            wIdx,
+            verse: v.verse,
+            word: cleanWord(rw) || rw,
+            detail: mk.detail || '',
+            note: state.wordNotes[key] || ''
+          });
+        }
+      });
+    });
+    return groups;
+  }
+
+  function runOfflineReview() {
+    const groups = collectGroupedTokens();
+    const totalColored = Object.keys(state.wordColors).length;
+    const verbs = groups.get('verbo') || [];
+    const nouns = groups.get('sustantivo') || [];
+    const items = [];
+    if (totalColored === 0) {
+      items.push({ level: 'warn', message: 'Aún no has coloreado palabras en el pasaje. Pulsa «🪄 Auto-colorear Gramática» o pinta manualmente los verbos y sustantivos.' });
+    } else {
+      items.push({ level: 'ok', message: `¡Excelente lectura gramatical! Tienes ${totalColored} palabra(s) clasificadas en el pasaje.` });
+      items.push({ level: 'tip', message: `Núcleo verbal y nominal: ${verbs.length} verbo(s) (${verbs.slice(0, 5).map(x => `«${x.word}»`).join(', ') || 'ninguno'}) y ${nouns.length} sustantivo(s) (${nouns.slice(0, 6).map(x => `«${x.word}»`).join(', ') || 'ninguno'}).` });
+      items.push({ level: 'tip', message: 'Siguiente paso inductivo: lleva este pasaje a «2. Estudio Markup (7 Lentes)» para observar contrastes, temas, mandatos, transiciones y teología.' });
+    }
+    state.feedback = { source: 'offline', ok: totalColored > 0, summary: items[0].message, items };
+    state.rightTab = 'tutor';
+    saveStorage();
+    render();
+  }
+
+  async function askAiTutor() {
+    aiBusy = true;
+    state.rightTab = 'tutor';
+    render();
+    try {
+      const groups = collectGroupedTokens();
+      const summary = Array.from(groups.entries())
+        .filter(([, arr]) => arr.length > 0)
+        .map(([cid, arr]) => `${getCatMeta(cid)?.label}: ${arr.map(x => `${x.word} (v.${x.verse})`).join(', ')}`)
+        .join('\n');
+      const reply = await callAi([
+        'Eres profesor experto de Gramática Bíblica y Exégesis Inductiva (Paso 1: Morfología y los 9 Colores).',
+        `Pasaje: ${state.passageRef}\n${state.rawText}`,
+        `Palabras clasificadas por el estudiante:\n${summary || '(ninguna aún)'}`,
+        'Revisa con precisión pedagógica: 1) Cuáles son los verbos principales y verboides del pasaje, 2) Los sustantivos y genitivos clave, 3) Preposiciones y conectores decisivos para preparar el siguiente paso (Markup y Fraseo DIALS).'
+      ].join('\n\n'));
+      state.feedback = { source: 'ai', ok: true, summary: reply.trim(), items: [] };
+    } catch (err) {
+      state.feedback = { source: 'ai', ok: false, summary: 'Error IA: ' + err.message, items: [] };
+    } finally {
+      aiBusy = false;
+      saveStorage();
+      render();
+    }
+  }
+
+  function buildPlainTextReport() {
+    const out = [`=== ${state.passageRef} — PASO 1: GRAMÁTICA INICIAL (9 COLORES) ===`, ''];
+    state.verses.forEach(v => out.push(`v.${v.verse} ${v.text}`));
+    out.push('');
+    const groups = collectGroupedTokens();
+    getPalette().forEach(c => {
+      const arr = groups.get(c.id) || [];
+      if (arr.length) {
+        out.push(`${c.icon} ${c.label} (${arr.length}): ${arr.map(x => `«${x.word}» (v.${x.verse}${x.note ? ' · ' + x.note : ''})`).join(', ')}`);
+      }
+    });
+    if (state.manualNotes.length) {
+      out.push('\nNotas Morfológicas Manuales:');
+      state.manualNotes.forEach(m => out.push(`  • [v.${m.verse} · ${getCatMeta(m.catId)?.label || m.catId}] «${m.word}»: ${m.note}`));
+    }
+    if (state.summaryNote.trim()) {
+      out.push('\nSíntesis Gramatical:\n' + state.summaryNote.trim());
+    }
+    return out.join('\n');
+  }
+
+  function copyPlainReport() {
+    navigator.clipboard.writeText(buildPlainTextReport()).then(
+      () => alert('¡Reporte de Morfología (9 Colores) copiado al portapapeles!'),
+      () => alert('No se pudo copiar automáticamente; usa Exportar JSON.')
+    );
+  }
+
+  function exportJson() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `morfologia_${(state.passageRef || 'estudio').replace(/[^a-z0-9]+/gi, '_').toLowerCase()}.json`;
+    a.click();
+  }
+
+  function importJsonFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const d = JSON.parse(reader.result);
+        if (d && Array.isArray(d.verses)) {
+          state = Object.assign(state, d);
+          saveStorage();
+          render();
+        }
+      } catch (e) { alert('Archivo JSON de Morfología no válido.'); }
+    };
+    reader.readAsText(file);
+  }
+
+  async function exportDocument(format) {
+    if (exportBusy || typeof window.html2canvas !== 'function') return;
+    exportBusy = true;
+    render();
+    const pal = getPalette();
+    const byId = {};
+    pal.forEach(c => { byId[c.id] = c; });
+    const host = document.createElement('div');
+    host.style.cssText = 'position:fixed;left:-9999px;top:0;width:960px;background:#ffffff;color:#0f172a;padding:28px 34px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;';
+
+    const versesHtml = state.verses.map((v, vIdx) => {
+      const words = String(v.text || '').trim().split(/\s+/).filter(Boolean);
+      const wHtml = words.map((rw, wIdx) => {
+        const mk = state.wordColors[`${vIdx}:${wIdx}`];
+        const cat = mk ? byId[mk.catId] : null;
+        if (!cat) return `<span>${esc(rw)}</span>`;
+        const darkTxt = cat.hex.toLowerCase() === '#eab308' || cat.hex.toLowerCase() === '#ffc107';
+        return `<span style="background:${cat.hex};color:${darkTxt ? '#0f172a' : '#fff'};padding:1px 5px;border-radius:4px;font-weight:700;">${esc(rw)}</span>`;
+      }).join(' ');
+      return `<div style="margin-bottom:10px;font-size:15px;line-height:2;"><strong style="color:#1e3c72;margin-right:6px;">${esc(v.verse)}</strong>${wHtml}</div>`;
+    }).join('');
+
+    const groups = collectGroupedTokens();
+    const groupsHtml = pal.map(c => {
+      const arr = groups.get(c.id) || [];
+      if (!arr.length) return '';
+      return `<div style="padding:7px 10px;border-left:4px solid ${c.hex};background:#f8fafc;border-radius:6px;font-size:12.5px;">
+        <strong style="color:${c.hex};">${esc(c.label)} (${arr.length}):</strong> ${arr.map(x => `«${esc(x.word)}» <small>v.${esc(x.verse)}</small>`).join(', ')}
+      </div>`;
+    }).filter(Boolean).join('');
+
+    host.innerHTML = `
+      <div style="border-bottom:2px solid #1e3c72;padding-bottom:10px;margin-bottom:14px;">
+        <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#1d4ed8;">Estudio Bíblico Inductivo · Paso 1: Gramática Inicial (Los 9 Colores)</div>
+        <h2 style="margin:4px 0 0;color:#1e3c72;">🎨 ${esc(state.passageRef)}</h2>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
+        ${pal.map(c => `<span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:${c.hex};color:${c.hex.toLowerCase() === '#eab308' ? '#0f172a' : '#fff'};">${esc(c.label)}</span>`).join('')}
+      </div>
+      <div style="padding:14px 16px;border:1px solid #cbd5e1;border-radius:10px;margin-bottom:14px;">${versesHtml}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">${groupsHtml}</div>
+      ${state.summaryNote.trim() ? `<div style="margin-top:12px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;white-space:pre-line;"><strong>Síntesis Gramatical:</strong>\n${esc(state.summaryNote.trim())}</div>` : ''}
+    `;
+    document.body.appendChild(host);
+    try {
+      const canvas = await window.html2canvas(host, { scale: 2, backgroundColor: '#ffffff' });
+      const fname = `morfologia_${(state.passageRef || 'estudio').replace(/[^a-z0-9]+/gi, '_').toLowerCase()}`;
+      if (format === 'png') {
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = fname + '.png';
+        a.click();
+      } else if (window.jspdf && window.jspdf.jsPDF) {
+        const pdf = new window.jspdf.jsPDF({ orientation: format === 'pdf-landscape' ? 'l' : 'p', unit: 'mm', format: 'a4' });
+        const pw = pdf.internal.pageSize.getWidth() - 16;
+        const imgH = (canvas.height * pw) / canvas.width;
+        pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 8, 8, pw, imgH);
+        pdf.save(fname + '.pdf');
+      }
+    } finally {
+      host.remove();
+      exportBusy = false;
+      render();
+    }
+  }
+
+  function getSavedList() {
+    try { return JSON.parse(localStorage.getItem(SAVED_KEY) || '[]') || []; } catch (e) { return []; }
+  }
+  function saveCurrentToList() {
+    const list = getSavedList();
+    list.unshift({ id: uid('mps_'), passageRef: state.passageRef, date: new Date().toLocaleDateString('es-ES'), data: JSON.parse(JSON.stringify(state)) });
+    try { localStorage.setItem(SAVED_KEY, JSON.stringify(list.slice(0, 30))); } catch (e) {}
+    alert(`Estudio de Morfología «${state.passageRef}» guardado en el navegador.`);
+    render();
+  }
+  function loadSavedStudy(id) {
+    const found = getSavedList().find(x => x.id === id);
+    if (!found || !found.data) return;
+    state = Object.assign(state, found.data, { savedModalOpen: false });
+    saveStorage();
+    render();
+  }
+  function deleteSavedStudy(id) {
+    try { localStorage.setItem(SAVED_KEY, JSON.stringify(getSavedList().filter(x => x.id !== id))); } catch (e) {}
+    render();
+  }
+
+  function sendToMarkup() {
+    if (window.EBIWorkspaceBridge) {
+      window.EBIWorkspaceBridge.sendPassage('mesa-markup', 'morphology');
+    }
+  }
+
+  function resetModule() {
+    undoStack = [];
+    ctxState = null;
+    noteModalState = null;
+    exportMenuOpen = false;
+    lastScanNotice = null;
+    filterCatId = 'all';
+    state.currentStep = 0;
+    state.passageRef = 'Sin pasaje cargado';
+    state.bibleMeta = null;
+    state.rawText = '';
+    state.verses = [];
+    state.wordColors = {};
+    state.wordNotes = {};
+    state.manualNotes = [];
+    state.summaryNote = '';
+    state.selectedToken = null;
+    state.feedback = null;
+    state.tutorChat = [];
+    saveStorage();
+    render();
+  }
+
+  // ==========================================================================
+  // RENDERIZADO EJECUTIVO DEL PASO 1: MORFOLOGÍA Y 9 COLORES
+  // ==========================================================================
+  function renderStep0Setup() {
+    const srcBookEl = document.getElementById('bibleBook');
+    const bm = state.bibleMeta || { bookName: 'Colosenses', version: 'LBLA', chapter: 1, vStart: 13, vEnd: 14 };
+    let bookOptsHtml = srcBookEl
+      ? srcBookEl.innerHTML.replace(/\s+selected(?:="[^"]*")?/gi, '')
+      : '<option value="Colosenses|NT|Col">Colosenses</option><option value="Juan|NT|Jn">Juan</option><option value="Salmos|AT|Sal">Salmos</option><option value="Efesios|NT|Ef">Efesios</option>';
+    if (bm.bookName) {
+      const targetVal = `value="${bm.bookName}|`;
+      bookOptsHtml = bookOptsHtml.replace(targetVal, `selected ${targetVal}`);
+    }
+    const versions = ['LBLA', 'NBLA', 'RVR1960', 'NVI', 'NTV', 'RVC', 'DHH94I', 'DHHS94', 'TLAI'];
+    return `
+      <div class="st-card">
+        <div class="st-local-bible-banner" style="flex-direction:column;align-items:stretch;">
+          <div>
+            <strong>📚 Cargar desde tus 9 Biblias Locales (100% Offline):</strong>
+            <div style="font-size:0.81rem;opacity:0.86;margin-top:2px;">Elige versión, libro, capítulo y rango de versículos para identificar sus 9 categorías morfológicas:</div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;">
+            <select id="mp-bible-ver" class="st-sel" style="font-weight:700;">
+              ${versions.map(v => `<option value="${v}" ${bm.version === v ? 'selected' : ''}>${v}</option>`).join('')}
+            </select>
+            <select id="mp-bible-book" class="st-sel" style="min-width:150px;">${bookOptsHtml}</select>
+            <span style="font-size:0.78rem;opacity:0.8;">Cap.</span>
+            <input type="number" id="mp-bible-ch" class="st-input" style="width:66px;padding:4px 7px;" min="1" max="150" value="${bm.chapter || 1}" />
+            <span style="font-size:0.78rem;opacity:0.8;">v.</span>
+            <input type="number" id="mp-bible-vs" class="st-input" style="width:62px;padding:4px 7px;" min="1" max="200" value="${bm.vStart || 1}" />
+            <span>—</span>
+            <input type="number" id="mp-bible-ve" class="st-input" style="width:62px;padding:4px 7px;" min="1" max="200" value="${bm.vEnd || 10}" />
+            <button type="button" class="st-btn primary st-sm" onclick="MorphologyStudio.pullFromPassageBar(false)">📥 Cargar Pasaje</button>
+            <button type="button" class="st-btn secondary st-sm" onclick="MorphologyStudio.pullFromPassageBar(true)">🪄 Cargar + Auto-colorear</button>
+          </div>
+        </div>
+
+        <h4 style="margin:14px 0 8px;">O elige un pasaje modelo para practicar los 9 Colores:</h4>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-bottom:14px;">
+          ${SAMPLE_PASSAGES.map(p => `
+            <div class="mk-preset-card">
+              <div style="font-weight:700;font-size:0.84rem;margin-bottom:6px;">📖 ${esc(p.title)}</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="st-btn primary st-xs" onclick="MorphologyStudio.loadPreset('${esc(p.id)}', false)">Practicar</button>
+                <button type="button" class="st-btn secondary st-xs" onclick="MorphologyStudio.loadPreset('${esc(p.id)}', true)">🪄 Auto-colorear</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div style="margin-bottom:10px;">
+          <label class="st-lbl">Referencia del pasaje</label>
+          <input type="text" id="mp-ref-input" class="st-input" value="${esc(state.passageRef)}" placeholder="Ej. Colosenses 1:13–14 (LBLA)" />
+        </div>
+        <div style="margin-bottom:12px;">
+          <label class="st-lbl">Texto bíblico (conserva números de versículo al inicio de cada línea)</label>
+          <textarea id="mp-raw-input" class="st-input" rows="5" style="line-height:1.65;">${esc(state.rawText)}</textarea>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button type="button" class="st-btn primary" onclick="MorphologyStudio.startFromCustomText(false)">🎨 Iniciar Taller de 9 Colores</button>
+          <button type="button" class="st-btn secondary" onclick="MorphologyStudio.startFromCustomText(true)">🪄 Iniciar con Auto-coloreado Offline</button>
+          <label class="st-btn secondary" style="cursor:pointer;">
+            ⬆ Importar JSON
+            <input type="file" accept=".json" style="display:none;" onchange="MorphologyStudio.importJsonFile(this.files[0])" />
+          </label>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderCanvasAndRegistry() {
+    const pal = getPalette();
+    const byId = {};
+    pal.forEach(c => { byId[c.id] = c; });
+    const groups = collectGroupedTokens();
+    const aiReady = getGlobalAiSettings().ready;
+
+    const versesHtml = state.verses.map((v, vIdx) => {
+      const words = String(v.text || '').trim().split(/\s+/).filter(Boolean);
+      const tokensHtml = words.map((rawW, wIdx) => {
+        const cw = cleanWord(rawW);
+        const key = `${vIdx}:${wIdx}`;
+        const mk = state.wordColors[key] || null;
+        const cat = mk ? byId[mk.catId] : null;
+        const note = state.wordNotes[key] || '';
+        const isSel = state.selectedToken && state.selectedToken.vIdx === vIdx && state.selectedToken.wIdx === wIdx;
+        const dimmed = filterCatId !== 'all' && (!cat || cat.id !== filterCatId);
+
+        let styleStr = '';
+        if (cat) {
+          const darkTxt = cat.hex.toLowerCase() === '#eab308' || cat.hex.toLowerCase() === '#ffc107';
+          styleStr = `background:${cat.hex};color:${darkTxt ? '#0f172a' : '#ffffff'};border-bottom-color:${cat.hex};font-weight:700;${dimmed ? 'opacity:0.25;' : ''}`;
+        } else if (dimmed) {
+          styleStr = 'opacity:0.38;';
+        }
+        const tip = [
+          cat ? `${cat.icon} ${cat.label}${mk.detail && mk.detail !== cat.label ? ' · ' + mk.detail : ''}` : '',
+          note ? `📝 ${note}` : ''
+        ].filter(Boolean).join(' | ');
+
+        return `<span class="mk-word ${cat ? 'marked' : ''} ${isSel ? 'sel' : ''} ${activeBrushId ? 'brush-on' : ''} ${note ? 'has-note' : ''}"
+          style="${styleStr}" title="${esc(tip || 'Clic para colorear categoría gramatical · Shift+Clic rango · Clic derecho Strong/Nota')}"
+          onclick="MorphologyStudio.onWordClick(event, ${vIdx}, ${wIdx}, '${esc(v.verse)}', '${esc(cw)}')"
+          oncontextmenu="MorphologyStudio.onWordContextMenu(event, ${vIdx}, ${wIdx}, '${esc(v.verse)}', '${esc(rawW)}')">${esc(rawW)}${note ? '<sup class="st-note-dot">✦</sup>' : ''}</span>`;
+      }).join(' ');
+
+      return `
+        <div class="mk-verse-row">
+          <span class="st-v-tag mk-v-num">v.${esc(v.verse)}</span>
+          <div class="mk-verse-text">${tokensHtml}</div>
+        </div>
+      `;
+    }).join('');
+
+    const noticeHtml = lastScanNotice ? `
+      <div class="mk-scan-toast ${esc(lastScanNotice.tone || 'info')}">
+        <span>${esc(lastScanNotice.text)}</span>
+        <button type="button" class="mk-scan-toast-close" onclick="MorphologyStudio.dismissNotice()">✕</button>
+      </div>
+    ` : '';
+
+    const activeGroups = pal.filter(c => (groups.get(c.id) || []).length > 0);
+    const registryCardsHtml = activeGroups.length ? `
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px;margin-bottom:10px;">
+        ${activeGroups.map(c => {
+          const arr = groups.get(c.id) || [];
+          const isFilt = filterCatId === c.id;
+          return `
+            <div class="mk-sum-item" style="border-left-color:${c.hex};${isFilt ? `box-shadow:0 0 0 2px ${c.hex}55;` : ''}"
+              onclick="MorphologyStudio.setFilterCat('${isFilt ? 'all' : c.id}')" title="Clic para resaltar solo ${esc(c.label)} en el pasaje">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="color:${c.hex};">${c.icon} ${esc(c.label)}</strong>
+                <span class="st-meta-chip">${arr.length}</span>
+              </div>
+              <div style="font-size:0.79rem;margin-top:5px;line-height:1.5;">
+                ${arr.map(x => `<span style="display:inline-block;margin-right:5px;">«<strong>${esc(x.word)}</strong>» <small style="opacity:0.72;">v.${esc(x.verse)}</small></span>`).join('')}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    ` : `
+      <div class="mk-empty-registry" style="margin-bottom:10px;">
+        Pulsa <strong>🪄 Auto-colorear Gramática</strong> arriba a la derecha o haz clic en las palabras del pasaje con cualquiera de los <strong>9 Colores</strong> para ver aquí automáticamente todos los verbos, sustantivos, pronombres, genitivos y preposiciones clasificados.
+      </div>
+    `;
+
+    const manualRowsHtml = state.manualNotes.length ? `
+      <div class="mk-findings-list" style="margin-top:8px;">
+        ${state.manualNotes.map(m => {
+          const cat = byId[m.catId] || pal[0];
+          return `
+            <div class="mk-finding-row" style="border-left:4px solid ${cat.hex};">
+              <div class="mk-fd-v-wrap"><span>v.</span><input type="text" class="mk-fd-v-inp" value="${esc(m.verse)}" onchange="MorphologyStudio.updateManualEntry('${esc(m.id)}', 'verse', this.value)" /></div>
+              <select class="st-sel mk-fd-tag-sel" style="border-color:${cat.hex};color:${cat.hex};font-weight:700;" onchange="MorphologyStudio.updateManualEntry('${esc(m.id)}', 'catId', this.value)">
+                ${pal.map(c => `<option value="${c.id}" ${m.catId === c.id ? 'selected' : ''}>${c.icon} ${esc(c.label)}</option>`).join('')}
+              </select>
+              <input type="text" id="mp-mn-word-${esc(m.id)}" class="st-input mk-fd-inp" style="max-width:180px;" value="${esc(m.word)}" placeholder="Palabra o giro…" onchange="MorphologyStudio.updateManualEntry('${esc(m.id)}', 'word', this.value)" />
+              <input type="text" class="st-input mk-fd-note" value="${esc(m.note)}" placeholder="Anotación morfológica (ej. verbo aoristo, sustantivo clave, genitivo objetivo)…" onchange="MorphologyStudio.updateManualEntry('${esc(m.id)}', 'note', this.value)" />
+              <button type="button" class="st-btn secondary st-xs" onclick="MorphologyStudio.deleteManualEntry('${esc(m.id)}')">✕</button>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    ` : '';
+
+    return `
+      ${noticeHtml}
+      <div class="st-canvas-toolbar st-exec-canvas-bar">
+        <div class="st-canvas-tip">
+          🎨 <strong>Paso 1 · Gramática Inicial (9 Colores):</strong> <strong>Clic</strong> = colorear palabra · <strong>Shift+Clic</strong> = rango · <strong>Clic derecho</strong> → Strong/Interlineal/Nota. ${filterCatId !== 'all' ? `<button type="button" class="st-btn secondary st-xs" style="margin-left:6px;" onclick="MorphologyStudio.setFilterCat('all')">Mostrar los 9 colores</button>` : ''}
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0;">
+          <button type="button" class="st-btn secondary st-sm" onclick="MorphologyStudio.runOfflineReview()">✅ Revisar (Offline)</button>
+          ${aiReady ? `<button type="button" class="st-btn primary st-sm" onclick="MorphologyStudio.askAiTutor()" ${aiBusy ? 'disabled' : ''}>${aiBusy ? '⏳…' : '🧑‍🏫 Evaluar IA'}</button>` : ''}
+        </div>
+      </div>
+
+      <div class="st-canvas-box mk-canvas">${versesHtml}</div>
+
+      <div class="st-card mk-registry-card">
+        <div class="mk-registry-head">
+          <div>
+            <h4 style="margin:0;">📌 Registro Vivo de las 9 Categorías Gramaticales <span class="st-meta-chip">${Object.keys(state.wordColors).length} palabra(s)</span></h4>
+            <div style="font-size:0.76rem;opacity:0.78;margin-top:2px;">Haz clic en cualquier tarjeta de categoría para resaltar solo esa función en el texto, o añade apuntes morfológicos manuales.</div>
+          </div>
+          <button type="button" class="st-btn primary st-xs" onclick="MorphologyStudio.addManualEntry()">+ Añadir apunte manual</button>
+        </div>
+        ${registryCardsHtml}
+        ${manualRowsHtml}
+      </div>
+
+      <div class="st-card mk-notebook">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+          <h4 style="margin:0;">📝 Cuaderno de Síntesis Gramatical Inicial</h4>
+          <button type="button" class="st-link-btn" onclick="if(window.goToShortcut) window.goToShortcut('paso1', 'paso1-colores')">📖 Ver Guía Curso 01 (9 Colores) →</button>
+        </div>
+        <textarea class="st-input" rows="3" placeholder="Resume qué verbos gobiernan el pasaje, quién es el sujeto principal y qué sustantivos o preposiciones destacan antes de pasar a Markup (7 Lentes)…"
+          onchange="MorphologyStudio.setSummaryNote(this.value)">${esc(state.summaryNote || '')}</textarea>
+      </div>
+    `;
+  }
+
+  function renderRightPanel() {
+    const pal = getPalette();
+    const groups = collectGroupedTokens();
+    const selVerse = state.selectedToken ? state.selectedToken.verse : (state.verses[0] ? state.verses[0].verse : '1');
+    const vObj = state.verses.find(x => x.verse === selVerse) || state.verses[0];
+
+    let body = '';
+    if (state.rightTab === 'summary') {
+      body = `
+        <div class="st-side-box highlight st-diag-card">
+          <div class="st-diag-head">
+            <span class="st-diag-kicker">Guía Rápida · Los 9 Colores</span>
+            <button type="button" class="st-link-btn" onclick="if(window.goToShortcut) window.goToShortcut('configGeneral', 'config-colors')" title="Personalizar tonos">⚙️ Ajustar</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:5px;">
+            ${pal.map(c => {
+              const cnt = (groups.get(c.id) || []).length;
+              return `
+                <div class="st-gram-hit" style="cursor:pointer;border-left:4px solid ${c.hex};" onclick="MorphologyStudio.selectBrush('${c.id}')">
+                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <strong style="color:${c.hex};font-size:0.8rem;">${c.icon} ${esc(c.label)}</strong>
+                    <span class="st-meta-chip">${cnt}</span>
+                  </div>
+                  <div style="font-size:0.75rem;opacity:0.82;margin-top:2px;">${esc(c.roleDesc)}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    } else if (state.rightTab === 'lexicon') {
+      loadParallelVersions(selVerse);
+      const words = vObj ? String(vObj.text || '').split(/\s+/).map(cleanWord).filter(Boolean) : [];
+      const quickHits = (inlineGrammarQuery.trim() && window.ExegesisGrammarDB)
+        ? window.ExegesisGrammarDB.search(inlineGrammarQuery).slice(0, 5)
+        : [];
+      body = `
+        <div class="st-side-box highlight">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <strong style="font-size:0.83rem;">🏛️ Strong e Interlineal (v.${esc(selVerse)})</strong>
+            <button type="button" class="st-link-btn" onclick="MorphologyStudio.openChapterInterlinear()">📖 Interlineal Cap.</button>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;">
+            ${words.slice(0, 24).map(w => `<button type="button" class="st-chip-link" onclick="MorphologyStudio.openWordStrong('${esc(w)}')">🔍 ${esc(w)}</button>`).join('')}
+          </div>
+        </div>
+        <div class="st-side-box">
+          <strong style="font-size:0.83rem;display:block;margin-bottom:5px;">🔎 Búsqueda Gramatical</strong>
+          <input type="text" id="mp-inline-gram-inp" class="st-input" style="font-size:0.8rem;padding:6px 8px;" value="${esc(inlineGrammarQuery)}"
+            placeholder="Ej: sustantivo, aoristo, participio, genitivo, διά…" oninput="MorphologyStudio.onInlineGrammarSearch(this.value)" />
+          ${quickHits.length ? `<div style="margin-top:8px;max-height:170px;overflow-y:auto;">
+            ${quickHits.map(h => `<div class="st-gram-hit"><strong>${esc(h.title)}</strong><div>${esc(h.description || h.basicMeaning || '')}</div></div>`).join('')}
+          </div>` : ''}
+        </div>
+        <div class="st-side-box">
+          <strong style="font-size:0.83rem;display:block;margin-bottom:4px;">📚 Comparar v.${esc(selVerse)} en 5 Biblias</strong>
+          ${bibleCompareCache.rows.length ? `
+            <div style="max-height:190px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;margin-top:6px;">
+              ${bibleCompareCache.rows.map(r => `<div class="st-gram-hit"><strong style="color:#2563eb;">${esc(r.ver)}:</strong> ${esc(r.text)}</div>`).join('')}
+            </div>
+          ` : `<div style="font-size:0.78rem;opacity:0.76;">${bibleCompareCache.loading ? '⏳ Consultando Biblias…' : 'Selecciona un versículo cargado desde Biblias locales.'}</div>`}
+        </div>
+      `;
+    } else {
+      body = `
+        <div class="st-side-box">
+          ${state.feedback ? `
+            <strong style="font-size:0.84rem;display:block;margin-bottom:6px;">${state.feedback.source === 'ai' ? '🤖 Tutor IA Gramatical' : '🧭 Revisor Morfológico Offline'}</strong>
+            <div style="font-size:0.82rem;white-space:pre-line;margin-bottom:8px;">${esc(state.feedback.summary)}</div>
+            ${(state.feedback.items || []).map(it => `<div class="st-fb-item ${esc(it.level || 'tip')}">${it.level === 'ok' ? '✅' : (it.level === 'warn' ? '⚠️' : '💡')} ${esc(it.message)}</div>`).join('')}
+          ` : `<p style="font-size:0.82rem;opacity:0.85;margin:0;">Pulsa <strong>«✅ Revisar (Offline)»</strong> para verificar la distribución de verbos y sustantivos del pasaje.</p>`}
+        </div>
+      `;
+    }
+
+    return `
+      <div class="st-side-tabs">
+        <button type="button" class="st-side-tab ${state.rightTab === 'summary' ? 'active' : ''}" onclick="MorphologyStudio.setRightTab('summary')">🎨 9 Colores</button>
+        <button type="button" class="st-side-tab ${state.rightTab === 'lexicon' ? 'active' : ''}" onclick="MorphologyStudio.setRightTab('lexicon')">🔎 Léxico</button>
+        <button type="button" class="st-side-tab ${state.rightTab === 'tutor' ? 'active' : ''}" onclick="MorphologyStudio.setRightTab('tutor')">🧑‍🏫 Tutor</button>
+      </div>
+      ${body}
+    `;
+  }
+
+  function renderCtxMenu() {
+    if (!ctxState) return '';
+    const pal = getPalette();
+    return `
+      <div class="st-ctx-backdrop" onclick="MorphologyStudio.closeCtxMenu()">
+        <div class="st-ctx-menu" style="left:${ctxState.x}px;top:${ctxState.y}px;" onclick="event.stopPropagation()">
+          <div class="st-ctx-head">«${esc(ctxState.word)}» · v.${esc(ctxState.verse)}</div>
+          <div class="st-ctx-colors">
+            ${pal.map(c => `<button type="button" class="st-ctx-dot" style="background:${c.hex};" title="${esc(c.label)}"
+              onclick="MorphologyStudio.toggleWordColor(${ctxState.vIdx}, ${ctxState.wIdx}, '${c.id}'); MorphologyStudio.closeCtxMenu();"></button>`).join('')}
+            <button type="button" class="st-ctx-dot eraser" title="Quitar color" onclick="MorphologyStudio.toggleWordColor(${ctxState.vIdx}, ${ctxState.wIdx}, 'eraser'); MorphologyStudio.closeCtxMenu();">✕</button>
+          </div>
+          <button type="button" class="st-ctx-item" onclick="MorphologyStudio.openWordNoteModal(${ctxState.vIdx}, ${ctxState.wIdx}, '${esc(ctxState.verse)}', '${esc(ctxState.word)}')">📝 Nota morfológica en esta palabra</button>
+          <div class="st-ctx-sep"></div>
+          <button type="button" class="st-ctx-item" onclick="MorphologyStudio.openWordStrong('${esc(ctxState.word)}')">🔍 Buscar Strong (Hebreo/Griego)</button>
+          <button type="button" class="st-ctx-item" onclick="MorphologyStudio.openChapterInterlinear()">📖 Ver capítulo en Interlineal</button>
+          <button type="button" class="st-ctx-item" onclick="MorphologyStudio.closeCtxMenu(); if(window.openGrammarSearchWithQuery) window.openGrammarSearchWithQuery('${esc(ctxState.word)}');">🔎 Analizar en Búsqueda Gramatical</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderNoteModal() {
+    if (!noteModalState) return '';
+    return `
+      <div class="st-modal-backdrop" onclick="MorphologyStudio.closeNoteModal()">
+        <div class="st-modal" style="max-width:440px;" onclick="event.stopPropagation()">
+          <h4 style="margin-top:0;">📝 Nota Morfológica sobre «${esc(noteModalState.word)}» (v.${esc(noteModalState.verse)})</h4>
+          <textarea id="mp-word-note-inp" class="st-input" rows="4" placeholder="Ej.: Verbo aoristo indicativo activo; sustantivo en caso dativo; genitivo objetivo…">${esc(noteModalState.text)}</textarea>
+          <div style="display:flex;justify-content:space-between;gap:8px;margin-top:12px;">
+            ${noteModalState.text ? `<button type="button" class="st-btn secondary st-sm" style="color:#dc2626;" onclick="MorphologyStudio.saveWordNote(true)">🗑️ Eliminar</button>` : '<span></span>'}
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="st-btn secondary st-sm" onclick="MorphologyStudio.closeNoteModal()">Cancelar</button>
+              <button type="button" class="st-btn primary st-sm" onclick="MorphologyStudio.saveWordNote(false)">Guardar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderSavedModal() {
+    const list = getSavedList();
+    return `
+      <div class="st-modal-backdrop" onclick="MorphologyStudio.closeSavedModal()">
+        <div class="st-modal" onclick="event.stopPropagation()">
+          <h3 style="margin-top:0;">📂 Mis Estudios de Morfología Guardados</h3>
+          ${list.length === 0 ? `<p style="font-size:0.88rem;opacity:0.8;">Aún no has guardado estudios de Morfología en este navegador.</p>` : `
+            <div style="max-height:300px;overflow-y:auto;">
+              ${list.map(it => `
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px;border-bottom:1px solid rgba(148,163,184,0.25);">
+                  <div><strong>${esc(it.passageRef)}</strong><div style="font-size:0.76rem;opacity:0.75;">${esc(it.date)}</div></div>
+                  <div style="display:flex;gap:6px;">
+                    <button type="button" class="st-btn primary st-xs" onclick="MorphologyStudio.loadSavedStudy('${esc(it.id)}')">Abrir</button>
+                    <button type="button" class="st-btn secondary st-xs" onclick="MorphologyStudio.deleteSavedStudy('${esc(it.id)}')">✕</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+          <div style="display:flex;justify-content:space-between;margin-top:14px;">
+            <button type="button" class="st-btn success st-sm" onclick="MorphologyStudio.saveCurrentToList()">💾 Guardar estudio actual</button>
+            <button type="button" class="st-btn secondary st-sm" onclick="MorphologyStudio.closeSavedModal()">Cerrar</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function render() {
+    const root = getRootEl();
+    if (!root) return;
+    const pal = getPalette();
+    const colorCount = Object.keys(state.wordColors).length;
+    const aiReady = getGlobalAiSettings().ready;
+
+    const ribbonHtml = state.currentStep === 0 ? `
+      <div class="st-ribbon">
+        <div class="st-ribbon-group">
+          <span class="st-ribbon-label">🎨 Los 9 Colores Morfológicos</span>
+          <span style="font-size:0.76rem;opacity:0.82;">${state.verses.length ? `${state.verses.length} versículo(s) listo(s)` : 'Carga un pasaje desde 📖 PASAJE arriba o abajo'}</span>
+        </div>
+        <div class="st-ribbon-auto-group">
+          <button type="button" class="st-brush-pill st-auto-color" onclick="if(!MorphologyStudio.getState().rawText){alert('Carga un pasaje primero.');return;} MorphologyStudio.goToStep(1); MorphologyStudio.autoColorPassage(false, false);">🪄 Auto-colorear Gramática</button>
+        </div>
+      </div>
+    ` : `
+      <div class="st-ribbon">
+        <div class="st-ribbon-group st-ribbon-brushes">
+          <span class="st-ribbon-label">🎨 9 Colores</span>
+          ${pal.map(c => {
+            const isAct = activeBrushId === c.id;
+            const darkTxt = c.hex.toLowerCase() === '#eab308' || c.hex.toLowerCase() === '#ffc107';
+            return `
+              <button type="button" class="st-brush-pill ${isAct ? 'active' : ''}"
+                style="${isAct ? `background:${c.hex};color:${darkTxt ? '#0f172a' : '#fff'};border-color:${c.hex};` : `border-color:${c.hex}77;`}"
+                onclick="MorphologyStudio.selectBrush('${c.id}')" title="${esc(c.label)}: ${esc(c.roleDesc)}">
+                <span class="st-brush-dot" style="background:${c.hex};"></span>${esc(c.short)}
+              </button>
+            `;
+          }).join('')}
+          <span class="st-ribbon-sep"></span>
+          <button type="button" class="st-brush-pill ${activeBrushId === 'eraser' ? 'active eraser' : ''}" onclick="MorphologyStudio.selectBrush('eraser')" title="Borrador: quitar color de una palabra">🧹</button>
+          ${activeBrushId ? `<button type="button" class="st-brush-pill" onclick="MorphologyStudio.selectBrush(null)" title="Soltar pincel">✋</button>` : ''}
+        </div>
+        <div class="st-ribbon-auto-group">
+          <button type="button" class="st-brush-pill st-auto-color" onclick="MorphologyStudio.autoColorPassage(false, false)" title="Identificar y colorear automáticamente las 9 categorías gramaticales (100% offline)">${window.EBIIcons ? EBIIcons.svg('wand', 13) : ''} Auto-colorear Gramática</button>
+          <button type="button" class="st-brush-pill" onclick="MorphologyStudio.clearAllColors()" title="Limpiar todos los colores">${window.EBIIcons ? EBIIcons.svg('trash', 13) : ''}</button>
+        </div>
+      </div>
+    `;
+
+    root.innerHTML = `
+      <div class="st-shell st-exec" onclick="if(!event.target.closest('.st-dropdown')) MorphologyStudio.closeExportMenu()">
+        <div class="st-header st-exec-header">
+          <div class="st-exec-title">
+            <div class="st-kicker">Módulo 1 · Gramática Inicial · Los 9 Colores Morfológicos · Strong</div>
+            <h3 class="st-main-title">${window.EBIIcons ? EBIIcons.svg('palette', 19) : '🎨'} ${esc(state.passageRef)}</h3>
+            <div class="st-sub-meta">
+              <span class="st-meta-chip">${state.verses.length} versículo${state.verses.length === 1 ? '' : 's'}</span>
+              <span class="st-meta-chip">${colorCount} palabra${colorCount === 1 ? '' : 's'} coloreada${colorCount === 1 ? '' : 's'}</span>
+              <span class="st-meta-chip ok">Motor Morfológico Offline</span>
+            </div>
+          </div>
+          <div class="st-exec-right">
+            <div class="st-seg" role="tablist">
+              <button type="button" class="st-seg-btn ${state.currentStep === 0 ? 'active' : ''}" onclick="MorphologyStudio.goToStep(0)">0 · Pasaje</button>
+              <button type="button" class="st-seg-btn ${state.currentStep === 1 ? 'active' : ''}" onclick="MorphologyStudio.goToStep(1)">1 · Taller 9 Colores</button>
+            </div>
+            <div class="st-top-controls">
+              <button type="button" class="st-icon-btn" onclick="MorphologyStudio.undo()" ${undoStack.length ? '' : 'disabled'} title="Deshacer">↶</button>
+              <div class="st-dropdown ${exportMenuOpen ? 'open' : ''}">
+                <button type="button" class="st-btn primary st-sm" onclick="event.stopPropagation(); MorphologyStudio.toggleExportMenu()" ${exportBusy ? 'disabled' : ''}>${window.EBIIcons ? EBIIcons.svg('upload', 13) : ''} Exportar ▾</button>
+                ${exportMenuOpen ? `
+                  <div class="st-dropdown-menu" onclick="event.stopPropagation(); MorphologyStudio.closeExportMenu()">
+                    <button type="button" onclick="MorphologyStudio.exportDocument('png')">📸 Imagen PNG (9 Colores)</button>
+                    <button type="button" onclick="MorphologyStudio.exportDocument('pdf-portrait')">📄 PDF Vertical (A4)</button>
+                    <button type="button" onclick="MorphologyStudio.exportDocument('pdf-landscape')">📄 PDF Horizontal (A4)</button>
+                    <button type="button" onclick="MorphologyStudio.copyPlainReport()">📋 Copiar como texto</button>
+                    <button type="button" onclick="MorphologyStudio.exportJson()">⬇ Archivo JSON</button>
+                    <div class="st-dropdown-sep"></div>
+                    <button type="button" onclick="MorphologyStudio.sendToMarkup()">🔭 Continuar a 2. Markup (7 Lentes) →</button>
+                  </div>
+                ` : ''}
+              </div>
+              <button type="button" class="st-btn secondary st-sm" onclick="MorphologyStudio.openSavedModal()">${window.EBIIcons ? EBIIcons.svg('database', 13) : ''} En navegador (${getSavedList().length})</button>
+              <button type="button" class="st-btn secondary st-sm" onclick="if(window.goToShortcut) window.goToShortcut('paso1', 'paso1-colores')">${window.EBIIcons ? EBIIcons.svg('graduation-cap', 14) : ''} Curso 01</button>
+              <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="if(window.EBIStudiesStore) EBIStudiesStore.clearCurrentTab('mesa-morfologia')">${window.EBIIcons ? EBIIcons.svg('eraser', 13) : ''} Borrar módulo</button>
+              <button type="button" class="st-btn secondary st-sm" onclick="if(window.selectMainSection) window.selectMainSection('configGeneral')">
+                ${window.EBIIcons ? EBIIcons.svg('settings', 13) : ''} <span class="st-ai-dot ${aiReady ? 'on' : ''}"></span>${aiReady ? 'IA Activa' : 'Solo Offline'}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        ${window.EBIWorkspaceBridge ? window.EBIWorkspaceBridge.renderFlowBar('morphology') : ''}
+        ${ribbonHtml}
+
+        <div class="st-workspace">
+          <div class="st-main-col">
+            ${state.currentStep === 0 ? renderStep0Setup() : renderCanvasAndRegistry()}
+            ${state.currentStep === 1 ? `
+              <div class="st-footer-nav">
+                <button type="button" class="st-btn secondary" onclick="MorphologyStudio.goToStep(0)">← Cambiar pasaje</button>
+                <button type="button" class="st-btn success" onclick="MorphologyStudio.sendToMarkup()">🔭 Continuar a Paso 2: Estudio Markup (7 Lentes) →</button>
+              </div>
+            ` : ''}
+          </div>
+          <aside class="st-side-col">${renderRightPanel()}</aside>
+        </div>
+        ${renderCtxMenu()}
+        ${renderNoteModal()}
+        ${state.savedModalOpen ? renderSavedModal() : ''}
+      </div>
+    `;
+  }
+
+  loadStorage();
+  document.addEventListener('DOMContentLoaded', render);
+
+  return {
+    render,
+    resetModule,
+    undo,
+    goToStep: n => { state.currentStep = n ? 1 : 0; lastScanNotice = null; saveStorage(); render(); },
+    setRightTab: t => { state.rightTab = t; saveStorage(); render(); },
+    selectBrush: id => { activeBrushId = (activeBrushId === id) ? null : id; render(); },
+    setFilterCat: id => { filterCatId = id || 'all'; render(); },
+    dismissNotice: () => { lastScanNotice = null; render(); },
+    toggleExportMenu: () => { exportMenuOpen = !exportMenuOpen; render(); },
+    closeExportMenu: () => { if (exportMenuOpen) { exportMenuOpen = false; render(); } },
+    loadPreset,
+    loadExternalPassage,
+    pullFromPassageBar,
+    startFromCustomText,
+    autoColorPassage,
+    toggleWordColor,
+    clearAllColors,
+    onWordClick,
+    onWordContextMenu,
+    closeCtxMenu: () => { ctxState = null; render(); },
+    addManualEntry,
+    updateManualEntry,
+    deleteManualEntry,
+    setSummaryNote: val => { state.summaryNote = String(val || ''); saveStorage(); },
+    openWordNoteModal,
+    closeNoteModal: () => { noteModalState = null; render(); },
+    saveWordNote,
+    openWordStrong,
+    openChapterInterlinear,
+    onInlineGrammarSearch: val => {
+      inlineGrammarQuery = val || '';
+      render();
+      const inp = document.getElementById('mp-inline-gram-inp');
+      if (inp) { inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {} }
+    },
+    runOfflineReview,
+    askAiTutor,
+    copyPlainReport,
+    exportJson,
+    importJsonFile,
+    exportDocument,
+    openSavedModal: () => { state.savedModalOpen = true; render(); },
+    closeSavedModal: () => { state.savedModalOpen = false; render(); },
+    saveCurrentToList,
+    loadSavedStudy,
+    deleteSavedStudy,
+    sendToMarkup,
+    getState: () => state
+  };
+})();
