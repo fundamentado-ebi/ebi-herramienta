@@ -144,6 +144,7 @@ window.PHRASING_KNOWLEDGE = (function () {
     {
       id: 'Unmarked',
       es: 'Sin marca (No marcada)',
+      short: 'Sin marca',
       en: 'Unmarked',
       group: 'Verbal',
       color: '#334155',
@@ -157,6 +158,7 @@ window.PHRASING_KNOWLEDGE = (function () {
     {
       id: 'Conjunction',
       es: 'Conjunción',
+      short: 'Conjunción',
       en: 'Conjunction',
       group: 'Verbal / Coordinada',
       color: '#1d4ed8',
@@ -170,6 +172,7 @@ window.PHRASING_KNOWLEDGE = (function () {
     {
       id: 'Participle',
       es: 'Participio / Gerundio',
+      short: 'Participio',
       en: 'Participle',
       group: 'Verbal',
       color: '#7c3aed',
@@ -183,9 +186,10 @@ window.PHRASING_KNOWLEDGE = (function () {
     {
       id: 'Infinitive',
       es: 'Infinitivo',
+      short: 'Infinitivo',
       en: 'Infinitive',
       group: 'Verbal',
-      color: '#9333ea',
+      color: '#db2777',
       shortDesc: 'Frase verbal encabezada por un verbo en infinitivo (-ar, -er, -ir / «to + verbo»).',
       spotEs: 'Verbo terminado en -ar, -er, -ir (a menudo precedido por «a» o «para» con fuerza verbal: «para dar…», «dar gracias»).',
       spotEn: 'Starts with «to + verb» («to give thanks», «to make war», «not to be quickly shaken»).',
@@ -196,9 +200,10 @@ window.PHRASING_KNOWLEDGE = (function () {
     {
       id: 'Relative',
       es: 'Relativa',
+      short: 'Relativa',
       en: 'Relative',
       group: 'Verbal',
-      color: '#0284c7',
+      color: '#16a34a',
       shortDesc: 'Cláusula introducida por un pronombre o adverbio relativo que describe a un sustantivo antecedente (referente).',
       spotEs: 'Inicia con «que» (cuando equivale a «el cual/la cual» tras un sustantivo), «quien/quienes», «el cual/los cuales», «cuyo», «donde».',
       spotEn: 'Starts with who, whom, whose, which, whoever, where, or «that» modifying a preceding noun.',
@@ -209,6 +214,7 @@ window.PHRASING_KNOWLEDGE = (function () {
     {
       id: 'Prepositional',
       es: 'Preposicional',
+      short: 'Preposicional',
       en: 'Prepositional',
       group: 'No verbal',
       color: '#0d9488',
@@ -222,9 +228,10 @@ window.PHRASING_KNOWLEDGE = (function () {
     {
       id: 'Appositional',
       es: 'Aposicional',
+      short: 'Aposicional',
       en: 'Appositional',
       group: 'No verbal',
-      color: '#d97706',
+      color: '#ea580c',
       shortDesc: 'Sustantivo o grupo nominal adyacente a otro sustantivo que renombra o especifica a la misma persona o cosa.',
       spotEs: 'Renombra inmediatamente al sustantivo anterior («en Dios, nuestro Padre», «Pablo, siervo de Jesucristo»).',
       spotEn: 'Renames an adjacent noun («in God our Father», «before the Lord your God»).',
@@ -235,6 +242,7 @@ window.PHRASING_KNOWLEDGE = (function () {
     {
       id: 'Substantival',
       es: 'Sustantival',
+      short: 'Sustantival',
       en: 'Substantival',
       group: 'Verbal como Sustantivo',
       color: '#ca8a04',
@@ -248,6 +256,7 @@ window.PHRASING_KNOWLEDGE = (function () {
     {
       id: 'Genitive',
       es: 'Genitiva («de / del»)',
+      short: 'Genitiva',
       en: 'Genitive',
       group: 'No verbal (Genitivo)',
       color: '#2563eb',

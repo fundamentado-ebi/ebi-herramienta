@@ -46,6 +46,7 @@ window.PhrasingStudio = (function () {
   let ctxState = null; // { x, y, lineId, wordIdx, cleanWord }
   let noteEditorState = null; // { lineId, wordIdx, cleanWord, text }
   let relPanelTabOverride = null; // null | 'core' | 'gen'
+  let lastAutoNotice = null; // null | { tone: 'ok' | 'warn', text: string }
 
   let aiConfig = {
     useGlobalAppKeys: true,
@@ -65,7 +66,7 @@ window.PhrasingStudio = (function () {
     showPrevContext: true,
     currentPass: 1,           // 0..5 + 6 ('Vista Integral Libre')
     subStage4: 'all',         // 'all' (unificado) | 'rels' | 'genitives' (filtro opcional)
-    lenses: { grammar: true, notes: true, structure: true },
+    lenses: { grammar: false, notes: true, structure: true },
     selectedLineId: null,
     rightTab: 'learn',        // 'learn' | 'grammar' | 'tutor'
     passageRef: 'Juan 3:16',
@@ -123,7 +124,9 @@ window.PhrasingStudio = (function () {
           state.bibleMeta = { bookName: 'Juan', testament: 'NT', abbrev: 'Jn', chapter: 3, vStart: 16, vEnd: 16, version: 'LBLA' };
         }
         if (!state.lenses) {
-          state.lenses = { grammar: true, notes: true, structure: true };
+          state.lenses = { grammar: false, notes: true, structure: true };
+        } else if (typeof state.lenses.grammar !== 'boolean') {
+          state.lenses.grammar = false;
         }
         state.subStage4 = 'all';
         (state.lines || []).forEach(ensureWordMarks);
@@ -901,6 +904,136 @@ window.PhrasingStudio = (function () {
     const idx = state.lines.findIndex(l => l.id === lineId);
     if (idx < 0 || idx + 1 >= state.lines.length) return;
     mergeWithPrev(state.lines[idx + 1].id);
+  }
+
+  function assignTypeToSelectedLine(typeId) {
+    const visibleNonCtx = getVisibleLines().filter(x => !x.isContext).map(x => x.line);
+    const sel = state.lines.find(l => l.id === state.selectedLineId) || visibleNonCtx[0] || null;
+    if (!sel) {
+      lastAutoNotice = { tone: 'warn', text: 'Haz clic primero en una línea de frase para asignarle su Tipo de Frase.' };
+      render();
+      return;
+    }
+    lastAutoNotice = null;
+    setLineField(sel.id, 'type', typeId || '');
+  }
+
+  function classifySingleLineType(ln) {
+    const d = getDeepDiagnosis(ln);
+    const i = state.lines.indexOf(ln);
+    const prev = i > 0 ? state.lines[i - 1] : null;
+    const next = i >= 0 && i + 1 < state.lines.length ? state.lines[i + 1] : null;
+    const hint = d || (Engine && typeof Engine.detectPhraseHint === 'function' ? Engine.detectPhraseHint(ln.text, prev, next, ln) : null);
+    const nextType = (hint && hint.suggestedType) || 'Unmarked';
+    ln.type = nextType;
+    if (nextType === 'Genitive') {
+      ln.rel = '';
+      if (hint && hint.suggestedGen && !ln.genRel) ln.genRel = hint.suggestedGen;
+    } else {
+      ln.genRel = '';
+      if (nextType === 'Relative') ln.rel = '';
+    }
+    return nextType;
+  }
+
+  function autoIdentifyPhraseTypes() {
+    const targets = getVisibleLines().filter(x => !x.isContext).map(x => x.line);
+    if (!targets.length) return 0;
+    pushUndo();
+    const counts = {};
+    targets.forEach(ln => {
+      const t = classifySingleLineType(ln);
+      const pt = K.getPhraseType(t);
+      const label = pt ? (pt.short || pt.es) : t;
+      counts[label] = (counts[label] || 0) + 1;
+    });
+    const summary = Object.entries(counts).map(([k, v]) => `${k}: ${v}`).join(' · ');
+    lastAutoNotice = {
+      tone: 'ok',
+      text: `🪄 Tipos de Frases identificados en ${targets.length} línea${targets.length === 1 ? '' : 's'} (respetando tus divisiones actuales) — ${summary}.`
+    };
+    saveStorage();
+    render();
+    return targets.length;
+  }
+
+  function autoSplitAndIdentifyAll() {
+    const initialTargets = getVisibleLines().filter(x => !x.isContext).map(x => x.line);
+    if (!initialTargets.length) return { splitsMade: 0, totalClassified: 0 };
+    pushUndo();
+    let splitsMade = 0;
+    const targetIds = new Set(initialTargets.map(l => l.id));
+
+    for (let idx = 0; idx < state.lines.length; idx++) {
+      const ln = state.lines[idx];
+      if (!targetIds.has(ln.id)) continue;
+      const d = getDeepDiagnosis(ln);
+      if (!d || !d.splitPlan || !d.splitPlan.cuts || !d.splitPlan.cuts.length) continue;
+      const words = (ln.text || '').trim().split(/\s+/).filter(Boolean);
+      const leadSkip = words.findIndex(w => !/^[•\-–—…]+$/.test(w));
+      const cuts = d.splitPlan.cuts
+        .map(c => c + Math.max(0, leadSkip))
+        .filter(c => c > 0 && c < words.length)
+        .sort((a, b) => a - b);
+      if (!cuts.length) continue;
+
+      const oldMarks = ensureWordMarks(ln);
+      const bounds = [0].concat(cuts, [words.length]);
+      const newLines = [];
+      for (let b = 0; b < bounds.length - 1; b++) {
+        const s = bounds[b], e = bounds[b + 1];
+        const marks = {};
+        Object.keys(oldMarks).forEach(k => {
+          const wi = parseInt(k, 10);
+          if (wi >= s && wi < e) marks[wi - s] = oldMarks[k];
+        });
+        if (b === 0) {
+          ln.text = words.slice(s, e).join(' ');
+          ln.wordMarks = marks;
+          newLines.push(ln);
+        } else {
+          const nl = Engine.makeLine(uid(), ln.verse, words.slice(s, e).join(' '));
+          nl.indent = ln.indent || 0;
+          nl.wordMarks = marks;
+          newLines.push(nl);
+        }
+      }
+      state.lines.splice(idx, 1, ...newLines);
+      splitsMade += (newLines.length - 1);
+      idx += (newLines.length - 1);
+    }
+
+    const finalTargets = getVisibleLines().filter(x => !x.isContext).map(x => x.line);
+    finalTargets.forEach(ln => classifySingleLineType(ln));
+    if (finalTargets[0] && !state.lines.some(l => l.id === state.selectedLineId)) {
+      state.selectedLineId = finalTargets[0].id;
+    }
+
+    lastAutoNotice = {
+      tone: 'ok',
+      text: splitsMade > 0
+        ? `✂ Se realizaron ${splitsMade} división(es) sintáctica(s) y se clasificaron ${finalTargets.length} frases según los 9 Tipos DIALS.`
+        : `🪄 Las frases ya estaban divididas en unidades mínimas; se clasificaron las ${finalTargets.length} frases según los 9 Tipos DIALS.`
+    };
+    saveStorage();
+    render();
+    return { splitsMade, totalClassified: finalTargets.length };
+  }
+
+  function clearAllPhraseTypes() {
+    const targets = getVisibleLines().filter(x => !x.isContext).map(x => x.line);
+    if (!targets.length) return;
+    if (!confirm('¿Quitar las etiquetas de Tipo de Frase de las líneas visibles? (Tus divisiones, sangrías y notas se conservarán intactas).')) return;
+    pushUndo();
+    targets.forEach(ln => { ln.type = ''; });
+    lastAutoNotice = null;
+    saveStorage();
+    render();
+  }
+
+  function dismissAutoNotice() {
+    lastAutoNotice = null;
+    render();
   }
 
   function autoColorLines(scope, overwrite) {
@@ -1928,44 +2061,41 @@ window.PhrasingStudio = (function () {
   // ==========================================================================
   function renderChromaticAndLensBar() {
     if (state.currentPass === 0) return '';
-    const pal = getPalette();
-    const lenses = state.lenses || { grammar: true, notes: true, structure: true };
-    const hasEngine = !!window.ExegesisLinguistics;
+    const lenses = state.lenses || { grammar: false, notes: true, structure: true };
+    const selLn = state.lines.find(l => l.id === state.selectedLineId) || null;
+    const hasWordColors = state.lines.some(ln => ln.wordMarks && Object.values(ln.wordMarks).some(m => m && m.color));
     return `
       <div class="st-ribbon">
         <div class="st-ribbon-group st-ribbon-brushes">
-          <button type="button" class="st-ribbon-toggle" onclick="PhrasingStudio.toggleColorBar()" title="${showColorBar ? 'Ocultar' : 'Mostrar'} los 9 pinceles gramaticales">
-            🎨 <span>${showColorBar ? '9 Colores' : 'Mostrar 9 Colores'}</span> <em>${showColorBar ? '▾' : '▸'}</em>
+          <button type="button" class="st-ribbon-toggle" onclick="PhrasingStudio.toggleColorBar()" title="${showColorBar ? 'Ocultar' : 'Mostrar'} los 9 Tipos de Frases DIALS (haz clic para etiquetar la frase seleccionada)">
+            🏷️ <span>${showColorBar ? '9 Tipos de Frases' : 'Mostrar 9 Tipos'}</span> <em>${showColorBar ? '▾' : '▸'}</em>
           </button>
           ${showColorBar ? `
-            ${pal.map(c => {
-              const isAct = activeBrush && activeBrush.id === c.id;
+            ${(K.PHRASE_TYPES || []).map(pt => {
+              const isAct = !!(selLn && selLn.type === pt.id);
               return `
                 <button type="button" class="st-brush-pill ${isAct ? 'active' : ''}"
-                  style="${isAct ? `background:${c.hex};color:${c.hex === '#eab308' ? '#0f172a' : '#fff'};border-color:${c.hex};` : ''}"
-                  onclick="PhrasingStudio.selectBrush('${c.id}')" title="Pintar ${esc(c.label)} (clic en palabras)">
-                  <span class="st-brush-dot" style="background:${c.hex};"></span>${esc(c.short)}
+                  style="${isAct ? `background:${pt.color};color:#fff;border-color:${pt.color};` : `border-color:${pt.color}40;`}"
+                  onclick="PhrasingStudio.assignTypeToSelectedLine('${pt.id}')" title="${esc(pt.es)}: ${esc(pt.def)} (clic para asignar a la frase seleccionada)">
+                  <span class="st-brush-dot" style="background:${pt.color};"></span>${esc(pt.short || pt.es)}
                 </button>
               `;
             }).join('')}
-            <span class="st-ribbon-sep"></span>
-            <button type="button" class="st-brush-pill ${activeBrush === 'eraser' ? 'active eraser' : ''}"
-              onclick="PhrasingStudio.selectBrush('eraser')" title="Borrador: quitar color de una palabra">🧹</button>
-            ${activeBrush ? `<button type="button" class="st-brush-pill" onclick="PhrasingStudio.selectBrush(null)" title="Soltar pincel activo">✋</button>` : ''}
+            ${selLn && selLn.type ? `
+              <button type="button" class="st-brush-pill" onclick="PhrasingStudio.assignTypeToSelectedLine('')" title="Quitar Tipo de Frase de la línea seleccionada">✕</button>
+            ` : ''}
           ` : ''}
         </div>
         <div class="st-ribbon-group st-lenses-inline" title="Clic derecho en cualquier palabra → Strong, Interlineal, Gramática o Nota Exegética">
-          <span class="st-ribbon-label">Lentes</span>
-          <label class="st-switch ${lenses.grammar ? 'on' : ''}"><input type="checkbox" ${lenses.grammar ? 'checked' : ''} onchange="PhrasingStudio.toggleLens('grammar', this.checked)" /> 🎨 Colores</label>
+          <span class="st-ribbon-label">Vista</span>
+          ${hasWordColors ? `<label class="st-switch ${lenses.grammar ? 'on' : ''}" title="Mostrar colores morfológicos previos"><input type="checkbox" ${lenses.grammar ? 'checked' : ''} onchange="PhrasingStudio.toggleLens('grammar', this.checked)" /> 🎨 Morfología</label>` : ''}
           <label class="st-switch ${lenses.notes ? 'on' : ''}"><input type="checkbox" ${lenses.notes ? 'checked' : ''} onchange="PhrasingStudio.toggleLens('notes', this.checked)" /> 📝 Notas</label>
           <label class="st-switch ${lenses.structure ? 'on' : ''}"><input type="checkbox" ${lenses.structure ? 'checked' : ''} onchange="PhrasingStudio.toggleLens('structure', this.checked)" /> 📐 Estructura</label>
         </div>
         <div class="st-ribbon-auto-group">
-          ${hasEngine ? `
-            <button type="button" class="st-brush-pill st-auto-color" onclick="PhrasingStudio.autoColorLines('all', false)" title="Colorear automáticamente (motor morfológico offline) todas las palabras sin color del pasaje visible">${window.EBIIcons ? EBIIcons.svg('wand', 13) : ''} Auto-colorear</button>
-            <button type="button" class="st-brush-pill" onclick="PhrasingStudio.autoColorLines('line', true)" title="Recolorear solo la frase seleccionada con el motor offline">${window.EBIIcons ? EBIIcons.svg('wand', 13) : ''} Frase</button>
-          ` : ''}
-          <button type="button" class="st-brush-pill" onclick="PhrasingStudio.clearAllColorsAndNotes()" title="Limpiar solo colores y notas conservando frases">${window.EBIIcons ? EBIIcons.svg('trash', 13) : ''}</button>
+          <button type="button" class="st-brush-pill st-auto-color" onclick="PhrasingStudio.autoIdentifyPhraseTypes()" title="Identificar automáticamente el Tipo de Frase (9 Tipos DIALS) en cada línea actual sin modificar tus divisiones">${window.EBIIcons ? EBIIcons.svg('wand', 13) : '🪄'} Auto-identificar Tipos</button>
+          <button type="button" class="st-brush-pill" onclick="PhrasingStudio.autoSplitAndIdentifyAll()" title="Dividir versículos largos en cláusulas/frases y clasificar automáticamente sus 9 Tipos de Frases">✂ Auto-dividir y Clasificar</button>
+          <button type="button" class="st-brush-pill" onclick="PhrasingStudio.clearAllPhraseTypes()" title="Limpiar solo las etiquetas de Tipos de Frases conservando tus divisiones y sangrías">${window.EBIIcons ? EBIIcons.svg('trash', 13) : '🗑️'}</button>
         </div>
       </div>
     `;
@@ -1995,11 +2125,11 @@ window.PhrasingStudio = (function () {
     const aiReady = hasAiReady();
     const passInfo = state.currentPass === 6
       ? {
-          title: 'Vista Integral Libre (Todo en Uno: DIALS + 9 Colores + Notas)',
-          goal: 'Edita, divide, sangra, conecta flechas 🟦🟩🟨, etiqueta relaciones y colorea palabras en un único lienzo sin cambiar de etapa.',
+          title: 'Vista Integral Libre (Todo en Uno: Fraseo DIALS · 9 Tipos · Relaciones)',
+          goal: 'Divide frases, clasifica sus 9 Tipos de Frases DIALS, sangra subordinadas, conecta flechas 🟦🟩🟨 y etiqueta las 27 Relaciones y 19 Genitivos en un solo lienzo.',
           goldenRules: [
-            'Pasa el cursor entre palabras y pulsa | para dividir una nueva frase conservando colores y notas.',
-            'Selecciona cualquiera de los 9 pinceles arriba (o pulsa 🪄 Auto-colorear) para aplicar cromatismo morfológico.',
+            'Pasa el cursor entre palabras y pulsa | para dividir una nueva frase, o usa ✂ Auto-dividir y Clasificar.',
+            'Selecciona una frase y pulsa cualquiera de los 9 Tipos de Frases arriba (o 🪄 Auto-identificar Tipos).',
             'Haz clic derecho sobre cualquier palabra para consultar Strong Griego/Hebreo, abrir el Interlineal o guardar una Nota Exegética.'
           ],
           lessonLinks: [
@@ -2014,7 +2144,7 @@ window.PhrasingStudio = (function () {
       <div class="st-shell st-exec" onclick="if(!event.target.closest('.st-dropdown')) PhrasingStudio.closeExportMenu()">
         <div class="st-header st-exec-header">
           <div class="st-exec-title">
-            <div class="st-kicker">Módulo 3 · Fraseo DIALS · 9 Colores · Strong · Notas</div>
+            <div class="st-kicker">Paso 3 · Fraseo DIALS · 9 Tipos de Frases · 27 Relaciones + 19 Genitivos</div>
             <h3 class="st-main-title">${window.EBIIcons ? EBIIcons.svg('indent', 19) : ''} ${esc(state.passageRef)}</h3>
             <div class="st-sub-meta">
               <span class="st-meta-chip">${state.verses.length} versículo${state.verses.length === 1 ? '' : 's'}</span>
@@ -2070,7 +2200,7 @@ window.PhrasingStudio = (function () {
           `;
           }).join('<span class="st-step-link"></span>')}
           <button type="button" class="st-step-tab all-in-one ${state.currentPass === 6 ? 'active' : ''}"
-            onclick="PhrasingStudio.goToPass(6)" title="Ver y editar simultáneamente división, sangría, flechas, etiquetas, 9 colores y notas">
+            onclick="PhrasingStudio.goToPass(6)" title="Ver y editar simultáneamente división, 9 Tipos de Frases, sangría, flechas, etiquetas y notas">
             <span class="st-step-num">⚡</span><span class="st-step-lbl">Vista Integral</span>
           </button>
         </div>
@@ -2311,7 +2441,7 @@ window.PhrasingStudio = (function () {
             ${state.currentPass === 2 ? '💡 Usa <strong>◀ / ▶</strong> para sangrar subordinadas y <strong>☰</strong> para alinear listas.' : ''}
             ${state.currentPass === 3 ? '💡 Conecta cada frase a su ancla (🟦 Genitiva, 🟩 Relativa, 🟨 Subordinada) o usa <strong>🔗 Agrupar en 1 flecha</strong> para bloques paralelos.' : ''}
             ${state.currentPass === 4 ? '💡 Etiqueta en una sola vista las <strong>27 Subordinadas (🟨)</strong>, los <strong>19 Genitivos (🟦)</strong> y, si deseas, <strong>Coordinadas (🔗 Puente a Arqueo)</strong>.' : ''}
-            ${state.currentPass === 6 ? '⚡ <strong>Vista Integral:</strong> divide con <strong>|</strong>, sangra, agrupa flechas, etiqueta 27/19/Coordinadas y pinta 9 colores.' : ''}
+            ${state.currentPass === 6 ? '⚡ <strong>Vista Integral:</strong> divide con <strong>|</strong>, clasifica los <strong>9 Tipos de Frases</strong>, sangra, conecta flechas y etiqueta 27/19/Coordinadas.' : ''}
           </div>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap; flex-shrink:0;">
@@ -2384,9 +2514,17 @@ window.PhrasingStudio = (function () {
       `;
     });
 
+    const autoToastHtml = lastAutoNotice ? `
+      <div class="st-action-banner" style="margin-bottom:8px; border-color:${lastAutoNotice.tone === 'warn' ? '#d97706' : '#16a34a'}; background:${lastAutoNotice.tone === 'warn' ? 'rgba(245,158,11,0.08)' : 'rgba(22,163,74,0.08)'};">
+        <span style="font-size:0.83rem;">${esc(lastAutoNotice.text)}</span>
+        <button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.dismissAutoNotice()" title="Cerrar aviso">✕</button>
+      </div>
+    ` : '';
+
     return `
       ${walkNote}
       ${banner}
+      ${autoToastHtml}
       ${coachBtns}
       <div class="st-canvas-box" id="studio-canvas-rows">
         <svg id="studio-arrows-svg" class="st-arrows-svg"></svg>
@@ -2408,7 +2546,7 @@ window.PhrasingStudio = (function () {
 
     const words = (ln.text || '').trim().split(/\s+/).filter(Boolean);
     const wm = ensureWordMarks(ln);
-    const showGrammar = !state.lenses || state.lenses.grammar;
+    const showGrammar = Boolean(state.lenses && state.lenses.grammar);
     const showNotes = !state.lenses || state.lenses.notes;
 
     if (isWordTargetRow) {
@@ -2470,7 +2608,7 @@ window.PhrasingStudio = (function () {
     let b = '';
     const pt = K.getPhraseType(ln.type);
     if (pt && state.currentPass !== 6) {
-      b += `<span class="st-type-pill" style="border-color:${pt.color}; color:${pt.color};">${esc(pt.es)}</span>`;
+      b += `<span class="st-type-pill" style="border-color:${pt.color}; color:${pt.color}; background:${pt.color}14;">${esc(pt.es)}</span>`;
     }
     if ((state.currentPass >= 3) && ln.targetWord && (ln.type === 'Genitive' || ln.type === 'Relative')) {
       const cls = ln.type === 'Relative' ? 'green' : 'blue';
@@ -2510,9 +2648,10 @@ window.PhrasingStudio = (function () {
     }
 
     if (state.currentPass === 1) {
+      const pt = K.getPhraseType(ln.type);
       const opts = K.PHRASE_TYPES.map(t => `<option value="${t.id}" ${ln.type === t.id ? 'selected' : ''}>${esc(t.es)}</option>`).join('');
       return `
-        <select class="st-sel" onchange="PhrasingStudio.setLineField('${esc(ln.id)}', 'type', this.value)">
+        <select class="st-sel" style="${pt ? `border-color:${pt.color};color:${pt.color};font-weight:700;` : ''}" onchange="PhrasingStudio.setLineField('${esc(ln.id)}', 'type', this.value)">
           <option value="">-- 9 Tipos de Frases --</option>
           ${opts}
         </select>
@@ -2568,6 +2707,7 @@ window.PhrasingStudio = (function () {
 
     // PASE 6: VISTA INTEGRAL LIBRE (TODO EN UNO)
     if (state.currentPass === 6) {
+      const pt = K.getPhraseType(ln.type);
       const typeOpts = K.PHRASE_TYPES.map(t => `<option value="${t.id}" ${ln.type === t.id ? 'selected' : ''}>${esc(t.es)}</option>`).join('');
       let relControl = '';
       if (ln.type === 'Genitive') {
@@ -2581,7 +2721,7 @@ window.PhrasingStudio = (function () {
       return `
         <button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.changeIndent('${esc(ln.id)}', -1)" ${(ln.indent || 0) <= 0 ? 'disabled' : ''} title="Menos sangría">◀</button>
         <button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.changeIndent('${esc(ln.id)}', 1)" title="Sangrar subordinada">▶</button>
-        <select class="st-sel st-sel-compact" onchange="PhrasingStudio.setLineField('${esc(ln.id)}', 'type', this.value)">
+        <select class="st-sel st-sel-compact" style="${pt ? `border-color:${pt.color};color:${pt.color};font-weight:700;` : ''}" onchange="PhrasingStudio.setLineField('${esc(ln.id)}', 'type', this.value)">
           <option value="">- Tipo (9) -</option>
           ${typeOpts}
         </select>
@@ -2921,15 +3061,16 @@ window.PhrasingStudio = (function () {
 
   function renderWordContextMenu() {
     if (!ctxState) return '';
-    const pal = getPalette();
     const isOT = state.bibleMeta && state.bibleMeta.testament === 'AT';
+    const ctxLn = state.lines.find(l => l.id === ctxState.lineId);
     return `
       <div class="st-ctx-backdrop" onclick="PhrasingStudio.closeCtxMenu()">
         <div class="st-ctx-menu" style="left:${ctxState.x}px; top:${ctxState.y}px;" onclick="event.stopPropagation()">
           <div class="st-ctx-head">«${esc(ctxState.cleanWord)}»</div>
+          <div style="font-size:0.68rem;font-weight:700;opacity:0.7;padding:2px 8px 4px;">Tipo de esta Frase (9 Tipos DIALS):</div>
           <div class="st-ctx-colors">
-            ${pal.map(c => `<button type="button" class="st-ctx-dot" style="background:${c.hex};" title="${esc(c.label)}" onclick="PhrasingStudio.applyWordColor('${esc(ctxState.lineId)}', ${ctxState.wordIdx}, {id:'${c.id}', hex:'${c.hex}'}); PhrasingStudio.closeCtxMenu();"></button>`).join('')}
-            <button type="button" class="st-ctx-dot eraser" title="Quitar color" onclick="PhrasingStudio.applyWordColor('${esc(ctxState.lineId)}', ${ctxState.wordIdx}, 'eraser'); PhrasingStudio.closeCtxMenu();">✕</button>
+            ${(K.PHRASE_TYPES || []).map(pt => `<button type="button" class="st-ctx-dot" style="background:${pt.color};${ctxLn && ctxLn.type === pt.id ? 'outline:2px solid #0f172a;outline-offset:1px;' : ''}" title="${esc(pt.es)}" onclick="PhrasingStudio.setLineField('${esc(ctxState.lineId)}', 'type', '${pt.id}'); PhrasingStudio.closeCtxMenu();"></button>`).join('')}
+            <button type="button" class="st-ctx-dot eraser" title="Quitar Tipo de Frase" onclick="PhrasingStudio.setLineField('${esc(ctxState.lineId)}', 'type', ''); PhrasingStudio.closeCtxMenu();">✕</button>
           </div>
           <button type="button" class="st-ctx-item" onclick="PhrasingStudio.openWordStrong('${esc(ctxState.cleanWord)}')">🔍 Buscar ${isOT ? 'Hebreo' : 'Griego'} Strong</button>
           <button type="button" class="st-ctx-item" onclick="PhrasingStudio.openChapterInterlinear()">📖 Ver capítulo en Interlineal</button>
@@ -3062,8 +3203,8 @@ window.PhrasingStudio = (function () {
             ${deep && deep.tokens && deep.tokens.length ? `
               <details class="st-morph-details">
                 <summary>
-                  <span>🎨 Desglose Morfológico (${deep.tokens.filter(t => t.catId).length} palabras)</span>
-                  <button type="button" class="st-link-btn" onclick="event.preventDefault(); event.stopPropagation(); PhrasingStudio.autoColorLines('line', true)">🪄 Pintar frase</button>
+                  <span>🔎 Desglose Morfológico (${deep.tokens.filter(t => t.catId).length} palabras)</span>
+                  <button type="button" class="st-link-btn" onclick="event.preventDefault(); event.stopPropagation(); if(window.EBIWorkspaceBridge) EBIWorkspaceBridge.sendPassage('mesa-morfologia', 'phrasing')" title="Abrir este pasaje en el Paso 1 · Morfología (9 Colores)">🎨 Ver en Paso 1 →</button>
                 </summary>
                 <div class="st-morph-chips">
                   ${deep.tokens.filter(t => t.catId).map(t => {
@@ -3561,6 +3702,11 @@ window.PhrasingStudio = (function () {
     applyOfflineSuggestion,
     applyOfflineSplitPlan,
     mergeGoldenRule,
+    assignTypeToSelectedLine,
+    autoIdentifyPhraseTypes,
+    autoSplitAndIdentifyAll,
+    clearAllPhraseTypes,
+    dismissAutoNotice,
     autoColorLines,
     toggleExportMenu: () => { exportMenuOpen = !exportMenuOpen; render(); },
     closeExportMenu: () => { if (exportMenuOpen) { exportMenuOpen = false; render(); } },

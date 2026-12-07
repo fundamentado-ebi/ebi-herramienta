@@ -2147,3 +2147,276 @@ body.dark-mode .st-rel-live-hi.gen {
   font-size: 0.68rem;
   color: var(--fs-muted);
 }
+
+
+/* ==========================================================================
+   CONTROLADOR UNIVERSAL DE PANELES DE LA MESA (FIJO / AUTO / OCULTO / ZEN)
+   ========================================================================== */
+.ebi-top-layout-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 6px;
+  margin-right: 2px;
+  border-right: 1px solid var(--fs-border);
+}
+.ebi-top-side-btn.is-auto,
+.ebi-top-btm-btn.is-auto {
+  border-color: #0284c7 !important;
+  color: #0369a1 !important;
+  background: rgba(2, 132, 199, 0.08) !important;
+}
+body.dark-mode .ebi-top-side-btn.is-auto,
+body.dark-mode .ebi-top-btm-btn.is-auto {
+  color: #7dd3fc !important;
+  background: rgba(56, 189, 248, 0.14) !important;
+}
+.ebi-top-zen-btn.is-zen-on {
+  background: #0f172a !important;
+  color: #ffffff !important;
+  border-color: #0f172a !important;
+}
+body.dark-mode .ebi-top-zen-btn.is-zen-on {
+  background: #38bdf8 !important;
+  color: #0f172a !important;
+  border-color: #38bdf8 !important;
+}
+
+/* En Modo Zen también se recoge la barra puente superior para máximo espacio */
+.st-shell.ebi-zen-active .st-flow-bar,
+.st-shell.ebi-zen-active .st-walkthrough-box {
+  display: none !important;
+}
+
+/* Barra superior interna del Panel Lateral (.st-side-col) */
+.ebi-side-pinbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+  margin-bottom: 7px;
+  border-radius: 9px;
+  background: var(--fs-surface-alt);
+  border: 1px solid var(--fs-border);
+}
+.ebi-side-pinbar-lbl {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--fs-muted);
+}
+.ebi-side-pinbar-btns,
+.ebi-btm-bar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ebi-pctrl-btn {
+  border: 1px solid var(--fs-border);
+  background: var(--fs-surface);
+  color: var(--fs-muted);
+  font-size: 0.71rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+.ebi-pctrl-btn:hover {
+  border-color: var(--fs-primary);
+  color: var(--fs-primary);
+}
+.ebi-pctrl-btn.active {
+  background: var(--fs-primary);
+  border-color: var(--fs-primary);
+  color: #ffffff;
+}
+body.dark-mode .ebi-pctrl-btn.active {
+  background: #38bdf8;
+  border-color: #38bdf8;
+  color: #0f172a;
+}
+
+/* Panel lateral integrado DENTRO del módulo (.st-workspace): se desliza y autoajusta sin tapar nada */
+.st-workspace.ebi-side-pinned,
+.st-workspace.ebi-side-auto,
+.st-workspace.ebi-side-hidden {
+  display: flex !important;
+  align-items: flex-start;
+  gap: 16px;
+}
+.st-workspace.ebi-side-pinned > .st-main-col,
+.st-workspace.ebi-side-auto > .st-main-col,
+.st-workspace.ebi-side-hidden > .st-main-col {
+  flex: 1 1 0%;
+  min-width: 0;
+  transition: width 0.22s ease;
+}
+.st-workspace.ebi-side-pinned > .st-side-col,
+.st-workspace.ebi-side-auto > .st-side-col,
+.st-workspace.ebi-side-hidden > .st-side-col {
+  position: sticky;
+  top: 68px;
+  flex: 0 0 clamp(290px, 34%, 410px);
+  width: clamp(290px, 34%, 410px);
+  max-width: 410px;
+  min-width: 0;
+  overflow: visible;
+  transition: flex-basis 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+              width 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+              max-width 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+              opacity 0.18s ease,
+              transform 0.22s ease;
+}
+
+/* Estado contraído: el panel derecho se desplaza hacia la derecha y desaparece dentro del módulo */
+.st-workspace.ebi-side-auto:not(.ebi-drawer-open),
+.st-workspace.ebi-side-hidden:not(.ebi-drawer-open) {
+  gap: 8px;
+}
+.st-workspace.ebi-side-auto:not(.ebi-drawer-open) > .st-side-col,
+.st-workspace.ebi-side-hidden:not(.ebi-drawer-open) > .st-side-col {
+  flex: 0 0 0px !important;
+  width: 0 !important;
+  max-width: 0 !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  opacity: 0;
+  transform: translateX(18px);
+  overflow: hidden !important;
+  pointer-events: none;
+  max-height: 0;
+}
+
+/* Pestaña vertical compacta integrada dentro del borde derecho del módulo */
+.ebi-side-rail {
+  display: none;
+  position: sticky;
+  top: 68px;
+  flex: 0 0 34px;
+  width: 34px;
+  padding: 12px 4px;
+  border-radius: 10px;
+  border: 1px solid var(--fs-border);
+  background: var(--fs-surface);
+  color: var(--fs-primary);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  cursor: pointer;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+.st-workspace.ebi-side-auto:not(.ebi-drawer-open) > .ebi-side-rail,
+.st-workspace.ebi-side-hidden:not(.ebi-drawer-open) > .ebi-side-rail {
+  display: flex;
+}
+.ebi-side-rail:hover {
+  background: var(--fs-surface-alt);
+  border-color: var(--fs-primary);
+  transform: translateX(-2px);
+}
+.ebi-reh-arrow {
+  font-size: 1.05rem;
+  font-weight: 900;
+  line-height: 1;
+}
+.ebi-reh-text {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  transform: rotate(180deg);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+.ebi-reh-badge {
+  font-size: 0.6rem;
+  font-weight: 800;
+  padding: 2px 4px;
+  border-radius: 5px;
+  background: rgba(2, 132, 199, 0.12);
+  color: #0369a1;
+}
+body.dark-mode .ebi-reh-badge {
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+}
+
+@media (max-width: 1020px) {
+  .st-workspace.ebi-side-pinned,
+  .st-workspace.ebi-side-auto,
+  .st-workspace.ebi-side-hidden {
+    flex-direction: column !important;
+  }
+  .st-workspace.ebi-side-pinned > .st-side-col,
+  .st-workspace.ebi-side-auto.ebi-drawer-open > .st-side-col,
+  .st-workspace.ebi-side-hidden.ebi-drawer-open > .st-side-col {
+    position: static;
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: 100%;
+  }
+  .ebi-side-rail {
+    position: static;
+    width: 100%;
+    flex: 0 0 auto;
+    flex-direction: row;
+    justify-content: center;
+    padding: 7px 12px;
+  }
+  .ebi-reh-text {
+    writing-mode: horizontal-tb;
+    transform: none;
+  }
+}
+
+/* Paneles Inferiores Plegables (Registro Vivo, Cuadernos y Resúmenes) */
+.st-workspace .ebi-btm-card {
+  transition: padding 0.16s ease;
+}
+.st-workspace .ebi-btm-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.st-workspace .ebi-btm-bar-title {
+  display: none;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--fs-ink);
+  cursor: pointer;
+  min-width: 0;
+  flex: 1;
+}
+.st-workspace .ebi-btm-chevron {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+.st-workspace .ebi-btm-card.is-collapsed {
+  padding-top: 9px !important;
+  padding-bottom: 9px !important;
+}
+.st-workspace .ebi-btm-card.is-collapsed > .ebi-btm-bar {
+  justify-content: space-between;
+  margin-bottom: 0;
+  cursor: pointer;
+}
+.st-workspace .ebi-btm-card.is-collapsed > .ebi-btm-bar .ebi-btm-bar-title {
+  display: flex;
+}
+.st-workspace .ebi-btm-card.is-collapsed > .ebi-btm-body {
+  display: none !important;
+}
+.st-workspace .ebi-btm-card.is-auto-mode.is-collapsed {
+  border-style: dashed;
+}
