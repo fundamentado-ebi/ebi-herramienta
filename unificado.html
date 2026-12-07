@@ -7740,6 +7740,59 @@ body.dark-mode .st-rel-live-hi.gen {
 .mk-word.mk-st-solid {
   border-bottom: 2.5px solid var(--mk-c, #0284c7);
 }
+.mk-word.mk-st-bar {
+  border-bottom: 4.5px solid var(--mk-c, #2563eb);
+}
+.mk-word.mk-st-pill {
+  border: 1.8px solid var(--mk-c, #b45309);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+.mk-word.mk-st-arrow-left {
+  border-left: 3.5px solid var(--mk-c, #4f46e5);
+  border-bottom: 2px solid var(--mk-c, #4f46e5);
+  padding-left: 7px;
+}
+.mk-word.mk-st-arrow-right {
+  border-right: 3.5px solid var(--mk-c, #059669);
+  border-bottom: 2px solid var(--mk-c, #059669);
+  padding-right: 7px;
+}
+.mk-word.mk-st-arrow-both {
+  border-left: 3.5px solid var(--mk-c, #9333ea);
+  border-right: 3.5px solid var(--mk-c, #9333ea);
+  border-bottom: 2px solid var(--mk-c, #9333ea);
+  padding-left: 7px;
+  padding-right: 7px;
+}
+
+/* Recuadros de Resumen de Contexto Precedente y Posterior (Biblearc Lente 5) */
+.mk-ctx-summary-box {
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px dashed rgba(99, 102, 241, 0.45);
+  background: var(--fs-surface-alt);
+  margin-bottom: 10px;
+}
+.mk-ctx-summary-box.after {
+  border-color: rgba(5, 150, 105, 0.45);
+}
+.mk-ctx-sum-lbl {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #4f46e5;
+  margin-bottom: 5px;
+}
+body.dark-mode .mk-ctx-sum-lbl {
+  color: #a5b4fc;
+}
+.mk-ctx-summary-box.after .mk-ctx-sum-lbl {
+  color: #059669;
+}
+body.dark-mode .mk-ctx-summary-box.after .mk-ctx-sum-lbl {
+  color: #34d399;
+}
 
 /* Unión visual continua para frases de varias palabras marcadas con el mismo pincel */
 .mk-word.mk-span-start {
@@ -41850,20 +41903,23 @@ window.MARKUP_KNOWLEDGE = (function () {
       bgSoft: 'rgba(99, 102, 241, 0.16)',
       lessonId: 8,
       stepNum: '8.2',
-      goal: 'Ubica tu pasaje en sus círculos concéntricos: párrafo anterior y posterior, argumento del libro, situación histórica (autor/audiencia), género literario y citas o alusiones al resto de la Escritura.',
+      goal: 'Ubica tu pasaje en su contexto circundante (Lección 8): resume el capítulo anterior y el siguiente, y marca qué detalles conectan hacia atrás (←), hacia adelante (→), hacia ambos lados (↔), citas del A.T. (Ⓣ) o datos contextuales.',
       goldenRules: [
-        '«Un texto fuera de contexto es un pretexto»: marca pronombres o conectores que apuntan al párrafo previo («por tanto», «estas cosas», «él»).',
-        'Identifica el género (epístola, salmo, narrativa, profecía, evangelio) porque determina cómo leer imágenes y paralelismos.',
-        'Señala cualquier cita del Antiguo Testamento o referencia histórica/geográfica.'
+        '«Mira hacia ambos lados» (Martín Lutero): resume brevemente qué precede y qué sigue al pasaje antes de interpretar.',
+        'Marca si una frase conecta con lo que viene antes (⬅), con lo que viene después (➡) o con ambos capítulos/secciones (↔).',
+        'Señala citas o alusiones al Antiguo Testamento (Ⓣ) y datos históricos, culturales o geográficos.'
       ],
       tags: [
-        { id: 'ctx_ref', label: 'Vínculo Contextual', color: '#4f46e5', strokeStyle: 'solid', icon: '🔗' },
-        { id: 'ctx_ot', label: 'Cita / Alusión Bíblica', color: '#b45309', strokeStyle: 'double', icon: '📜' },
-        { id: 'ctx_hist', label: 'Dato Histórico / Geog.', color: '#0891b2', strokeStyle: 'dashed', icon: '🗺️' }
+        { id: 'ctx_before', label: 'Conecta con lo que viene antes', color: '#4f46e5', strokeStyle: 'arrow-left', icon: '⬅' },
+        { id: 'ctx_after', label: 'Conecta con lo que viene después', color: '#059669', strokeStyle: 'arrow-right', icon: '➡' },
+        { id: 'ctx_both', label: 'Conecta con ambos', color: '#9333ea', strokeStyle: 'arrow-both', icon: '↔' },
+        { id: 'ctx_ot', label: 'Cita A.T.', color: '#b45309', strokeStyle: 'pill', icon: 'Ⓣ' },
+        { id: 'ctx_hist', label: 'Contexto / Histórico-Geog.', color: '#06b6d4', strokeStyle: 'dashed', icon: '🗺️' }
       ],
       lessonLinks: [
-        { lessonId: 8, stepNum: '8.2', label: 'L8.2 Explora el Contexto' },
-        { lessonId: 8, stepNum: '8.5', label: 'L8.5 Círculos de Contexto' }
+        { lessonId: 8, stepNum: '8.2', label: 'L8.2 Presta Atención al Contexto' },
+        { lessonId: 8, stepNum: '8.4', label: 'L8.4 Mira hacia Ambos Lados' },
+        { lessonId: 8, stepNum: '8.5', label: 'L8.5 Lente Contexto' }
       ]
     },
     {
@@ -41877,47 +41933,57 @@ window.MARKUP_KNOWLEDGE = (function () {
       bgSoft: 'rgba(234, 88, 12, 0.16)',
       lessonId: 9,
       stepNum: '9.2',
-      goal: 'Resalta todas las palabras bisagra (conjunciones y marcadores de giro: «pero», «por tanto», «porque», «sin embargo», «entonces», «además») y divide el pasaje en sus movimientos estructurales.',
+      goal: 'Identifica la estructura del pasaje (Lección 9) marcando cambios de sujeto, cambios de acción/hablante, cambios de idea/tema, cambios de tiempo, cambios de lugar y giros retóricos o conjunciones bisagra.',
       goldenRules: [
-        'Las transiciones son las articulaciones del esqueleto del texto: conectan ideas y marcan cambios de dirección.',
-        'Observa giros dramáticos («Pero Dios…», «Ahora pues…», «Por consiguiente…») que dividen el pasaje en bloques.',
-        'Este Lente prepara directamente el terreno para el Paso 2 (Fraseo DIALS) y el Paso 3 (Arqueo).'
+        'Las transiciones establecen la estructura, y la estructura entrega el mensaje principal del autor.',
+        'Rastrea cambios de Sujeto (▢), Acción/Hablante (Ⓣ), Idea/Tema (➡), Tiempo (⏱️), Lugar (📍) y Giros Retóricos (🔀).',
+        'Limita tus marcas a la palabra o frase clave que introduce el cambio o giro.'
       ],
       tags: [
-        { id: 'tr_contrast', label: 'Giro / Contraste', color: '#e11d48', strokeStyle: 'dashed', icon: '↩️' },
-        { id: 'tr_infer', label: 'Conclusión / Causa', color: '#ea580c', strokeStyle: 'box', icon: '➡️' },
-        { id: 'tr_time', label: 'Secuencia / Cambio', color: '#2563eb', strokeStyle: 'solid', icon: '⏱️' }
+        { id: 'tr_subject', label: 'Cambio de Sujeto', color: '#ca8a04', strokeStyle: 'box', icon: '▢' },
+        { id: 'tr_action', label: 'Cambio de Acción / Hablante', color: '#16a34a', strokeStyle: 'pill', icon: 'Ⓣ' },
+        { id: 'tr_idea', label: 'Cambio de Idea / Tema', color: '#7c3aed', strokeStyle: 'arrow-right', icon: '➡' },
+        { id: 'tr_time', label: 'Cambio de Tiempo', color: '#ef4444', strokeStyle: 'dashed', icon: '⏱️' },
+        { id: 'tr_place', label: 'Cambio de Lugar', color: '#2563eb', strokeStyle: 'bar', icon: '📍' },
+        { id: 'tr_shift', label: 'Giro Retórico / Conector', color: '#ea580c', strokeStyle: 'double', icon: '🔀' }
       ],
       lessonLinks: [
-        { lessonId: 9, stepNum: '9.2', label: 'L9.2 Identifica la Estructura' },
-        { lessonId: 9, stepNum: '9.5', label: 'L9.5 Palabras de Transición' }
+        { lessonId: 9, stepNum: '9.2', label: 'L9.2 Sigue las Transiciones' },
+        { lessonId: 9, stepNum: '9.4', label: 'L9.4 Identifica los Cambios' },
+        { lessonId: 9, stepNum: '9.5', label: 'L9.5 Lente Transiciones' }
       ]
     },
     {
       id: 'theology',
       num: 7,
       shortTitle: '7. Teología',
-      name: 'Lente 7: Temas Teológicos y Evangelio',
+      name: 'Lente 7: Temas Teológicos (Las 8 Categorías Doctrinales)',
       en: 'Theology',
       icon: '✝️',
       color: '#9333ea',
       bgSoft: 'rgba(147, 51, 234, 0.16)',
       lessonId: 10,
       stepNum: '10.2',
-      goal: 'Traza qué revela este pasaje acerca de Dios (Padre, Hijo y Espíritu), la condición humana, el pecado, la obra redentora de Cristo, la fe, la iglesia y la esperanza eterna.',
+      goal: 'Lee teológicamente el pasaje (Lección 10) trazando cómo contribuye a las grandes áreas doctrinales: Teología de Dios, Cristología, Pneumatología, Antropología, Soteriología, Eclesiología, Bibliología y Escatología.',
       goldenRules: [
-        'Toda Escritura apunta a la gloria de Dios en Cristo (Lc 24:27): busca atributos de Dios, acciones divinas y promesas del pacto.',
-        'Ancla cada observación teológica en palabras reales del pasaje (evita imponer teología sistemática desconectada del texto).',
-        'Concluye respondiendo en adoración y obediencia.'
+        'Pregunta: 1) ¿Qué temas teológicos afloran aquí? 2) ¿Cómo los desarrolla el pasaje? 3) ¿Aporta luz única? 4) ¿Cómo sirve al mensaje central del autor?',
+        'Ancla cada doctrina en palabras reales del pasaje (evita imponer sistemas desconectados del texto).',
+        'Toda sana teología conduce al asombro, la adoración y la obediencia.'
       ],
       tags: [
-        { id: 'theo_god', label: 'Dios / Cristo / Espíritu', color: '#7e22ce', strokeStyle: 'box', icon: '👑' },
-        { id: 'theo_gospel', label: 'Gracia / Salvación / Pacto', color: '#16a34a', strokeStyle: 'double', icon: '✝️' },
-        { id: 'theo_man', label: 'Pecado / Fe / Iglesia / Fin', color: '#be185d', strokeStyle: 'dashed', icon: '🕊️' }
+        { id: 'theo_god', label: 'Teología de Dios', color: '#ca8a04', strokeStyle: 'box', icon: '👑' },
+        { id: 'theo_christ', label: 'Cristología', color: '#ef4444', strokeStyle: 'double', icon: '✝️' },
+        { id: 'theo_spirit', label: 'Pneumatología', color: '#ec4899', strokeStyle: 'wavy', icon: '🕊️' },
+        { id: 'theo_man', label: 'Antropología', color: '#a855f7', strokeStyle: 'dashed', icon: '🧍' },
+        { id: 'theo_gospel', label: 'Soteriología', color: '#16a34a', strokeStyle: 'solid', icon: '🩸' },
+        { id: 'theo_church', label: 'Eclesiología', color: '#f97316', strokeStyle: 'pill', icon: '🏛️' },
+        { id: 'theo_word', label: 'Bibliología', color: '#3b82f6', strokeStyle: 'bar', icon: '📖' },
+        { id: 'theo_eschat', label: 'Escatología', color: '#06b6d4', strokeStyle: 'arrow-right', icon: '🌅' }
       ],
       lessonLinks: [
-        { lessonId: 10, stepNum: '10.2', label: 'L10.2 Traza los Temas Teológicos' },
-        { lessonId: 10, stepNum: '10.6', label: 'L10.6 El Lente de Teología' }
+        { lessonId: 10, stepNum: '10.2', label: 'L10.2 Alza tus Ojos' },
+        { lessonId: 10, stepNum: '10.4', label: 'L10.4 Lee Teológicamente' },
+        { lessonId: 10, stepNum: '10.5', label: 'L10.5 Lente Teología' }
       ]
     }
   ];
@@ -42031,9 +42097,16 @@ window.MARKUP_KNOWLEDGE = (function () {
   function getLensByNum(n) {
     return LENSES.find(l => l.num === Number(n)) || null;
   }
+  const LEGACY_TAG_ALIASES = {
+    ctx_ref: 'ctx_before',
+    tr_contrast: 'tr_shift',
+    tr_infer: 'tr_idea'
+  };
+
   function getTagMeta(tagId) {
+    const resolvedId = LEGACY_TAG_ALIASES[tagId] || tagId;
     for (const l of LENSES) {
-      const t = l.tags.find(x => x.id === tagId);
+      const t = l.tags.find(x => x.id === resolvedId);
       if (t) return Object.assign({ lensId: l.id, lensName: l.name, lensIcon: l.icon }, t);
     }
     return null;
@@ -42103,34 +42176,45 @@ window.MarkupOfflineEngine = (function () {
   ];
 
   const TRANSITION_SINGLES = new Map([
-    ['pero', { tagId: 'tr_contrast', label: 'Contraste fuerte (gr. ἀλλά / δέ)' }],
-    ['mas', { tagId: 'tr_contrast', label: 'Contraste adversativo (gr. ἀλλά / δέ)' }],
-    ['sino', { tagId: 'tr_contrast', label: 'Contraste negativo–positivo (gr. ἀλλά)' }],
-    ['aunque', { tagId: 'tr_contrast', label: 'Concesión (gr. καίπερ / εἰ καί)' }],
-    ['porque', { tagId: 'tr_infer', label: 'Fundamento / Razón (gr. γάρ / ὅτι)' }],
-    ['pues', { tagId: 'tr_infer', label: 'Fundamento o inferencia (gr. γάρ / οὖν)' }],
-    ['entonces', { tagId: 'tr_time', label: 'Secuencia / Consecuencia (gr. τότε)' }],
-    ['luego', { tagId: 'tr_time', label: 'Progresión / Secuencia (gr. εἶτα)' }],
-    ['además', { tagId: 'tr_time', label: 'Adición / Progresión (gr. ἔτι / καί)' }],
-    ['ademas', { tagId: 'tr_time', label: 'Adición / Progresión (gr. ἔτι / καί)' }],
-    ['después', { tagId: 'tr_time', label: 'Transición temporal (gr. μετά)' }],
-    ['mientras', { tagId: 'tr_time', label: 'Simultaneidad temporal (gr. ἕως / ἐν ᾧ)' }],
-    ['cuando', { tagId: 'tr_time', label: 'Marco temporal (gr. ὅτε / ὅταν)' }]
+    ['pero', { tagId: 'tr_shift', label: 'Giro adversativo fuerte (gr. ἀλλά / δέ)' }],
+    ['mas', { tagId: 'tr_shift', label: 'Giro adversativo (gr. ἀλλά / δέ)' }],
+    ['sino', { tagId: 'tr_shift', label: 'Giro negativo–positivo (gr. ἀλλά)' }],
+    ['aunque', { tagId: 'tr_shift', label: 'Giro concesivo (gr. καίπερ / εἰ καί)' }],
+    ['porque', { tagId: 'tr_shift', label: 'Conector causal / fundamento (gr. γάρ / ὅτι)' }],
+    ['pues', { tagId: 'tr_shift', label: 'Conector de fundamento / inferencia (gr. γάρ / οὖν)' }],
+    ['además', { tagId: 'tr_idea', label: 'Cambio / avance de idea (gr. ἔτι / δέ)' }],
+    ['ademas', { tagId: 'tr_idea', label: 'Cambio / avance de idea (gr. ἔτι / δέ)' }],
+    ['entonces', { tagId: 'tr_time', label: 'Cambio de tiempo / secuencia (gr. τότε)' }],
+    ['luego', { tagId: 'tr_time', label: 'Cambio de tiempo / progresión (gr. εἶτα)' }],
+    ['después', { tagId: 'tr_time', label: 'Cambio de tiempo (gr. μετά)' }],
+    ['mientras', { tagId: 'tr_time', label: 'Marco temporal simultáneo (gr. ἕως / ἐν ᾧ)' }],
+    ['cuando', { tagId: 'tr_time', label: 'Cambio / marco de tiempo (gr. ὅτε / ὅταν)' }],
+    ['ahora', { tagId: 'tr_time', label: 'Cambio al tiempo presente (gr. νῦν)' }],
+    ['allí', { tagId: 'tr_place', label: 'Referencia / cambio de lugar (gr. ἐκεῖ)' }],
+    ['aquí', { tagId: 'tr_place', label: 'Referencia / cambio de lugar (gr. ὧδε)' }]
   ]);
 
   const TRANSITION_MULTI = [
-    { re: /^(por tanto|por lo tanto|por consiguiente|así que|por esto|por eso|de modo que|de tal manera que)\b/i, tagId: 'tr_infer', label: 'Conclusión / Inferencia (gr. οὖν / διό / ὥστε)' },
-    { re: /^(sin embargo|no obstante|a pesar de|en cambio|antes bien|sino que)\b/i, tagId: 'tr_contrast', label: 'Giro adversativo / concesivo (gr. ἀλλά / ὅμως)' },
-    { re: /^(por cuanto|puesto que|ya que|dado que|a causa de|por causa de)\b/i, tagId: 'tr_infer', label: 'Fundamento causal (gr. διότι / ἐπεί)' },
-    { re: /^(para que|a fin de que|con el fin de)\b/i, tagId: 'tr_infer', label: 'Propósito / Meta (gr. ἵνα / ὅπως)' },
-    { re: /^(en quien|en el cual|por quien|el cual|la cual|los cuales)\b/i, tagId: 'tr_infer', label: 'Eslabón relativo explicativo (gr. ἐν ᾧ / ὅς)' },
-    { re: /^(ahora bien|ahora pues|en otro tiempo|en aquel día)\b/i, tagId: 'tr_time', label: 'Bisagra temporal / estructural (gr. νῦν δέ)' }
+    { re: /^(en cuanto a|acerca de|respecto a|por lo demás|por otra parte)\b/i, tagId: 'tr_idea', label: 'Cambio de Idea / Tema (gr. περὶ δέ / λοιπόν)' },
+    { re: /^(por tanto|por lo tanto|por consiguiente|por lo cual|así que|por esto|por eso|de modo que|de tal manera que)\b/i, tagId: 'tr_idea', label: 'Cambio / Conclusión de Idea (gr. οὖν / διό / ὥστε)' },
+    { re: /^(sin embargo|no obstante|a pesar de|en cambio|antes bien|sino que|de ninguna manera|de ningún modo|he aquí)\b/i, tagId: 'tr_shift', label: 'Giro Retórico / Exclamativo (gr. ἀλλά / ἰδού / μὴ γένοιτο)' },
+    { re: /^(por cuanto|puesto que|ya que|dado que|a causa de|por causa de|para que|a fin de que|con el fin de)\b/i, tagId: 'tr_shift', label: 'Conector lógico causal / final (gr. διότι / ἵνα)' },
+    { re: /^(en quien|en el cual|por quien|el cual|la cual|los cuales)\b/i, tagId: 'tr_subject', label: 'Cambio de foco / Sujeto relativo (gr. ἐν ᾧ / ὅς)' },
+    { re: /^(ahora bien|ahora pues|en otro tiempo|en aquel tiempo|en aquel día|en estos últimos días|hace mucho tiempo|en los siglos venideros|para siempre)\b/i, tagId: 'tr_time', label: 'Cambio de Tiempo / Época (gr. νῦν δέ / ποτέ / ἐν ἐκείνῃ τῇ ἡμέρᾳ)' },
+    { re: /^(al reino|del dominio|al monte|en su lugar santo|en los lugares celestiales|a la región|sobre los mares|sobre los ríos|en la tierra|en el cielo)\b/i, tagId: 'tr_place', label: 'Cambio de Lugar / Esfera espacial' },
+    { re: /^(nos libró|nos trasladó|nos dio vida|nos resucitó|nos sentó|se despojó|se humilló|dijo|respondió|refirió|preguntó|clamó|habló)\b/i, tagId: 'tr_action', label: 'Cambio de Acción / Hablante' }
   ];
 
+  // Las 8 categorías doctrinales exactas del Lente 7: Teología (Biblearc EQUIP L10)
   const THEOLOGY_LEXICON = [
-    { tagId: 'theo_god', field: 'Dios / Trinidad', words: new Set(['dios','señor','jehová','jehova','padre','cristo','jesús','jesus','jesucristo','hijo','espíritu','espiritu','altísimo','creador','todopoderoso','rey','pastor','roca','salvador','redentor','cordero','verbo','mesías','santo','primogénito','amado']) },
-    { tagId: 'theo_gospel', field: 'Evangelio / Gracia / Pacto', words: new Set(['gracia','misericordia','amor','bondad','evangelio','salvación','salvacion','salvados','salvos','redención','perdón','libró','trasladó','justicia','justificados','justos','vida','resucitó','cruz','sangre','muerte','sacrificio','bendición','promesa','pacto','ley','testimonio','preceptos','mandamiento','juicios','palabra','verdad','luz','recompensa','don','herencia','gloria','reino','eterna','eterno','siempre']) },
-    { tagId: 'theo_man', field: 'Humanidad / Pecado / Fe / Iglesia', words: new Set(['pecado','pecados','delitos','dominio','tinieblas','maldad','iniquidad','engaño','falsedad','ira','carne','desobediencia','egoísmo','vanagloria','muertos','fe','creer','cree','obediente','obediencia','humilló','humilde','siervo','siervos','iglesia','santos','hermanos','pueblo','corazón','corazon','alma','mente','temor','adoración','comunión','gozo','paz','esperanza','obras','buenas','mundo','tierra','cielos','celestiales','generación']) }
+    { tagId: 'theo_christ', field: 'Cristología', words: new Set(['cristo','jesús','jesus','jesucristo','hijo','primogénito','unigénito','cordero','verbo','mesías','mediador','pastor','salvador','redentor','resucitó','cruz','sangre','encarnación','siervo']) },
+    { tagId: 'theo_spirit', field: 'Pneumatología', words: new Set(['espíritu','espiritu','consolador','unción','arras','sellados','espiritual','espirituales']) },
+    { tagId: 'theo_god', field: 'Teología de Dios', words: new Set(['dios','señor','jehová','jehova','padre','altísimo','creador','todopoderoso','rey','roca','santo','soberano','fundó','asentó','misericordia','amor','bondad','fiel','fidelidad']) },
+    { tagId: 'theo_word', field: 'Bibliología', words: new Set(['ley','testimonio','preceptos','mandamiento','mandamientos','juicios','palabra','escritura','escrituras','verdad','promesa','promesas','evangelio','inspirada','profetas','estatutos']) },
+    { tagId: 'theo_gospel', field: 'Soteriología', words: new Set(['gracia','salvación','salvacion','salvados','salvos','redención','perdón','libró','justicia','justificados','justos','vida','sacrificio','reconciliación','reconciliaos','pacto','don','fe','creer','arrepentimiento','santificación','limpio','puro','restaura']) },
+    { tagId: 'theo_church', field: 'Eclesiología', words: new Set(['iglesia','santos','hermanos','pueblo','comunión','unidos','cuerpo','apóstol','discípulos','generación','asamblea','ministerio','pastores','ancianos','bautismo']) },
+    { tagId: 'theo_eschat', field: 'Escatología', words: new Set(['reino','trasladó','gloria','herencia','recompensa','eterna','eterno','siempre','siglos','venideros','celestiales','cielo','cielos','resurrección','juicio','venida','corona']) },
+    { tagId: 'theo_man', field: 'Antropología', words: new Set(['pecado','pecados','delitos','dominio','tinieblas','maldad','iniquidad','engaño','falsedad','ira','carne','desobediencia','egoísmo','vanagloria','muertos','muerte','hombre','hombres','corazón','corazon','alma','mente','obras','mundo','tierra','sencillo','manos']) }
   ];
 
   const CONTEXT_CUES = new Set([
@@ -42267,27 +42351,34 @@ window.MarkupOfflineEngine = (function () {
           pushMulti(hits.commands, [`con ${cleanWords[wIdx + 1]}`], 'cmd_manner', `Manera / Actitud («con ${cleanWords[wIdx + 1]}»)`);
         }
 
-        // Lente 5: Contexto (vínculos anafóricos al párrafo previo + citas AT + datos históricos)
-        const mCtxLead = (vIdx === 0 && wIdx <= 2) ? restStr.match(/^(por tanto|así que|en quien|el cual|porque|además|entonces|pero)\b/i) : null;
-        const mCtxAna = restStr.match(/^(en quien|el cual|la cual|los cuales|estas cosas|por esto)\b/i);
-        const mCtxTime = restStr.match(/^(en otro tiempo|en los siglos|en aquel día|lo mismo que)\b/i);
+        // Lente 5: Contexto (⬅ antes, ➡ después, ↔ ambos, Ⓣ Cita A.T., 🗺️ Histórico-Geog.)
+        const mCtxLead = (vIdx === 0 && wIdx <= 2) ? restStr.match(/^(por tanto|por lo cual|así que|en quien|el cual|porque|además|entonces|pero)\b/i) : null;
+        const mCtxAfter = restStr.match(/^(en los siglos venideros|para que en|lo que ha de venir|estas cosas os escribo)\b/i);
+        const mCtxBoth = restStr.match(/^(en quien|el cual|en cristo jesús|en cristo)\b/i);
+        const mCtxAna = restStr.match(/^(la cual|los cuales|entre los cuales|en los cuales|estas cosas|por esto)\b/i);
+        const mCtxTime = restStr.match(/^(en otro tiempo|en aquel día|lo mismo que)\b/i);
         if (mCtxLead) {
-          pushMulti(hits.context, mCtxLead, 'ctx_ref', `Conector que enlaza con el versículo o párrafo anterior («${mCtxLead[0]}»)`);
+          pushMulti(hits.context, mCtxLead, 'ctx_before', `⬅ Conecta con lo que viene antes («${mCtxLead[0]}»)`);
         } else if (vIdx === 0 && wIdx <= 2 && cw === 'Él') {
-          hits.context.push({ vIdx, wIdx, verse: v.verse, word: cw, tagId: 'ctx_ref', detail: 'Pronombre que remite al sujeto del versículo anterior («Él»)' });
+          hits.context.push({ vIdx, wIdx, verse: v.verse, word: cw, tagId: 'ctx_before', detail: '⬅ Conecta con el sujeto del versículo anterior («Él»)' });
+        } else if (mCtxAfter) {
+          pushMulti(hits.context, mCtxAfter, 'ctx_after', `➡ Conecta hacia lo que viene después («${mCtxAfter[0]}»)`);
+        } else if (mCtxBoth) {
+          pushMulti(hits.context, mCtxBoth, 'ctx_both', `↔ Conecta el antecedente previo con el desarrollo siguiente («${mCtxBoth[0]}»)`);
         } else if (mCtxAna) {
-          pushMulti(hits.context, mCtxAna, 'ctx_ref', `Vínculo contextual anafórico («${mCtxAna[0]}»)`);
+          pushMulti(hits.context, mCtxAna, 'ctx_before', `⬅ Vínculo anafórico con lo anterior («${mCtxAna[0]}»)`);
         } else if (mCtxTime) {
-          pushMulti(hits.context, mCtxTime, 'ctx_hist', `Marco temporal / contextual («${mCtxTime[0]}»)`);
+          pushMulti(hits.context, mCtxTime, 'ctx_hist', `🗺️ Marco histórico / temporal («${mCtxTime[0]}»)`);
         } else if (CONTEXT_CUES.has(low)) {
+          const isOt = /^(escrito|escritura|escrituras|profeta|profetas|moisés|david|abraham|jacob|israel|sión|sion|ley|pacto)$/i.test(low);
           hits.context.push({
             vIdx, wIdx, verse: v.verse, word: cw,
-            tagId: /^(escrito|escritura|escrituras|profeta|profetas|moisés|david|abraham|jacob|israel|sión|sion|jerusalén|egipto)$/i.test(low) ? 'ctx_ot' : 'ctx_hist',
-            detail: `Pista contextual / histórica («${cw}»)`
+            tagId: isOt ? 'ctx_ot' : 'ctx_hist',
+            detail: isOt ? `Ⓣ Cita / Alusión A.T. («${cw}»)` : `🗺️ Dato contextual / histórico («${cw}»)`
           });
         }
 
-        // Lente 6: Transiciones
+        // Lente 6: Transiciones (Sujeto, Acción/Hablante, Idea/Tema, Tiempo, Lugar, Giro Retórico)
         const mTrObj = TRANSITION_MULTI.find(t => t.re.test(restStr));
         if (mTrObj) {
           const mRes = restStr.match(mTrObj.re);
@@ -42295,14 +42386,20 @@ window.MarkupOfflineEngine = (function () {
         } else if (TRANSITION_SINGLES.has(low)) {
           const sTr = TRANSITION_SINGLES.get(low);
           hits.transitions.push({ vIdx, wIdx, verse: v.verse, word: cw, tagId: sTr.tagId, detail: sTr.label });
-        } else if (low === 'y' && wIdx > 2 && /^(nos|con|él|también|ahora|así)\b/i.test((cleanWords[wIdx + 1] || '').toLowerCase())) {
-          hits.transitions.push({ vIdx, wIdx, verse: v.verse, word: cw, tagId: 'tr_time', detail: `Coordinación de progresión de cláusula («y ${cleanWords[wIdx + 1]}…»)` });
+        } else if (cw === 'Él' && wIdx <= 2) {
+          hits.transitions.push({ vIdx, wIdx, verse: v.verse, word: cw, tagId: 'tr_subject', detail: 'Cambio / foco de Sujeto («Él»)' });
         }
 
-        // Lente 7: Teología (incluye pronombres mayúsculos de Deidad como «Él»)
+        // Lente 7: Teología (8 categorías: Dios, Cristología, Pneumatología, Antropología, Soteriología, Eclesiología, Bibliología, Escatología)
         let matchedTheo = false;
-        if (cw === 'Él' || (cw === 'Hijo' || cw === 'Padre' || cw === 'Espíritu')) {
-          hits.theology.push({ vIdx, wIdx, verse: v.verse, word: cw, tagId: 'theo_god', detail: `Referencia directa a Dios / Cristo: «${cw}»` });
+        if (cw === 'Hijo' || (cw === 'amado' && prevLow === 'hijo')) {
+          hits.theology.push({ vIdx, wIdx, verse: v.verse, word: cw, tagId: 'theo_christ', detail: `Cristología: «${cw}»` });
+          matchedTheo = true;
+        } else if (cw === 'Espíritu') {
+          hits.theology.push({ vIdx, wIdx, verse: v.verse, word: cw, tagId: 'theo_spirit', detail: `Pneumatología: «${cw}»` });
+          matchedTheo = true;
+        } else if (cw === 'Él' || cw === 'Padre') {
+          hits.theology.push({ vIdx, wIdx, verse: v.verse, word: cw, tagId: 'theo_god', detail: `Teología de Dios: «${cw}»` });
           matchedTheo = true;
         }
         if (!matchedTheo) {
@@ -42408,15 +42505,15 @@ window.MarkupOfflineEngine = (function () {
     if (firstCmd) {
       suggestedQuestions.push({ verse: firstCmd.verse, word: firstCmd.word, type: '¿Por qué / Cómo?', text: `En el v.${firstCmd.verse} aparece el mandato «${firstCmd.word}»: ¿cuál es el Ancla (razón de gracia) y el Fin (propósito) que lo sostienen?` });
     }
-    const firstContrast = hits.transitions.find(h => h.tagId === 'tr_contrast');
-    if (firstContrast) {
-      suggestedQuestions.push({ verse: firstContrast.verse, word: firstContrast.word, type: '¿Por qué / Cómo?', text: `¿Qué giro decisivo introduce «${firstContrast.word}» en el v.${firstContrast.verse} respecto de lo anterior?` });
+    const firstShift = hits.transitions.find(h => h.tagId === 'tr_shift' && !h.isCont);
+    if (firstShift) {
+      suggestedQuestions.push({ verse: firstShift.verse, word: firstShift.word, type: '¿Por qué / Cómo?', text: `¿Qué giro o relación lógica introduce «${firstShift.word}» en el v.${firstShift.verse} respecto de lo anterior?` });
     }
-    const firstInfer = hits.transitions.find(h => h.tagId === 'tr_infer');
-    if (firstInfer) {
-      suggestedQuestions.push({ verse: firstInfer.verse, word: firstInfer.word, type: '¿Por qué / Cómo?', text: `¿Qué afirmación previa fundamenta o explica «${firstInfer.word}» en el v.${firstInfer.verse}?` });
+    const firstIdea = hits.transitions.find(h => (h.tagId === 'tr_idea' || h.tagId === 'tr_time' || h.tagId === 'tr_place') && !h.isCont);
+    if (firstIdea) {
+      suggestedQuestions.push({ verse: firstIdea.verse, word: firstIdea.word, type: '¿Por qué / Cómo?', text: `¿Qué cambio estructural señala «${firstIdea.word}» en el v.${firstIdea.verse} dentro del flujo del pasaje?` });
     }
-    const firstGod = hits.theology.find(h => h.tagId === 'theo_god');
+    const firstGod = hits.theology.find(h => h.tagId === 'theo_god' || h.tagId === 'theo_christ');
     if (firstGod) {
       suggestedQuestions.push({ verse: firstGod.verse, word: firstGod.word, type: '¿Quién / Cuándo / Dónde?', text: `¿Qué obra o atributo de «${firstGod.word}» (v.${firstGod.verse}) revela este pasaje y qué respuesta despierta?` });
     }
@@ -42492,24 +42589,25 @@ window.MarkupOfflineEngine = (function () {
       }
     } else if (stepNum === 5) {
       const f = countFindingsForLens('context');
-      if (f === 0 && (!notes.context || notes.context.trim().length < 10)) {
-        items.push({ level: 'warn', message: 'Marca vínculos contextuales arriba o anota abajo el contexto inmediato (qué precede y qué sigue) y el género literario.', lessonLink: { lessonId: 8, stepNum: '8.2', label: 'L8 Contexto' } });
+      const hasAdj = !!(String(state.contextBefore || '').trim().length >= 8 || String(state.contextAfter || '').trim().length >= 8);
+      if (f === 0 && !hasAdj && (!notes.context || notes.context.trim().length < 10)) {
+        items.push({ level: 'warn', message: 'Resume brevemente el contexto anterior y posterior en los recuadros de Contexto y marca cómo se conecta el pasaje (⬅ antes, ➡ después, ↔ ambos, Ⓣ Cita A.T.).', lessonLink: { lessonId: 8, stepNum: '8.5', label: 'L8 Contexto' } });
       } else {
-        items.push({ level: 'ok', message: `Contexto registrado (${f} vínculo(s) + cuaderno). Verifica si hay citas o alusiones al AT/NT.` });
+        items.push({ level: 'ok', message: `Contexto registrado (${f} conexión(es)${hasAdj ? ' + resúmenes adyacentes' : ''}).` });
       }
     } else if (stepNum === 6) {
       const n = countMarksForLens('transitions');
       const f = countFindingsForLens('transitions');
       if (n === 0 && f === 0 && scan.hits.transitions.length > 0) {
-        items.push({ level: 'warn', message: `Hay ${scan.hits.transitions.length} palabras bisagra detectadas (${scan.hits.transitions.slice(0, 5).map(t => `«${t.word}» v.${t.verse}`).join(', ')}). Márcalas o pulsa «🪄 Pre-marcar este Lente».`, lessonLink: { lessonId: 9, stepNum: '9.2', label: 'L9 Transiciones' } });
+        items.push({ level: 'warn', message: `Hay ${scan.hits.transitions.filter(h => !h.isCont).length} marcadores de transición detectados. Márcalos o pulsa «🪄 Pre-marcar este Lente».`, lessonLink: { lessonId: 9, stepNum: '9.2', label: 'L9 Transiciones' } });
       } else {
-        items.push({ level: 'ok', message: `¡Estructura visible! Tienes ${f || n} transición(es) registradas. Ya puedes llevar este pasaje a Fraseo DIALS.` });
+        items.push({ level: 'ok', message: `¡Estructura visible! Tienes ${f || n} transición(es) registradas (sujeto, acción, idea, tiempo, lugar o giros).` });
       }
     } else if (stepNum === 7) {
       const n = countMarksForLens('theology');
       const f = countFindingsForLens('theology');
       if (n === 0 && f === 0 && (!notes.theology || notes.theology.trim().length < 10)) {
-        items.push({ level: 'warn', message: 'Marca términos sobre Dios/Cristo/Evangelio/Humanidad para registrarlos abajo y escribe cómo apunta el pasaje a Cristo.', lessonLink: { lessonId: 10, stepNum: '10.2', label: 'L10 Teología' } });
+        items.push({ level: 'warn', message: 'Marca los temas doctrinales (Teología de Dios, Cristología, Pneumatología, Antropología, Soteriología, Eclesiología, Bibliología, Escatología) y anota cómo apuntan a Cristo.', lessonLink: { lessonId: 10, stepNum: '10.2', label: 'L10 Teología' } });
       } else {
         items.push({ level: 'ok', message: `¡Excelente cierre! Tienes ${f || n} hallazgo(s) teológico(s) registrados.` });
       }
@@ -42532,13 +42630,13 @@ window.MarkupOfflineEngine = (function () {
     return [
       'Eres el Instructor Experto del curso oficial «Markup: Los 7 Lentes del Estudio Bíblico» (Biblearc EQUIP en español).',
       'Tu tarea es guiar o demostrar la observación inductiva rigurosa usando EXACTAMENTE los 7 Lentes:',
-      '1. Lente 1 (attention): Captadores de Atención (repeticiones, contrastes, listas, símiles, énfasis).',
-      '2. Lente 2 (questions): Preguntas de Observación concretas ancladas al texto (¿Quién? ¿Qué? ¿Cuándo? ¿Dónde? ¿Por qué? ¿Cómo?).',
+      '1. Lente 1 (attention): Captadores de Atención (repeticiones, contrastes, símiles/metáforas, énfasis/inusual).',
+      '2. Lente 2 (questions): Preguntas de Observación concretas ancladas al texto (¿Qué significa? ¿Por qué / Cómo? ¿Quién / Cuándo / Dónde?).',
       '3. Lente 3 (topics): Temas recurrentes y Asunto Central (Core Issue).',
       '4. Lente 4 (commands): Mandatos+ (cmd_imp = Mandato/Imperativo, cmd_anchor = Ancla/Fundamento, cmd_aim = Fin/Propósito, cmd_means = Medio/Instrumento, cmd_manner = Manera/Actitud).',
-      '5. Lente 5 (context): Contexto literario inmediato, del libro, histórico y citas/alusiones bíblicas.',
-      '6. Lente 6 (transitions): Palabras bisagra y estructura del pasaje (pero, por tanto, porque, sin embargo, entonces, etc.).',
-      '7. Lente 7 (theology): Temas teológicos (Dios, Cristo, Espíritu, Evangelio, Pecado, Salvación, Iglesia, Gloria).',
+      '5. Lente 5 (context): Contexto circundante (Resumen anterior y posterior; conexiones hacia lo que viene antes ⬅, lo que viene después ➡, ambos ↔, Cita A.T. Ⓣ y Contexto histórico/geográfico).',
+      '6. Lente 6 (transitions): Marcadores de transición y estructura (Cambio de Sujeto, Cambio de Acción/Hablante, Cambio de Idea/Tema, Cambio de Tiempo, Cambio de Lugar y Giros Retóricos/Conectores).',
+      '7. Lente 7 (theology): Las 8 áreas teológicas (Teología de Dios, Cristología, Pneumatología, Antropología, Soteriología, Eclesiología, Bibliología y Escatología).',
       'Regla fundamental: ancla cada observación a palabras exactas del texto analizado, distingue observación de interpretación y escribe en español pastoral, preciso y pedagógico.'
     ].join('\n');
   }
@@ -42600,6 +42698,8 @@ window.MarkupStudio = (function () {
     questions: [], // [{ id, verse, word, qType, text, answer, spanKey }]
     findings: [],  // [{ id, spanKey, manual, userEdited, lensId, tagId, verse, spanCoords, text, pairText, category, note }]
     coreIssue: '', // Oración unificadora del Asunto Central (Lente 3)
+    contextBefore: '', // Resumen del Contexto Precedente (Biblearc Lente 5)
+    contextAfter: '',  // Resumen del Contexto Posterior (Biblearc Lente 5)
     lensNotes: {
       attention: '',
       questions: '',
@@ -42648,6 +42748,8 @@ window.MarkupStudio = (function () {
           if (!Array.isArray(state.questions)) state.questions = [];
           if (!Array.isArray(state.findings)) state.findings = [];
           if (typeof state.coreIssue !== 'string') state.coreIssue = '';
+          if (typeof state.contextBefore !== 'string') state.contextBefore = '';
+          if (typeof state.contextAfter !== 'string') state.contextAfter = '';
           if (!Array.isArray(state.verses) || (!state.verses.length && state.rawText)) {
             state.verses = state.rawText ? Engine.parseVerses(state.rawText) : [];
           }
@@ -42669,6 +42771,8 @@ window.MarkupStudio = (function () {
       questions: state.questions,
       findings: state.findings,
       coreIssue: state.coreIssue,
+      contextBefore: state.contextBefore,
+      contextAfter: state.contextAfter,
       lensNotes: state.lensNotes
     }));
     if (undoStack.length > 30) undoStack.shift();
@@ -42682,6 +42786,8 @@ window.MarkupStudio = (function () {
     state.questions = snap.questions || [];
     state.findings = snap.findings || [];
     state.coreIssue = snap.coreIssue || '';
+    state.contextBefore = snap.contextBefore || '';
+    state.contextAfter = snap.contextAfter || '';
     state.lensNotes = snap.lensNotes || state.lensNotes;
     pairingSourceId = null;
     saveStorage();
@@ -42766,6 +42872,8 @@ window.MarkupStudio = (function () {
     state.questions = [];
     state.findings = [];
     state.coreIssue = '';
+    state.contextBefore = '';
+    state.contextAfter = '';
     state.lensNotes = { attention: '', questions: '', topics: '', commands: '', context: '', transitions: '', theology: '' };
     state.selectedToken = null;
     state.feedback = null;
@@ -42920,27 +43028,13 @@ window.MarkupStudio = (function () {
       const cat = MK.inferBiblicalTopic ? MK.inferBiblicalTopic(phraseText) : { name: 'Tema Observado' };
       return cat.name;
     }
-    if (lensId === 'commands') {
-      const tm = MK.getTagMeta(tagId);
-      return tm ? tm.label : 'Mandato+';
-    }
-    if (lensId === 'context') {
-      if (tagId === 'ctx_ot') return 'Cita / Alusión Bíblica (AT/NT)';
-      if (tagId === 'ctx_hist') return 'Trasfondo Histórico / Geográfico';
-      return 'Vínculo con Párrafo Previo / Posterior';
-    }
     if (lensId === 'transitions') {
       if (scanCache && scanCache.hits && scanCache.hits.transitions) {
-        const hit = scanCache.hits.transitions.find(h => phraseText.toLowerCase().startsWith(h.word.toLowerCase()));
+        const hit = scanCache.hits.transitions.find(h => !h.isCont && phraseText.toLowerCase().startsWith(h.word.toLowerCase()));
         if (hit && hit.detail) return hit.detail;
       }
       const tm = MK.getTagMeta(tagId);
       return tm ? tm.label : 'Transición estructural';
-    }
-    if (lensId === 'theology') {
-      if (tagId === 'theo_god') return 'Dios / Cristo / Espíritu';
-      if (tagId === 'theo_gospel') return 'Gracia / Salvación / Pacto';
-      return 'Humanidad / Pecado / Fe / Iglesia';
     }
     const tm = MK.getTagMeta(tagId);
     return tm ? tm.label : '';
@@ -43212,6 +43306,9 @@ window.MarkupStudio = (function () {
       const meta = MK.getTagMeta(value);
       if (meta) {
         f.tagId = meta.id;
+        if (!f.userEditedCategory && f.lensId !== 'topics') {
+          f.category = meta.label;
+        }
         // Si está vinculado al lienzo, actualizar también el color/pincel en el lienzo
         if (f.spanCoords) {
           for (let wi = f.spanCoords.startW; wi <= f.spanCoords.endW; wi++) {
@@ -43938,6 +44035,10 @@ window.MarkupStudio = (function () {
         if (l.id === 'topics' && state.coreIssue) {
           out.push(`  Asunto Central: ${state.coreIssue}`);
         }
+        if (l.id === 'context') {
+          if (state.contextBefore && state.contextBefore.trim()) out.push(`  ⬅ Contexto Precedente: ${state.contextBefore.trim()}`);
+          if (state.contextAfter && state.contextAfter.trim()) out.push(`  ➡ Contexto Posterior: ${state.contextAfter.trim()}`);
+        }
         lFindings.forEach(f => {
           out.push('  • ' + formatFindingLine(f));
         });
@@ -44018,11 +44119,15 @@ window.MarkupStudio = (function () {
       const qs = l.id === 'questions' ? state.questions : [];
       const fds = (state.findings || []).filter(f => f.lensId === l.id && (f.text || f.note));
       const core = l.id === 'topics' ? (state.coreIssue || '').trim() : '';
-      if (!n && !qs.length && !fds.length && !core) return '';
+      const ctxPre = l.id === 'context' ? (state.contextBefore || '').trim() : '';
+      const ctxPost = l.id === 'context' ? (state.contextAfter || '').trim() : '';
+      if (!n && !qs.length && !fds.length && !core && !ctxPre && !ctxPost) return '';
       return `
         <div style="margin-top:10px;padding:10px 12px;border-left:4px solid ${l.color};background:#f8fafc;border-radius:6px;">
           <strong style="color:${l.color};">${l.icon} ${esc(l.name)}</strong>
           ${core ? `<div style="margin-top:5px;font-size:13px;font-weight:700;color:#065f46;">🎯 Asunto Central: ${esc(core)}</div>` : ''}
+          ${ctxPre ? `<div style="margin-top:5px;font-size:13px;"><strong>⬅ Contexto Precedente:</strong> ${esc(ctxPre)}</div>` : ''}
+          ${ctxPost ? `<div style="margin-top:4px;font-size:13px;"><strong>➡ Contexto Posterior:</strong> ${esc(ctxPost)}</div>` : ''}
           ${fds.length ? `<ul style="margin:6px 0 0;padding-left:18px;font-size:13px;">${fds.map(f => `<li>${esc(formatFindingLine(f))}</li>`).join('')}</ul>` : ''}
           ${qs.length ? `<ul style="margin:6px 0 0;padding-left:18px;font-size:13px;">${qs.map(q => `<li><strong>[v.${esc(q.verse)} · ${esc(q.qType)}]</strong> ${esc(q.text)}${q.answer ? ` <em>→ ${esc(q.answer)}</em>` : ''}</li>`).join('')}</ul>` : ''}
           ${n ? `<div style="margin-top:5px;font-size:13px;white-space:pre-line;">${esc(n)}</div>` : ''}
@@ -44092,10 +44197,16 @@ window.MarkupStudio = (function () {
     const hasFinding = (state.findings || []).some(f => f.lensId === lens.id && (f.text || f.note));
     const hasNote = !!(state.lensNotes[lens.id] && state.lensNotes[lens.id].trim().length >= 8);
     const hasCore = lens.id === 'topics' && !!(state.coreIssue && state.coreIssue.trim().length >= 8);
-    return hasMark || hasFinding || hasNote || hasCore;
+    const hasCtxAdj = lens.id === 'context' && !!((state.contextBefore && state.contextBefore.trim().length >= 8) || (state.contextAfter && state.contextAfter.trim().length >= 8));
+    return hasMark || hasFinding || hasNote || hasCore || hasCtxAdj;
   }
 
   function strokeBadgeGlyph(strokeStyle) {
+    if (strokeStyle === 'arrow-left') return '⬅T';
+    if (strokeStyle === 'arrow-right') return 'T➡';
+    if (strokeStyle === 'arrow-both') return '⬅T➡';
+    if (strokeStyle === 'pill') return 'Ⓣ';
+    if (strokeStyle === 'bar') return '▃';
     if (strokeStyle === 'double') return '═';
     if (strokeStyle === 'dashed') return '╌';
     if (strokeStyle === 'wavy') return '〰';
@@ -44127,9 +44238,11 @@ window.MarkupStudio = (function () {
         { id: 'top_core', icon: '🎯', label: 'Tema', color: '#059669' },
         { id: 'cmd_imp', icon: '📣', label: 'Mandato', color: '#dc2626' },
         { id: 'cmd_anchor', icon: '⚓', label: 'Ancla', color: '#d97706' },
-        { id: 'ctx_ref', icon: '🔗', label: 'Contexto', color: '#4f46e5' },
-        { id: 'tr_contrast', icon: '↩️', label: 'Transición', color: '#e11d48' },
-        { id: 'theo_god', icon: '👑', label: 'Teología', color: '#7e22ce' }
+        { id: 'ctx_before', icon: '⬅', label: 'Contexto', color: '#4f46e5' },
+        { id: 'tr_shift', icon: '🔀', label: 'Transición', color: '#ea580c' },
+        { id: 'theo_god', icon: '👑', label: 'Dios', color: '#ca8a04' },
+        { id: 'theo_christ', icon: '✝️', label: 'Cristo', color: '#ef4444' },
+        { id: 'theo_gospel', icon: '🩸', label: 'Soteriología', color: '#16a34a' }
       ];
       return `
         <div class="st-ribbon mk-ribbon" style="flex-direction:column;align-items:stretch;gap:7px;">
@@ -44331,24 +44444,42 @@ window.MarkupStudio = (function () {
           ` : ''}
         </div>
       `;
-    } else if (curLens.id === 'commands') {
+    } else if (curLens.id === 'commands' || curLens.id === 'transitions' || curLens.id === 'theology') {
       topSummaryHtml = `
+        ${curLens.id === 'theology' ? `
+          <datalist id="mk-theo-doctrines-dl">
+            ${curLens.tags.map(t => `<option value="${esc(t.label)}"></option>`).join('')}
+            <option value="Justificación por la Fe"></option>
+            <option value="Reconciliación y Expiación"></option>
+            <option value="Unión con Cristo"></option>
+            <option value="Santificación"></option>
+            <option value="Elección y Gracia Soberana"></option>
+          </datalist>
+        ` : ''}
         <div class="mk-subcounts-bar">
           ${curLens.tags.map(t => {
             const c = items.filter(x => x.tagId === t.id).length;
-            return `<span class="mk-subcount-chip" style="border-color:${t.color}66;color:${t.color};"><strong>${t.icon} ${esc(t.label.split(' ')[0])}:</strong> ${c}</span>`;
+            return `<span class="mk-subcount-chip" style="border-color:${t.color}66;color:${t.color};"><strong>${t.icon} ${esc(t.label)}:</strong> ${c}</span>`;
           }).join('')}
         </div>
       `;
     } else if (curLens.id === 'context') {
       topSummaryHtml = `
         <datalist id="mk-ctx-circles-dl">
-          <option value="Vínculo con Párrafo Previo / Posterior"></option>
+          <option value="Conecta con lo que viene antes"></option>
+          <option value="Conecta con lo que viene después"></option>
+          <option value="Conecta con ambos"></option>
+          <option value="Cita A.T."></option>
           <option value="Argumento General del Libro"></option>
-          <option value="Cita / Alusión Bíblica (AT/NT)"></option>
           <option value="Trasfondo Histórico / Geográfico"></option>
           <option value="Género Literario"></option>
         </datalist>
+        <div class="mk-subcounts-bar">
+          ${curLens.tags.map(t => {
+            const c = items.filter(x => x.tagId === t.id).length;
+            return `<span class="mk-subcount-chip" style="border-color:${t.color}66;color:${t.color};"><strong>${t.icon} ${esc(t.label)}:</strong> ${c}</span>`;
+          }).join('')}
+        </div>
       `;
     }
 
@@ -44428,10 +44559,10 @@ window.MarkupStudio = (function () {
         middleInputsHtml = `
           <input type="text" id="mk-fd-text-${esc(f.id)}" class="st-input mk-fd-inp" value="${esc(f.text)}"
             placeholder="Término o frase del texto…" onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'text', this.value)" />
-          <input type="text" class="st-input mk-fd-cat" value="${esc(f.category || '')}"
-            placeholder="Categoría / Atributo…" onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'category', this.value)" />
+          <input type="text" list="mk-theo-doctrines-dl" class="st-input mk-fd-cat" value="${esc(f.category || '')}"
+            placeholder="Doctrina / Subtema…" onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'category', this.value)" />
           <input type="text" class="st-input mk-fd-note" value="${esc(f.note || '')}"
-            placeholder="¿Qué revela de Dios / Evangelio / respuesta?…" onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'note', this.value)" />
+            placeholder="¿Cómo desarrolla esta doctrina y apunta a Cristo?…" onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'note', this.value)" />
         `;
       } else {
         middleInputsHtml = `
@@ -44693,7 +44824,21 @@ window.MarkupStudio = (function () {
           ` : ''}
         </div>
       </div>
+      ${curLens && curLens.id === 'context' ? `
+        <div class="mk-ctx-summary-box before">
+          <label class="mk-ctx-sum-lbl">⬅ Resumen del Contexto Precedente (lo que viene antes del pasaje):</label>
+          <textarea rows="2" class="st-input" placeholder="Resume en 1–3 oraciones el capítulo o párrafo inmediatamente anterior (estilo Show Context Summaries de Biblearc)…"
+            onchange="MarkupStudio.setContextSummary('before', this.value)">${esc(state.contextBefore || '')}</textarea>
+        </div>
+      ` : ''}
       <div class="st-canvas-box mk-canvas">${versesHtml}</div>
+      ${curLens && curLens.id === 'context' ? `
+        <div class="mk-ctx-summary-box after">
+          <label class="mk-ctx-sum-lbl">➡ Resumen del Contexto Posterior (lo que viene después del pasaje):</label>
+          <textarea rows="2" class="st-input" placeholder="Resume en 1–3 oraciones el capítulo o párrafo inmediatamente siguiente…"
+            onchange="MarkupStudio.setContextSummary('after', this.value)">${esc(state.contextAfter || '')}</textarea>
+        </div>
+      ` : ''}
       ${notebookHtml}
     `;
   }
@@ -45086,6 +45231,8 @@ window.MarkupStudio = (function () {
     state.questions = [];
     state.findings = [];
     state.coreIssue = '';
+    state.contextBefore = '';
+    state.contextAfter = '';
     state.lensNotes = { attention: '', questions: '', topics: '', commands: '', context: '', transitions: '', theology: '' };
     state.selectedToken = null;
     state.feedback = null;
@@ -45130,6 +45277,11 @@ window.MarkupStudio = (function () {
     splitFindingPair,
     deleteFinding,
     setCoreIssue: val => { state.coreIssue = String(val || ''); saveStorage(); },
+    setContextSummary: (which, val) => {
+      if (which === 'before') state.contextBefore = String(val || '');
+      else state.contextAfter = String(val || '');
+      saveStorage();
+    },
     setLensNote: (lid, val) => { state.lensNotes[lid] = val; saveStorage(); },
     openWordNoteModal,
     closeNoteModal: () => { noteModalState = null; render(); },
