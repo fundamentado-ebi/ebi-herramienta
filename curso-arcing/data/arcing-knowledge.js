@@ -619,12 +619,53 @@ window.ArcingOfflineEngine = (function () {
         if (unlabeled.length) {
           items.push({ level: 'warn', message: `Hay ${unlabeled.length} arco(s) sin relación lógica asignada.` });
         }
+        const compatibleMap = {
+          G: ['G', 'BL'],
+          Inf: ['Inf', 'BL', 'Ac/Res'],
+          'Ac/Pur': ['Ac/Pur', 'Ac/Res'],
+          'Ac/Res': ['Ac/Res', 'Ac/Pur', 'Inf'],
+          Csv: ['Csv', 'Sit/R', 'A', '-/+'],
+          '-/+': ['-/+', 'A', 'Csv'],
+          'If/Th': ['If/Th'],
+          'Q/A': ['Q/A'],
+          'Id/Exp': ['Id/Exp', 'Gen/Sp', 'F/I']
+        };
+        const warnArcs = {};
+        arcs.forEach(a => {
+          const topP = props[a.startIdx];
+          const botP = props[a.splitIdx + 1];
+          if (!topP || !botP || !a.relId) return;
+          const topTxt = String(topP.text || '').trim();
+          const botTxt = String(botP.text || '').trim();
+          const hasExplicitConn =
+            /\?$/.test(topTxt) ||
+            /^(porque|pues|por cuanto|puesto que|ya que|dado que|por tanto|por lo tanto|así que|por consiguiente|para que|a fin de que|de modo que|de tal manera que|sino que|aunque|aun cuando|sin embargo|no obstante|es decir|esto es)\b/i.test(botTxt) ||
+            /^(si |aunque|aun cuando)\b/i.test(topTxt);
+          if (!hasExplicitConn) return;
+          const sug = suggestRelationOffline(topTxt, botTxt);
+          const allowed = compatibleMap[sug.relId] || [sug.relId];
+          if (sug.relId && !allowed.includes(a.relId)) {
+            const uRel = window.ARCING_KNOWLEDGE?.getRelation?.(a.relId);
+            const sRel = window.ARCING_KNOWLEDGE?.getRelation?.(sug.relId);
+            const rng = `${topP.label} ⌒ ${botP.label}`;
+            const msg = `Arco (${rng}): marcaste ${uRel ? uRel.code + ' ' + uRel.es : a.relId}, pero el conector sugiere ${sRel ? sRel.code + ' ' + sRel.es : sug.relId}. ${sug.reason} (Puedes revisarlo o continuar).`;
+            warnArcs[a.id] = msg;
+            items.push({ level: 'warn', arcId: a.id, message: msg, lessonLink: { lessonId: 4, stepNum: '4.1', label: 'Repasar Relaciones' } });
+          }
+        });
+
         if (!hasFullSpan && props.length > 2) {
-          items.push({ level: 'tip', message: `Tienes ${arcs.length} arco(s) de nivel local, pero falta cerrar el arco macro que abarque desde ${props[0].label} hasta ${props[props.length - 1].label} (Lección 7: Conexiones de 2º nivel).`, lessonLink: { lessonId: 7, stepNum: '7.2', label: 'L7 Segundo Nivel' } });
-        } else if (!unlabeled.length) {
+          items.push({ level: 'tip', message: `Tienes ${arcs.length} arco(s) de nivel local, pero falta cerrar el arco macro que abarque desde ${props[0].label} hasta ${props[props.length - 1].label} (puedes usar «🧩 Completar arcos» para cerrar los faltantes).`, lessonLink: { lessonId: 7, stepNum: '7.2', label: 'L7 Segundo Nivel' } });
+        } else if (!unlabeled.length && Object.keys(warnArcs).length === 0) {
           const winners = computeMainPropositionIndices(props, arcs).map(i => props[i]?.label).filter(Boolean);
           items.push({ level: 'ok', message: `¡Excelente arqueo completo! Tus arcos curvos abarcan todo el pasaje y convergen hacia la(s) proposición(es) principal(es): ${winners.join(', ')}.` });
         }
+        return {
+          ok: !items.some(i => i.level === 'warn'),
+          summary: items[0] ? items[0].message : 'Revisión completada.',
+          items,
+          warnArcs
+        };
       }
     } else if (stepNum === 3) {
       if (!state.mainSummary || state.mainSummary.trim().length < 15) {
@@ -637,7 +678,8 @@ window.ArcingOfflineEngine = (function () {
     return {
       ok: !items.some(i => i.level === 'warn'),
       summary: items[0] ? items[0].message : 'Revisión completada.',
-      items
+      items,
+      warnArcs: {}
     };
   }
 

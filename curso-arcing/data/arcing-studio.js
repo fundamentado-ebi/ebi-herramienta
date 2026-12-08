@@ -25,7 +25,8 @@ window.ArcingStudio = (function () {
   let ctxState = null; // { x, y, word, verse }
   let inlineGrammarQuery = '';
   let bibleCompareCache = { key: '', rows: [], loading: false };
-  let lastCrossNotice = null; // null | { tone: 'ok'|'info', text: string }
+  let lastCrossNotice = null; // null | { tone: 'ok'|'info'|'warn', text: string }
+  let reviewWarnArcs = {}; // arcId -> string
 
   const defaultSample = AK.SAMPLE_PASSAGES[0];
   let state = {
@@ -444,6 +445,7 @@ window.ArcingStudio = (function () {
     const a = state.arcs.find(x => x.id === arcId);
     if (!a) return;
     pushUndo();
+    delete reviewWarnArcs[arcId];
     a[field] = value;
     if (field === 'relId') {
       const rel = AK.getRelation(value);
@@ -633,15 +635,18 @@ window.ArcingStudio = (function () {
 
       // Píldora interactiva con el código oficial (G, ∴, Ac/Pur, S, -/+, etc.) sobre el ápice curvo
       const code = rel.code || '?';
+      const warnArcMsg = reviewWarnArcs[arc.id] || '';
       const pillW = Math.max(28, code.length * 7.2 + 12);
       const pillH = 20;
       const rx = xApex - pillW / 2;
       const ry = yMid - pillH / 2;
       badgesHtml += `
-        <g class="arc-svg-pill ${isSel ? 'selected' : ''}" style="cursor:pointer;" onclick="ArcingStudio.selectArc('${esc(arc.id)}')">
-          <title>${esc(rel.es)} (${esc(rel.code)}) — Clic para editar relación o invertir dirección</title>
+        <g class="arc-svg-pill ${isSel ? 'selected' : ''} ${warnArcMsg ? 'ebi-arc-warn' : ''}" style="cursor:pointer;" onclick="ArcingStudio.selectArc('${esc(arc.id)}')">
+          <title>${esc((warnArcMsg ? '⚠️ ' + warnArcMsg + ' | ' : '') + rel.es + ' (' + rel.code + ') — Clic para editar relación o invertir dirección')}</title>
+          ${warnArcMsg ? `<rect x="${rx - 3}" y="${ry - 3}" width="${pillW + 6}" height="${pillH + 6}" rx="13" fill="none" stroke="#ea580c" stroke-width="2" stroke-dasharray="4 2"></rect>` : ''}
           <rect x="${rx}" y="${ry}" width="${pillW}" height="${pillH}" rx="10" fill="${isSel ? stroke : '#ffffff'}" stroke="${stroke}" stroke-width="${isSel ? 2.2 : 1.8}"></rect>
           <text x="${xApex}" y="${yMid + 4}" text-anchor="middle" font-size="10.5" font-weight="800" font-family="system-ui, sans-serif" fill="${isSel ? '#ffffff' : stroke}">${esc(code)}</text>
+          ${warnArcMsg ? `<circle cx="${rx + pillW + 2}" cy="${ry + 2}" r="6.5" fill="#ea580c" stroke="#ffffff" stroke-width="1.2"></circle><text x="${rx + pillW + 2}" y="${ry + 5.2}" text-anchor="middle" font-size="9" font-weight="900" fill="#ffffff">!</text>` : ''}
         </g>
       `;
     });
@@ -677,11 +682,100 @@ window.ArcingStudio = (function () {
   // ==========================================================================
   // REVISOR OFFLINE + TUTOR IA + DEMO COMPLETA IA
   // ==========================================================================
-  function runOfflineReview() {
+  function runOfflineReview(silentToast) {
     const res = Engine.reviewArcingOffline(state.currentStep, state);
+    reviewWarnArcs = Object.assign({}, res.warnArcs || {});
+    const warnCount = Object.keys(reviewWarnArcs).length;
     state.feedback = Object.assign({ source: 'offline' }, res);
     state.rightTab = 'tutor';
+    if (!silentToast && warnCount > 0) {
+      lastCrossNotice = {
+        tone: 'warn',
+        text: `⚠️ Revisión lista: ${warnCount} arco(s) resaltado(s) con borde naranja para revisar su conector. Haz clic en la píldora curva si quieres cambiarlo, o avanza libremente.`
+      };
+    }
     saveStorage();
+    render();
+    return { res, warnCount };
+  }
+
+  function completeCurrentStepOffline() {
+    if (!state.propositions.length) {
+      alert('Carga primero un pasaje bíblico.');
+      return 0;
+    }
+    pushUndo();
+    let added = 0;
+
+    if (state.currentStep === 1) {
+      const nextProps = [];
+      state.propositions.forEach(p => {
+        const wc = String(p.text || '').trim().split(/\s+/).filter(Boolean).length;
+        if (wc > 15) {
+          const splitRes = Engine.splitIntoPropositionsOffline([{ verse: p.verse, text: p.text }]);
+          if (splitRes && splitRes.length > 1) {
+            splitRes.forEach(sp => nextProps.push({ id: uid('p_'), verse: sp.verse, label: '', text: sp.text }));
+            added += (splitRes.length - 1);
+            return;
+          }
+        }
+        nextProps.push(p);
+      });
+      if (added > 0) {
+        state.propositions = Engine.recomputeLabels(nextProps);
+        state.arcs = [];
+      }
+    } else {
+      const props = state.propositions;
+      const blocks = [];
+      let cursor = 0;
+      while (cursor < props.length) {
+        const topBlk = getTopContainingBlock(cursor);
+        blocks.push({ startIdx: topBlk.startIdx, endIdx: topBlk.endIdx });
+        cursor = topBlk.endIdx + 1;
+      }
+      while (blocks.length > 1) {
+        let merged = false;
+        for (let i = 0; i < blocks.length - 1; i++) {
+          const left = blocks[i];
+          const right = blocks[i + 1];
+          const leftHead = props[left.startIdx]?.text || '';
+          const rightHead = props[right.startIdx]?.text || '';
+          const sug = Engine.suggestRelationOffline(leftHead, rightHead);
+          const strongConn = /^(porque|pues|para que|a fin de que|sino|pero|aunque|de modo que|por tanto|así que|es decir|esto es|cuando)\b/i.test(rightHead) || /^(si|aunque|cuando)\b/i.test(leftHead);
+          if (strongConn || blocks.length === 2 || i === 0) {
+            state.arcs.push({
+              id: uid('arc_'),
+              startIdx: left.startIdx,
+              endIdx: right.endIdx,
+              splitIdx: left.endIdx,
+              relId: sug.relId,
+              winner: sug.winner,
+              note: sug.reason
+            });
+            blocks.splice(i, 2, { startIdx: left.startIdx, endIdx: right.endIdx });
+            added++;
+            merged = true;
+            break;
+          }
+        }
+        if (!merged) break;
+      }
+    }
+
+    const { warnCount } = runOfflineReview(true);
+    lastCrossNotice = {
+      tone: warnCount > 0 ? 'warn' : (added > 0 ? 'ok' : 'info'),
+      text: `🧩 Completado (Paso ${state.currentStep}): se agregaron ${added} ${state.currentStep === 1 ? 'división(es)' : 'arco(s) faltante(s)'} respetando tu trabajo previo.${warnCount > 0 ? ` Hay ${warnCount} arco(s) resaltado(s) para revisión manual.` : ''} (Puedes avanzar libremente o deshacer con ↶).`
+    };
+    saveStorage();
+    render();
+    return added;
+  }
+
+  function clearReviewHighlights() {
+    reviewWarnArcs = {};
+    lastCrossNotice = null;
     render();
   }
 
@@ -1115,6 +1209,7 @@ window.ArcingStudio = (function () {
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0;">
           ${window.EBICrossContext?.hasDialsForPassage?.(state.passageRef, state.rawText) ? `<button type="button" class="st-btn secondary st-sm" onclick="ArcingStudio.pullFromPhrasingStudio()" title="Importar tus cláusulas ya divididas y traducir tus relaciones desde 3. Fraseo DIALS">📐 Sincronizar de 3. DIALS</button>` : ''}
+          ${(isStep1 || isStep2) ? `<button type="button" class="st-btn secondary st-sm st-complete-step" onclick="ArcingStudio.completeCurrentStepOffline()" title="Completar solo lo faltante de este paso conservando tus proposiciones y arcos actuales, y resaltando posibles errores para tu revisión manual">🧩 Completar ${isStep1 ? 'cortes' : 'arcos'}</button>` : ''}
           ${isStep2 ? `<button type="button" class="st-btn secondary st-sm" onclick="ArcingStudio.runOfflineAutoArc()" title="Generar borrador completo de arcos curvos multinivel 100% offline">🪄 Auto-arquear</button>` : ''}
           ${isStep2 && state.arcs.length ? `<button type="button" class="st-btn secondary st-sm" onclick="ArcingStudio.clearAllArcs()" title="Borrar todos los arcos curvos">🗑️ Arcos</button>` : ''}
           <button type="button" class="st-btn secondary st-sm" onclick="ArcingStudio.runOfflineReview()">✅ Revisar (Offline)</button>
@@ -1342,13 +1437,16 @@ window.ArcingStudio = (function () {
       body += `<div class="st-side-box">`;
       if (state.feedback) {
         body += `
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
             <strong style="font-size:0.84rem;">${state.feedback.source === 'ai' ? '🤖 Tutor IA Arcing' : '🧭 Revisor Local Offline'}</strong>
-            <span style="font-size:0.75rem;color:${state.feedback.ok ? '#16a34a' : '#d97706'};font-weight:700;">${state.feedback.ok ? '✓ Listo' : 'Observaciones'}</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              ${Object.keys(reviewWarnArcs).length ? `<button type="button" class="st-btn secondary st-xs" onclick="ArcingStudio.clearReviewHighlights()">✕ Quitar avisos</button>` : ''}
+              <span style="font-size:0.75rem;color:${state.feedback.ok ? '#16a34a' : '#d97706'};font-weight:700;">${state.feedback.ok ? '✓ Listo' : 'Observaciones'}</span>
+            </div>
           </div>
           <div style="font-size:0.82rem;white-space:pre-line;margin-bottom:8px;">${esc(state.feedback.summary)}</div>
           ${(state.feedback.items || []).map(it => `
-            <div class="st-fb-item ${esc(it.level || 'tip')}">
+            <div class="st-fb-item ${esc(it.level || 'tip')}" ${it.arcId ? `onclick="ArcingStudio.selectArc('${esc(it.arcId)}')" style="cursor:pointer;"` : ''}>
               <div>${it.level === 'ok' ? '✅' : (it.level === 'warn' ? '⚠️' : '💡')} ${esc(it.message)}</div>
               ${it.lessonLink ? `<button type="button" class="st-link-btn" onclick="ArcingStudio.jumpToCourseStep(${it.lessonLink.lessonId}, '${it.lessonLink.stepNum}')">📖 ${esc(it.lessonLink.label)}</button>` : ''}
             </div>
@@ -1501,6 +1599,7 @@ window.ArcingStudio = (function () {
             </label>
           </div>
           <div class="st-ribbon-auto-group">
+            <button type="button" class="st-brush-pill st-complete-step" onclick="ArcingStudio.completeCurrentStepOffline()" title="Completar solo lo faltante conservando tus arcos/proposiciones actuales y resaltando avisos">🧩 Completar paso</button>
             <button type="button" class="st-brush-pill st-auto-color" onclick="ArcingStudio.runOfflineAutoArc()" title="Generar borrador completo de arcos curvos multinivel 100% offline">${window.EBIIcons ? EBIIcons.svg('wand', 13) : ''} Auto-arquear</button>
             <button type="button" class="st-brush-pill" onclick="ArcingStudio.runOfflineReview()" title="Revisar estructura lógica y relaciones offline">${window.EBIIcons ? EBIIcons.svg('check', 13) : ''} Revisar</button>
             ${state.arcs.length ? `<button type="button" class="st-brush-pill" onclick="ArcingStudio.clearAllArcs()" title="Borrar solo los arcos curvos conservando proposiciones">${window.EBIIcons ? EBIIcons.svg('trash', 13) : ''}</button>` : ''}
@@ -1621,6 +1720,8 @@ window.ArcingStudio = (function () {
     flipArcWinner,
     deleteArc,
     runOfflineAutoArc,
+    completeCurrentStepOffline,
+    clearReviewHighlights,
     clearAllArcs,
     toggleExtendedRels: val => { state.showExtended = !!val; saveStorage(); render(); },
     setSummaryField: (k, v) => { state[k] = v; saveStorage(); },
