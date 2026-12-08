@@ -71,6 +71,7 @@ window.MorphologyStudio = (function () {
   let ctxState = null;
   let noteModalState = null;
   let lastScanNotice = null;
+  let reviewErrors = {}; // 'vIdx:wIdx' -> { expectedCatId, expectedLabel, detail, userCatId, userLabel, word, verse }
   let inlineGrammarQuery = '';
   let bibleCompareCache = { key: '', rows: [], loading: false };
 
@@ -233,6 +234,7 @@ window.MorphologyStudio = (function () {
     state.selectedToken = null;
     state.feedback = null;
     lastScanNotice = null;
+    reviewErrors = {};
     bibleCompareCache = { key: '', rows: [], loading: false };
     state.currentStep = 1;
     if (autoColor) autoColorPassage(true, true);
@@ -340,6 +342,7 @@ window.MorphologyStudio = (function () {
     const key = `${vIdx}:${wIdx}`;
     pushUndo();
     lastScanNotice = null;
+    delete reviewErrors[key];
     if (catId === 'eraser') {
       delete state.wordColors[key];
     } else if (state.wordColors[key] && state.wordColors[key].catId === catId) {
@@ -402,6 +405,7 @@ window.MorphologyStudio = (function () {
     if (!confirm('¿Limpiar todos los colores gramaticales de este pasaje?')) return;
     pushUndo();
     state.wordColors = {};
+    reviewErrors = {};
     lastScanNotice = null;
     saveStorage();
     render();
@@ -528,22 +532,177 @@ window.MorphologyStudio = (function () {
     return groups;
   }
 
-  function runOfflineReview() {
-    const groups = collectGroupedTokens();
+  function computeMorphologyAudit(scopeCatId) {
+    const validIds = new Set(DEFAULT_CATEGORIES.map(c => c.id));
+    const hasEngine = !!(window.ExegesisLinguistics && typeof window.ExegesisLinguistics.analyzeTokensOffline === 'function');
+    const correct = [];
+    const errors = [];
+    const missing = [];
+    const errorMap = {};
+
+    if (!hasEngine) return { hasEngine: false, correct, errors, missing, errorMap };
+
+    state.verses.forEach((v, vIdx) => {
+      const toks = window.ExegesisLinguistics.analyzeTokensOffline(v.text);
+      const rawWords = String(v.text || '').trim().split(/\s+/).filter(Boolean);
+      toks.forEach((t, wIdx) => {
+        if (!t || !t.catId || !validIds.has(t.catId)) return;
+        const key = `${vIdx}:${wIdx}`;
+        const wordTxt = cleanWord(rawWords[wIdx] || t.clean || t.raw || '');
+        const userMark = state.wordColors[key] || null;
+        const expMeta = getCatMeta(t.catId);
+
+        if (scopeCatId && scopeCatId !== 'all') {
+          if (userMark && userMark.catId === scopeCatId) {
+            if (t.catId === scopeCatId) {
+              correct.push({ key, vIdx, wIdx, verse: v.verse, word: wordTxt, catId: t.catId });
+            } else {
+              const uMeta = getCatMeta(userMark.catId);
+              const errObj = {
+                key, vIdx, wIdx, verse: v.verse, word: wordTxt,
+                userCatId: userMark.catId, userLabel: uMeta ? uMeta.short : userMark.catId,
+                expectedCatId: t.catId, expectedLabel: expMeta ? expMeta.short : t.catId,
+                detail: t.detail || ''
+              };
+              errors.push(errObj);
+              errorMap[key] = errObj;
+            }
+          } else if (t.catId === scopeCatId) {
+            missing.push({ key, vIdx, wIdx, verse: v.verse, word: wordTxt, catId: t.catId, detail: t.detail || '', alreadyOther: Boolean(userMark) });
+          }
+        } else {
+          if (userMark) {
+            if (userMark.catId === t.catId) {
+              correct.push({ key, vIdx, wIdx, verse: v.verse, word: wordTxt, catId: t.catId });
+            } else {
+              const uMeta = getCatMeta(userMark.catId);
+              const errObj = {
+                key, vIdx, wIdx, verse: v.verse, word: wordTxt,
+                userCatId: userMark.catId, userLabel: uMeta ? uMeta.short : userMark.catId,
+                expectedCatId: t.catId, expectedLabel: expMeta ? expMeta.short : t.catId,
+                detail: t.detail || ''
+              };
+              errors.push(errObj);
+              errorMap[key] = errObj;
+            }
+          } else {
+            missing.push({ key, vIdx, wIdx, verse: v.verse, word: wordTxt, catId: t.catId, detail: t.detail || '', alreadyOther: false });
+          }
+        }
+      });
+    });
+
+    return { hasEngine: true, correct, errors, missing, errorMap };
+  }
+
+  function runOfflineReview(silentToast) {
+    const scopeCatId = (activeBrushId && activeBrushId !== 'eraser' && brushFilterMode !== 'all') ? activeBrushId : 'all';
+    const scopeMeta = scopeCatId !== 'all' ? getCatMeta(scopeCatId) : null;
     const totalColored = Object.keys(state.wordColors).length;
-    const verbs = groups.get('verbo') || [];
-    const nouns = groups.get('sustantivo') || [];
+    const audit = computeMorphologyAudit(scopeCatId);
+    reviewErrors = audit.errorMap || {};
+
     const items = [];
+    const scopeTitle = scopeMeta ? `${scopeMeta.icon} ${scopeMeta.label}` : 'las 9 categorías';
+
     if (totalColored === 0) {
-      items.push({ level: 'warn', message: 'Aún no has coloreado palabras en el pasaje. Pulsa «🪄 Auto-colorear Gramática» o pinta manualmente los verbos y sustantivos.' });
+      items.push({ level: 'warn', message: 'Aún no has coloreado palabras. Selecciona un pincel (ej. 🔴 Sustantivos) y marca algunas palabras, o usa «🧩 Completar pincel».' });
+    } else if (!audit.hasEngine) {
+      items.push({ level: 'tip', message: `Tienes ${totalColored} palabra(s) clasificadas (motor morfológico offline no disponible).` });
     } else {
-      items.push({ level: 'ok', message: `¡Excelente lectura gramatical! Tienes ${totalColored} palabra(s) clasificadas en el pasaje.` });
-      items.push({ level: 'tip', message: `Núcleo verbal y nominal: ${verbs.length} verbo(s) (${verbs.slice(0, 5).map(x => `«${x.word}»`).join(', ') || 'ninguno'}) y ${nouns.length} sustantivo(s) (${nouns.slice(0, 6).map(x => `«${x.word}»`).join(', ') || 'ninguno'}).` });
-      items.push({ level: 'tip', message: 'Siguiente paso inductivo: lleva este pasaje a «2. Estudio Markup (7 Lentes)» para observar contrastes, temas, mandatos, transiciones y teología.' });
+      const checkedCount = audit.correct.length + audit.errors.length;
+      if (checkedCount === 0 && scopeMeta) {
+        items.push({ level: 'warn', message: `Aún no has marcado palabras con ${scopeMeta.icon} ${scopeMeta.short} (se detectan ${audit.missing.length} en el pasaje).` });
+      } else if (audit.errors.length === 0 && audit.missing.length === 0) {
+        items.push({ level: 'ok', message: `¡Excelente precisión en ${scopeTitle}! ${audit.correct.length} acierto(s), 0 errores y 0 faltantes.` });
+      } else {
+        items.push({
+          level: audit.errors.length > 0 ? 'warn' : 'ok',
+          message: `Diagnóstico de ${scopeTitle}: ✅ ${audit.correct.length} acierto(s) · ⚠️ ${audit.errors.length} para revisar · 🧩 ${audit.missing.length} faltante(s).`
+        });
+      }
+
+      if (audit.errors.length > 0) {
+        audit.errors.slice(0, 10).forEach(err => {
+          items.push({
+            level: 'warn',
+            message: `v.${err.verse} «${err.word}»: marcada como ${err.userLabel} → el motor sugiere ${err.expectedLabel}${err.detail && err.detail !== err.expectedLabel ? ` (${err.detail})` : ''}.`
+          });
+        });
+        if (audit.errors.length > 10) {
+          items.push({ level: 'warn', message: `…y ${audit.errors.length - 10} palabra(s) más resaltadas con borde naranja en el pasaje.` });
+        }
+        items.push({
+          level: 'tip',
+          message: 'Las palabras con borde punteado naranja son sugerencias de revisión: corrígelas si lo ves conveniente o continúa libremente al siguiente paso (nunca te bloquea).'
+        });
+      }
+
+      if (audit.missing.length > 0) {
+        const sampleMissing = audit.missing.slice(0, 8).map(m => `«${m.word}» (v.${m.verse})`).join(', ');
+        items.push({
+          level: 'tip',
+          message: `Faltan ${audit.missing.length} palabra(s) en ${scopeTitle}: ${sampleMissing}${audit.missing.length > 8 ? '…' : ''}. Puedes marcarlas tú o pulsar «🧩 Completar ${scopeMeta ? scopeMeta.short : 'faltantes'}».`
+        });
+      }
     }
-    state.feedback = { source: 'offline', ok: totalColored > 0, summary: items[0].message, items };
+
+    state.feedback = {
+      source: 'offline',
+      ok: audit.errors.length === 0 && (audit.correct.length > 0 || totalColored > 0),
+      summary: items[0] ? items[0].message : 'Revisión completada.',
+      items
+    };
     state.rightTab = 'tutor';
+    if (!silentToast && audit.errors.length > 0) {
+      lastScanNotice = {
+        tone: 'warn',
+        text: `⚠️ Revisión lista: ${audit.correct.length} acierto(s), ${audit.errors.length} palabra(s) resaltadas para revisar manualmente y ${audit.missing.length} faltante(s). Puedes corregirlas o avanzar libremente.`
+      };
+    }
     saveStorage();
+    render();
+    return audit;
+  }
+
+  function completeCurrentBrushOffline() {
+    if (!window.ExegesisLinguistics || typeof window.ExegesisLinguistics.analyzeTokensOffline !== 'function') {
+      alert('El motor morfológico offline no está disponible.');
+      return 0;
+    }
+    if (!state.verses || !state.verses.length) {
+      lastScanNotice = { tone: 'warn', text: 'Carga primero un pasaje bíblico.' };
+      render();
+      return 0;
+    }
+
+    const scopeCatId = (activeBrushId && activeBrushId !== 'eraser') ? activeBrushId : 'all';
+    const scopeMeta = scopeCatId !== 'all' ? getCatMeta(scopeCatId) : null;
+    const preAudit = computeMorphologyAudit(scopeCatId);
+
+    pushUndo();
+    let added = 0;
+    preAudit.missing.forEach(m => {
+      if (!state.wordColors[m.key]) {
+        state.wordColors[m.key] = { catId: m.catId, detail: m.detail || '' };
+        added++;
+      }
+    });
+
+    const postAudit = runOfflineReview(true);
+    const labelTxt = scopeMeta ? `${scopeMeta.icon} ${scopeMeta.short}` : 'las 9 categorías';
+    lastScanNotice = {
+      tone: postAudit.errors.length > 0 ? 'warn' : 'ok',
+      text: `🧩 Completado (${labelTxt}): se agregaron ${added} palabra(s) faltante(s) respetando tus marcas.${postAudit.errors.length > 0 ? ` Se resaltaron ${postAudit.errors.length} palabra(s) para que las revises y cambies manualmente si deseas.` : ' ¡Sin errores detectados!'} (Puedes continuar libremente o deshacer con ↶).`
+    };
+    saveStorage();
+    render();
+    return added;
+  }
+
+  function clearReviewHighlights() {
+    reviewErrors = {};
+    lastScanNotice = null;
     render();
   }
 
@@ -740,6 +899,7 @@ window.MorphologyStudio = (function () {
     state.selectedToken = null;
     state.feedback = null;
     state.tutorChat = [];
+    reviewErrors = {};
     saveStorage();
     render();
   }
@@ -841,15 +1001,17 @@ window.MorphologyStudio = (function () {
           const darkTxt = visibleCat.hex.toLowerCase() === '#eab308' || visibleCat.hex.toLowerCase() === '#ffc107';
           styleStr = `background:${visibleCat.hex};color:${darkTxt ? '#0f172a' : '#ffffff'};border-bottom-color:${visibleCat.hex};font-weight:700;`;
         }
+        const revErr = reviewErrors[key] || null;
         const tip = [
           visibleCat ? `${visibleCat.icon} ${visibleCat.label}${mk.detail && mk.detail !== visibleCat.label ? ' · ' + mk.detail : ''}` : '',
+          revErr ? `⚠️ Revisar: marcada como ${revErr.userLabel} → el motor sugiere ${revErr.expectedLabel}${revErr.detail ? ' (' + revErr.detail + ')' : ''}` : '',
           note ? `📝 ${note}` : ''
         ].filter(Boolean).join(' | ');
 
-        return `<span class="mk-word ${visibleCat ? 'marked' : ''} ${isSel ? 'sel' : ''} ${activeBrushId ? 'brush-on' : ''} ${note ? 'has-note' : ''}"
+        return `<span class="mk-word ${visibleCat ? 'marked' : ''} ${revErr ? 'ebi-review-warn' : ''} ${isSel ? 'sel' : ''} ${activeBrushId ? 'brush-on' : ''} ${note ? 'has-note' : ''}"
           style="${styleStr}" title="${esc(tip || 'Clic para colorear categoría gramatical · Shift+Clic rango · Clic derecho Strong/Nota')}"
           onclick="MorphologyStudio.onWordClick(event, ${vIdx}, ${wIdx}, '${esc(v.verse)}', '${esc(cw)}')"
-          oncontextmenu="MorphologyStudio.onWordContextMenu(event, ${vIdx}, ${wIdx}, '${esc(v.verse)}', '${esc(rawW)}')">${esc(rawW)}${note ? '<sup class="st-note-dot">✦</sup>' : ''}</span>`;
+          oncontextmenu="MorphologyStudio.onWordContextMenu(event, ${vIdx}, ${wIdx}, '${esc(v.verse)}', '${esc(rawW)}')">${esc(rawW)}${revErr ? `<sup class="ebi-warn-dot" title="${esc('Sugerido: ' + revErr.expectedLabel)}">!</sup>` : ''}${note ? '<sup class="st-note-dot">✦</sup>' : ''}</span>`;
       }).join(' ');
 
       return `
@@ -1029,10 +1191,13 @@ window.MorphologyStudio = (function () {
       body = `
         <div class="st-side-box">
           ${state.feedback ? `
-            <strong style="font-size:0.84rem;display:block;margin-bottom:6px;">${state.feedback.source === 'ai' ? '🤖 Tutor IA Gramatical' : '🧭 Revisor Morfológico Offline'}</strong>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+              <strong style="font-size:0.84rem;">${state.feedback.source === 'ai' ? '🤖 Tutor IA Gramatical' : '🧭 Revisor Morfológico Offline'}</strong>
+              ${Object.keys(reviewErrors).length ? `<button type="button" class="st-btn secondary st-xs" onclick="MorphologyStudio.clearReviewHighlights()" title="Quitar borde de aviso sin cambiar tus marcas">✕ Quitar avisos</button>` : ''}
+            </div>
             <div style="font-size:0.82rem;white-space:pre-line;margin-bottom:8px;">${esc(state.feedback.summary)}</div>
             ${(state.feedback.items || []).map(it => `<div class="st-fb-item ${esc(it.level || 'tip')}">${it.level === 'ok' ? '✅' : (it.level === 'warn' ? '⚠️' : '💡')} ${esc(it.message)}</div>`).join('')}
-          ` : `<p style="font-size:0.82rem;opacity:0.85;margin:0;">Pulsa <strong>«✅ Revisar (Offline)»</strong> para verificar la distribución de verbos y sustantivos del pasaje.</p>`}
+          ` : `<p style="font-size:0.82rem;opacity:0.85;margin:0;">Marca algunas palabras con el pincel elegido y pulsa <strong>«✅ Revisar (Offline)»</strong> o <strong>«🧩 Completar pincel»</strong> para detectar aciertos, faltantes y posibles errores.</p>`}
         </div>
       `;
     }
@@ -1160,7 +1325,8 @@ window.MorphologyStudio = (function () {
             onclick="MorphologyStudio.showAllBrushes()" title="Ver los 9 colores y todo el Registro Vivo juntos">👁️ Ver todos${mpTotalCount > 0 ? ` (${mpTotalCount})` : ''}</button>
         </div>
         <div class="st-ribbon-auto-group">
-          <button type="button" class="st-brush-pill st-auto-color" onclick="MorphologyStudio.autoColorPassage(false, false)" title="Identificar y colorear automáticamente las 9 categorías gramaticales (100% offline)">${window.EBIIcons ? EBIIcons.svg('wand', 13) : ''} Auto-colorear Gramática</button>
+          <button type="button" class="st-brush-pill st-complete-step" onclick="MorphologyStudio.completeCurrentBrushOffline()" title="Completar solo las palabras faltantes del pincel actual respetando tus marcas y resaltando posibles errores para tu revisión manual">🧩 Completar ${activeBrushId && activeBrushId !== 'eraser' ? esc(getCatMeta(activeBrushId)?.short || 'pincel') : 'faltantes'}</button>
+          <button type="button" class="st-brush-pill st-auto-color" onclick="MorphologyStudio.autoColorPassage(false, false)" title="Identificar y colorear automáticamente las 9 categorías gramaticales (100% offline)">${window.EBIIcons ? EBIIcons.svg('wand', 13) : ''} Auto-colorear Todo</button>
           <button type="button" class="st-brush-pill" onclick="MorphologyStudio.clearAllColors()" title="Limpiar todos los colores">${window.EBIIcons ? EBIIcons.svg('trash', 13) : ''}</button>
         </div>
       </div>
@@ -1279,6 +1445,8 @@ window.MorphologyStudio = (function () {
     pullFromPassageBar,
     startFromCustomText,
     autoColorPassage,
+    completeCurrentBrushOffline,
+    clearReviewHighlights,
     toggleWordColor,
     clearAllColors,
     onWordClick,

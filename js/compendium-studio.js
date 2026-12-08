@@ -72,6 +72,13 @@ window.CompendiumStudio = (function () {
       .replace(/'/g, '&#39;');
   }
 
+  function renderRich(s) {
+    if (window.EBIRichNotes && typeof window.EBIRichNotes.renderMarkdownHtml === 'function') {
+      return window.EBIRichNotes.renderMarkdownHtml(s);
+    }
+    return esc(s);
+  }
+
   function uid(p) {
     return (p || 'pt') + '_' + Math.random().toString(36).slice(2, 9);
   }
@@ -633,7 +640,7 @@ window.CompendiumStudio = (function () {
           ${coreIssue ? `<div style="margin-bottom:5px;font-size:12.8px;"><strong>🎯 Asunto Central (Markup):</strong> ${esc(coreIssue)}</div>` : ''}
           ${mainIdea ? `<div style="margin-bottom:5px;font-size:12.8px;"><strong>📐 Idea Principal (Fraseo DIALS):</strong> ${esc(mainIdea)}</div>` : ''}
           ${arcMain ? `<div style="margin-bottom:5px;font-size:12.8px;"><strong>🏹 Punto Principal del Argumento (Arcing):</strong> ${esc(arcMain)}</div>` : ''}
-          ${mpNote ? `<div style="margin-bottom:5px;font-size:12.8px;"><strong>🎨 Síntesis Gramatical (Morfología):</strong> ${esc(mpNote)}</div>` : ''}
+          ${mpNote ? `<div style="margin-bottom:5px;font-size:12.8px;"><strong>🎨 Síntesis Gramatical (Morfología):</strong><div style="margin-top:3px;">${renderRich(mpNote)}</div></div>` : ''}
           ${dgNote ? `<div style="font-size:12.8px;"><strong>🔬 Síntesis Sintáctica (Diagramming):</strong> ${esc(dgNote)}</div>` : ''}
         </div>
       `);
@@ -715,7 +722,7 @@ window.CompendiumStudio = (function () {
               const cat = f.category ? ` <em>[${esc(f.category)}]</em>` : '';
               return `<div style="font-size:12px;margin-top:3px;">• <strong>[v.${esc(f.verse)}] ${esc(tm ? tm.label : f.tagId)}</strong>${cat}: «${esc(f.text)}»${pair}${f.note ? ` — ${esc(f.note)}` : ''}</div>`;
             }).join('')}
-            ${lNote ? `<div style="font-size:11.8px;color:#475569;margin-top:4px;"><em>Cuaderno:</em> ${esc(lNote)}</div>` : ''}
+            ${lNote ? `<div style="font-size:11.8px;color:#475569;margin-top:4px;"><em>Cuaderno:</em> ${renderRich(lNote)}</div>` : ''}
           </div>
         `;
       }).filter(Boolean).join('');
@@ -801,7 +808,7 @@ window.CompendiumStudio = (function () {
         <div class="cp-pdf-block" style="border:1.5px solid #fde68a;background:#fffbeb;border-radius:10px;padding:13px 16px;margin-bottom:14px;">
           ${state.include.paraphrase && state.paraphrase.trim() ? `
             <h2 style="margin:0 0 6px;font-size:14.5px;color:#92400e;">✍️ Mi Paráfrasis Personal</h2>
-            <p style="margin:0 0 10px;font-size:13px;line-height:1.65;white-space:pre-wrap;">${esc(state.paraphrase.trim())}</p>
+            <div style="margin:0 0 10px;font-size:13px;line-height:1.65;">${renderRich(state.paraphrase.trim())}</div>
           ` : ''}
           ${state.include.savor && (state.savor.head || state.savor.heart || state.savor.hands) ? `
             <h2 style="margin:0 0 6px;font-size:14.5px;color:#92400e;">🔥 Saborear (Savor)</h2>
@@ -830,11 +837,11 @@ window.CompendiumStudio = (function () {
           ` : ''}
           ${state.include.myBible && state.myBibleNotes.trim() ? `
             <h2 style="margin:10px 0 5px;font-size:14px;color:#166534;">📖 Notas Permanentes para My Bible</h2>
-            <div style="font-size:12.5px;white-space:pre-wrap;line-height:1.6;">${esc(state.myBibleNotes.trim())}</div>
+            <div style="font-size:12.5px;line-height:1.6;">${renderRich(state.myBibleNotes.trim())}</div>
           ` : ''}
           ${state.generalNotes.trim() ? `
             <h2 style="margin:10px 0 5px;font-size:13.5px;color:#334155;">📝 Notas Adicionales / Comentarios</h2>
-            <div style="font-size:12.2px;white-space:pre-wrap;line-height:1.6;">${esc(state.generalNotes.trim())}</div>
+            <div style="font-size:12.2px;line-height:1.6;">${renderRich(state.generalNotes.trim())}</div>
           ` : ''}
         </div>
       `);
@@ -1050,7 +1057,7 @@ window.CompendiumStudio = (function () {
             ${live.mp.manualNotes.map(m => `<div style="margin-top:3px;">• [v.${esc(m.verse)}] <strong>«${esc(m.word)}»</strong>: ${esc(m.note)}</div>`).join('')}
           </div>
         ` : ''}
-        ${mpNote ? `<div class="cp-synth-note"><strong>Síntesis Gramatical:</strong> ${esc(mpNote)}</div>` : ''}
+        ${mpNote ? `<div class="cp-synth-note"><strong>Síntesis Gramatical:</strong><div style="margin-top:4px;">${renderRich(mpNote)}</div></div>` : ''}
       `;
     }
 
@@ -1085,7 +1092,7 @@ window.CompendiumStudio = (function () {
                 const cat = f.category ? ` <em>[${esc(f.category)}]</em>` : '';
                 return `<div class="cp-row-line">• <strong>[v.${esc(f.verse)}] ${esc(tm ? tm.label : f.tagId)}</strong>${cat}: «${esc(f.text)}»${pair}${f.note ? ` — ${esc(f.note)}` : ''}</div>`;
               }).join('')}
-              ${lNote ? `<div class="cp-row-line" style="opacity:0.82;"><em>Cuaderno:</em> ${esc(lNote)}</div>` : ''}
+              ${lNote ? `<div class="cp-row-line" style="opacity:0.82;"><em>Cuaderno:</em> ${renderRich(lNote)}</div>` : ''}
             </div>`;
           }).filter(Boolean).join('') || '<div class="cp-empty">Hay palabras subrayadas en Markup; abre el Paso 2 para completar notas.</div>'}
         </div>

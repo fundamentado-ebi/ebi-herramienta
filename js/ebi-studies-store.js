@@ -7,6 +7,8 @@
 // ============================================================================
 window.EBIStudiesStore = (function () {
   const GH_LOCAL_CFG_KEY = 'ebi_github_studies_cfg_v1';
+  const PROVISIONAL_KEY = 'ebi_provisional_snapshots_v1';
+  const MAX_PROVISIONAL = 18;
   const DEFAULT_CFG = {
     repo: 'fundamentado-ebi/ebi-herramienta',
     branch: 'main',
@@ -43,6 +45,8 @@ window.EBIStudiesStore = (function () {
     loading: false,
     error: ''
   };
+
+  let provisionalModalOpen = false;
 
   function esc(s) {
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -837,6 +841,254 @@ window.EBIStudiesStore = (function () {
   // ==========================================================================
   // LIMPIADOR GLOBAL DE MESA DE TRABAJO (MÓDULO ACTUAL O TODA LA MESA)
   // ==========================================================================
+  // ==========================================================================
+  // GUARDADO PROVISIONAL EN NAVEGADOR + RESPALDO AUTOMÁTICO PRE-BORRADO
+  // ==========================================================================
+  function loadProvisionalList() {
+    try {
+      const raw = localStorage.getItem(PROVISIONAL_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+
+  function persistProvisionalList(list) {
+    let cur = list.slice(0, MAX_PROVISIONAL);
+    while (cur.length > 0) {
+      try {
+        localStorage.setItem(PROVISIONAL_KEY, JSON.stringify(cur));
+        updateProvisionalBadge();
+        return true;
+      } catch (e) {
+        const autoIdx = cur.map(x => x.kind !== 'manual').lastIndexOf(true);
+        if (autoIdx > 0) cur.splice(autoIdx, 1);
+        else if (cur.length > 1) cur.pop();
+        else {
+          try {
+            if (cur[0]?.data?.pizarra?.verses) {
+              cur[0].data.pizarra.verses = cur[0].data.pizarra.verses.map(v => Object.assign({}, v, { drawData: null }));
+            }
+            localStorage.setItem(PROVISIONAL_KEY, JSON.stringify(cur));
+            updateProvisionalBadge();
+            return true;
+          } catch (e2) {
+            return false;
+          }
+        }
+      }
+    }
+    try { localStorage.setItem(PROVISIONAL_KEY, '[]'); } catch (e) {}
+    updateProvisionalBadge();
+    return false;
+  }
+
+  function summarizePackData(d) {
+    if (!d) return '';
+    const parts = [];
+    if (d.morphology && d.morphology.wordColors && Object.keys(d.morphology.wordColors).length) {
+      parts.push(`Morfología (${Object.keys(d.morphology.wordColors).length})`);
+    }
+    if (d.markup && ((d.markup.marks && Object.keys(d.markup.marks).length) || (d.markup.findings && d.markup.findings.length))) {
+      parts.push(`Markup (${(d.markup.findings && d.markup.findings.length) || Object.keys(d.markup.marks || {}).length})`);
+    }
+    if (d.phrasing && Array.isArray(d.phrasing.lines) && d.phrasing.lines.length) {
+      parts.push(`DIALS (${d.phrasing.lines.length} lín.)`);
+    }
+    if (d.arcing && Array.isArray(d.arcing.arcs) && d.arcing.arcs.length) {
+      parts.push(`Arcing (${d.arcing.arcs.length} arcos)`);
+    }
+    if (d.diagramming && Array.isArray(d.diagramming.nodes) && d.diagramming.nodes.length) {
+      parts.push(`Diagram (${d.diagramming.nodes.length})`);
+    }
+    if (d.compendium && (d.compendium.paraphrase || (d.compendium.outline && d.compendium.outline.length) || d.compendium.myBibleNotes)) {
+      parts.push('Compendio');
+    }
+    if (d.pizarra && Array.isArray(d.pizarra.verses) && d.pizarra.verses.length) {
+      parts.push(`Pizarra (${d.pizarra.verses.length})`);
+    }
+    return parts.join(' · ') || 'Borrador activo';
+  }
+
+  function hasAnyActiveWork(d) {
+    if (!d) return false;
+    return Boolean(
+      (d.morphology && ((d.morphology.wordColors && Object.keys(d.morphology.wordColors).length) || (d.morphology.summaryNote && d.morphology.summaryNote.trim()))) ||
+      (d.markup && ((d.markup.marks && Object.keys(d.markup.marks).length) || (d.markup.findings && d.markup.findings.length) || (d.markup.questions && d.markup.questions.length))) ||
+      (d.phrasing && Array.isArray(d.phrasing.lines) && d.phrasing.lines.length > 0 && d.phrasing.rawText) ||
+      (d.arcing && Array.isArray(d.arcing.propositions) && d.arcing.propositions.length > 0 && d.arcing.rawText) ||
+      (d.diagramming && Array.isArray(d.diagramming.nodes) && d.diagramming.nodes.length > 0) ||
+      (d.compendium && (d.compendium.paraphrase || d.compendium.myBibleNotes || (d.compendium.outline && d.compendium.outline.length))) ||
+      (d.pizarra && Array.isArray(d.pizarra.verses) && d.pizarra.verses.length > 0)
+    );
+  }
+
+  function createProvisionalSnapshot(kind, customLabel) {
+    const snap = captureModuleSnapshot('packs');
+    if (kind !== 'manual' && !hasAnyActiveWork(snap.data)) return null;
+    const now = new Date();
+    const rec = {
+      id: 'prov_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      kind: kind || 'manual',
+      title: String(customLabel || snap.passageRef || 'Avance de estudio').trim(),
+      passageRef: snap.passageRef || 'Estudio activo',
+      savedAt: now.toLocaleString('es-ES', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }),
+      ts: Date.now(),
+      summary: summarizePackData(snap.data),
+      module: 'packs',
+      data: snap.data
+    };
+    const list = loadProvisionalList();
+    list.unshift(rec);
+    persistProvisionalList(list);
+    return rec;
+  }
+
+  function saveProvisionalSnapshot(askCustomName) {
+    let customLabel = '';
+    if (askCustomName) {
+      const snap = captureModuleSnapshot('packs');
+      const ans = prompt('Etiqueta opcional para este punto de avance en tu navegador:', snap.passageRef || 'Avance de estudio');
+      if (ans === null) return null;
+      customLabel = ans.trim();
+    }
+    const rec = createProvisionalSnapshot('manual', customLabel);
+    if (rec) {
+      const total = loadProvisionalList().length;
+      toast(`📌 Avance provisional guardado en tu navegador (#${total}) — «${rec.title}»`);
+      if (provisionalModalOpen) renderProvisionalModal();
+    }
+    return rec;
+  }
+
+  function restoreProvisionalSnapshot(id) {
+    const list = loadProvisionalList();
+    const rec = list.find(x => x.id === id);
+    if (!rec || !rec.data) return;
+    if (!confirm(`¿Restaurar el avance «${rec.title}» (${rec.savedAt})?\n\n🛡️ Tu estado actual también se guardará antes en el historial por si deseas volver.`)) return;
+    createProvisionalSnapshot('pre-restore', `Antes de restaurar (${rec.passageRef})`);
+    applyStudySnapshot({ module: 'packs', title: rec.title, passageRef: rec.passageRef, data: rec.data }, 'Avances en navegador');
+    closeProvisionalModal();
+  }
+
+  function downloadProvisionalJson(id) {
+    const rec = loadProvisionalList().find(x => x.id === id);
+    if (!rec) return;
+    const slug = sanitizeId(rec.title || rec.passageRef || 'avance');
+    const payload = {
+      schema: 'ebi-study-pack-v1',
+      id: slug,
+      module: 'packs',
+      title: rec.title,
+      passageRef: rec.passageRef,
+      savedAt: rec.savedAt,
+      updatedAt: rec.ts,
+      data: rec.data
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Avance_${slug}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast(`💻 Avance descargado: Avance_${slug}.json`);
+  }
+
+  function deleteProvisionalSnapshot(id) {
+    const next = loadProvisionalList().filter(x => x.id !== id);
+    persistProvisionalList(next);
+    renderProvisionalModal();
+  }
+
+  function updateProvisionalBadge() {
+    const btn = document.getElementById('ebiProvisionalCountBtn');
+    if (!btn) return;
+    const cnt = loadProvisionalList().length;
+    const span = btn.querySelector('.ebi-prov-cnt');
+    if (span) span.textContent = cnt > 0 ? ` (${cnt})` : '';
+    btn.classList.toggle('has-items', cnt > 0);
+  }
+
+  function openProvisionalModal() {
+    provisionalModalOpen = true;
+    renderProvisionalModal();
+  }
+
+  function closeProvisionalModal() {
+    provisionalModalOpen = false;
+    const el = document.getElementById('ebiProvisionalModalRoot');
+    if (el) el.innerHTML = '';
+  }
+
+  function renderProvisionalModal() {
+    if (!provisionalModalOpen) return;
+    let root = document.getElementById('ebiProvisionalModalRoot');
+    if (!root) {
+      root = document.createElement('div');
+      root.id = 'ebiProvisionalModalRoot';
+      document.body.appendChild(root);
+    }
+    const list = loadProvisionalList();
+    const kindMeta = {
+      manual: { icon: '📌', badge: 'Avance manual', cls: 'manual' },
+      'pre-clear-module': { icon: '🛡️', badge: 'Auto pre-borrado', cls: 'safety' },
+      'pre-clear-all': { icon: '🛡️', badge: 'Auto pre-borrado', cls: 'safety' },
+      'pre-restore': { icon: '🔄', badge: 'Auto pre-restaurar', cls: 'safety' }
+    };
+
+    root.innerHTML = `
+      <div class="st-modal-backdrop" style="z-index:10060;" onclick="if(event.target===this) EBIStudiesStore.closeProvisionalModal();">
+        <div class="st-modal" style="max-width:740px;width:94vw;max-height:85vh;display:flex;flex-direction:column;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
+            <div>
+              <h3 style="margin:0;">🕒 Avances Provisionales y Recuperación (Este Navegador)</h3>
+              <div style="font-size:0.79rem;opacity:0.84;margin-top:3px;">
+                Guarda puntos de avance mientras estudias. Además, cada vez que pulsas <strong>Borrar módulo</strong> o <strong>Borrar toda la Mesa</strong>, se crea un respaldo automático aquí por si fue un accidente.
+              </div>
+            </div>
+            <button type="button" class="st-btn secondary st-xs" onclick="EBIStudiesStore.closeProvisionalModal()">✕ Cerrar</button>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;padding:10px;border-radius:10px;background:var(--fs-surface-alt,#f8fafc);border:1px solid var(--fs-border,#cbd5e1);">
+            <button type="button" class="st-btn primary st-sm" onclick="EBIStudiesStore.saveProvisionalSnapshot(false)">📌 Guardar avance ahora</button>
+            <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.saveProvisionalSnapshot(true)">🏷️ Guardar avance con nombre…</button>
+            <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.exportPackToDisk('packs')">💻 Exportar todo a PC (.json)</button>
+          </div>
+
+          <div style="flex:1;overflow-y:auto;border:1px solid var(--fs-border,#cbd5e1);border-radius:10px;min-height:170px;">
+            ${list.length === 0 ? `
+              <div style="padding:28px;text-align:center;opacity:0.78;font-size:0.86rem;">
+                Aún no tienes avances provisionales guardados en este navegador.<br>
+                Pulsa <strong>📌 Guardar avance ahora</strong> para crear tu primer punto de recuperación.
+              </div>
+            ` : list.map(it => {
+              const km = kindMeta[it.kind] || kindMeta.manual;
+              return `
+                <div class="ebi-prov-row">
+                  <div style="min-width:0;flex:1;">
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                      <strong>${km.icon} ${esc(it.title)}</strong>
+                      <span class="ebi-prov-pill ${km.cls}">${km.badge}</span>
+                      <span style="font-size:0.74rem;opacity:0.72;">${esc(it.savedAt)}</span>
+                    </div>
+                    <div style="font-size:0.76rem;opacity:0.8;margin-top:3px;">${esc(it.summary)}</div>
+                  </div>
+                  <div style="display:flex;gap:5px;flex-shrink:0;flex-wrap:wrap;">
+                    <button type="button" class="st-btn primary st-xs" onclick="EBIStudiesStore.restoreProvisionalSnapshot('${esc(it.id)}')">↩️ Restaurar</button>
+                    <button type="button" class="st-btn secondary st-xs" onclick="EBIStudiesStore.downloadProvisionalJson('${esc(it.id)}')" title="Descargar este avance a tu PC como .json">💻 .json</button>
+                    <button type="button" class="st-btn secondary st-xs mesa-danger-btn" onclick="EBIStudiesStore.deleteProvisionalSnapshot('${esc(it.id)}')" title="Eliminar este punto del historial">🗑️</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function clearCurrentTab(explicitTabId) {
     const tabId = explicitTabId || getActiveMesaTabId();
     const labelMap = {
@@ -849,13 +1101,15 @@ window.EBIStudiesStore = (function () {
       'mesa-ai': '7. Asistente Exegético IA',
       'mesa-pizarra': 'Pizarra Libre'
     };
-    if (!confirm(`¿Borrar únicamente el módulo «${labelMap[tabId] || tabId}»?\n\n✅ Los demás módulos y tus estudios guardados en GitHub / PC NO se borrarán.`)) return;
+    if (!confirm(`¿Borrar únicamente el módulo «${labelMap[tabId] || tabId}»?\n\n🛡️ Se guardará un respaldo automático en «🕒 Recuperar» por si deseas recuperarlo.\n✅ Los demás módulos y tus estudios guardados en GitHub / PC NO se borrarán.`)) return;
+    createProvisionalSnapshot('pre-clear-module', `Antes de borrar: ${labelMap[tabId] || tabId}`);
     resetSingleModule(tabId);
-    toast(`🧹 Módulo «${labelMap[tabId] || 'Taller'}» borrado y listo para empezar`);
+    toast(`🧹 Módulo «${labelMap[tabId] || 'Taller'}» borrado — respaldo guardado en «🕒 Recuperar»`);
   }
 
   function clearEntireMesa() {
-    if (!confirm('⚠️ ¿Borrar TODA la Mesa de Trabajo activa (Morfología, Markup, Fraseo DIALS, Arcing, Diagramming, Compendio, Asistente IA y Pizarra) para empezar un pasaje desde cero?\n\n✅ Tus archivos guardados en GitHub y en tu PC permanecerán intactos.')) return;
+    if (!confirm('⚠️ ¿Borrar TODA la Mesa de Trabajo activa (Morfología, Markup, Fraseo DIALS, Arcing, Diagramming, Compendio, Asistente IA y Pizarra) para empezar un pasaje desde cero?\n\n🛡️ Se guardará un respaldo automático en «🕒 Recuperar» por si fue un accidente.\n✅ Tus archivos guardados en GitHub y en tu PC permanecerán intactos.')) return;
+    createProvisionalSnapshot('pre-clear-all', 'Antes de borrar TODA la Mesa');
     ['mesa-morfologia', 'mesa-markup', 'mesa-herramientas', 'mesa-arcing', 'mesa-diagramming', 'mesa-compendio', 'mesa-ai', 'mesa-pizarra'].forEach(resetSingleModule);
     try {
       localStorage.removeItem('ebi_shared_passage_v1');
@@ -869,7 +1123,7 @@ window.EBIStudiesStore = (function () {
     const legacyWs = document.querySelector('.interactive-workspace');
     if (legacyWs) legacyWs.innerHTML = '';
     if (typeof window.syncSavorSummaryBox === 'function') window.syncSavorSummaryBox('', null);
-    toast('🗑️ Toda la Mesa de Trabajo fue borrada desde cero');
+    toast('🗑️ Mesa borrada — respaldo automático guardado en «🕒 Recuperar» por si deseas volver');
   }
 
   function resetSingleModule(tabId) {
@@ -1076,7 +1330,7 @@ window.EBIStudiesStore = (function () {
     `;
   }
 
-  document.addEventListener('DOMContentLoaded', () => { detectBackend(); });
+  document.addEventListener('DOMContentLoaded', () => { detectBackend(); updateProvisionalBadge(); });
 
   return {
     detectBackend,
@@ -1096,6 +1350,13 @@ window.EBIStudiesStore = (function () {
     renderConfigPanel,
     setFilter: f => { modalState.filterMod = f; refreshModalList(); },
     setSearch: v => { modalState.search = v || ''; renderModal(); },
+    saveProvisionalSnapshot,
+    openProvisionalModal,
+    closeProvisionalModal,
+    restoreProvisionalSnapshot,
+    downloadProvisionalJson,
+    deleteProvisionalSnapshot,
+    updateProvisionalBadge,
     clearCurrentTab,
     clearEntireMesa
   };
