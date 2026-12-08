@@ -17,7 +17,30 @@ window.MarkupStudio = (function () {
   let returnToStudioFlag = false;
   let undoStack = [];
   let activeTagId = 'att_rep'; // tag activo o 'eraser' o null
+  let brushFilterMode = 'only'; // 'only' | 'all'
   let exportMenuOpen = false;
+
+  function getActiveBrushFilterTag(curLens) {
+    if (brushFilterMode !== 'only' || !curLens || !activeTagId || activeTagId === 'eraser') return null;
+    return (curLens.tags || []).some(t => t.id === activeTagId) ? activeTagId : null;
+  }
+
+  function getQuestionTagId(q) {
+    if (!q) return '';
+    if (q.tagId) return q.tagId;
+    if (q.qType === '¿Qué significa?') return 'q_def';
+    if (q.qType === '¿Por qué / Cómo?') return 'q_why';
+    if (q.qType === '¿Quién / Cuándo / Dónde?') return 'q_who';
+    return '';
+  }
+
+  function getTagCountForLens(lens, tagId) {
+    if (!lens || !tagId) return 0;
+    if (lens.id === 'questions') {
+      return (state.questions || []).filter(q => getQuestionTagId(q) === tagId).length;
+    }
+    return (state.findings || []).filter(f => f.lensId === lens.id && f.tagId === tagId).length;
+  }
   let aiBusy = false;
   let exportBusy = false;
   let ctxState = null; // { x, y, vIdx, wIdx, verse, word }
@@ -414,6 +437,7 @@ window.MarkupStudio = (function () {
       if (existing) {
         existing.spanKey = sp.spanKey;
         existing.spanCoords = sp.spanCoords;
+        existing.tagId = sp.tagId;
         existing.verse = sp.verse;
         existing.word = sp.text;
         existing.qType = existing.userEdited ? existing.qType : qType;
@@ -423,6 +447,7 @@ window.MarkupStudio = (function () {
           id: uid('q_'),
           spanKey: sp.spanKey,
           spanCoords: sp.spanCoords,
+          tagId: sp.tagId,
           userEdited: false,
           verse: sp.verse,
           word: sp.text,
@@ -1629,25 +1654,34 @@ window.MarkupStudio = (function () {
 
     const lens = MK.getLensByNum(state.currentStep);
     if (!lens) return '';
+    const filterTagId = getActiveBrushFilterTag(lens);
+    const isShowingAll = !filterTagId;
+    const totalLensCount = lens.id === 'questions'
+      ? (state.questions || []).length
+      : (state.findings || []).filter(f => f.lensId === lens.id).length;
     return `
       <div class="st-ribbon mk-ribbon">
         <div class="st-ribbon-group">
           <span class="st-ribbon-label" style="color:${lens.color};">${lens.icon} Pinceles · ${esc(lens.shortTitle)}</span>
           ${lens.tags.map(t => {
             const isAct = activeTagId === t.id;
+            const cnt = getTagCountForLens(lens, t.id);
             const glyph = strokeBadgeGlyph(t.strokeStyle);
             return `
               <button type="button" class="st-brush-pill mk-brush-pill ${isAct ? 'active' : ''}"
                 style="${isAct ? `background:${t.color};color:#fff;border-color:${t.color};` : `border-color:${t.color}88;`}"
-                onclick="MarkupStudio.selectBrush('${t.id}')" title="Clic o Shift+Clic en el pasaje para marcar como ${esc(t.label)}">
-                <span class="st-brush-dot" style="background:${t.color};"></span>${t.icon} ${esc(t.label)}
+                onclick="MarkupStudio.selectBrush('${t.id}')" title="Clic para marcar y ver solo ${esc(t.label)} en el texto y en el registro inferior">
+                <span class="st-brush-dot" style="background:${t.color};"></span>${t.icon} ${esc(t.label)}${cnt > 0 ? `<span style="font-size:0.67rem;font-weight:800;margin-left:3px;padding:0 5px;border-radius:99px;background:${isAct ? 'rgba(255,255,255,0.24)' : `${t.color}22`};">${cnt}</span>` : ''}
                 <span class="mk-brush-stroke-hint" style="${isAct ? 'color:rgba(255,255,255,0.9);' : `color:${t.color};`}">${glyph}</span>
               </button>
             `;
           }).join('')}
           <span class="st-ribbon-sep"></span>
           <button type="button" class="st-brush-pill ${activeTagId === 'eraser' ? 'active eraser' : ''}" onclick="MarkupStudio.selectBrush('eraser')" title="Quitar marca de este lente en una palabra">🧹</button>
-          ${activeTagId ? `<button type="button" class="st-brush-pill" onclick="MarkupStudio.selectBrush(null)" title="Soltar pincel (modo lectura)">✋</button>` : ''}
+          ${activeTagId ? `<button type="button" class="st-brush-pill" onclick="MarkupStudio.selectBrush(null)" title="Soltar pincel y ver todos">✋</button>` : ''}
+          <button type="button" class="st-brush-pill ${isShowingAll ? 'active' : ''}"
+            style="${isShowingAll ? 'background:var(--fs-primary);color:#fff;border-color:var(--fs-primary);' : ''}"
+            onclick="MarkupStudio.showAllBrushes()" title="Ver todas las marcas y hallazgos de este lente juntos">👁️ Ver todos${totalLensCount > 0 ? ` (${totalLensCount})` : ''}</button>
         </div>
         <div class="st-ribbon-auto-group">
           <button type="button" class="st-brush-pill st-auto-color" onclick="MarkupStudio.applyOfflineAutoScan('${lens.id}', false)" title="Pre-marcar sugerencias de ${esc(lens.name)} con el motor offline">${window.EBIIcons ? EBIIcons.svg('wand', 13) : ''} Pre-marcar este Lente</button>
@@ -1729,7 +1763,10 @@ window.MarkupStudio = (function () {
 
   function renderFindingsRegistry(curLens) {
     if (!curLens || curLens.id === 'questions') return '';
-    const items = (state.findings || []).filter(f => f.lensId === curLens.id);
+    const allLensItems = (state.findings || []).filter(f => f.lensId === curLens.id);
+    const filterTagId = getActiveBrushFilterTag(curLens);
+    const filterTagMeta = filterTagId ? (MK.getTagMeta(filterTagId) || null) : null;
+    const items = filterTagId ? allLensItems.filter(f => f.tagId === filterTagId) : allLensItems;
     const topicCatalog = MK.BIBLICAL_TOPICS_CATALOG || [];
 
     // Resumen superior especializado por lente
@@ -1774,13 +1811,14 @@ window.MarkupStudio = (function () {
       `;
     } else if (curLens.id === 'attention') {
       const counts = {};
-      curLens.tags.forEach(t => { counts[t.id] = items.filter(x => x.tagId === t.id).length; });
+      curLens.tags.forEach(t => { counts[t.id] = allLensItems.filter(x => x.tagId === t.id).length; });
       topSummaryHtml = `
         <div class="mk-subcounts-bar">
           ${curLens.tags.map(t => `
-            <span class="mk-subcount-chip" style="border-color:${t.color}66;color:${t.color};">
+            <button type="button" class="mk-subcount-chip" style="cursor:pointer;background:${filterTagId === t.id ? `${t.color}22` : 'transparent'};border-color:${t.color}${filterTagId === t.id ? '' : '66'};color:${t.color};"
+              onclick="MarkupStudio.selectBrush('${t.id}')" title="Ver solo ${esc(t.label)}">
               <strong>${t.icon} ${esc(t.label)}:</strong> ${counts[t.id] || 0}
-            </span>
+            </button>
           `).join('')}
           ${pairingSourceId ? `
             <span class="mk-pairing-banner">
@@ -1804,8 +1842,9 @@ window.MarkupStudio = (function () {
         ` : ''}
         <div class="mk-subcounts-bar">
           ${curLens.tags.map(t => {
-            const c = items.filter(x => x.tagId === t.id).length;
-            return `<span class="mk-subcount-chip" style="border-color:${t.color}66;color:${t.color};"><strong>${t.icon} ${esc(t.label)}:</strong> ${c}</span>`;
+            const c = allLensItems.filter(x => x.tagId === t.id).length;
+            const isF = filterTagId === t.id;
+            return `<button type="button" class="mk-subcount-chip" style="cursor:pointer;background:${isF ? `${t.color}22` : 'transparent'};border-color:${t.color}${isF ? '' : '66'};color:${t.color};" onclick="MarkupStudio.selectBrush('${t.id}')" title="Ver solo ${esc(t.label)}"><strong>${t.icon} ${esc(t.label)}:</strong> ${c}</button>`;
           }).join('')}
         </div>
       `;
@@ -1822,8 +1861,9 @@ window.MarkupStudio = (function () {
         </datalist>
         <div class="mk-subcounts-bar">
           ${curLens.tags.map(t => {
-            const c = items.filter(x => x.tagId === t.id).length;
-            return `<span class="mk-subcount-chip" style="border-color:${t.color}66;color:${t.color};"><strong>${t.icon} ${esc(t.label)}:</strong> ${c}</span>`;
+            const c = allLensItems.filter(x => x.tagId === t.id).length;
+            const isF = filterTagId === t.id;
+            return `<button type="button" class="mk-subcount-chip" style="cursor:pointer;background:${isF ? `${t.color}22` : 'transparent'};border-color:${t.color}${isF ? '' : '66'};color:${t.color};" onclick="MarkupStudio.selectBrush('${t.id}')" title="Ver solo ${esc(t.label)}"><strong>${t.icon} ${esc(t.label)}:</strong> ${c}</button>`;
           }).join('')}
         </div>
       `;
@@ -1931,20 +1971,26 @@ window.MarkupStudio = (function () {
           <button type="button" class="st-btn secondary st-xs mk-fd-del" onclick="MarkupStudio.deleteFinding('${esc(f.id)}')" title="Eliminar esta fila${f.spanCoords ? ' y su marca en el texto' : ''}">✕</button>
         </div>
       `;
-    }).join('') : `
+    }).join('') : (filterTagMeta && allLensItems.length ? `
+      <div class="mk-empty-registry" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <span>Aún no hay hallazgos marcados con <strong style="color:${filterTagMeta.color};">${filterTagMeta.icon} ${esc(filterTagMeta.label)}</strong> (tienes <strong>${allLensItems.length}</strong> en otros pinceles de este lente).</span>
+        <button type="button" class="st-btn secondary st-xs" onclick="MarkupStudio.showAllBrushes()">👁️ Ver todos (${allLensItems.length})</button>
+      </div>
+    ` : `
       <div class="mk-empty-registry">
         Marca cualquier palabra o frase arriba con los pinceles (o pulsa <strong>🪄 Pre-marcar este Lente</strong>) para que se registre aquí automáticamente, o pulsa <strong>+ Añadir manual</strong> para escribir directamente.
       </div>
-    `;
+    `);
 
     return `
       <div class="st-card mk-registry-card">
         <div class="mk-registry-head">
           <div>
-            <h4 style="margin:0;color:${curLens.color};">📌 Registro Vivo de Hallazgos · ${esc(curLens.shortTitle)} <span class="st-meta-chip" style="margin-left:4px;">${items.length}</span></h4>
-            <div style="font-size:0.76rem;opacity:0.78;margin-top:2px;">Sincronizado automáticamente con tus subrayados en el texto · Todos los campos son editables manualmente.</div>
+            <h4 style="margin:0;color:${curLens.color};">📌 Registro Vivo de Hallazgos · ${esc(curLens.shortTitle)} <span class="st-meta-chip" style="margin-left:4px;">${items.length}${filterTagId && allLensItems.length !== items.length ? ` / ${allLensItems.length}` : ''}</span>${filterTagMeta ? ` <span class="st-meta-chip" style="margin-left:4px;border-color:${filterTagMeta.color}88;color:${filterTagMeta.color};">${filterTagMeta.icon} ${esc(filterTagMeta.label)}</span>` : ''}</h4>
+            <div style="font-size:0.76rem;opacity:0.78;margin-top:2px;">Al elegir un pincel arriba se muestran solo sus marcas y hallazgos · Pulsa <strong>👁️ Ver todos</strong> para ver el lente completo.</div>
           </div>
           <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            ${filterTagId ? `<button type="button" class="st-btn secondary st-xs" onclick="MarkupStudio.showAllBrushes()">👁️ Ver todos (${allLensItems.length})</button>` : ''}
             ${curLens.id === 'attention' ? `
               <button type="button" class="st-btn secondary st-xs" style="border-color:#f43f5e88;color:#f43f5e;" onclick="MarkupStudio.addManualFinding('attention', 'att_contrast')">+ ↔ Contraste</button>
               <button type="button" class="st-btn secondary st-xs" style="border-color:#06b6d488;color:#06b6d4;" onclick="MarkupStudio.addManualFinding('attention', 'att_simile')">+ ≈ Símil</button>
@@ -1963,11 +2009,13 @@ window.MarkupStudio = (function () {
     const isIntegral = state.currentStep === 8;
     const aiReady = getGlobalAiSettings().ready;
 
+    const activeFilterTagId = getActiveBrushFilterTag(curLens);
     const getVisibleMarksAt = (vIdx, wIdx) => {
       const all = state.marks[`${vIdx}:${wIdx}`] || [];
-      return isIntegral
-        ? all.filter(m => state.activeLensToggles[m.lensId])
-        : (curLens ? all.filter(m => m.lensId === curLens.id) : all);
+      if (isIntegral) return all.filter(m => state.activeLensToggles[m.lensId]);
+      if (!curLens) return all;
+      const inLens = all.filter(m => m.lensId === curLens.id);
+      return activeFilterTagId ? inLens.filter(m => m.tagId === activeFilterTagId) : inLens;
     };
 
     let versesHtml = state.verses.map((v, vIdx) => {
@@ -2032,14 +2080,21 @@ window.MarkupStudio = (function () {
     let notebookHtml = '';
     if (curLens && curLens.id === 'questions') {
       const qTypes = ['¿Qué significa?', '¿Por qué / Cómo?', '¿Quién / Cuándo / Dónde?', '¿Qué revela de Dios?'];
+      const qFilterMeta = activeFilterTagId ? (MK.getTagMeta(activeFilterTagId) || null) : null;
+      const visibleQs = activeFilterTagId
+        ? (state.questions || []).filter(q => getQuestionTagId(q) === activeFilterTagId)
+        : (state.questions || []);
       notebookHtml = `
         <div class="st-card mk-notebook">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
             <div>
-              <h4 style="margin:0;color:${curLens.color};">❓ Registro Vivo de Preguntas de Observación (Lente 2) <span class="st-meta-chip">${state.questions.length}</span></h4>
-              <div style="font-size:0.76rem;opacity:0.78;margin-top:2px;">Marca palabras o frases arriba con los 3 pinceles para crear preguntas automáticamente, o escríbelas y edítalas abajo.</div>
+              <h4 style="margin:0;color:${curLens.color};">❓ Registro Vivo de Preguntas de Observación (Lente 2) <span class="st-meta-chip">${visibleQs.length}${activeFilterTagId && state.questions.length !== visibleQs.length ? ` / ${state.questions.length}` : ''}</span>${qFilterMeta ? ` <span class="st-meta-chip" style="margin-left:4px;border-color:${qFilterMeta.color}88;color:${qFilterMeta.color};">${qFilterMeta.icon} ${esc(qFilterMeta.label)}</span>` : ''}</h4>
+              <div style="font-size:0.76rem;opacity:0.78;margin-top:2px;">Al elegir un pincel arriba se muestran solo sus preguntas · Pulsa <strong>👁️ Ver todos</strong> para verlas todas juntas.</div>
             </div>
-            <button type="button" class="st-link-btn" onclick="MarkupStudio.jumpToCourseStep(${curLens.lessonId}, '${curLens.stepNum}')">📖 Ver Lección L${curLens.lessonId} →</button>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              ${activeFilterTagId ? `<button type="button" class="st-btn secondary st-xs" onclick="MarkupStudio.showAllBrushes()">👁️ Ver todos (${state.questions.length})</button>` : ''}
+              <button type="button" class="st-link-btn" onclick="MarkupStudio.jumpToCourseStep(${curLens.lessonId}, '${curLens.stepNum}')">📖 Ver Lección L${curLens.lessonId} →</button>
+            </div>
           </div>
           <div class="mk-q-form">
             <select id="mk-new-q-type" class="st-sel">
@@ -2050,9 +2105,9 @@ window.MarkupStudio = (function () {
               onkeydown="if(event.key==='Enter') MarkupStudio.addQuestion()" />
             <button type="button" class="st-btn primary st-sm" onclick="MarkupStudio.addQuestion()">+ Añadir manual</button>
           </div>
-          ${state.questions.length ? `
+          ${visibleQs.length ? `
             <div class="mk-q-list">
-              ${state.questions.map((q, idx) => `
+              ${visibleQs.map((q, idx) => `
                 <div class="mk-q-item">
                   <div class="mk-q-head">
                     <div class="mk-fd-v-wrap" title="Versículo">
@@ -2074,7 +2129,7 @@ window.MarkupStudio = (function () {
                 </div>
               `).join('')}
             </div>
-          ` : `<div class="mk-empty-registry" style="margin-top:8px;">Haz clic en cualquier palabra arriba con un pincel de pregunta, pulsa <strong>🪄 Pre-marcar este Lente</strong>, o escribe una pregunta manual arriba.</div>`}
+          ` : (qFilterMeta && state.questions.length ? `<div class="mk-empty-registry" style="margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;"><span>No hay preguntas con <strong style="color:${qFilterMeta.color};">${qFilterMeta.icon} ${esc(qFilterMeta.label)}</strong> todavía (tienes <strong>${state.questions.length}</strong> en otros pinceles).</span><button type="button" class="st-btn secondary st-xs" onclick="MarkupStudio.showAllBrushes()">👁️ Ver todos (${state.questions.length})</button></div>` : `<div class="mk-empty-registry" style="margin-top:8px;">Haz clic en cualquier palabra arriba con un pincel de pregunta, pulsa <strong>🪄 Pre-marcar este Lente</strong>, o escribe una pregunta manual arriba.</div>`)}
           <div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--fs-border);">
             <label class="st-lbl" style="font-size:0.78rem;">📝 Notas libres adicionales del Lente 2 (opcional)</label>
             <textarea class="st-input" rows="2" placeholder="Apuntes libres sobre tus preguntas de observación…"
@@ -2549,7 +2604,10 @@ window.MarkupStudio = (function () {
   function goToStep(n) {
     state.currentStep = Math.max(0, Math.min(8, Number(n) || 0));
     const lens = MK.getLensByNum(state.currentStep);
-    if (lens && lens.tags && lens.tags[0]) activeTagId = lens.tags[0].id;
+    if (lens && lens.tags && lens.tags[0]) {
+      activeTagId = lens.tags[0].id;
+      brushFilterMode = 'only';
+    }
     state.feedback = null;
     lastScanNotice = null;
     pairingSourceId = null;
@@ -2596,7 +2654,22 @@ window.MarkupStudio = (function () {
     setMode: m => { state.mode = m; saveStorage(); render(); },
     goToStep,
     setRightTab: t => { state.rightTab = t; saveStorage(); render(); },
-    selectBrush: id => { activeTagId = (activeTagId === id) ? null : id; render(); },
+    selectBrush: id => {
+      if (id && id !== 'eraser') {
+        if (activeTagId === id && brushFilterMode === 'all') {
+          brushFilterMode = 'only';
+        } else if (activeTagId === id && brushFilterMode === 'only') {
+          activeTagId = null;
+        } else {
+          activeTagId = id;
+          brushFilterMode = 'only';
+        }
+      } else {
+        activeTagId = (activeTagId === id) ? null : id;
+      }
+      render();
+    },
+    showAllBrushes: () => { brushFilterMode = 'all'; render(); },
     toggleIntegralLens: (lid, checked) => { state.activeLensToggles[lid] = !!checked; saveStorage(); render(); },
     toggleExportMenu: () => { exportMenuOpen = !exportMenuOpen; render(); },
     closeExportMenu: () => { if (exportMenuOpen) { exportMenuOpen = false; render(); } },
