@@ -1505,7 +1505,7 @@
             if (autoHideEnabled && !manualHidden) setBarsVisibility(false, false);
         });
 
-        function resizeCanvas(restoreDataUrl) {
+        function resizeCanvas(restoreDataUrl, onReady) {
             canvas.style.width = '0px';
             canvas.style.height = '0px';
             const w = Math.max(boardStage.clientWidth, boardStage.scrollWidth);
@@ -1517,8 +1517,16 @@
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             if (restoreDataUrl) {
                 const img = new Image();
-                img.onload = () => ctx.drawImage(img, 0, 0);
+                img.onload = () => {
+                    ctx.drawImage(img, 0, 0);
+                    if (typeof onReady === 'function') onReady();
+                };
+                img.onerror = () => {
+                    if (typeof onReady === 'function') onReady();
+                };
                 img.src = restoreDataUrl;
+            } else if (typeof onReady === 'function') {
+                onReady();
             }
         }
 
@@ -1571,8 +1579,9 @@
             redoStack = [];
 
             requestAnimationFrame(() => {
-                resizeCanvas(v.drawData);
-                setTimeout(() => { undoStack = [canvas.toDataURL()]; }, 60);
+                resizeCanvas(v.drawData, () => {
+                    undoStack = [canvas.toDataURL()];
+                });
             });
         }
 
@@ -2097,14 +2106,32 @@
             },
             loadRawPassage(payload) {
                 if (!payload || !payload.rawText) return false;
-                const ref = payload.ref || 'Pasaje Bíblico';
+                const ref = String(payload.ref || 'Pasaje Bíblico').trim();
                 const bm = payload.bibleMeta || {};
+                const parsedRef = parseBibleRefHeader(ref);
+                const resolvedBook = (bm.bookName ? resolveBookEntry(bm.bookName) : null) || (parsedRef ? parsedRef.book : null);
+                const useVer = (bm.version && BIBLES_CATALOG[bm.version])
+                    ? bm.version
+                    : ((parsedRef && parsedRef.versionTag && BIBLES_CATALOG[parsedRef.versionTag]) ? parsedRef.versionTag : (activeBibleVersion || 'LBLA'));
+                const ch = Number(bm.chapter) || (parsedRef ? parsedRef.chapter : null);
+                const vs = Number(bm.vStart) || (parsedRef ? parsedRef.vStart : null);
+                const ve = Number(bm.vEnd) || vs || (parsedRef ? parsedRef.vEnd : null);
+                const isBib = Boolean(resolvedBook && ch);
                 const block = {
+                    id: makeVerseId(),
                     ref,
+                    version: useVer,
+                    isBiblical: isBib,
+                    canonBookId: resolvedBook ? resolvedBook.id : null,
+                    chapter: ch || null,
+                    vStart: vs || null,
+                    vEnd: ve || null,
+                    verseNum: (isBib && vs && ve === vs) ? String(vs) : '',
+                    layout: bibleLayoutMode,
                     text: String(payload.rawText).trim(),
-                    marks: {},
+                    wordMarks: {},
                     drawData: null,
-                    meta: bm.bookName ? { book: bm.bookName, chapter: bm.chapter || 1, vStart: bm.vStart || 1, vEnd: bm.vEnd || bm.vStart || 1, version: bm.version || activeBibleVersion } : null
+                    meta: resolvedBook ? { book: bm.bookName || resolvedBook.display, chapter: ch || 1, vStart: vs || 1, vEnd: ve || vs || 1, version: useVer } : null
                 };
                 verses = [block];
                 saveState();

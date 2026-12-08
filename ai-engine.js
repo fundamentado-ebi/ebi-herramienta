@@ -415,13 +415,20 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    function isCompendiumAuditPrompt(text) {
+        const s = String(text || '');
+        return /===\s*MI COMPENDIO EXEGÉTICO\s*===/i.test(s) || /ACTÚA COMO MI TUTOR EXEGÉTICO DOCTORAL/i.test(s);
+    }
+
     // Botón: Copiar Prompt (con pasaje + modo elegido, o puro si el cuadro está vacío)
     if (btnCopyPrompt) {
         btnCopyPrompt.addEventListener('click', () => {
             const userText = aiInput.value.trim();
             const modeLabel = getSelectedOutputModeLabel();
             const fullPrompt = userText
-                ? `${getMonsterPrompt()}\n\n=== DATOS DE ENTRADA CONFIRMADOS ===\nMODO DE SALIDA ELEGIDO: ${modeLabel}\nPASAJE BÍBLICO PARA ANALIZAR:\n${userText}\n\n(Ya cuentas con el pasaje y el modo elegidos por el usuario; procede directamente a ejecutar la ETAPA 1 con 100% de exhaustividad).`
+                ? (isCompendiumAuditPrompt(userText)
+                    ? `${getMonsterPrompt()}\n\n=== AUDITORÍA DE COMPENDIO DEL ESTUDIANTE ===\nMODO DE SALIDA ELEGIDO: ${modeLabel}\n\n${userText}`
+                    : `${getMonsterPrompt()}\n\n=== DATOS DE ENTRADA CONFIRMADOS ===\nMODO DE SALIDA ELEGIDO: ${modeLabel}\nPASAJE BÍBLICO PARA ANALIZAR:\n${userText}\n\n(Ya cuentas con el pasaje y el modo elegidos por el usuario; procede directamente a ejecutar la ETAPA 1 con 100% de exhaustividad).`)
                 : getMonsterPrompt();
 
             navigator.clipboard.writeText(fullPrompt).then(() => {
@@ -511,14 +518,13 @@ document.addEventListener('DOMContentLoaded', () => {
             const headerCells = parseCells(rows[0]);
             const isSep = /^[\s|:-]+$/.test(rows[1]);
             const bodyRows = isSep ? rows.slice(2) : rows.slice(1);
-            const thHtml = headerCells.map(c => `<th style="background:#e0e7ff;color:#1e3a8a;padding:6px 9px;border:1px solid #cbd5e1;text-align:left;font-size:0.82rem;">${c}</th>`).join('');
-            const trHtml = bodyRows.map((r, rIdx) => {
+            const thHtml = headerCells.map(c => `<th>${c}</th>`).join('');
+            const trHtml = bodyRows.map((r) => {
                 const cells = parseCells(r);
-                const bg = rIdx % 2 === 1 ? 'background:rgba(148,163,184,0.08);' : '';
-                return `<tr style="${bg}">${cells.map(c => `<td style="padding:5px 9px;border:1px solid #cbd5e1;font-size:0.82rem;vertical-align:top;">${c}</td>`).join('')}</tr>`;
+                return `<tr>${cells.map(c => `<td>${c}</td>`).join('')}</tr>`;
             }).join('');
             const idx = blocks.length;
-            blocks.push(`<div style="overflow-x:auto;margin:10px 0;"><table style="width:100%;border-collapse:collapse;"><thead><tr>${thHtml}</tr></thead><tbody>${trHtml}</tbody></table></div>`);
+            blocks.push(`<div class="ai-md-table-wrap"><table class="ai-md-table"><thead><tr>${thHtml}</tr></thead><tbody>${trHtml}</tbody></table></div>`);
             return `@@CODEBLOCK_${idx}@@\n`;
         });
 
@@ -555,6 +561,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const blob = new Blob([htmlSpa], { type: 'text/html;charset=utf-8' });
                     const url = URL.createObjectURL(blob);
                     window.open(url, '_blank', 'noopener');
+                    setTimeout(() => URL.revokeObjectURL(url), 60000);
                 });
 
                 const btnDownload = document.createElement('button');
@@ -606,6 +613,16 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // Atajo rápido: Ctrl+Enter / Cmd+Enter para enviar análisis desde el cuadro de texto
+    if (aiInput && btnAnalyze) {
+        aiInput.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !btnAnalyze.disabled) {
+                e.preventDefault();
+                btnAnalyze.click();
+            }
+        });
+    }
+
     // Conexión directa con Gemini API
     if (btnAnalyze) {
         btnAnalyze.addEventListener('click', async () => {
@@ -625,9 +642,11 @@ document.addEventListener('DOMContentLoaded', () => {
             aiInput.value = '';
             btnNextStage.style.display = 'none';
 
-            // En el primer turno adjuntamos automáticamente el Modo de Salida seleccionado para arrancar directo en Etapa 1
+            // En el primer turno adjuntamos el Modo de Salida seleccionado; si es una auditoría de Compendio (1–6), respetamos su instrucción original
             const payloadText = chatHistory.length === 0
-                ? `MODO DE SALIDA ELEGIDO: ${getSelectedOutputModeLabel()}\nPASAJE BÍBLICO A ANALIZAR:\n${userText}\n\nArranca directamente con la ETAPA 1 con 100% de exhaustividad.`
+                ? (isCompendiumAuditPrompt(userText)
+                    ? `MODO DE SALIDA ELEGIDO: ${getSelectedOutputModeLabel()}\n\n${userText}`
+                    : `MODO DE SALIDA ELEGIDO: ${getSelectedOutputModeLabel()}\nPASAJE BÍBLICO A ANALIZAR:\n${userText}\n\nArranca directamente con la ETAPA 1 con 100% de exhaustividad.`)
                 : userText;
 
             chatHistory.push({
@@ -685,6 +704,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 } else {
                     addMessage('No hubo respuesta válida.', 'system');
+                    chatHistory.pop();
                 }
             } catch (error) {
                 removeTypingIndicator();

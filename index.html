@@ -60,7 +60,8 @@
         <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-herramientas'); closeQuickJumps();"><span><i data-ebi-icon="indent" data-size="14"></i> 3. Fraseo (DIALS)</span><span>Taller 3</span></button>
         <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-arcing'); closeQuickJumps();"><span><i data-ebi-icon="spline" data-size="14"></i> 4. Arqueo / Arcing (Arcos Curvos)</span><span>Taller 4</span></button>
         <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-diagramming'); closeQuickJumps();"><span><i data-ebi-icon="network" data-size="14"></i> 5. Diagramming (Gramática)</span><span>Taller 5</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-ai'); closeQuickJumps();"><span><i data-ebi-icon="sparkles" data-size="14"></i> 6. Asistente Exegético IA</span><span>Taller 6</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-compendio'); closeQuickJumps();"><span><i data-ebi-icon="book-open" data-size="14"></i> 6. Compendio y Bosquejo (PDF)</span><span>Taller 6</span></button>
+        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-ai'); closeQuickJumps();"><span><i data-ebi-icon="sparkles" data-size="14"></i> 7. Asistente Exegético IA</span><span>Taller 7</span></button>
         <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra'); closeQuickJumps();"><span><i data-ebi-icon="pen-tool" data-size="14"></i> Pizarra Libre (Biblias/PDF)</span><span>Pizarra</span></button>
         <div class="quick-jumps-group-lbl">Cursos Oficiales EQUIP</div>
         <button type="button" class="quick-jump-item" onclick="goToShortcut('pasoMarkup', 'paso1-explicacion-markup'); closeQuickJumps();"><span><i data-ebi-icon="graduation-cap" data-size="14"></i> Curso Markup (11 Lecc. / 7 Lentes)</span><span>Paso 2</span></button>
@@ -102,7 +103,8 @@
                     <button type="button" class="sidebar-sub-btn" data-subtab="mesa-herramientas" onclick="goToShortcut('mesaInteractiva', 'mesa-herramientas')"><i data-ebi-icon="indent" data-size="13"></i> 3. Fraseo DIALS</button>
                     <button type="button" class="sidebar-sub-btn" data-subtab="mesa-arcing" onclick="goToShortcut('mesaInteractiva', 'mesa-arcing')"><i data-ebi-icon="spline" data-size="13"></i> 4. Arqueo / Arcing (Arcos Curvos)</button>
                     <button type="button" class="sidebar-sub-btn" data-subtab="mesa-diagramming" onclick="goToShortcut('mesaInteractiva', 'mesa-diagramming')"><i data-ebi-icon="network" data-size="13"></i> 5. Diagramming (Gramática)</button>
-                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-ai" onclick="goToShortcut('mesaInteractiva', 'mesa-ai')"><i data-ebi-icon="sparkles" data-size="13"></i> 6. Asistente Exegético IA</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-compendio" onclick="goToShortcut('mesaInteractiva', 'mesa-compendio')"><i data-ebi-icon="book-open" data-size="13"></i> 6. Compendio y Bosquejo</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-ai" onclick="goToShortcut('mesaInteractiva', 'mesa-ai')"><i data-ebi-icon="sparkles" data-size="13"></i> 7. Asistente Exegético IA</button>
                     <button type="button" class="sidebar-sub-btn" data-subtab="mesa-pizarra" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra')"><i data-ebi-icon="pen-tool" data-size="13"></i> Pizarra Libre (Biblias/PDF)</button>
                 </div>
             </div>
@@ -244,6 +246,7 @@
                 <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-herramientas')"><i data-ebi-icon="indent" data-size="13"></i> 3. Fraseo (DIALS)</button>
                 <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-arcing')"><i data-ebi-icon="spline" data-size="13"></i> 4. Arcing</button>
                 <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-diagramming')"><i data-ebi-icon="network" data-size="13"></i> 5. Diagramming</button>
+                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-compendio')"><i data-ebi-icon="book-open" data-size="13"></i> 6. Compendio</button>
                 <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra')"><i data-ebi-icon="pen-tool" data-size="13"></i> Pizarra</button>
                 <button type="button" class="shortcut-btn" onclick="openRefDrawer('colores')"><i data-ebi-icon="bookmark" data-size="13"></i> Chuleta de Referencia</button>
             </div>
@@ -285,7 +288,9 @@
                 <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
                     onclick="openSubTab(event, 'mesa-diagramming', 'mesa-tab')"><i data-ebi-icon="network" data-size="14"></i> 5. Diagramming</button>
                 <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
-                    onclick="openSubTab(event, 'mesa-ai', 'mesa-tab')"><i data-ebi-icon="sparkles" data-size="14"></i> 6. Asistente Exegético IA</button>
+                    onclick="openSubTab(event, 'mesa-compendio', 'mesa-tab')"><i data-ebi-icon="book-open" data-size="14"></i> 6. Compendio y Bosquejo</button>
+                <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
+                    onclick="openSubTab(event, 'mesa-ai', 'mesa-tab')"><i data-ebi-icon="sparkles" data-size="14"></i> 7. Asistente Exegético IA</button>
                 <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
                     onclick="openSubTab(event, 'mesa-pizarra', 'mesa-tab')"><i data-ebi-icon="pen-tool" data-size="14"></i> Pizarra Libre (PDF)</button>
             </div>
@@ -392,6 +397,19 @@
                 <button type="button" id="btnPullPrevModulePassage" class="passage-btn-prev" onclick="if(window.EBIWorkspaceBridge) EBIWorkspaceBridge.pullFromPreviousModule()" title="Traer automáticamente el texto bíblico del módulo anterior" style="display:none;">
                     <i data-ebi-icon="arrow-left" data-size="14"></i> <span>Traer del paso anterior</span>
                 </button>
+
+                <select id="ebiSendPassageToSelect" class="passage-select-ctrl" style="max-width:142px;font-weight:700;" aria-label="Enviar pasaje actual a otro módulo" title="Copiar y enviar el pasaje del módulo actual a cualquier otro paso de la Mesa"
+                    onchange="if(this.value && window.EBIWorkspaceBridge){ EBIWorkspaceBridge.sendCurrentPassageTo(this.value); this.value=''; }">
+                    <option value="">↗ Enviar a…</option>
+                    <option value="mesa-morfologia">1. Morfología (9 Colores)</option>
+                    <option value="mesa-markup">2. Estudio Markup (7 Lentes)</option>
+                    <option value="mesa-herramientas">3. Fraseo DIALS</option>
+                    <option value="mesa-arcing">4. Arqueo / Arcing</option>
+                    <option value="mesa-diagramming">5. Diagramming</option>
+                    <option value="mesa-compendio">6. Compendio y Bosquejo</option>
+                    <option value="mesa-ai">7. Asistente Exegético IA</option>
+                    <option value="mesa-pizarra">Pizarra Libre (PDF)</option>
+                </select>
 
                 <button type="button" id="btnOpenBibleGateway" class="passage-btn-bg">
                     <i data-ebi-icon="external-link" data-size="13"></i> <span>BibleGateway</span>
@@ -564,15 +582,21 @@
                 <div id="diagrammingStudioMount"></div>
             </div>
 
-            <!-- PESTAÑA 6: ASISTENTE IA -->
+            <!-- PESTAÑA 6: COMPENDIO MAESTRO Y BOSQUEJO (MY BIBLE + SAVOR + PDF MULTIPÁGINA) -->
+            <div id="mesa-compendio" class="sub-tab-content mesa-tab-content mesaInteractiva-content">
+                <div id="compendiumStudioMount"></div>
+            </div>
+
+            <!-- PESTAÑA 7: ASISTENTE IA -->
             <div id="mesa-ai" class="sub-tab-content mesa-tab-content mesaInteractiva-content">
                 <div id="aiPanel" class="ai-panel" style="margin-top: 0;">
                     <div class="ai-header">
                         <div class="ai-header-title-block">
-                            <div class="st-kicker">Módulo 6 · Asistente Exegético Doctoral · Flujo Oficial 5 Etapas EBI</div>
+                            <div class="st-kicker">Paso 7 · Asistente Exegético Doctoral · Auditoría de tus Pasos 1–6 y Flujo 5 Etapas</div>
                             <h3 style="margin:0;display:flex;align-items:center;gap:8px;"><i data-ebi-icon="sparkles" data-size="18"></i> Asistente Exegético IA</h3>
                         </div>
                         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <button type="button" class="st-btn primary st-sm" onclick="if(window.CompendiumStudio) CompendiumStudio.sendCompendiumToAiAssistant()" title="Traer automáticamente tus hallazgos reales de los Pasos 1–6 (Morfología, Markup, DIALS, Arcing, Diagramming y Bosquejo) para auditarlos con la IA">📥 Traer mi Compendio (1–6)</button>
                             <label for="aiOutputMode" style="font-size:0.78rem;font-weight:700;color:var(--ui-text-muted);">Salida:</label>
                             <select id="aiOutputMode" class="passage-select-ctrl" style="height:32px;font-size:0.79rem;font-weight:700;" title="Elige si deseas respuesta en Markdown directo o como aplicación web SPA HTML interactiva de 5 pestañas">
                                 <option value="TEXTO" selected>Modo Texto (Markdown)</option>
@@ -4532,6 +4556,7 @@
     <script src="./js/pdf-offline-reader.js"></script>
     <script src="./pizarra.js"></script>
     <script src="./script.js"></script>
+    <script src="./js/ebi-cross-module-context.js"></script>
     <script src="./curso-fraseo/data/phrasing-studio.js"></script>
     <script src="./curso-fraseo/data/course-viewer.js"></script>
     <!-- CURSO OFICIAL EQUIP DE MARKUP (11 LECCIONES) + TALLER PRÁCTICO LOS 7 LENTES -->
@@ -4579,6 +4604,8 @@
     <script src="./curso-grammar/data/grammar-knowledge.js"></script>
     <script src="./curso-grammar/data/diagramming-studio.js"></script>
     <script src="./curso-grammar/data/grammar-course-viewer.js"></script>
+    <!-- PASO 6 DE LA MESA: COMPENDIO MAESTRO Y BOSQUEJO (PDF MULTIPÁGINA + MY BIBLE) -->
+    <script src="./js/compendium-studio.js"></script>
     <!-- GESTOR UNIFICADO DE ESTUDIOS (./estudios/ VPS Coolify + Local) Y LIMPIADOR GLOBAL -->
     <script src="./js/ebi-studies-store.js"></script>
     <!-- CONTROLADOR UNIVERSAL DE PANELES PLEGABLES, MODO AUTO Y LIENZO COMPLETO (ZEN) -->

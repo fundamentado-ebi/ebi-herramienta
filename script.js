@@ -169,6 +169,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (tabId === 'mesa-diagramming' && window.DiagrammingStudio && typeof window.DiagrammingStudio.render === 'function') {
             setTimeout(() => window.DiagrammingStudio.render(), 40);
         }
+        if (tabId === 'mesa-compendio' && window.CompendiumStudio && typeof window.CompendiumStudio.render === 'function') {
+            setTimeout(() => window.CompendiumStudio.render(), 30);
+        }
         if (tabId === 'paso4-diagramming' && window.GrammarCourseViewer && typeof window.GrammarCourseViewer.render === 'function') {
             setTimeout(() => window.GrammarCourseViewer.render(), 40);
         }
@@ -498,6 +501,10 @@ document.addEventListener('DOMContentLoaded', () => {
                         } else if (activeTabId === 'mesa-diagramming') {
                             if (window.DiagrammingStudio && typeof window.DiagrammingStudio.loadExternalPassage === 'function') {
                                 window.DiagrammingStudio.loadExternalPassage({ ref: fullRef, rawText: plainVerses, bibleMeta, autoBuild: false });
+                            }
+                        } else if (activeTabId === 'mesa-compendio') {
+                            if (window.CompendiumStudio && typeof window.CompendiumStudio.loadExternalPassage === 'function') {
+                                window.CompendiumStudio.loadExternalPassage({ ref: fullRef, rawText: plainVerses, bibleMeta });
                             }
                         } else if (activeTabId === 'mesa-ai') {
                             syncPassageToAI(bookName, chapter, vStart, vEnd, plainVerses);
@@ -2583,7 +2590,8 @@ const CMD_TARGETS = [
     { label: '📐 3. Fraseo DIALS (9 Tipos de Frases, 27 Relaciones y 19 Genitivos)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-herramientas' },
     { label: '🏹 4. Arqueo / Arcing (Arcos Curvos — Offline e IA)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-arcing' },
     { label: '🔬 5. Diagramming (Gramática Reed-Kellogg / BASDIAG)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-diagramming' },
-    { label: '🧠 6. Asistente Exegético IA (5 Etapas)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-ai' },
+    { label: '📖 6. Compendio y Bosquejo (Expediente Maestro y PDF)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-compendio' },
+    { label: '🧠 7. Asistente Exegético IA (Auditoría y 5 Etapas)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-ai' },
     { label: '🖊️ Pizarra Libre (Biblias, PDF y Dibujo)', tag: 'Taller', step: 'mesaInteractiva', sub: 'mesa-pizarra' },
     { label: '🔍 Búsqueda Gramatical y Referencia', tag: 'Buscador', step: 'herramientaGramatical', sub: '' },
     { label: '🎯 1.1 Fundamentos, Mapa EBI y Observación Básica', tag: 'Paso 1', step: 'paso1', sub: 'paso1-intro' },
@@ -3019,6 +3027,9 @@ window.EBIWorkspaceBridge = (function () {
                 const s = window.DiagrammingStudio.getState();
                 if (s && s.rawText) return { ref: s.passageRef, rawText: s.rawText, bibleMeta: s.bibleMeta || null };
             }
+            if (sourceId === 'compendium') {
+                return getPassageFromSource('markup') || getPassageFromSource('morphology') || getPassageFromSource('phrasing') || getShared();
+            }
         } catch (e) {}
         return null;
     }
@@ -3088,6 +3099,12 @@ window.EBIWorkspaceBridge = (function () {
             }
             if (typeof window.goToShortcut === 'function') window.goToShortcut('mesaInteractiva', 'mesa-diagramming');
             showToast(`🔬 «${ref}» cargado en Diagramming (listo para diagramar)`);
+        } else if (targetTab === 'mesa-compendio') {
+            if (window.CompendiumStudio && typeof window.CompendiumStudio.loadExternalPassage === 'function') {
+                window.CompendiumStudio.loadExternalPassage({ ref, rawText, bibleMeta: bm });
+            }
+            if (typeof window.goToShortcut === 'function') window.goToShortcut('mesaInteractiva', 'mesa-compendio');
+            showToast(`📖 «${ref}» abierto en 6. Compendio y Bosquejo`);
         } else if (targetTab === 'mesa-ai') {
             const aiInput = document.getElementById('aiInput');
             if (aiInput) {
@@ -3129,6 +3146,12 @@ window.EBIWorkspaceBridge = (function () {
             loadTitle: 'Cargar este pasaje independiente en 5. Diagramming (listo para diagramar)',
             prevChain: ['arcing', 'phrasing', 'markup', 'morphology', 'pizarra'],
             prevLabel: 'Traer de Arcing'
+        },
+        'mesa-compendio': {
+            loadLabel: 'Fijar en Compendio',
+            loadTitle: 'Fijar la referencia de este pasaje en 6. Compendio y Bosquejo',
+            prevChain: ['diagramming', 'arcing', 'phrasing', 'markup', 'morphology', 'pizarra'],
+            prevLabel: 'Actualizar Compendio'
         },
         'mesa-ai': {
             loadLabel: 'Cargar a Asistente IA',
@@ -3205,28 +3228,25 @@ window.EBIWorkspaceBridge = (function () {
         showToast(`⬅️ «${foundPayload.ref || 'Pasaje'}» traído desde ${foundFrom}`);
     }
 
-    function renderFlowBar(currentKey) {
-        const ico = (n) => (window.EBIIcons ? window.EBIIcons.svg(n, 13) : '');
-        const steps = [
-            { key: 'morphology', tab: 'mesa-morfologia', icon: 'palette', label: '1. Morfología' },
-            { key: 'markup', tab: 'mesa-markup', icon: 'scan-eye', label: '2. Markup' },
-            { key: 'phrasing', tab: 'mesa-herramientas', icon: 'indent', label: '3. Fraseo DIALS' },
-            { key: 'arcing', tab: 'mesa-arcing', icon: 'spline', label: '4. Arcing' },
-            { key: 'diagramming', tab: 'mesa-diagramming', icon: 'network', label: '5. Diagramming' },
-            { key: 'ai', tab: 'mesa-ai', icon: 'sparkles', label: '6. Asistente IA' },
-            { key: 'pizarra', tab: 'mesa-pizarra', icon: 'pen-tool', label: 'Pizarra' }
-        ];
-        return `
-          <div class="st-flow-bar" role="navigation" aria-label="Flujo continuo del pasaje en la Mesa de Trabajo">
-            <span class="st-flow-lbl">${ico('link')} Llevar este pasaje a:</span>
-            <div class="st-flow-pills">
-              ${steps.map(st => st.key === currentKey
-                ? `<span class="st-flow-pill current">${ico(st.icon)} ${st.label} (Aquí)</span>`
-                : `<button type="button" class="st-flow-pill" onclick="EBIWorkspaceBridge.sendPassage('${st.tab}', '${currentKey}')">${ico(st.icon)} ${st.label} ${ico('arrow-right')}</button>`
-              ).join('')}
-            </div>
-          </div>
-        `;
+    function sendCurrentPassageTo(targetTab) {
+        if (!targetTab) return;
+        const activeTabEl = document.querySelector('.mesa-tab-content.active');
+        const activeTabId = activeTabEl ? activeTabEl.id : 'mesa-morfologia';
+        const tabToSrc = {
+            'mesa-morfologia': 'morphology',
+            'mesa-markup': 'markup',
+            'mesa-herramientas': 'phrasing',
+            'mesa-arcing': 'arcing',
+            'mesa-diagramming': 'diagramming',
+            'mesa-compendio': 'compendium',
+            'mesa-pizarra': 'pizarra'
+        };
+        sendPassage(targetTab, tabToSrc[activeTabId] || 'morphology');
+    }
+
+    function renderFlowBar() {
+        // Reemplazado por el selector compacto "↗ Enviar a…" en la barra superior 📖 PASAJE para evitar menús duplicados
+        return '';
     }
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -3239,6 +3259,7 @@ window.EBIWorkspaceBridge = (function () {
         getShared,
         getPassageFromSource,
         sendPassage,
+        sendCurrentPassageTo,
         syncUniversalBarForTab,
         pullFromPreviousModule,
         renderFlowBar,

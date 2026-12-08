@@ -4320,7 +4320,75 @@ summary:focus-visible {
     }
 }
 
-
-
-
-
+/* === Tablas Markdown del Asistente IA y contrastes en Modo Oscuro === */
+.ai-md-table-wrap {
+    overflow-x: auto;
+    margin: 10px 0;
+    border-radius: var(--r-sm, 8px);
+    border: 1px solid var(--ui-border-strong, #cbd5e1);
+}
+.ai-md-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+    color: var(--ui-text, #1e293b);
+}
+.ai-md-table th {
+    background: #e0e7ff;
+    color: #1e3a8a;
+    padding: 7px 10px;
+    border: 1px solid #cbd5e1;
+    text-align: left;
+    font-weight: 700;
+}
+.ai-md-table td {
+    padding: 6px 10px;
+    border: 1px solid #cbd5e1;
+    vertical-align: top;
+}
+.ai-md-table tbody tr:nth-child(even) {
+    background: rgba(148, 163, 184, 0.09);
+}
+.chat-message code {
+    background: rgba(99, 102, 241, 0.12);
+    color: #3730a3;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-family: var(--ui-font-mono, monospace);
+    font-size: 0.86em;
+}
+body.dark-mode .ai-md-table-wrap {
+    border-color: #334155;
+}
+body.dark-mode .ai-md-table {
+    color: #e2e8f0;
+}
+body.dark-mode .ai-md-table th {
+    background: #1e293b;
+    color: #93c5fd;
+    border-color: #334155;
+}
+body.dark-mode .ai-md-table td {
+    border-color: #334155;
+    background: rgba(15, 23, 42, 0.45);
+}
+body.dark-mode .ai-md-table tbody tr:nth-child(even) td {
+    background: rgba(30, 41, 59, 0.65);
+}
+body.dark-mode .chat-message code {
+    background: rgba(129, 140, 248, 0.22);
+    color: #c7d2fe;
+}
+body.dark-mode .chat-message details summary {
+    color: #93c5fd !important;
+}
+body.dark-mode .mk-scan-toast.ok {
+    background: rgba(20, 83, 45, 0.42);
+    border-color: rgba(74, 222, 128, 0.45);
+    color: #dcfce7;
+}
+body.dark-mode .mk-scan-toast.info {
+    background: rgba(30, 58, 138, 0.42);
+    border-color: rgba(96, 165, 250, 0.45);
+    color: #dbeafe;
+}

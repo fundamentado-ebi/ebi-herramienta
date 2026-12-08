@@ -31,7 +31,7 @@ const DEFAULT_GH_BRANCH = (process.env.GITHUB_BRANCH || 'main').trim();
 const DEFAULT_GH_FOLDER = (process.env.GITHUB_FOLDER || 'estudios').trim().replace(/^\/+|\/+$/g, '');
 const ENV_GH_TOKEN = (process.env.GITHUB_TOKEN || '').trim();
 
-const ALLOWED_MODULES = new Set(['packs', 'morphology', 'markup', 'phrasing', 'arcing', 'diagramming', 'pizarra']);
+const ALLOWED_MODULES = new Set(['packs', 'morphology', 'markup', 'phrasing', 'arcing', 'diagramming', 'compendium', 'pizarra']);
 const loginAttempts = new Map();
 
 const MIME_TYPES = {
@@ -103,7 +103,11 @@ function parseCookies(req) {
   const raw = String(req.headers.cookie || '');
   raw.split(';').forEach(part => {
     const idx = part.indexOf('=');
-    if (idx > 0) out[part.slice(0, idx).trim()] = decodeURIComponent(part.slice(idx + 1).trim());
+    if (idx > 0) {
+      const k = part.slice(0, idx).trim();
+      const v = part.slice(idx + 1).trim();
+      try { out[k] = decodeURIComponent(v); } catch (e) { out[k] = v; }
+    }
   });
   return out;
 }
@@ -226,6 +230,9 @@ function githubApiRequest(method, apiPath, token, bodyObj) {
         resolve({ status: res.statusCode, data: parsed, raw: data });
       });
     });
+    req.setTimeout(20000, () => {
+      req.destroy(new Error('Tiempo de espera agotado conectando con GitHub (20 s).'));
+    });
     req.on('error', reject);
     if (body) req.write(body);
     req.end();
@@ -236,6 +243,16 @@ function encodeGitHubPath(p) {
   return String(p || '').split('/').filter(Boolean).map(encodeURIComponent).join('/');
 }
 
+function isValidGithubStudyPath(targetPath, folder) {
+  const cleanFolder = String(folder || 'estudios').replace(/^\/+|\/+$/g, '');
+  const raw = String(targetPath || '').trim();
+  if (!raw || raw.includes('\\') || raw.includes('..') || raw.startsWith('/')) return false;
+  const segments = raw.split('/').filter(Boolean);
+  if (segments.some(seg => seg === '.' || seg === '..')) return false;
+  const normalized = segments.join('/');
+  return normalized.startsWith(cleanFolder + '/') && normalized.toLowerCase().endsWith('.json');
+}
+
 async function listStudiesFromGithub(ghCfg, moduleFilter) {
   const mods = (!moduleFilter || moduleFilter === 'all')
     ? Array.from(ALLOWED_MODULES)
@@ -243,17 +260,32 @@ async function listStudiesFromGithub(ghCfg, moduleFilter) {
   const items = [];
   const branchQ = `?ref=${encodeURIComponent(ghCfg.branch)}`;
 
-  // 1. Buscar también archivos .json en subcarpetas de módulos
-  for (const mod of mods) {
+  // 1. Consultar subcarpetas de módulos y raíz de estudios/ en paralelo
+  const tasks = mods.map(mod => {
     const relPath = `${ghCfg.folder}/${mod}`;
-    const res = await githubApiRequest('GET', `/repos/${ghCfg.repo}/contents/${encodeGitHubPath(relPath)}${branchQ}`, ghCfg.token);
+    return githubApiRequest('GET', `/repos/${ghCfg.repo}/contents/${encodeGitHubPath(relPath)}${branchQ}`, ghCfg.token)
+      .then(res => ({ mod, res }))
+      .catch(() => ({ mod, res: { status: 0, data: null } }));
+  });
+  const includeRoot = (!moduleFilter || moduleFilter === 'all' || moduleFilter === 'packs');
+  if (includeRoot) {
+    tasks.push(
+      githubApiRequest('GET', `/repos/${ghCfg.repo}/contents/${encodeGitHubPath(ghCfg.folder)}${branchQ}`, ghCfg.token)
+        .then(res => ({ mod: '__root__', res }))
+        .catch(() => ({ mod: '__root__', res: { status: 0, data: null } }))
+    );
+  }
+
+  const results = await Promise.all(tasks);
+  results.forEach(({ mod, res }) => {
     if (res.status === 200 && Array.isArray(res.data)) {
       res.data.forEach(entry => {
-        if (entry.type === 'file' && entry.name.endsWith('.json')) {
+        const isRoot = mod === '__root__';
+        if (entry.type === 'file' && entry.name.endsWith('.json') && (!isRoot || !entry.name.startsWith('.'))) {
           const baseName = entry.name.replace(/\.json$/i, '');
           items.push({
             id: baseName,
-            module: mod,
+            module: isRoot ? 'packs' : mod,
             title: baseName.replace(/_/g, ' '),
             passageRef: '',
             fileName: entry.name,
@@ -265,29 +297,7 @@ async function listStudiesFromGithub(ghCfg, moduleFilter) {
         }
       });
     }
-  }
-  // 2. Si filtramos 'all' o 'packs', también revisar archivos .json sueltos en la raíz de estudios/
-  if (!moduleFilter || moduleFilter === 'all' || moduleFilter === 'packs') {
-    const rootRes = await githubApiRequest('GET', `/repos/${ghCfg.repo}/contents/${encodeGitHubPath(ghCfg.folder)}${branchQ}`, ghCfg.token);
-    if (rootRes.status === 200 && Array.isArray(rootRes.data)) {
-      rootRes.data.forEach(entry => {
-        if (entry.type === 'file' && entry.name.endsWith('.json') && !entry.name.startsWith('.')) {
-          const baseName = entry.name.replace(/\.json$/i, '');
-          items.push({
-            id: baseName,
-            module: 'packs',
-            title: baseName.replace(/_/g, ' '),
-            passageRef: '',
-            fileName: entry.name,
-            path: entry.path,
-            sha: entry.sha,
-            sizeBytes: entry.size,
-            htmlUrl: entry.html_url || ''
-          });
-        }
-      });
-    }
-  }
+  });
   items.sort((a, b) => String(b.fileName).localeCompare(String(a.fileName)));
   return items;
 }
@@ -468,6 +478,9 @@ async function handleGithubAndStudiesApi(req, res, urlObj) {
     const mod = urlObj.searchParams.get('module') || 'packs';
     const id = sanitizeId(urlObj.searchParams.get('id') || '');
     const targetPath = filePath || `${ghCfg.folder}/${ALLOWED_MODULES.has(mod) ? mod : 'packs'}/${id}.json`;
+    if (!isValidGithubStudyPath(targetPath, ghCfg.folder)) {
+      return sendJson(res, 400, { ok: false, error: 'Ruta de estudio no permitida.' });
+    }
     try {
       const r = await githubApiRequest('GET', `/repos/${ghCfg.repo}/contents/${encodeGitHubPath(targetPath)}?ref=${encodeURIComponent(ghCfg.branch)}`, ghCfg.token);
       if (r.status !== 200 || !r.data || !r.data.content) {
@@ -534,6 +547,9 @@ async function handleGithubAndStudiesApi(req, res, urlObj) {
     const mod = urlObj.searchParams.get('module') || 'packs';
     const id = sanitizeId(urlObj.searchParams.get('id') || '');
     const targetPath = filePath || `${ghCfg.folder}/${ALLOWED_MODULES.has(mod) ? mod : 'packs'}/${id}.json`;
+    if (!isValidGithubStudyPath(targetPath, ghCfg.folder)) {
+      return sendJson(res, 400, { ok: false, error: 'Ruta de estudio no permitida.' });
+    }
     try {
       const cur = await githubApiRequest('GET', `/repos/${ghCfg.repo}/contents/${encodeGitHubPath(targetPath)}?ref=${encodeURIComponent(ghCfg.branch)}`, ghCfg.token);
       if (cur.status !== 200 || !cur.data || !cur.data.sha) {
@@ -560,19 +576,33 @@ function serveStatic(req, res, urlObj) {
   if (reqPath === '/' || reqPath === '') reqPath = '/index.html';
 
   const lower = reqPath.toLowerCase();
-  if (lower === '/server.js' || lower === '/dockerfile' || lower.startsWith('/.') || lower.includes('/.') || lower === '/estudios' || lower.startsWith('/estudios/')) {
+  if (
+    lower === '/server.js' ||
+    lower === '/dockerfile' ||
+    lower.endsWith('.zip') ||
+    lower.startsWith('/.') ||
+    lower.includes('/.') ||
+    lower === '/estudios' ||
+    lower.startsWith('/estudios/')
+  ) {
     res.writeHead(403); res.end('Forbidden'); return;
   }
 
   const fullPath = path.resolve(ROOT_DIR, '.' + reqPath);
-  if (!fullPath.startsWith(ROOT_DIR)) { res.writeHead(403); res.end('Forbidden'); return; }
+  if (fullPath !== ROOT_DIR && !fullPath.startsWith(ROOT_DIR + path.sep)) {
+    res.writeHead(403); res.end('Forbidden'); return;
+  }
 
   fs.stat(fullPath, (err, stat) => {
     if (err || !stat.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('404 Not Found'); return; }
     const ext = path.extname(fullPath).toLowerCase();
+    const isBibleAsset = lower.startsWith('/biblias/');
+    const cacheHeader = (ext === '.html' || ext === '.css' || (ext === '.js' && !isBibleAsset))
+      ? 'no-cache'
+      : 'public, max-age=86400';
     res.writeHead(200, {
       'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-      'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=3600'
+      'Cache-Control': cacheHeader
     });
     fs.createReadStream(fullPath).pipe(res);
   });
