@@ -361,6 +361,15 @@ window.PhrasingStudio = (function () {
       ? Engine.autoDraftOffline(state.verses)
       : state.verses.map((v, i) => Engine.makeLine('v_' + (i + 1), v.verse, v.text));
     state.lines.forEach(ensureWordMarks);
+    if (window.EBICrossContext && typeof window.EBICrossContext.syncMorphologyToPhrasingLines === 'function') {
+      const syncRes = window.EBICrossContext.syncMorphologyToPhrasingLines(state.lines, state.passageRef, state.rawText);
+      if (syncRes && syncRes.active && (syncRes.syncedColors > 0 || syncRes.syncedNotes > 0)) {
+        lastAutoNotice = {
+          tone: 'ok',
+          text: `🔗 Conectado con 1. Morfología: ${syncRes.syncedColors} etiqueta(s) cromáticas y ${syncRes.syncedNotes} nota(s) heredadas en memoria (activa «🎨 Morfología» en Vista para verlas sobre las palabras).`
+        };
+      }
+    }
     state.savor = { mainIdea: '', head: '', heart: '', hands: '' };
     state.walkthroughNotes = null;
     state.feedback = null;
@@ -457,6 +466,15 @@ window.PhrasingStudio = (function () {
         state.currentPass = 1;
       }
       state.lines.forEach(ensureWordMarks);
+      if (window.EBICrossContext && typeof window.EBICrossContext.syncMorphologyToPhrasingLines === 'function') {
+        const syncRes = window.EBICrossContext.syncMorphologyToPhrasingLines(state.lines, state.passageRef, state.rawText);
+        if (syncRes && syncRes.active && (syncRes.syncedColors > 0 || syncRes.syncedNotes > 0)) {
+          lastAutoNotice = {
+            tone: 'ok',
+            text: `🔗 Conectado con 1. Morfología: ${syncRes.syncedColors} etiqueta(s) cromáticas y ${syncRes.syncedNotes} nota(s) heredadas en memoria (activa «🎨 Morfología» en Vista para verlas sobre las palabras).`
+          };
+        }
+      }
       state.activeVerse = state.pacing === 'verse' && state.verses.length > 1 ? state.verses[0].verse : 'all';
       state.selectedLineId = state.lines[0] ? state.lines[0].id : null;
       state.feedback = null;
@@ -499,6 +517,15 @@ window.PhrasingStudio = (function () {
       ? Engine.autoDraftOffline(state.verses)
       : state.verses.map((v, i) => Engine.makeLine('v_' + (i + 1), v.verse, v.text));
     state.lines.forEach(ensureWordMarks);
+    if (window.EBICrossContext && typeof window.EBICrossContext.syncMorphologyToPhrasingLines === 'function') {
+      const syncRes = window.EBICrossContext.syncMorphologyToPhrasingLines(state.lines, state.passageRef, state.rawText);
+      if (syncRes && syncRes.active && (syncRes.syncedColors > 0 || syncRes.syncedNotes > 0)) {
+        lastAutoNotice = {
+          tone: 'ok',
+          text: `🔗 Conectado con 1. Morfología: ${syncRes.syncedColors} etiqueta(s) cromáticas y ${syncRes.syncedNotes} nota(s) heredadas en memoria (activa «🎨 Morfología» en Vista para verlas sobre las palabras).`
+        };
+      }
+    }
     state.savor = { mainIdea: '', head: '', heart: '', hands: '' };
     state.walkthroughNotes = null;
     state.feedback = null;
@@ -1034,6 +1061,24 @@ window.PhrasingStudio = (function () {
   function dismissAutoNotice() {
     lastAutoNotice = null;
     render();
+  }
+
+  function syncFromMorphology() {
+    if (!window.EBICrossContext || typeof window.EBICrossContext.syncMorphologyToPhrasingLines !== 'function') return 0;
+    const res = window.EBICrossContext.syncMorphologyToPhrasingLines(state.lines, state.passageRef, state.rawText);
+    if (!res || !res.active) {
+      lastAutoNotice = { tone: 'warn', text: 'No hay palabras coloreadas en 1. Morfología para este mismo pasaje todavía.' };
+      render();
+      return 0;
+    }
+    if (state.lenses) state.lenses.grammar = true;
+    lastAutoNotice = {
+      tone: 'ok',
+      text: `🎨 Sincronizado con 1. Morfología: ${res.syncedColors} color(es) y ${res.syncedNotes} nota(s) aplicados a tus frases actuales.`
+    };
+    saveStorage();
+    render();
+    return res.syncedColors;
   }
 
   function autoColorLines(scope, overwrite) {
@@ -2064,6 +2109,7 @@ window.PhrasingStudio = (function () {
     const lenses = state.lenses || { grammar: false, notes: true, structure: true };
     const selLn = state.lines.find(l => l.id === state.selectedLineId) || null;
     const hasWordColors = state.lines.some(ln => ln.wordMarks && Object.values(ln.wordMarks).some(m => m && m.color));
+    const hasUpstreamMorph = Boolean(window.EBICrossContext?.getMorphologyContext?.(state.passageRef, state.rawText));
     return `
       <div class="st-ribbon">
         <div class="st-ribbon-group st-ribbon-brushes">
@@ -2088,7 +2134,8 @@ window.PhrasingStudio = (function () {
         </div>
         <div class="st-ribbon-group st-lenses-inline" title="Clic derecho en cualquier palabra → Strong, Interlineal, Gramática o Nota Exegética">
           <span class="st-ribbon-label">Vista</span>
-          ${hasWordColors ? `<label class="st-switch ${lenses.grammar ? 'on' : ''}" title="Mostrar colores morfológicos previos"><input type="checkbox" ${lenses.grammar ? 'checked' : ''} onchange="PhrasingStudio.toggleLens('grammar', this.checked)" /> 🎨 Morfología</label>` : ''}
+          ${hasWordColors ? `<label class="st-switch ${lenses.grammar ? 'on' : ''}" title="Mostrar colores morfológicos heredados de 1. Morfología"><input type="checkbox" ${lenses.grammar ? 'checked' : ''} onchange="PhrasingStudio.toggleLens('grammar', this.checked)" /> 🎨 Morfología</label>` : ''}
+          ${hasUpstreamMorph ? `<button type="button" class="st-brush-pill" onclick="PhrasingStudio.syncFromMorphology()" title="Actualizar colores y notas desde 1. Morfología sobre tus frases actuales">🔄 Paso 1</button>` : ''}
           <label class="st-switch ${lenses.notes ? 'on' : ''}"><input type="checkbox" ${lenses.notes ? 'checked' : ''} onchange="PhrasingStudio.toggleLens('notes', this.checked)" /> 📝 Notas</label>
           <label class="st-switch ${lenses.structure ? 'on' : ''}"><input type="checkbox" ${lenses.structure ? 'checked' : ''} onchange="PhrasingStudio.toggleLens('structure', this.checked)" /> 📐 Estructura</label>
         </div>
@@ -3216,6 +3263,23 @@ window.PhrasingStudio = (function () {
             ` : ''}
 
             ${selLn.note ? `<div class="st-note-chip">👨‍🏫 <strong>Nota:</strong> ${esc(selLn.note)}</div>` : ''}
+            ${(() => {
+              const mkCtx = window.EBICrossContext?.getMarkupHintsForLine?.(selLn.verse, selLn.text, state.passageRef, state.rawText);
+              if (!mkCtx || !mkCtx.hits || !mkCtx.hits.length) return '';
+              return `
+                <div class="st-side-box" style="margin:8px 0;padding:8px 10px;border-left:3px solid #2563eb;">
+                  <div style="font-size:0.76rem;font-weight:800;color:#1d4ed8;margin-bottom:5px;">🔭 Hallazgos de 2. Markup en esta frase (${mkCtx.hits.length})</div>
+                  ${mkCtx.hits.slice(0, 4).map(h => `
+                    <div style="font-size:0.77rem;margin-bottom:4px;line-height:1.4;">
+                      <span style="color:${esc(h.color)};font-weight:700;">${h.icon} ${esc(h.label)}:</span> «${esc(h.text)}»${h.note ? ` — <em>${esc(h.note)}</em>` : ''}
+                      ${h.suggestedRel && selLn.type !== 'Genitive' && selLn.type !== 'Relative' && selLn.rel !== h.suggestedRel.id ? `
+                        <button type="button" class="st-link-btn" style="margin-left:4px;" onclick="PhrasingStudio.assignRelationFromPanel('${esc(selLn.id)}', 'core', '${esc(h.suggestedRel.id)}')">→ ${esc(h.suggestedRel.es)}</button>
+                      ` : ''}
+                    </div>
+                  `).join('')}
+                </div>
+              `;
+            })()}
             ${pt ? `
               <div class="st-diag-ref">
                 <strong>Tipo actual: ${esc(pt.es)}</strong> — ${esc(pt.shortDesc)}<br>
@@ -3707,6 +3771,7 @@ window.PhrasingStudio = (function () {
     autoSplitAndIdentifyAll,
     clearAllPhraseTypes,
     dismissAutoNotice,
+    syncFromMorphology,
     autoColorLines,
     toggleExportMenu: () => { exportMenuOpen = !exportMenuOpen; render(); },
     closeExportMenu: () => { if (exportMenuOpen) { exportMenuOpen = false; render(); } },

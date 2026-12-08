@@ -2420,3 +2420,184 @@ body.dark-mode .ebi-reh-badge {
 .st-workspace .ebi-btm-card.is-auto-mode.is-collapsed {
   border-style: dashed;
 }
+
+
+/* ==========================================================================
+   PASO 6: COMPENDIO MAESTRO Y BOSQUEJO (MY BIBLE & SAVOR)
+   ========================================================================== */
+.cp-progress-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.cp-prog-pill {
+  border: 1px solid var(--fs-border);
+  background: var(--fs-surface-alt);
+  color: var(--fs-muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.cp-prog-pill.done {
+  border-color: #16a34a66;
+  background: rgba(22, 163, 74, 0.1);
+  color: #15803d;
+}
+body.dark-mode .cp-prog-pill.done {
+  color: #86efac;
+  background: rgba(22, 163, 74, 0.18);
+}
+.cp-prog-pill:hover {
+  border-color: var(--fs-primary);
+  color: var(--fs-primary);
+}
+
+.cp-coherence-card {
+  margin-bottom: 14px;
+  border-color: #93c5fd !important;
+  background: linear-gradient(180deg, rgba(59, 130, 246, 0.05), var(--fs-surface)) !important;
+}
+.cp-coherence-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+.cp-coh-box {
+  background: var(--fs-surface);
+  border: 1px solid var(--fs-border);
+  border-radius: 9px;
+  padding: 9px 11px;
+}
+.cp-coh-lbl {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--fs-primary);
+  margin-bottom: 4px;
+}
+.cp-coh-val {
+  font-size: 0.83rem;
+  line-height: 1.45;
+  color: var(--fs-ink);
+}
+.cp-coh-val em {
+  opacity: 0.58;
+}
+
+.cp-main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 1080px) {
+  .cp-main-grid { grid-template-columns: 1fr; }
+}
+.cp-col-header {
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--fs-muted);
+  margin-bottom: 8px;
+}
+.cp-digest-card,
+.cp-edit-card {
+  margin-bottom: 12px;
+}
+.cp-digest-card.is-excluded {
+  opacity: 0.58;
+  border-style: dashed;
+}
+.cp-digest-head,
+.cp-edit-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.cp-inc-chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--fs-muted);
+  cursor: pointer;
+}
+.cp-morph-grid,
+.cp-lens-grid,
+.cp-ctx-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+}
+.cp-ctx-pair { margin-bottom: 8px; }
+.cp-mini-card {
+  background: var(--fs-surface-alt);
+  border: 1px solid var(--fs-border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 0.81rem;
+}
+.cp-row-line {
+  font-size: 0.8rem;
+  margin-top: 4px;
+  line-height: 1.45;
+}
+.cp-dials-tree {
+  border: 1px solid var(--fs-border);
+  border-radius: 8px;
+  background: var(--fs-surface-alt);
+  padding: 6px 8px;
+}
+.cp-dials-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  border-bottom: 1px dashed var(--fs-border);
+  font-size: 0.83rem;
+}
+.cp-dials-row:last-child { border-bottom: none; }
+.cp-synth-note {
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: rgba(30, 60, 114, 0.06);
+  font-size: 0.82rem;
+}
+body.dark-mode .cp-synth-note {
+  background: rgba(56, 189, 248, 0.1);
+}
+.cp-svg-preview {
+  border: 1px solid var(--fs-border);
+  border-radius: 8px;
+  padding: 8px;
+  background: #ffffff;
+  overflow-x: auto;
+}
+.cp-outline-item {
+  padding: 9px;
+  border: 1px solid var(--fs-border);
+  border-left: 4px solid #16a34a;
+  border-radius: 8px;
+  background: var(--fs-surface-alt);
+  margin-bottom: 8px;
+}
+.cp-empty {
+  font-size: 0.82rem;
+  color: var(--fs-muted);
+  padding: 10px;
+  border: 1px dashed var(--fs-border);
+  border-radius: 8px;
+  background: var(--fs-surface-alt);
+}
