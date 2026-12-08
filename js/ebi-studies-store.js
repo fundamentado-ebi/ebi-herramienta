@@ -145,10 +145,25 @@ window.EBIStudiesStore = (function () {
     return backend;
   }
 
+  function isAdminAllowed() {
+    if (window.EBIAuthGate && typeof window.EBIAuthGate.isAdminUnlocked === 'function') {
+      return window.EBIAuthGate.isAdminUnlocked();
+    }
+    return true;
+  }
+
   function updateTopbarStatusBadge() {
     const el = document.getElementById('ebiStudiesModeBadge');
+    const ghGroup = document.getElementById('mesaGithubActionGroup');
+    const allowed = isAdminAllowed();
+    if (ghGroup) ghGroup.style.display = allowed ? '' : 'none';
     if (!el) return;
-    const shortRepo = `${backend.repo}/${backend.folder}`;
+    if (!allowed) {
+      el.style.display = 'none';
+      return;
+    }
+    el.style.display = '';
+    const shortRepo = `${backend.repo || DEFAULT_CFG.repo}/${backend.folder || DEFAULT_CFG.folder}`;
     const ghIco = window.EBIIcons ? window.EBIIcons.svg('github', 13) : '';
     el.innerHTML = backend.hasToken ? `${ghIco} <span>${esc(shortRepo)}</span>` : `${ghIco} <span>${esc(shortRepo)} (solo lectura)</span>`;
     el.title = backend.hasToken
@@ -373,7 +388,15 @@ window.EBIStudiesStore = (function () {
   }
 
   async function saveStudy(mod, customTitle) {
-    await detectBackend();
+    if (!isAdminAllowed()) {
+      if (window.EBIAuthGate && typeof window.EBIAuthGate.openAdminUnlockModal === 'function') {
+        window.EBIAuthGate.openAdminUnlockModal(() => saveStudy(mod, customTitle));
+      } else {
+        alert('El guardado en GitHub es exclusivo del Administrador. Usa «💻 Guardar en PC (.json)».');
+      }
+      return null;
+    }
+    await detectBackend(true);
     if (!backend.hasToken) {
       if (confirm(`Para guardar estudios en GitHub (${backend.repo}/${backend.folder}) necesitas configurar tu GitHub Token.\n\n¿Ir ahora a «⚙️ Configuración → 💾 Sesión y Data» para ingresarlo?`)) {
         closeModal();
@@ -737,6 +760,21 @@ window.EBIStudiesStore = (function () {
     const mount = document.getElementById('configGithubStudiesMount');
     if (!mount) return;
 
+    if (!isAdminAllowed()) {
+      mount.innerHTML = `
+        <div class="ebi-admin-gate-box">
+          <div class="ebi-admin-gate-icon">🐙</div>
+          <h3>Repositorio de GitHub Reservado al Administrador</h3>
+          <p>
+            El almacenamiento en GitHub está vinculado a la cuenta privada del Administrador.<br>
+            Puedes guardar y abrir todos tus estudios libremente en tu computadora usando <strong>💻 Guardar en PC (.json)</strong> y <strong>📂 Cargar desde PC (.json)</strong> en la barra superior de la Mesa de Trabajo.
+          </p>
+          <button type="button" class="st-btn primary" onclick="if(window.EBIAuthGate) EBIAuthGate.openAdminUnlockModal()">🔓 Desbloquear como Administrador</button>
+        </div>
+      `;
+      return;
+    }
+
     mount.innerHTML = `
       <div class="config-panel-card glass-card" style="grid-column: 1 / -1;">
         <div class="config-panel-header">
@@ -841,7 +879,7 @@ window.EBIStudiesStore = (function () {
       } else if (window.MorphologyStudio?.getState) {
         const s = window.MorphologyStudio.getState();
         s.passageRef = 'Sin pasaje cargado'; s.rawText = ''; s.verses = []; s.bibleMeta = null;
-        s.wordColors = {}; s.wordNotes = {}; s.manualEntries = []; s.summaryNote = '';
+        s.wordColors = {}; s.wordNotes = {}; s.manualNotes = []; s.summaryNote = '';
         try { localStorage.setItem('ebi_morphology_studio_v1', JSON.stringify(s)); } catch (e) {}
         window.MorphologyStudio.render();
       }
@@ -936,6 +974,14 @@ window.EBIStudiesStore = (function () {
   }
 
   async function openModal(defaultFilter) {
+    if (!isAdminAllowed()) {
+      if (window.EBIAuthGate && typeof window.EBIAuthGate.openAdminUnlockModal === 'function') {
+        window.EBIAuthGate.openAdminUnlockModal(() => openModal(defaultFilter));
+      } else {
+        alert('El acceso a GitHub es exclusivo del Administrador. Usa «📂 Cargar desde PC (.json)».');
+      }
+      return;
+    }
     modalState.open = true;
     if (defaultFilter) modalState.filterMod = defaultFilter;
     renderModal();
@@ -1034,6 +1080,7 @@ window.EBIStudiesStore = (function () {
 
   return {
     detectBackend,
+    updateTopbarStatusBadge,
     openModal,
     closeModal,
     refreshModalList,

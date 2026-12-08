@@ -18,7 +18,8 @@ window.EBIWorkspacePanels = (function () {
     'markupGuidedStudioMount',
     'phrasingGuidedStudioMount',
     'arcingGuidedStudioMount',
-    'diagrammingStudioMount'
+    'diagrammingStudioMount',
+    'compendiumStudioMount'
   ];
 
   let prefs = {
@@ -35,6 +36,7 @@ window.EBIWorkspacePanels = (function () {
   let autoPeekCardKey = null;
   let bottomCloseTimer = null;
   let isApplying = false;
+  let openMoreMenuMountId = null;
   let mountObserver = null;
   let attrObserver = null;
 
@@ -314,41 +316,109 @@ window.EBIWorkspacePanels = (function () {
     const topControls = shell.querySelector('.st-top-controls');
     if (!topControls) return;
 
-    let wrap = topControls.querySelector('.ebi-top-layout-group');
-    if (!wrap) {
-      wrap = document.createElement('div');
-      wrap.className = 'ebi-top-layout-group';
-      wrap.innerHTML = `
-        <button type="button" class="st-btn secondary st-sm ebi-top-side-btn" title="Cambiar modo del panel derecho (📌 Fijo → 👁️ Auto → ✕ Oculto)"></button>
-        <button type="button" class="st-btn secondary st-sm ebi-top-btm-btn" title="Cambiar modo de paneles inferiores (📌 Fijo → 👁️ Auto → ▾ Oculto)"></button>
-        <button type="button" class="st-btn secondary st-sm ebi-top-zen-btn" title="Modo Lienzo Completo (Alt+Z): oculta o restaura paneles laterales e inferiores en 1 clic"></button>
+    shell.classList.add('ebi-compact-header');
+    const hasSideCol = Boolean(shell.querySelector('.st-side-col'));
+    const mountEl = shell.parentElement;
+    const mountId = (mountEl && mountEl.id) || 'studio';
+
+    // Mantener visibles en la barra SOLO lo mínimo esencial: ↶ Deshacer, ⛶ Zen (si hay paneles) y ⋯ Opciones ▾.
+    // Agrupar Exportar, En navegador, Curso, IA, Paneles Lateral/Abajo y Borrar módulo en «⋯ Opciones ▾»
+    // conservando intactos todos los botones originales y sus eventos onclick.
+    let moreWrap = topControls.querySelector('.ebi-more-wrap');
+    if (!moreWrap) {
+      const existingChildren = Array.from(topControls.children);
+
+      if (hasSideCol || hasBottomCards) {
+        const zenBtn = document.createElement('button');
+        zenBtn.type = 'button';
+        zenBtn.className = 'st-btn secondary st-sm ebi-top-zen-btn';
+        zenBtn.title = 'Modo Lienzo Completo (Alt+Z): oculta o restaura paneles laterales e inferiores en 1 clic';
+        zenBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleZenMode();
+        });
+        topControls.appendChild(zenBtn);
+      }
+
+      moreWrap = document.createElement('div');
+      moreWrap.className = 'ebi-more-wrap';
+      moreWrap.innerHTML = `
+        <button type="button" class="st-btn secondary st-sm ebi-more-btn" aria-haspopup="true" aria-expanded="false" title="Exportar, Paneles, Curso, Guardados, IA y Borrar módulo">⋯ Opciones ▾</button>
+        <div class="ebi-more-menu" role="menu">
+          <div class="ebi-more-sec-lbl">Acciones del Módulo</div>
+          <div class="ebi-more-slot-main"></div>
+          <div class="ebi-more-sep ebi-more-layout-sep" style="${(hasSideCol || hasBottomCards) ? '' : 'display:none;'}"></div>
+          <div class="ebi-more-sec-lbl ebi-more-layout-lbl" style="${(hasSideCol || hasBottomCards) ? '' : 'display:none;'}">Diseño de Paneles</div>
+          <div class="ebi-more-slot-layout" style="${(hasSideCol || hasBottomCards) ? '' : 'display:none;'}">
+            <button type="button" class="st-btn secondary st-sm ebi-top-side-btn" title="Cambiar modo del panel derecho (📌 Fijo → 👁️ Auto → ✕ Oculto)"></button>
+            <button type="button" class="st-btn secondary st-sm ebi-top-btm-btn" title="Cambiar modo de paneles inferiores (📌 Fijo → 👁️ Auto → ▾ Oculto)"></button>
+          </div>
+          <div class="ebi-more-sep ebi-more-danger-sep" style="display:none;"></div>
+          <div class="ebi-more-slot-danger"></div>
+        </div>
       `;
-      wrap.querySelector('.ebi-top-side-btn').addEventListener('click', (e) => {
+
+      const mainSlot = moreWrap.querySelector('.ebi-more-slot-main');
+      const dangerSlot = moreWrap.querySelector('.ebi-more-slot-danger');
+      const dangerSep = moreWrap.querySelector('.ebi-more-danger-sep');
+
+      existingChildren.forEach(node => {
+        if (node.classList.contains('st-icon-btn')) {
+          return; // ↶ Deshacer permanece siempre visible a mano
+        }
+        if (node.classList.contains('mesa-danger-btn')) {
+          dangerSlot.appendChild(node);
+          if (dangerSep) dangerSep.style.display = '';
+        } else {
+          mainSlot.appendChild(node);
+        }
+      });
+
+      moreWrap.querySelector('.ebi-top-side-btn').addEventListener('click', (e) => {
         e.stopPropagation();
+        openMoreMenuMountId = mountId;
         cycleSideMode();
       });
-      wrap.querySelector('.ebi-top-btm-btn').addEventListener('click', (e) => {
+      moreWrap.querySelector('.ebi-top-btm-btn').addEventListener('click', (e) => {
         e.stopPropagation();
+        openMoreMenuMountId = mountId;
         cycleBottomMode();
       });
-      wrap.querySelector('.ebi-top-zen-btn').addEventListener('click', (e) => {
+      moreWrap.querySelector('.ebi-more-btn').addEventListener('click', (e) => {
         e.stopPropagation();
-        toggleZenMode();
+        openMoreMenuMountId = (openMoreMenuMountId === mountId) ? null : mountId;
+        syncMoreMenuState(topControls, mountId);
       });
-      topControls.insertBefore(wrap, topControls.firstChild);
+      moreWrap.querySelector('.ebi-more-menu').addEventListener('click', (e) => {
+        e.stopPropagation();
+        // Cerrar el desplegable automáticamente al ejecutar una acción final (manteniéndolo abierto para Exportar ▾ y Paneles)
+        if (e.target.closest('.ebi-more-slot-danger button, .ebi-more-slot-main > button, .ebi-more-menu .st-dropdown-menu button')) {
+          setTimeout(closeAllMoreMenus, 0);
+        }
+      });
+
+      topControls.appendChild(moreWrap);
+    }
+
+    // Si se abrió el submenú Exportar (incluyendo desde el botón Exportar superior),
+    // mantener abierto «⋯ Opciones» para mostrar los formatos de exportación en línea.
+    if (moreWrap.querySelector('.st-dropdown.open')) {
+      openMoreMenuMountId = mountId;
     }
 
     const sMode = effectiveSideMode();
     const bMode = effectiveBottomMode();
-    const sideBtn = wrap.querySelector('.ebi-top-side-btn');
-    const btmBtn = wrap.querySelector('.ebi-top-btm-btn');
-    const zenBtn = wrap.querySelector('.ebi-top-zen-btn');
+    const sideBtn = moreWrap.querySelector('.ebi-top-side-btn');
+    const btmBtn = moreWrap.querySelector('.ebi-top-btm-btn');
+    const zenBtn = topControls.querySelector('.ebi-top-zen-btn');
 
     if (sideBtn) {
+      const nextSideDisp = hasSideCol ? '' : 'none';
+      if (sideBtn.style.display !== nextSideDisp) sideBtn.style.display = nextSideDisp;
       const sideMeta = {
-        pinned: { txt: '📌 Lateral: Fijo', cls: '' },
-        auto:   { txt: '👁️ Lateral: Auto', cls: 'is-auto' },
-        hidden: { txt: '▢ Lateral: Oculto', cls: 'is-compact' }
+        pinned: { txt: '📌 Panel Lateral: Fijo', cls: '' },
+        auto:   { txt: '👁️ Panel Lateral: Auto', cls: 'is-auto' },
+        hidden: { txt: '▢ Panel Lateral: Oculto', cls: 'is-compact' }
       }[sMode];
       setTextIfChanged(sideBtn, sideMeta.txt);
       setClassIfChanged(sideBtn, `st-btn secondary st-sm ebi-top-side-btn ${sideMeta.cls}`.trim());
@@ -358,18 +428,39 @@ window.EBIWorkspacePanels = (function () {
       const nextDisp = hasBottomCards ? '' : 'none';
       if (btmBtn.style.display !== nextDisp) btmBtn.style.display = nextDisp;
       const btmMeta = {
-        pinned:    { txt: '📌 Abajo: Fijo', cls: '' },
-        auto:      { txt: '👁️ Abajo: Auto', cls: 'is-auto' },
-        collapsed: { txt: '▭ Abajo: Oculto', cls: 'is-compact' }
+        pinned:    { txt: '📌 Panel Inferior: Fijo', cls: '' },
+        auto:      { txt: '👁️ Panel Inferior: Auto', cls: 'is-auto' },
+        collapsed: { txt: '▭ Panel Inferior: Oculto', cls: 'is-compact' }
       }[bMode];
       setTextIfChanged(btmBtn, btmMeta.txt);
       setClassIfChanged(btmBtn, `st-btn secondary st-sm ebi-top-btm-btn ${btmMeta.cls}`.trim());
     }
 
     if (zenBtn) {
-      setTextIfChanged(zenBtn, prefs.zenMode ? '⛶ Salir Lienzo Completo' : '⛶ Lienzo Completo');
+      setTextIfChanged(zenBtn, prefs.zenMode ? '⛶ Salir Zen' : '⛶ Lienzo');
       zenBtn.classList.toggle('is-zen-on', prefs.zenMode);
     }
+
+    syncMoreMenuState(topControls, mountId);
+  }
+
+  function syncMoreMenuState(topControls, mountId) {
+    const moreWrap = topControls.querySelector('.ebi-more-wrap');
+    if (!moreWrap) return;
+    const isOpen = openMoreMenuMountId === mountId;
+    moreWrap.classList.toggle('open', isOpen);
+    const btn = moreWrap.querySelector('.ebi-more-btn');
+    if (btn) btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  }
+
+  function closeAllMoreMenus() {
+    if (!openMoreMenuMountId) return;
+    openMoreMenuMountId = null;
+    document.querySelectorAll('.ebi-more-wrap.open').forEach(w => {
+      w.classList.remove('open');
+      const b = w.querySelector('.ebi-more-btn');
+      if (b) b.setAttribute('aria-expanded', 'false');
+    });
   }
 
   function bindCanvasFocusReturn(mainCol) {
@@ -587,9 +678,17 @@ window.EBIWorkspacePanels = (function () {
           ev.preventDefault();
           toggleZenMode();
         }
-      } else if (ev.key === 'Escape' && drawerOpen && effectiveSideMode() !== 'pinned') {
-        drawerOpen = false;
-        syncAllVisibleShells(true);
+      } else if (ev.key === 'Escape') {
+        closeAllMoreMenus();
+        if (drawerOpen && effectiveSideMode() !== 'pinned') {
+          drawerOpen = false;
+          syncAllVisibleShells(true);
+        }
+      }
+    });
+    document.addEventListener('click', (ev) => {
+      if (openMoreMenuMountId && !ev.target.closest('.ebi-more-wrap')) {
+        closeAllMoreMenus();
       }
     });
 
