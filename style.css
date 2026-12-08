@@ -2855,9 +2855,9 @@ body.refined-layout.dark-mode .sub-tab-btn.active {
     box-shadow: var(--shadow-xs);
 }
 
-/* Escala de lectura aplicable a contenido principal */
+/* Interfaz de sección siempre compacta; el escalado A−/A+ se aplica SOLO al texto bíblico (--study-text-size) */
 body.refined-layout .section {
-    font-size: calc(1rem * var(--reading-scale));
+    font-size: 1rem;
     background: var(--ui-surface) !important;
     border: 1px solid var(--ui-border) !important;
     border-left: 3px solid var(--ui-primary) !important;
@@ -4391,4 +4391,320 @@ body.dark-mode .mk-scan-toast.info {
     background: rgba(30, 58, 138, 0.42);
     border-color: rgba(96, 165, 250, 0.45);
     color: #dbeafe;
+}
+
+/* === Modo Administrador Independiente (Claro y Modo Oscuro) === */
+.topbar-action-btn.ebi-admin-pill-active {
+    background: rgba(22, 163, 74, 0.16);
+    border-color: rgba(22, 163, 74, 0.45);
+    color: #15803d;
+    font-weight: 700;
+}
+.topbar-action-btn.ebi-admin-pill-locked {
+    background: rgba(99, 102, 241, 0.12);
+    border-color: rgba(99, 102, 241, 0.35);
+    color: #3730a3;
+    font-weight: 700;
+}
+body.dark-mode .topbar-action-btn.ebi-admin-pill-active {
+    background: rgba(22, 163, 74, 0.25);
+    border-color: rgba(74, 222, 128, 0.5);
+    color: #86efac;
+}
+body.dark-mode .topbar-action-btn.ebi-admin-pill-locked {
+    background: rgba(129, 140, 248, 0.2);
+    border-color: rgba(129, 140, 248, 0.45);
+    color: #c7d2fe;
+}
+.ebi-config-admin-banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+    padding: 11px 15px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    line-height: 1.45;
+    border: 1px solid #cbd5e1;
+}
+.ebi-config-admin-banner.locked {
+    background: rgba(59, 130, 246, 0.08);
+    border-color: rgba(59, 130, 246, 0.35);
+    color: #1e3a8a;
+}
+.ebi-config-admin-banner.unlocked {
+    background: rgba(22, 163, 74, 0.1);
+    border-color: rgba(22, 163, 74, 0.38);
+    color: #14532d;
+}
+body.dark-mode .ebi-config-admin-banner.locked {
+    background: rgba(30, 58, 138, 0.35);
+    border-color: rgba(96, 165, 250, 0.4);
+    color: #dbeafe;
+}
+body.dark-mode .ebi-config-admin-banner.unlocked {
+    background: rgba(20, 83, 45, 0.38);
+    border-color: rgba(74, 222, 128, 0.42);
+    color: #dcfce7;
+}
+.ebi-admin-gate-box {
+    text-align: center;
+    padding: 34px 24px;
+    border-radius: 14px;
+    border: 1.5px dashed var(--ui-border-strong, #cbd5e1);
+    background: var(--ui-surface-subtle, #f8fafc);
+    color: var(--ui-text, #1e293b);
+    margin: 6px 0;
+}
+.ebi-admin-gate-icon {
+    font-size: 2.3rem;
+    margin-bottom: 8px;
+}
+.ebi-admin-gate-box h3 {
+    margin: 0 0 8px;
+    font-size: 1.08rem;
+}
+.ebi-admin-gate-box p {
+    max-width: 580px;
+    margin: 0 auto 16px;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    opacity: 0.88;
+}
+body.dark-mode .ebi-admin-gate-box {
+    background: rgba(15, 23, 42, 0.6);
+    border-color: #334155;
+    color: #e2e8f0;
+}
+.configGeneral-btn.ebi-tab-locked::after {
+    content: ' 🔒';
+    font-size: 0.82em;
+    opacity: 0.85;
+}
+
+/* ============================================================================
+   MEJORAS UX/UI: TAMAÑO DE LETRA SOLO EN VERSOS, CAJÓN ACCESOS ESTILO CONSULTA
+   ============================================================================ */
+:root {
+    --study-text-size: 17px;
+}
+
+/* Control compacto A− / 17px / A+ en la barra superior (estilo Pizarra) */
+.topbar-font-ctrl {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--ui-border-strong, #cbd5e1);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--ui-surface, #ffffff);
+    height: 32px;
+}
+.topbar-font-btn,
+.topbar-font-val {
+    border: none;
+    background: transparent;
+    color: var(--ui-text, #1e293b);
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 0 8px;
+    height: 100%;
+    cursor: pointer;
+    transition: background 0.14s ease, color 0.14s ease;
+    white-space: nowrap;
+}
+.topbar-font-val {
+    font-size: 0.74rem;
+    color: var(--ui-text-muted, #64748b);
+    border-left: 1px solid var(--ui-border, #e2e8f0);
+    border-right: 1px solid var(--ui-border, #e2e8f0);
+    padding: 0 7px;
+    min-width: 42px;
+}
+.topbar-font-btn:hover,
+.topbar-font-val:hover {
+    background: var(--ui-primary-soft, #eff6ff);
+    color: var(--ui-primary, #1e3c72);
+}
+body.dark-mode .topbar-font-ctrl {
+    background: #1e293b;
+    border-color: #334155;
+}
+body.dark-mode .topbar-font-btn,
+body.dark-mode .topbar-font-val {
+    color: #e2e8f0;
+    border-color: #334155;
+}
+body.dark-mode .topbar-font-btn:hover,
+body.dark-mode .topbar-font-val:hover {
+    background: #334155;
+    color: #93c5fd;
+}
+
+/* Tamaño de letra aplicado EXCLUSIVAMENTE al texto bíblico y de estudio (nunca a menús/botones) */
+.mk-verse-text,
+.st-phrase-text,
+.st-exec .st-phrase-text,
+.arc-prop-text,
+.biblical-text,
+.ecv-p,
+.ecv-list,
+.ecv-quote,
+.ecv-callout,
+.cp-dials-row,
+.cp-row-line,
+.chat-message.ai-msg,
+.chat-message.user-msg {
+    font-size: var(--study-text-size, 17px) !important;
+}
+.dg-wb-chip {
+    font-size: calc(var(--study-text-size, 17px) * 0.84) !important;
+}
+.mk-verse-text {
+    line-height: 2.02;
+}
+.st-exec .st-phrase-text,
+.arc-prop-text {
+    line-height: 1.72;
+}
+
+/* Cajón lateral «Accesos Directos» unificado visualmente con «Consulta Rápida» (#refDrawer) */
+.quick-jumps-popover {
+    position: fixed !important;
+    top: var(--topbar-h, 54px) !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 390px !important;
+    max-width: 95vw !important;
+    background: #ffffff !important;
+    border: none !important;
+    border-left: 1px solid #cbd5e1 !important;
+    border-radius: 0 !important;
+    box-shadow: -8px 0 28px rgba(15, 23, 42, 0.16) !important;
+    padding: 0 !important;
+    z-index: 1160 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0 !important;
+    transform: translateX(100%);
+    transition: transform 0.22s ease;
+    pointer-events: none;
+}
+.quick-jumps-popover.open {
+    transform: translateX(0);
+    pointer-events: auto;
+    animation: none !important;
+}
+body.refined-layout.dark-mode .quick-jumps-popover {
+    background: #171c2b !important;
+    border-left-color: #334155 !important;
+    box-shadow: -8px 0 30px rgba(0, 0, 0, 0.55) !important;
+}
+.quick-jumps-body {
+    padding: 12px 14px 20px !important;
+    overflow-y: auto;
+    flex: 1;
+}
+.qj-group {
+    margin-bottom: 14px;
+}
+.qj-group .quick-jumps-group-lbl {
+    margin-top: 2px;
+    margin-bottom: 6px;
+    padding: 4px 8px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #64748b;
+}
+body.refined-layout.dark-mode .qj-group .quick-jumps-group-lbl {
+    color: #94a3b8;
+}
+.quick-jumps-popover .quick-jump-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 11px;
+    margin-bottom: 4px;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    background: #ffffff;
+    color: #1e293b;
+    font-size: 0.84rem;
+    font-weight: 600;
+    transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+}
+.quick-jumps-popover .quick-jump-item:hover {
+    background: #eff6ff;
+    border-color: #93c5fd;
+    color: #1e3a8a;
+}
+body.refined-layout.dark-mode .quick-jumps-popover .quick-jump-item {
+    background: #1e2538;
+    border-color: #2d3748;
+    color: #e2e8f0;
+}
+body.refined-layout.dark-mode .quick-jumps-popover .quick-jump-item:hover {
+    background: #28324a;
+    border-color: #3b82f6;
+    color: #93c5fd;
+}
+.qj-item-main {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    text-align: left;
+    line-height: 1.3;
+}
+.qj-item-main svg {
+    flex-shrink: 0;
+    opacity: 0.85;
+}
+.qj-badge {
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+}
+.qj-badge.accent {
+    background: rgba(37, 99, 235, 0.12);
+    color: #1d4ed8;
+    border-color: rgba(37, 99, 235, 0.28);
+}
+body.refined-layout.dark-mode .qj-badge {
+    background: #0f172a;
+    color: #94a3b8;
+    border-color: #334155;
+}
+body.refined-layout.dark-mode .qj-badge.accent {
+    background: rgba(56, 189, 248, 0.16);
+    color: #7dd3fc;
+    border-color: rgba(56, 189, 248, 0.35);
+}
+
+/* Adelgazar la cabecera superior de Mesa de Trabajo para que los versos suban más */
+body.refined-layout #mesaInteractiva.section {
+    padding: 10px 14px !important;
+}
+#mesaInteractiva .mesa-topbar-row {
+    margin-bottom: 6px !important;
+    padding-bottom: 6px !important;
+}
+#mesaInteractiva .sub-tabs-container {
+    margin-bottom: 6px !important;
+    gap: 4px !important;
+}
+#mesaInteractiva .passage-selector-bar {
+    margin-bottom: 8px !important;
+    padding: 6px 10px !important;
 }

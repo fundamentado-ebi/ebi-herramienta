@@ -1948,19 +1948,33 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // --- Tamaño de texto ---
+    // --- Tamaño de texto (actúa SOLO sobre el texto bíblico/de estudio, como en Pizarra) ---
     const fontSizeSlider = document.getElementById('workspaceFontSize');
     const fontSizeValue  = document.getElementById('fontSizeValue');
-    const savedFontSize  = loadWorkspacePref('workspaceFontSize', 16);
+    let studyTextSizePx = Math.min(30, Math.max(13, parseInt(loadWorkspacePref('workspaceFontSize', 17), 10) || 17));
+    window.applyStudyTextSize = function(px, persist) {
+        const clamped = Math.min(30, Math.max(13, parseInt(px, 10) || 17));
+        studyTextSizePx = clamped;
+        document.documentElement.style.setProperty('--study-text-size', clamped + 'px');
+        document.documentElement.style.setProperty('--workspace-font-size', clamped + 'px');
+        if (wsElement) wsElement.style.fontSize = clamped + 'px';
+        if (fontSizeSlider) fontSizeSlider.value = String(clamped);
+        if (fontSizeValue) fontSizeValue.textContent = String(clamped);
+        const topValBtn = document.getElementById('cycleReadingScaleBtn');
+        if (topValBtn) topValBtn.textContent = clamped + 'px';
+        if (persist !== false) saveWorkspacePref('workspaceFontSize', clamped);
+        requestAnimationFrame(() => {
+            if (window.PhrasingStudio && typeof window.PhrasingStudio.redrawArrows === 'function') window.PhrasingStudio.redrawArrows();
+            if (window.ArcingStudio && typeof window.ArcingStudio.redrawArcs === 'function') window.ArcingStudio.redrawArcs();
+        });
+    };
+    window.stepStudyTextSize = function(delta) {
+        window.applyStudyTextSize(studyTextSizePx + delta, true);
+    };
+    window.applyStudyTextSize(studyTextSizePx, false);
     if (fontSizeSlider) {
-        fontSizeSlider.value = savedFontSize;
-        if (fontSizeValue) fontSizeValue.textContent = savedFontSize;
-        if (wsElement) wsElement.style.fontSize = savedFontSize + 'px';
         fontSizeSlider.addEventListener('input', () => {
-            const sz = fontSizeSlider.value;
-            if (fontSizeValue) fontSizeValue.textContent = sz;
-            if (wsElement) wsElement.style.fontSize = sz + 'px';
-            saveWorkspacePref('workspaceFontSize', sz);
+            window.applyStudyTextSize(fontSizeSlider.value, true);
         });
     }
 
@@ -2455,14 +2469,58 @@ function syncIframeDarkMode(isDark) {
     }
 }
 
+let activeQuickJumpsCat = 'all';
+
+function openQuickJumps() {
+    closeRefDrawer();
+    const pop = document.getElementById('quickJumpsPopover');
+    const bd = document.getElementById('quickJumpsBackdrop');
+    const btn = document.getElementById('quickJumpsBtn');
+    if (pop) pop.classList.add('open');
+    if (bd) bd.classList.add('open');
+    if (btn) btn.setAttribute('aria-expanded', 'true');
+    const sInp = document.getElementById('quickJumpsSearchInput');
+    if (sInp) {
+        sInp.value = '';
+        window.filterQuickJumpsSearch('');
+    }
+}
+
 function closeQuickJumps() {
     const pop = document.getElementById('quickJumpsPopover');
+    const bd = document.getElementById('quickJumpsBackdrop');
     const btn = document.getElementById('quickJumpsBtn');
     if (pop) pop.classList.remove('open');
+    if (bd) bd.classList.remove('open');
     if (btn) btn.setAttribute('aria-expanded', 'false');
 }
 
+window.filterQuickJumpsCat = function (cat, btnEl) {
+    activeQuickJumpsCat = cat || 'all';
+    document.querySelectorAll('#quickJumpsPopover .ref-drawer-tab').forEach(b => {
+        b.classList.toggle('active', b === btnEl || b.getAttribute('data-qjtab') === activeQuickJumpsCat);
+    });
+    const sInp = document.getElementById('quickJumpsSearchInput');
+    window.filterQuickJumpsSearch(sInp ? sInp.value : '');
+};
+
+window.filterQuickJumpsSearch = function (query) {
+    const q = String(query || '').trim().toLowerCase();
+    document.querySelectorAll('#quickJumpsPopover .qj-group').forEach(grp => {
+        const cat = grp.getAttribute('data-qjcat');
+        const catMatch = (activeQuickJumpsCat === 'all' || activeQuickJumpsCat === cat);
+        let visibleCount = 0;
+        grp.querySelectorAll('.quick-jump-item').forEach(item => {
+            const match = catMatch && (!q || (item.textContent || '').toLowerCase().includes(q));
+            item.style.display = match ? '' : 'none';
+            if (match) visibleCount++;
+        });
+        grp.style.display = visibleCount > 0 ? '' : 'none';
+    });
+};
+
 function openRefDrawer(tabKey) {
+    closeQuickJumps();
     document.getElementById('refDrawerBackdrop')?.classList.add('open');
     document.getElementById('refDrawer')?.classList.add('open');
     const sInp = document.getElementById('refDrawerSearchInput');
@@ -2613,7 +2671,7 @@ const CMD_TARGETS = [
     { label: '🔥 7.2 Saborear (Savor: Cabeza, Corazón, Manos)', tag: 'Paso 7', step: 'paso5', sub: 'paso5-savor' },
     { label: '🎤 7.3 Bosquejo y Enseñanza (Notes)', tag: 'Paso 7', step: 'paso5', sub: 'paso5-notes' },
     { label: '📂 Documentos y Formatos (Drive)', tag: 'Utilidad', step: 'documentosSoporte', sub: '' },
-    { label: '⚙️ Configuración Global', tag: 'Utilidad', step: 'configGeneral', sub: 'config-ai' },
+    { label: '⚙️ Configuración Global', tag: 'Utilidad', step: 'configGeneral', sub: 'config-ui' },
     { label: '🔐 Acceso Privado y Contraseña', tag: 'Configuración', step: 'configGeneral', sub: 'config-security' }
 ];
 
@@ -2761,13 +2819,8 @@ document.addEventListener('DOMContentLoaded', function() {
     if (qjBtn && qjPop) {
         qjBtn.addEventListener('click', function(e) {
             e.stopPropagation();
-            const isOpen = qjPop.classList.toggle('open');
-            qjBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-        });
-        document.addEventListener('click', function(e) {
-            if (!qjPop.contains(e.target) && !qjBtn.contains(e.target)) {
-                closeQuickJumps();
-            }
+            if (qjPop.classList.contains('open')) closeQuickJumps();
+            else openQuickJumps();
         });
     }
 
@@ -2775,12 +2828,55 @@ document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('openCmdPaletteBtn')?.addEventListener('click', openCmdPalette);
     document.getElementById('cmdPaletteInput')?.addEventListener('input', function(e) { renderCmdList(e.target.value); });
 
-    const scales = [1, 1.1, 1.2];
-    let scaleIdx = 0;
-    document.getElementById('cycleReadingScaleBtn')?.addEventListener('click', function() {
-        scaleIdx = (scaleIdx + 1) % scales.length;
-        document.documentElement.style.setProperty('--reading-scale', String(scales[scaleIdx]));
+    document.getElementById('btnStudyFontDec')?.addEventListener('click', function() {
+        if (typeof window.stepStudyTextSize === 'function') window.stepStudyTextSize(-2);
     });
+    document.getElementById('btnStudyFontInc')?.addEventListener('click', function() {
+        if (typeof window.stepStudyTextSize === 'function') window.stepStudyTextSize(2);
+    });
+    document.getElementById('cycleReadingScaleBtn')?.addEventListener('click', function() {
+        if (typeof window.applyStudyTextSize === 'function') window.applyStudyTextSize(17, true);
+    });
+
+    // Botón plegable de índice en los 4 Cursos Oficiales EQUIP (lectura a ancho completo)
+    const COURSE_MOUNTS = ['equipCourseRoot', 'markupCourseViewerMount', 'arcingCourseViewerMount', 'grammarCourseViewerMount'];
+    let courseSidebarCollapsed = localStorage.getItem('ebi_course_sidebar_collapsed') === '1';
+    function enhanceCourseViewers() {
+        COURSE_MOUNTS.forEach(id => {
+            const mount = document.getElementById(id);
+            if (!mount) return;
+            const layout = mount.querySelector('.ecv-layout');
+            const header = mount.querySelector('.ecv-step-header');
+            if (!layout || !header) return;
+            layout.classList.toggle('ecv-sidebar-collapsed', courseSidebarCollapsed);
+            let btn = header.querySelector('.ecv-toggle-index-btn');
+            if (!btn) {
+                btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'ecv-btn secondary ecv-toggle-index-btn';
+                btn.addEventListener('click', () => {
+                    courseSidebarCollapsed = !courseSidebarCollapsed;
+                    try { localStorage.setItem('ebi_course_sidebar_collapsed', courseSidebarCollapsed ? '1' : '0'); } catch (e) {}
+                    enhanceCourseViewers();
+                });
+                let actions = header.querySelector('.ecv-step-actions');
+                if (!actions) {
+                    actions = document.createElement('div');
+                    actions.className = 'ecv-step-actions';
+                    header.appendChild(actions);
+                }
+                actions.insertBefore(btn, actions.firstChild);
+            }
+            btn.textContent = courseSidebarCollapsed ? '☰ Mostrar índice' : '◂ Ocultar índice';
+            btn.title = courseSidebarCollapsed ? 'Mostrar barra lateral de lecciones del curso' : 'Ocultar barra lateral de lecciones para leer a ancho completo';
+        });
+    }
+    const courseObs = new MutationObserver(() => enhanceCourseViewers());
+    COURSE_MOUNTS.forEach(id => {
+        const m = document.getElementById(id);
+        if (m) courseObs.observe(m, { childList: true });
+    });
+    setTimeout(enhanceCourseViewers, 200);
 
     document.getElementById('quickDarkModeBtn')?.addEventListener('click', function() {
         const cfgToggle = document.getElementById('darkModeToggle');

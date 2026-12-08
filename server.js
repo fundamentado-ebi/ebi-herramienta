@@ -23,8 +23,15 @@ const DATA_DIR = path.resolve(process.env.EBI_STUDIES_DIR || path.join(ROOT_DIR,
 const AUTH_FILE = path.join(DATA_DIR, '.auth.json');
 const GITHUB_CFG_FILE = path.join(DATA_DIR, '.github.json');
 const INIT_ACCESS_PASSWORD = (process.env.EBI_ACCESS_PASSWORD || '').trim();
+const INIT_ADMIN_PASSWORD = (process.env.EBI_ADMIN_PASSWORD || '').trim();
 const MAX_BODY_BYTES = 16 * 1024 * 1024; // 16 MB
 const SESSION_COOKIE = 'ebi_session';
+const ADMIN_SESSION_COOKIE = 'ebi_admin_session';
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'SAMEORIGIN',
+  'Referrer-Policy': 'no-referrer'
+};
 
 const DEFAULT_GH_REPO = (process.env.GITHUB_REPO || 'fundamentado-ebi/ebi-herramienta').trim();
 const DEFAULT_GH_BRANCH = (process.env.GITHUB_BRANCH || 'main').trim();
@@ -77,20 +84,47 @@ function verifyPasswordScrypt(password, saltHex, expectedHashHex) {
 
 function loadAuthConfig() {
   ensureDir(DATA_DIR);
+  let cfg = null;
+  let existed = false;
   if (fs.existsSync(AUTH_FILE)) {
     try {
       const parsed = JSON.parse(fs.readFileSync(AUTH_FILE, 'utf8'));
-      if (parsed && typeof parsed.enabled === 'boolean' && parsed.secret) return parsed;
+      if (parsed && typeof parsed.enabled === 'boolean' && parsed.secret) {
+        cfg = parsed;
+        existed = true;
+      }
     } catch (e) {}
   }
-  const secret = crypto.randomBytes(32).toString('hex');
-  if (INIT_ACCESS_PASSWORD) {
-    const h = hashPasswordScrypt(INIT_ACCESS_PASSWORD);
-    const cfg = { enabled: true, salt: h.salt, hash: h.hash, secret, epoch: 1, updatedAt: Date.now() };
-    fs.writeFileSync(AUTH_FILE, JSON.stringify(cfg, null, 2), 'utf8');
-    return cfg;
+  let dirty = false;
+  if (!cfg) {
+    cfg = {
+      enabled: false, salt: '', hash: '',
+      secret: crypto.randomBytes(32).toString('hex'),
+      epoch: 1, updatedAt: 0,
+      adminEnabled: false, adminSalt: '', adminHash: '',
+      adminEpoch: 1, adminUpdatedAt: 0
+    };
+  } else {
+    if (typeof cfg.adminEnabled !== 'boolean') { cfg.adminEnabled = false; dirty = true; }
+    if (typeof cfg.adminSalt !== 'string') { cfg.adminSalt = ''; dirty = true; }
+    if (typeof cfg.adminHash !== 'string') { cfg.adminHash = ''; dirty = true; }
+    if (!cfg.adminEpoch) { cfg.adminEpoch = 1; dirty = true; }
+    if (!cfg.adminUpdatedAt) { cfg.adminUpdatedAt = 0; dirty = true; }
   }
-  return { enabled: false, salt: '', hash: '', secret, epoch: 1, updatedAt: 0 };
+  if (!existed && INIT_ACCESS_PASSWORD) {
+    const h = hashPasswordScrypt(INIT_ACCESS_PASSWORD);
+    cfg.enabled = true; cfg.salt = h.salt; cfg.hash = h.hash; cfg.updatedAt = Date.now();
+    dirty = true;
+  }
+  if (INIT_ADMIN_PASSWORD && !cfg.adminEnabled) {
+    const ha = hashPasswordScrypt(INIT_ADMIN_PASSWORD);
+    cfg.adminEnabled = true; cfg.adminSalt = ha.salt; cfg.adminHash = ha.hash; cfg.adminUpdatedAt = Date.now();
+    dirty = true;
+  }
+  if (dirty) {
+    fs.writeFileSync(AUTH_FILE, JSON.stringify(cfg, null, 2), 'utf8');
+  }
+  return cfg;
 }
 
 function saveAuthConfig(cfg) {
@@ -147,6 +181,45 @@ function buildCookieHeader(req, token, remember) {
 function buildClearCookieHeader(req) {
   const isHttps = String(req.headers['x-forwarded-proto'] || '').includes('https');
   const attrs = [`${SESSION_COOKIE}=`, 'Path=/', 'HttpOnly', 'SameSite=Lax', 'Max-Age=0'];
+  if (isHttps) attrs.push('Secure');
+  return attrs.join('; ');
+}
+
+function signAdminToken(cfg, maxAgeSec) {
+  const exp = Date.now() + (maxAgeSec || 43200) * 1000; // máx. 12 h en servidor + cookie de sesión
+  const payload = `adm.${cfg.adminEpoch}.${exp}`;
+  const sig = crypto.createHmac('sha256', cfg.secret).update(payload).digest('hex');
+  return `${payload}.${sig}`;
+}
+
+function isAdminAuthenticated(req, cfg) {
+  if (!cfg.adminEnabled) return true;
+  const tok = parseCookies(req)[ADMIN_SESSION_COOKIE];
+  if (!tok) return false;
+  const parts = tok.split('.');
+  if (parts.length !== 4 || parts[0] !== 'adm') return false;
+  const [, epStr, expStr, sig] = parts;
+  if (Number(epStr) !== Number(cfg.adminEpoch)) return false;
+  if (Date.now() > Number(expStr)) return false;
+  const expectedSig = crypto.createHmac('sha256', cfg.secret).update(`adm.${epStr}.${expStr}`).digest('hex');
+  try {
+    const a = Buffer.from(sig, 'hex');
+    const b = Buffer.from(expectedSig, 'hex');
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  } catch (e) { return false; }
+}
+
+function buildAdminCookieHeader(req, token) {
+  const isHttps = String(req.headers['x-forwarded-proto'] || '').includes('https');
+  // Cookie de sesión sin Max-Age: expira al cerrar el navegador/pestaña
+  const attrs = [`${ADMIN_SESSION_COOKIE}=${encodeURIComponent(token)}`, 'Path=/', 'HttpOnly', 'SameSite=Lax'];
+  if (isHttps) attrs.push('Secure');
+  return attrs.join('; ');
+}
+
+function buildClearAdminCookieHeader(req) {
+  const isHttps = String(req.headers['x-forwarded-proto'] || '').includes('https');
+  const attrs = [`${ADMIN_SESSION_COOKIE}=`, 'Path=/', 'HttpOnly', 'SameSite=Lax', 'Max-Age=0'];
   if (isHttps) attrs.push('Secure');
   return attrs.join('; ');
 }
@@ -314,7 +387,7 @@ function sanitizeId(raw) {
 }
 
 function sendJson(res, status, obj, extraHeaders) {
-  res.writeHead(status, Object.assign({
+  res.writeHead(status, Object.assign({}, SECURITY_HEADERS, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store'
   }, extraHeaders || {}));
@@ -352,40 +425,136 @@ async function handleAuthApi(req, res, urlObj) {
   const cfg = loadAuthConfig();
 
   if (pathname === '/api/auth/status' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, mode: 'server', enabled: Boolean(cfg.enabled), authenticated: isRequestAuthenticated(req, cfg) });
+    const authed = isRequestAuthenticated(req, cfg);
+    return sendJson(res, 200, {
+      ok: true,
+      mode: 'server',
+      enabled: Boolean(cfg.enabled),
+      authenticated: authed,
+      adminEnabled: Boolean(cfg.adminEnabled),
+      adminAuthenticated: authed && isAdminAuthenticated(req, cfg)
+    });
   }
 
   if (pathname === '/api/auth/login' && req.method === 'POST') {
-    const ip = getClientIp(req);
-    const rl = checkRateLimit(ip);
+    const rlKey = 'login:' + getClientIp(req);
+    const rl = checkRateLimit(rlKey);
     if (rl.blocked) return sendJson(res, 429, { ok: false, error: `Demasiados intentos. Espera ${rl.waitSec}s.` });
     try {
       const body = await readJsonBody(req);
       if (!cfg.enabled) return sendJson(res, 200, { ok: true, authenticated: true });
       if (!verifyPasswordScrypt(String(body.password || ''), cfg.salt, cfg.hash)) {
-        recordFailedLogin(ip);
+        recordFailedLogin(rlKey);
         return sendJson(res, 401, { ok: false, error: 'Contraseña incorrecta.' });
       }
-      loginAttempts.delete(ip);
+      loginAttempts.delete(rlKey);
       const remember = body.remember !== false;
       const token = signSessionToken(cfg, remember ? 86400 * 30 : 86400);
-      return sendJson(res, 200, { ok: true, authenticated: true }, { 'Set-Cookie': buildCookieHeader(req, token, remember) });
+      return sendJson(res, 200, {
+        ok: true,
+        authenticated: true,
+        adminEnabled: Boolean(cfg.adminEnabled),
+        adminAuthenticated: isAdminAuthenticated(req, cfg)
+      }, { 'Set-Cookie': buildCookieHeader(req, token, remember) });
     } catch (e) { return sendJson(res, 400, { ok: false, error: e.message }); }
   }
 
   if (pathname === '/api/auth/logout' && req.method === 'POST') {
-    return sendJson(res, 200, { ok: true, authenticated: false }, { 'Set-Cookie': buildClearCookieHeader(req) });
+    return sendJson(res, 200, { ok: true, authenticated: false, adminAuthenticated: false }, {
+      'Set-Cookie': [buildClearCookieHeader(req), buildClearAdminCookieHeader(req)]
+    });
   }
 
-  if (pathname === '/api/auth/change-password' && req.method === 'POST') {
+  // --- SESIÓN DE ADMINISTRADOR (CLAVE INDEPENDIENTE, SOLO SESIÓN DE NAVEGADOR) ---
+  if (pathname === '/api/auth/admin/login' && req.method === 'POST') {
+    if (!isRequestAuthenticated(req, cfg)) {
+      return sendJson(res, 401, { ok: false, error: 'Inicia sesión de acceso primero.' });
+    }
+    const rlKey = 'admin:' + getClientIp(req);
+    const rl = checkRateLimit(rlKey);
+    if (rl.blocked) return sendJson(res, 429, { ok: false, error: `Demasiados intentos de Administrador. Espera ${rl.waitSec}s.` });
     try {
       const body = await readJsonBody(req);
-      if (cfg.enabled) {
-        if (!isRequestAuthenticated(req, cfg)) return sendJson(res, 401, { ok: false, error: 'Debes iniciar sesión primero.' });
+      if (!cfg.adminEnabled) return sendJson(res, 200, { ok: true, adminEnabled: false, adminAuthenticated: true });
+      if (!verifyPasswordScrypt(String(body.password || ''), cfg.adminSalt, cfg.adminHash)) {
+        recordFailedLogin(rlKey);
+        return sendJson(res, 401, { ok: false, error: 'Clave de Administrador incorrecta.' });
+      }
+      loginAttempts.delete(rlKey);
+      const admTok = signAdminToken(cfg, 43200);
+      return sendJson(res, 200, { ok: true, adminEnabled: true, adminAuthenticated: true }, {
+        'Set-Cookie': buildAdminCookieHeader(req, admTok)
+      });
+    } catch (e) { return sendJson(res, 400, { ok: false, error: e.message }); }
+  }
+
+  if (pathname === '/api/auth/admin/logout' && req.method === 'POST') {
+    return sendJson(res, 200, { ok: true, adminEnabled: Boolean(cfg.adminEnabled), adminAuthenticated: !cfg.adminEnabled }, {
+      'Set-Cookie': buildClearAdminCookieHeader(req)
+    });
+  }
+
+  if (pathname === '/api/auth/admin/change-password' && req.method === 'POST') {
+    if (!isRequestAuthenticated(req, cfg)) {
+      return sendJson(res, 401, { ok: false, error: 'Debes iniciar sesión primero.' });
+    }
+    const rlKey = 'admin-chg:' + getClientIp(req);
+    const rl = checkRateLimit(rlKey);
+    if (rl.blocked) return sendJson(res, 429, { ok: false, error: `Demasiados intentos. Espera ${rl.waitSec}s.` });
+    try {
+      const body = await readJsonBody(req);
+      if (cfg.adminEnabled) {
+        if (!isAdminAuthenticated(req, cfg)) {
+          return sendJson(res, 403, { ok: false, error: 'Desbloquea el Modo Administrador primero.', adminRequired: true });
+        }
+        if (!verifyPasswordScrypt(String(body.currentPassword || ''), cfg.adminSalt, cfg.adminHash)) {
+          recordFailedLogin(rlKey);
+          return sendJson(res, 401, { ok: false, error: 'La clave de Administrador actual no es correcta.' });
+        }
+      }
+      loginAttempts.delete(rlKey);
+      if (body.disable === true) {
+        cfg.adminEnabled = false; cfg.adminSalt = ''; cfg.adminHash = '';
+        cfg.adminEpoch = (Number(cfg.adminEpoch) || 1) + 1; cfg.adminUpdatedAt = Date.now();
+        saveAuthConfig(cfg);
+        return sendJson(res, 200, { ok: true, adminEnabled: false, adminAuthenticated: true }, {
+          'Set-Cookie': buildClearAdminCookieHeader(req)
+        });
+      }
+      const newPass = String(body.newPassword || '').trim();
+      if (newPass.length < 4) return sendJson(res, 400, { ok: false, error: 'La clave de Administrador debe tener al menos 4 caracteres.' });
+      const ha = hashPasswordScrypt(newPass);
+      cfg.adminEnabled = true; cfg.adminSalt = ha.salt; cfg.adminHash = ha.hash;
+      cfg.adminEpoch = (Number(cfg.adminEpoch) || 1) + 1; cfg.adminUpdatedAt = Date.now();
+      saveAuthConfig(cfg);
+      const admTok = signAdminToken(cfg, 43200);
+      return sendJson(res, 200, { ok: true, adminEnabled: true, adminAuthenticated: true }, {
+        'Set-Cookie': buildAdminCookieHeader(req, admTok)
+      });
+    } catch (e) { return sendJson(res, 400, { ok: false, error: e.message }); }
+  }
+
+  // --- CAMBIO DE CONTRASEÑA DE ENTRADA (PROTEGIDO POR ADMIN SI ESTÁ ACTIVO) ---
+  if (pathname === '/api/auth/change-password' && req.method === 'POST') {
+    const rlKey = 'acc-chg:' + getClientIp(req);
+    const rl = checkRateLimit(rlKey);
+    if (rl.blocked) return sendJson(res, 429, { ok: false, error: `Demasiados intentos. Espera ${rl.waitSec}s.` });
+    try {
+      const body = await readJsonBody(req);
+      if (!isRequestAuthenticated(req, cfg)) {
+        return sendJson(res, 401, { ok: false, error: 'Debes iniciar sesión primero.' });
+      }
+      if (cfg.adminEnabled) {
+        if (!isAdminAuthenticated(req, cfg)) {
+          return sendJson(res, 403, { ok: false, error: 'Solo el Administrador puede activar, cambiar o desactivar la contraseña de entrada.', adminRequired: true });
+        }
+      } else if (cfg.enabled) {
         if (!verifyPasswordScrypt(String(body.currentPassword || ''), cfg.salt, cfg.hash)) {
+          recordFailedLogin(rlKey);
           return sendJson(res, 401, { ok: false, error: 'La contraseña actual no es correcta.' });
         }
       }
+      loginAttempts.delete(rlKey);
       if (body.disable === true) {
         cfg.enabled = false; cfg.salt = ''; cfg.hash = ''; cfg.epoch = (Number(cfg.epoch) || 1) + 1; cfg.updatedAt = Date.now();
         saveAuthConfig(cfg);
@@ -414,20 +583,32 @@ async function handleGithubAndStudiesApi(req, res, urlObj) {
 
   if (pathname === '/api/estudios/health' && req.method === 'GET') {
     const authed = isRequestAuthenticated(req, authCfg);
+    const isAdmin = authed && isAdminAuthenticated(req, authCfg);
     return sendJson(res, 200, {
       ok: true,
       mode: 'github-server',
-      repo: ghCfg.repo,
-      branch: ghCfg.branch,
-      folder: ghCfg.folder,
-      hasToken: Boolean(ghCfg.token),
+      repo: isAdmin ? ghCfg.repo : '',
+      branch: isAdmin ? ghCfg.branch : '',
+      folder: isAdmin ? ghCfg.folder : '',
+      hasToken: isAdmin ? Boolean(ghCfg.token) : false,
       accessProtected: Boolean(authCfg.enabled),
-      authenticated: authed
+      authenticated: authed,
+      adminProtected: Boolean(authCfg.adminEnabled),
+      adminAuthenticated: isAdmin
     });
   }
 
   if (!isRequestAuthenticated(req, authCfg)) {
     return sendJson(res, 401, { ok: false, error: 'Acceso restringido. Inicia sesión primero.', loginRequired: true });
+  }
+
+  // Todo acceso a GitHub (configuración, listado, lectura, guardado y borrado) es exclusivo del Administrador
+  if (!isAdminAuthenticated(req, authCfg)) {
+    return sendJson(res, 403, {
+      ok: false,
+      error: 'El repositorio de GitHub es privado del Administrador. Usa «Guardar en PC (.json)» y «Cargar desde PC (.json)».',
+      adminRequired: true
+    });
   }
 
   // Configuración GitHub en el servidor
@@ -600,10 +781,10 @@ function serveStatic(req, res, urlObj) {
     const cacheHeader = (ext === '.html' || ext === '.css' || (ext === '.js' && !isBibleAsset))
       ? 'no-cache'
       : 'public, max-age=86400';
-    res.writeHead(200, {
+    res.writeHead(200, Object.assign({}, SECURITY_HEADERS, {
       'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
       'Cache-Control': cacheHeader
-    });
+    }));
     fs.createReadStream(fullPath).pipe(res);
   });
 }
@@ -626,5 +807,5 @@ const server = http.createServer((req, res) => {
 server.listen(PORT, HOST, () => {
   console.log(`[EBI Exegesis] Servidor activo en http://${HOST}:${PORT}`);
   console.log(`[EBI Exegesis] GitHub Estudios: ${bootGh.repo}/${bootGh.folder} (rama: ${bootGh.branch}, token: ${bootGh.token ? 'OK' : 'sin token'})`);
-  console.log(`[EBI Exegesis] Contraseña de acceso: ${bootAuth.enabled ? 'ACTIVADA' : 'Desactivada'}`);
+  console.log(`[EBI Exegesis] Contraseña de acceso: ${bootAuth.enabled ? 'ACTIVADA' : 'Desactivada'} | Clave Administrador: ${bootAuth.adminEnabled ? 'ACTIVADA' : 'Desactivada'}`);
 });

@@ -45,37 +45,65 @@
             <button type="button" id="openCmdPaletteBtn" class="topbar-action-btn" title="Salto rápido a cualquier tema (Ctrl+K)"><i data-ebi-icon="search" data-size="14"></i> <span>Ir a…</span> <kbd class="topbar-kbd">Ctrl+K</kbd></button>
             <button type="button" id="quickJumpsBtn" class="topbar-action-btn" aria-expanded="false" aria-controls="quickJumpsPopover"><i data-ebi-icon="zap" data-size="14"></i> <span>Accesos</span></button>
             <button type="button" id="openRefDrawerBtn" class="topbar-action-btn primary-accent" title="Abrir consulta paralela de reglas y colores"><i data-ebi-icon="bookmark" data-size="14"></i> <span>Consulta Rápida</span></button>
-            <button type="button" id="cycleReadingScaleBtn" class="topbar-action-btn" title="Ajustar escala de lectura">A/A+</button>
+            <div class="topbar-font-ctrl" title="Tamaño de letra solo del texto bíblico y de estudio (como en Pizarra)">
+                <button type="button" id="btnStudyFontDec" class="topbar-font-btn" aria-label="Reducir tamaño del texto bíblico" title="Reducir letra del texto bíblico">A−</button>
+                <button type="button" id="cycleReadingScaleBtn" class="topbar-font-val" title="Clic para restablecer tamaño estándar (17px)">17px</button>
+                <button type="button" id="btnStudyFontInc" class="topbar-font-btn" aria-label="Aumentar tamaño del texto bíblico" title="Aumentar letra del texto bíblico">A+</button>
+            </div>
             <button type="button" id="quickDarkModeBtn" class="topbar-action-btn" title="Alternar Modo Oscuro"><i data-ebi-icon="moon" data-size="15"></i></button>
+            <button type="button" id="btnAdminSessionToggle" class="topbar-action-btn" style="display:none;" onclick="EBIAuthGate.handleTopbarAdminClick()" title="Modo Administrador"></button>
             <button type="button" id="btnLockAppSession" class="topbar-action-btn" style="display:none;" onclick="EBIAuthGate.logout()" title="Bloquear pantalla y cerrar sesión"><i data-ebi-icon="lock" data-size="14"></i></button>
         </div>
     </header>
 
-    <!-- MENÚ DESPLEGABLE DE ACCESOS DIRECTOS ORGANIZADO POR CATEGORÍAS -->
-    <div id="quickJumpsPopover" class="quick-jumps-popover" role="menu">
-        <div class="quick-jumps-title"><i data-ebi-icon="zap" data-size="14"></i> Accesos Directos</div>
-        <div class="quick-jumps-group-lbl">Mesa de Trabajo (Talleres)</div>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-morfologia'); closeQuickJumps();"><span><i data-ebi-icon="palette" data-size="14"></i> 1. Morfología (9 Colores)</span><span>Taller 1</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-markup'); closeQuickJumps();"><span><i data-ebi-icon="scan-eye" data-size="14"></i> 2. Estudio Markup (7 Lentes)</span><span>Taller 2</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-herramientas'); closeQuickJumps();"><span><i data-ebi-icon="indent" data-size="14"></i> 3. Fraseo (DIALS)</span><span>Taller 3</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-arcing'); closeQuickJumps();"><span><i data-ebi-icon="spline" data-size="14"></i> 4. Arqueo / Arcing (Arcos Curvos)</span><span>Taller 4</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-diagramming'); closeQuickJumps();"><span><i data-ebi-icon="network" data-size="14"></i> 5. Diagramming (Gramática)</span><span>Taller 5</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-compendio'); closeQuickJumps();"><span><i data-ebi-icon="book-open" data-size="14"></i> 6. Compendio y Bosquejo (PDF)</span><span>Taller 6</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-ai'); closeQuickJumps();"><span><i data-ebi-icon="sparkles" data-size="14"></i> 7. Asistente Exegético IA</span><span>Taller 7</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra'); closeQuickJumps();"><span><i data-ebi-icon="pen-tool" data-size="14"></i> Pizarra Libre (Biblias/PDF)</span><span>Pizarra</span></button>
-        <div class="quick-jumps-group-lbl">Cursos Oficiales EQUIP</div>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('pasoMarkup', 'paso1-explicacion-markup'); closeQuickJumps();"><span><i data-ebi-icon="graduation-cap" data-size="14"></i> Curso Markup (11 Lecc. / 7 Lentes)</span><span>Paso 2</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso2', 'paso2-dials'); closeQuickJumps();"><span><i data-ebi-icon="graduation-cap" data-size="14"></i> Curso DIALS (10 Lecc.)</span><span>Paso 3.1</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso3', 'paso3-18rels'); closeQuickJumps();"><span><i data-ebi-icon="graduation-cap" data-size="14"></i> Curso Arcing y 18 Rels (11 Lecc.)</span><span>Paso 4.1</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso4', 'paso4-diagramming'); closeQuickJumps();"><span><i data-ebi-icon="graduation-cap" data-size="14"></i> Curso Grammar &amp; Diagramming (6 Lecc.)</span><span>Paso 5.2</span></button>
-        <div class="quick-jumps-group-lbl">Guías de Referencia y Buscador</div>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso1', 'paso1-colores'); closeQuickJumps();"><span><i data-ebi-icon="palette" data-size="14"></i> Guía de 9 Colores</span><span>Paso 1.3</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso2', 'paso2-frases'); closeQuickJumps();"><span><i data-ebi-icon="indent" data-size="14"></i> Tipos de Frases</span><span>Paso 3.2</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso2', 'paso2-27rels'); closeQuickJumps();"><span><i data-ebi-icon="bookmark" data-size="14"></i> 27 Relaciones y 19 Gen.</span><span>Paso 3.3</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('pasoVerificacion', 'paso4-correlacion'); closeQuickJumps();"><span><i data-ebi-icon="search" data-size="14"></i> Léxico Original y Correlación</span><span>Paso 6.1</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('paso5', 'paso5-mybible'); closeQuickJumps();"><span><i data-ebi-icon="book-open" data-size="14"></i> Guía My Bible</span><span>Paso 7.1</span></button>
-        <button type="button" class="quick-jump-item" onclick="goToShortcut('herramientaGramatical', ''); closeQuickJumps();"><span><i data-ebi-icon="search" data-size="14"></i> Búsqueda Gramatical</span><span>Buscador</span></button>
-    </div>
+    <!-- CAJÓN LATERAL DE ACCESOS DIRECTOS (ESTILO CONSULTA RÁPIDA) -->
+    <div id="quickJumpsBackdrop" class="ref-drawer-backdrop" onclick="closeQuickJumps()"></div>
+    <aside id="quickJumpsPopover" class="quick-jumps-popover" role="dialog" aria-label="Accesos directos a talleres, cursos y guías">
+        <div class="ref-drawer-header">
+            <strong style="font-size:0.95em;display:inline-flex;align-items:center;gap:6px;"><i data-ebi-icon="zap" data-size="15"></i> Accesos Directos</strong>
+            <button type="button" class="shortcut-btn" onclick="closeQuickJumps()">✕ Cerrar</button>
+        </div>
+        <div style="padding:8px 14px; border-bottom:1px solid rgba(148,163,184,0.22);">
+            <input type="text" id="quickJumpsSearchInput" placeholder="🔎 Filtrar taller, curso o guía…"
+                style="width:100%; padding:7px 10px; border-radius:7px; border:1px solid #cbd5e1; font-size:0.83rem; background:inherit; color:inherit;"
+                oninput="window.filterQuickJumpsSearch(this.value)" />
+        </div>
+        <div class="ref-drawer-tabs" role="tablist">
+            <button type="button" class="ref-drawer-tab active" data-qjtab="all" onclick="window.filterQuickJumpsCat('all', this)">Todos (18)</button>
+            <button type="button" class="ref-drawer-tab" data-qjtab="talleres" onclick="window.filterQuickJumpsCat('talleres', this)">Talleres (8)</button>
+            <button type="button" class="ref-drawer-tab" data-qjtab="cursos" onclick="window.filterQuickJumpsCat('cursos', this)">Cursos (4)</button>
+            <button type="button" class="ref-drawer-tab" data-qjtab="guias" onclick="window.filterQuickJumpsCat('guias', this)">Guías (6)</button>
+        </div>
+        <div class="ref-drawer-body quick-jumps-body">
+            <div class="qj-group" data-qjcat="talleres">
+                <div class="quick-jumps-group-lbl">Mesa de Trabajo (Talleres)</div>
+                <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-morfologia'); closeQuickJumps();"><span class="qj-item-main"><i data-ebi-icon="palette" data-size="14"></i> <span>1. Morfología (9 Colores)</span></span><span class="qj-badge">Taller 1</span></button>
+                <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-markup'); closeQuickJumps();"><span class="qj-item-main"><i data-ebi-icon="scan-eye" data-size="14"></i> <span>2. Estudio Markup (7 Lentes)</span></span><span class="qj-badge">Taller 2</span></button>
+                <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-herramientas'); closeQuickJumps();"><span class="qj-item-main"><i data-ebi-icon="indent" data-size="14"></i> <span>3. Fraseo (DIALS)</span></span><span class="qj-badge">Taller 3</span></button>
+                <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-arcing'); closeQuickJumps();"><span class="qj-item-main"><i data-ebi-icon="spline" data-size="14"></i> <span>4. Arqueo / Arcing (Arcos Curvos)</span></span><span class="qj-badge">Taller 4</span></button>
+                <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-diagramming'); closeQuickJumps();"><span class="qj-item-main"><i data-ebi-icon="network" data-size="14"></i> <span>5. Diagramming (Gramática)</span></span><span class="qj-badge">Taller 5</span></button>
+                <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-compendio'); closeQuickJumps();"><span class="qj-item-main"><i data-ebi-icon="book-open" data-size="14"></i> <span>6. Compendio y Bosquejo (PDF)</span></span><span class="qj-badge">Taller 6</span></button>
+                <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-ai'); closeQuickJumps();"><span class="qj-item-main"><i data-ebi-icon="sparkles" data-size="14"></i> <span>7. Asistente Exegético IA</span></span><span class="qj-badge">Taller 7</span></button>
+                <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra'); closeQuickJumps();"><span class="qj-item-main"><i data-ebi-icon="pen-tool" data-size="14"></i> <span>Pizarra Libre (Biblias/PDF)</span></span><span class="qj-badge accent">Pizarra</span></button>
+            </div>
+            <div class="qj-group" data-qjcat="cursos">
+                <div class="quick-jumps-group-lbl">Cursos Oficiales EQUIP</div>
+                <button type="button" class="quick-jump-item" onclick="goToShortcut('pasoMarkup', 'paso1-explicacion-markup'); closeQuickJumps();"><span class="qj-item-main"><i data-ebi-icon="graduation-cap" data-size="14"></i> <span>Curso Markup (11 Lecc. / 7 Lentes)</span></span><span class="qj-badge">Paso 2</span></button>
+                <button type="button" class="quick-jump-item" onclick="goToShortcut('paso2', 'paso2-dials'); closeQuickJumps();"><span class="qj-item-main"><i data-ebi-icon="graduation-cap" data-size="14"></i> <span>Curso DIALS (10 Lecc.)</span></span><span class="qj-badge">Paso 3.1</span></button>
+                <button type="button" class="quick-jump-item" onclick="goToShortcut('paso3', 'paso3-18rels'); closeQuickJumps();"><span class="qj-item-main"><i data-ebi-icon="graduation-cap" data-size="14"></i> <span>Curso Arcing y 18 Rels (11 Lecc.)</span></span><span class="qj-badge">Paso 4.1</span></button>
+                <button type="button" class="quick-jump-item" onclick="goToShortcut('paso4', 'paso4-diagramming'); closeQuickJumps();"><span class="qj-item-main"><i data-ebi-icon="graduation-cap" data-size="14"></i> <span>Curso Grammar &amp; Diagramming (6 Lecc.)</span></span><span class="qj-badge">Paso 5.2</span></button>
+            </div>
+            <div class="qj-group" data-qjcat="guias">
+                <div class="quick-jumps-group-lbl">Guías de Referencia y Buscador</div>
+                <button type="button" class="quick-jump-item" onclick="goToShortcut('paso1', 'paso1-colores'); closeQuickJumps();"><span class="qj-item-main"><i data-ebi-icon="palette" data-size="14"></i> <span>Guía de 9 Colores</span></span><span class="qj-badge">Paso 1.3</span></button>
+                <button type="button" class="quick-jump-item" onclick="goToShortcut('paso2', 'paso2-frases'); closeQuickJumps();"><span class="qj-item-main"><i data-ebi-icon="indent" data-size="14"></i> <span>Tipos de Frases</span></span><span class="qj-badge">Paso 3.2</span></button>
+                <button type="button" class="quick-jump-item" onclick="goToShortcut('paso2', 'paso2-27rels'); closeQuickJumps();"><span class="qj-item-main"><i data-ebi-icon="bookmark" data-size="14"></i> <span>27 Relaciones y 19 Gen.</span></span><span class="qj-badge">Paso 3.3</span></button>
+                <button type="button" class="quick-jump-item" onclick="goToShortcut('pasoVerificacion', 'paso4-correlacion'); closeQuickJumps();"><span class="qj-item-main"><i data-ebi-icon="search" data-size="14"></i> <span>Léxico Original y Correlación</span></span><span class="qj-badge">Paso 6.1</span></button>
+                <button type="button" class="quick-jump-item" onclick="goToShortcut('paso5', 'paso5-mybible'); closeQuickJumps();"><span class="qj-item-main"><i data-ebi-icon="book-open" data-size="14"></i> <span>Guía My Bible</span></span><span class="qj-badge">Paso 7.1</span></button>
+                <button type="button" class="quick-jump-item" onclick="goToShortcut('herramientaGramatical', ''); closeQuickJumps();"><span class="qj-item-main"><i data-ebi-icon="search" data-size="14"></i> <span>Búsqueda Gramatical</span></span><span class="qj-badge">Buscador</span></button>
+            </div>
+        </div>
+    </aside>
 
     <!-- SENSOR DE BORDE IZQUIERDO PARA MODO AUTO-OCULTAR -->
     <div id="sidebarHoverTrigger" class="sidebar-hover-trigger" aria-hidden="true" title="Acerca el cursor para desplegar el menú">
@@ -259,7 +287,7 @@
                     <button type="button" id="ebiStudiesModeBadge" class="mesa-cloud-badge" style="cursor:pointer;" onclick="goToShortcut('configGeneral', 'config-session')" title="Configurar repositorio y token de GitHub"><i data-ebi-icon="github" data-size="13"></i> fundamentado-ebi/ebi-herramienta/estudios</button>
                 </div>
                 <div class="mesa-topbar-actions">
-                    <div class="mesa-action-group" role="group" aria-label="Guardar y cargar en GitHub">
+                    <div id="mesaGithubActionGroup" class="mesa-action-group" role="group" aria-label="Guardar y cargar en GitHub">
                         <span class="mesa-group-lbl"><i data-ebi-icon="github" data-size="12"></i> GitHub</span>
                         <button type="button" class="st-btn primary st-sm" onclick="EBIStudiesStore.openModal('all')" title="Abrir o gestionar estudios guardados en GitHub (carpeta estudios/)"><i data-ebi-icon="folder-open" data-size="14"></i> Cargar (GitHub)</button>
                         <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.saveStudy('packs')" title="Guardar todo el estudio actual en GitHub (Pizarra + Markup + Fraseo + Arcing + Diagramming)"><i data-ebi-icon="save" data-size="14"></i> Guardar (GitHub)</button>
@@ -635,18 +663,18 @@
         <section id="configGeneral" class="section config-section" style="display: none;">
             <div class="config-header-container">
                 <h2 style="margin-bottom: 0; border: none; padding: 0; display:inline-flex; align-items:center; gap:8px;"><i data-ebi-icon="settings" data-size="20"></i> Configuración Global del Workspace</h2>
-                <p class="config-hint-text">Todos los cambios se guardan automáticamente y de forma segura en este
-                    navegador.</p>
+                <p class="config-hint-text">Preferencias personales (Tema Oscuro, tamaño, fuente y auto-guardado local) se guardan en tu navegador.</p>
             </div>
+            <div id="ebiConfigAdminBanner" style="display:none;"></div>
             <div class="sub-tabs-container" style="margin-top: 15px; margin-bottom: 22px;">
-                <button type="button" class="sub-tab-btn config-btn configGeneral-btn active" onclick="openSubTab(event, 'config-ai', 'config')"><i data-ebi-icon="sparkles" data-size="14"></i> Inteligencia Artificial</button>
-                <button type="button" class="sub-tab-btn config-btn configGeneral-btn" onclick="openSubTab(event, 'config-ui', 'config')"><i data-ebi-icon="eye" data-size="14"></i> Interfaz y Vista</button>
+                <button type="button" class="sub-tab-btn config-btn configGeneral-btn active" onclick="openSubTab(event, 'config-ui', 'config')"><i data-ebi-icon="eye" data-size="14"></i> Interfaz y Vista</button>
                 <button type="button" class="sub-tab-btn config-btn configGeneral-btn" onclick="openSubTab(event, 'config-session', 'config')"><i data-ebi-icon="hard-drive" data-size="14"></i> Sesión y Data</button>
+                <button type="button" class="sub-tab-btn config-btn configGeneral-btn" onclick="openSubTab(event, 'config-ai', 'config')"><i data-ebi-icon="sparkles" data-size="14"></i> Inteligencia Artificial</button>
                 <button type="button" class="sub-tab-btn config-btn configGeneral-btn" onclick="openSubTab(event, 'config-colors', 'config')"><i data-ebi-icon="palette" data-size="14"></i> Colores Analíticos</button>
                 <button type="button" class="sub-tab-btn config-btn configGeneral-btn" onclick="openSubTab(event, 'config-security', 'config')"><i data-ebi-icon="lock" data-size="14"></i> Acceso y Contraseña</button>
             </div>
 
-            <div id="config-ai" class="sub-tab-content config-content configGeneral-content active">
+            <div id="config-ai" class="sub-tab-content config-content configGeneral-content">
                 <div class="config-cards-grid">
                     <!-- PANEL 1: API KEY -->
                     <div class="config-panel-card"
@@ -784,7 +812,7 @@
                 </div>
             </div>
 
-            <div id="config-ui" class="sub-tab-content config-content configGeneral-content">
+            <div id="config-ui" class="sub-tab-content config-content configGeneral-content active">
                 <div class="config-cards-grid">
                     <!-- PANEL 2: INTERFAZ -->
                     <div class="config-panel-card glass-card">
@@ -824,11 +852,11 @@
                                 </div>
                             </div>
                             <div class="config-item">
-                                <label class="config-label" for="workspaceFontSize">Tamaño del Texto Relativo: <span id="fontSizeValue"
-                                        class="highlight-val">16</span>px</label>
-                                <input type="range" id="workspaceFontSize" min="12" max="24" step="1" value="16"
+                                <label class="config-label" for="workspaceFontSize">Tamaño del Texto Bíblico / de Estudio: <span id="fontSizeValue"
+                                        class="highlight-val">17</span>px</label>
+                                <input type="range" id="workspaceFontSize" min="13" max="30" step="1" value="17"
                                     class="config-slider blue-slider" />
-                                <div class="slider-labels"><span>Pequeño (12)</span><span>Gigante (24)</span></div>
+                                <div class="slider-labels"><span>Compacto (13px)</span><span>Grande (30px)</span></div>
                             </div>
                             <div class="config-item span-2">
                                 <div class="config-label">Tipografía de la Mesa de Trabajo</div>

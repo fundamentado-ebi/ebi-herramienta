@@ -13,7 +13,8 @@ Esta aplicación incluye un servidor ligero en Node.js puro (`server.js`, cero d
      - **Name:** `ebi-estudios`
      - **Destination Path:** `/app/estudios`
 3. **Variables de Entorno en Coolify (pestaña Environment Variables):**
-   - **`EBI_ACCESS_PASSWORD`** = `tu-contraseña-de-acceso` *(bloquea toda la herramienta desde el primer segundo; luego puedes cambiarla desde `⚙️ Configuración → 🔐 Acceso y Contraseña`)*
+   - **`EBI_ADMIN_PASSWORD`** = `tu-clave-admin-privada` *(**Recomendada para uso multiusuario:** protege en el servidor tu cuenta de GitHub, API Keys de IA, Colores Analíticos y Contraseñas; los demás usuarios solo guardan/cargan en su propia PC `.json` y ajustan su tema Claro/Oscuro)*
+   - **`EBI_ACCESS_PASSWORD`** = `tu-contraseña-de-grupo` *(opcional: bloquea el ingreso general a la herramienta; solo el Administrador podrá cambiarla o quitarla desde `⚙️ Configuración → 🔐 Acceso y Contraseña`)*
    - **`GITHUB_TOKEN`** = `github_pat_...` *(Fine-grained token de GitHub con permiso `Contents: Read and write` sobre `fundamentado-ebi/ebi-herramienta` para guardar y borrar estudios directamente en `estudios/`)*
    - *(Opcionales — ya vienen configuradas por defecto y también se pueden cambiar en `⚙️ Configuración → 💾 Sesión y Data`):*
      - `GITHUB_REPO` = `fundamentado-ebi/ebi-herramienta`
