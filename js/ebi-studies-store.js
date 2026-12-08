@@ -21,9 +21,10 @@ window.EBIStudiesStore = (function () {
     phrasing:    { icon: '📐', label: '3. Fraseo DIALS', tab: 'mesa-herramientas' },
     arcing:      { icon: '🏹', label: '4. Arqueo / Arcing', tab: 'mesa-arcing' },
     diagramming: { icon: '🔬', label: '5. Diagramming', tab: 'mesa-diagramming' },
+    compendium:  { icon: '📖', label: '6. Compendio y Bosquejo', tab: 'mesa-compendio' },
     pizarra:     { icon: '🖊️', label: 'Pizarra Libre', tab: 'mesa-pizarra' }
   };
-  const ALLOWED_MODULES = ['packs', 'morphology', 'markup', 'phrasing', 'arcing', 'diagramming', 'pizarra'];
+  const ALLOWED_MODULES = ['packs', 'morphology', 'markup', 'phrasing', 'arcing', 'diagramming', 'compendium', 'pizarra'];
 
   let backend = {
     checked: false,
@@ -171,10 +172,15 @@ window.EBIStudiesStore = (function () {
     if (tabId === 'mesa-herramientas') return 'phrasing';
     if (tabId === 'mesa-arcing') return 'arcing';
     if (tabId === 'mesa-diagramming') return 'diagramming';
+    if (tabId === 'mesa-compendio') return 'compendium';
     return 'packs';
   }
 
   function captureModuleSnapshot(mod) {
+    if (mod === 'compendium' && window.CompendiumStudio?.getState) {
+      const s = JSON.parse(JSON.stringify(window.CompendiumStudio.getState()));
+      return { passageRef: s.passageRef || s.customTitle || 'Compendio', data: s };
+    }
     if (mod === 'morphology' && window.MorphologyStudio?.getState) {
       const s = JSON.parse(JSON.stringify(window.MorphologyStudio.getState()));
       return { passageRef: s.passageRef || 'Morfología', data: s };
@@ -212,13 +218,14 @@ window.EBIStudiesStore = (function () {
     const ph = window.PhrasingStudio?.getState ? JSON.parse(JSON.stringify(window.PhrasingStudio.getState())) : null;
     const ar = window.ArcingStudio?.getState ? JSON.parse(JSON.stringify(window.ArcingStudio.getState())) : null;
     const dg = window.DiagrammingStudio?.getState ? JSON.parse(JSON.stringify(window.DiagrammingStudio.getState())) : null;
+    const cp = window.CompendiumStudio?.getState ? JSON.parse(JSON.stringify(window.CompendiumStudio.getState())) : null;
     const pz = captureModuleSnapshot('pizarra').data;
     const curMod = tabIdToModule(getActiveMesaTabId());
     const curSnap = curMod !== 'packs' ? captureModuleSnapshot(curMod) : null;
-    const ref = (curSnap && curSnap.passageRef) || (shared && shared.ref) || (dg && dg.passageRef) || (ar && ar.passageRef) || (ph && ph.passageRef) || (mk && mk.passageRef) || (mp && mp.passageRef) || 'Estudio Completo';
+    const ref = (curSnap && curSnap.passageRef) || (shared && shared.ref) || (cp && cp.passageRef) || (dg && dg.passageRef) || (ar && ar.passageRef) || (ph && ph.passageRef) || (mk && mk.passageRef) || (mp && mp.passageRef) || 'Estudio Completo';
     return {
       passageRef: ref,
-      data: { sharedPassage: shared, morphology: mp, pizarra: pz, markup: mk, phrasing: ph, arcing: ar, diagramming: dg }
+      data: { sharedPassage: shared, morphology: mp, pizarra: pz, markup: mk, phrasing: ph, arcing: ar, diagramming: dg, compendium: cp }
     };
   }
 
@@ -252,6 +259,10 @@ window.EBIStudiesStore = (function () {
       } else if (m === 'diagramming') {
         try { localStorage.setItem('ebi_diagramming_studio_v1', JSON.stringify(payload)); } catch (e) {}
         if (window.DiagrammingStudio?.getState) { Object.assign(window.DiagrammingStudio.getState(), payload); window.DiagrammingStudio.render(); }
+      } else if (m === 'compendium') {
+        const inner = payload.compendium ? payload.compendium : payload;
+        try { localStorage.setItem('ebi_compendium_studio_v1', JSON.stringify(inner)); } catch (e) {}
+        if (window.CompendiumStudio?.getState) { Object.assign(window.CompendiumStudio.getState(), inner); window.CompendiumStudio.render(); }
       } else if (m === 'pizarra') {
         const arr = Array.isArray(payload) ? payload : (Array.isArray(payload.verses) ? payload.verses : null);
         if (arr) {
@@ -272,7 +283,9 @@ window.EBIStudiesStore = (function () {
       applySingle('phrasing', d.phrasing);
       applySingle('arcing', d.arcing);
       applySingle('diagramming', d.diagramming);
+      applySingle('compendium', d.compendium);
       applySingle('pizarra', d.pizarra);
+      if (window.CompendiumStudio?.render) window.CompendiumStudio.render();
       toast(`📦 Estudio «${study.title || study.passageRef || 'Completo'}» restaurado desde ${srcTxt}`);
     } else {
       applySingle(mod, study.data);
@@ -289,15 +302,27 @@ window.EBIStudiesStore = (function () {
     const headers = { 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
     if (token) headers['Authorization'] = `Bearer ${token}`;
     if (bodyObj) headers['Content-Type'] = 'application/json';
-    const resp = await fetch(`https://api.github.com${apiPath}`, {
-      method,
-      headers,
-      body: bodyObj ? JSON.stringify(bodyObj) : undefined,
-      cache: 'no-store'
-    });
-    let data = null;
-    try { data = await resp.json(); } catch (e) {}
-    return { status: resp.status, ok: resp.ok, data };
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 20000) : null;
+    try {
+      const resp = await fetch(`https://api.github.com${apiPath}`, {
+        method,
+        headers,
+        body: bodyObj ? JSON.stringify(bodyObj) : undefined,
+        cache: 'no-store',
+        signal: ctrl ? ctrl.signal : undefined
+      });
+      let data = null;
+      try { data = await resp.json(); } catch (e) {}
+      return { status: resp.status, ok: resp.ok, data };
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        throw new Error('Tiempo de espera agotado conectando con GitHub (20 s).');
+      }
+      throw err;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
   }
 
   // ==========================================================================
@@ -316,34 +341,33 @@ window.EBIStudiesStore = (function () {
     const mods = mod === 'all' ? ALLOWED_MODULES : (ALLOWED_MODULES.includes(mod) ? [mod] : []);
     const items = [];
     const q = `?ref=${encodeURIComponent(lc.branch)}`;
-    for (const m of mods) {
-      const r = await directGhFetch('GET', `/repos/${lc.repo}/contents/${encodeGhPath(`${lc.folder}/${m}`)}${q}`, lc.token);
-      if (r.status === 200 && Array.isArray(r.data)) {
-        r.data.forEach(entry => {
-          if (entry.type === 'file' && entry.name.endsWith('.json')) {
-            const baseName = entry.name.replace(/\.json$/i, '');
-            items.push({
-              id: baseName, module: m, title: baseName.replace(/_/g, ' '),
-              fileName: entry.name, path: entry.path, sha: entry.sha, htmlUrl: entry.html_url || ''
-            });
-          }
-        });
-      }
-    }
+    const tasks = mods.map(m =>
+      directGhFetch('GET', `/repos/${lc.repo}/contents/${encodeGhPath(`${lc.folder}/${m}`)}${q}`, lc.token)
+        .then(r => ({ m, r }))
+        .catch(() => ({ m, r: { status: 0, data: null } }))
+    );
     if (mod === 'all' || mod === 'packs') {
-      const rRoot = await directGhFetch('GET', `/repos/${lc.repo}/contents/${encodeGhPath(lc.folder)}${q}`, lc.token);
-      if (rRoot.status === 200 && Array.isArray(rRoot.data)) {
-        rRoot.data.forEach(entry => {
-          if (entry.type === 'file' && entry.name.endsWith('.json') && !entry.name.startsWith('.')) {
+      tasks.push(
+        directGhFetch('GET', `/repos/${lc.repo}/contents/${encodeGhPath(lc.folder)}${q}`, lc.token)
+          .then(r => ({ m: '__root__', r }))
+          .catch(() => ({ m: '__root__', r: { status: 0, data: null } }))
+      );
+    }
+    const results = await Promise.all(tasks);
+    results.forEach(({ m, r }) => {
+      if (r.status === 200 && Array.isArray(r.data)) {
+        const isRoot = m === '__root__';
+        r.data.forEach(entry => {
+          if (entry.type === 'file' && entry.name.endsWith('.json') && (!isRoot || !entry.name.startsWith('.'))) {
             const baseName = entry.name.replace(/\.json$/i, '');
             items.push({
-              id: baseName, module: 'packs', title: baseName.replace(/_/g, ' '),
+              id: baseName, module: isRoot ? 'packs' : m, title: baseName.replace(/_/g, ' '),
               fileName: entry.name, path: entry.path, sha: entry.sha, htmlUrl: entry.html_url || ''
             });
           }
         });
       }
-    }
+    });
     items.sort((a, b) => String(b.fileName).localeCompare(String(a.fileName)));
     return items;
   }
@@ -478,7 +502,7 @@ window.EBIStudiesStore = (function () {
     const snap = captureModuleSnapshot(targetMod);
     const defaultName = snap.passageRef || 'Estudio_EBI';
     const title = prompt(
-      `Nombre para guardar tu estudio en tu PC (.json)\n(Incluye Pizarra + Markup + Fraseo + Arcing + Diagramming):`,
+      `Nombre para guardar tu estudio en tu PC (.json)\n(Incluye Morfología + Markup + Fraseo + Arcing + Diagramming + Compendio/Bosquejo + Pizarra):`,
       defaultName
     );
     if (!title || !title.trim()) return null;
@@ -531,10 +555,16 @@ window.EBIStudiesStore = (function () {
     if (typeof parsed !== 'object') return null;
 
     // 3. Paquete completo sin envoltorio `data`
-    if (parsed.morphology || parsed.markup || parsed.phrasing || parsed.arcing || parsed.diagramming || parsed.pizarra) {
+    if (parsed.morphology || parsed.markup || parsed.phrasing || parsed.arcing || parsed.diagramming || parsed.compendium || parsed.pizarra) {
+      if (parsed.schema === 'ebi-compendium-v1' && parsed.compendium) {
+        return { module: 'compendium', title: parsed.passageRef || baseTitle, passageRef: parsed.passageRef || baseTitle, data: parsed.compendium };
+      }
       return { module: 'packs', title: parsed.title || baseTitle, passageRef: baseTitle, data: parsed };
     }
     // 4. Exportación individual de cualquiera de los talleres
+    if ('paraphrase' in parsed && 'outline' in parsed && 'myBibleNotes' in parsed) {
+      return { module: 'compendium', title: parsed.passageRef || parsed.customTitle || baseTitle, passageRef: parsed.passageRef || baseTitle, data: parsed };
+    }
     if (parsed.wordColors && !Array.isArray(parsed.lines) && Array.isArray(parsed.verses)) {
       return { module: 'morphology', title: parsed.passageRef || baseTitle, passageRef: parsed.passageRef || baseTitle, data: parsed };
     }
@@ -595,6 +625,9 @@ window.EBIStudiesStore = (function () {
     } else if (tabId === 'mesa-diagramming' && window.DiagrammingStudio?.toggleExportMenu) {
       window.DiagrammingStudio.toggleExportMenu();
       document.getElementById('diagrammingStudioMount')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } else if (tabId === 'mesa-compendio' && window.CompendiumStudio?.toggleExportMenu) {
+      window.CompendiumStudio.toggleExportMenu();
+      document.getElementById('compendiumStudioMount')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     } else if (tabId === 'mesa-pizarra') {
       if (window.EBIPizarraAPI?.exportSessionJson) window.EBIPizarraAPI.exportSessionJson();
       else exportPackToDisk('pizarra');
@@ -774,7 +807,8 @@ window.EBIStudiesStore = (function () {
       'mesa-herramientas': '3. Fraseo DIALS',
       'mesa-arcing': '4. Arqueo / Arcing',
       'mesa-diagramming': '5. Diagramming',
-      'mesa-ai': '6. Asistente Exegético IA',
+      'mesa-compendio': '6. Compendio y Bosquejo',
+      'mesa-ai': '7. Asistente Exegético IA',
       'mesa-pizarra': 'Pizarra Libre'
     };
     if (!confirm(`¿Borrar únicamente el módulo «${labelMap[tabId] || tabId}»?\n\n✅ Los demás módulos y tus estudios guardados en GitHub / PC NO se borrarán.`)) return;
@@ -783,8 +817,8 @@ window.EBIStudiesStore = (function () {
   }
 
   function clearEntireMesa() {
-    if (!confirm('⚠️ ¿Borrar TODA la Mesa de Trabajo activa (Morfología, Markup, Fraseo DIALS, Arcing, Diagramming, Asistente IA y Pizarra) para empezar un pasaje desde cero?\n\n✅ Tus archivos guardados en GitHub y en tu PC permanecerán intactos.')) return;
-    ['mesa-morfologia', 'mesa-markup', 'mesa-herramientas', 'mesa-arcing', 'mesa-diagramming', 'mesa-ai', 'mesa-pizarra'].forEach(resetSingleModule);
+    if (!confirm('⚠️ ¿Borrar TODA la Mesa de Trabajo activa (Morfología, Markup, Fraseo DIALS, Arcing, Diagramming, Compendio, Asistente IA y Pizarra) para empezar un pasaje desde cero?\n\n✅ Tus archivos guardados en GitHub y en tu PC permanecerán intactos.')) return;
+    ['mesa-morfologia', 'mesa-markup', 'mesa-herramientas', 'mesa-arcing', 'mesa-diagramming', 'mesa-compendio', 'mesa-ai', 'mesa-pizarra'].forEach(resetSingleModule);
     try {
       localStorage.removeItem('ebi_shared_passage_v1');
       localStorage.removeItem('activeBibleRef');
@@ -810,6 +844,12 @@ window.EBIStudiesStore = (function () {
         s.wordColors = {}; s.wordNotes = {}; s.manualEntries = []; s.summaryNote = '';
         try { localStorage.setItem('ebi_morphology_studio_v1', JSON.stringify(s)); } catch (e) {}
         window.MorphologyStudio.render();
+      }
+    } else if (tabId === 'mesa-compendio') {
+      if (window.CompendiumStudio && typeof window.CompendiumStudio.resetModule === 'function') {
+        window.CompendiumStudio.resetModule();
+      } else {
+        try { localStorage.removeItem('ebi_compendium_studio_v1'); } catch (e) {}
       }
     } else if (tabId === 'mesa-diagramming') {
       if (window.DiagrammingStudio && typeof window.DiagrammingStudio.resetModule === 'function') {

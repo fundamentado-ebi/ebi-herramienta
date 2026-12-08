@@ -56,7 +56,15 @@ window.MorphologyStudio = (function () {
 
   let undoStack = [];
   let activeBrushId = 'verbo'; // catId | 'eraser' | null
+  let brushFilterMode = 'only'; // 'only' | 'all'
   let filterCatId = 'all';
+
+  function getActiveFilterCat() {
+    if (brushFilterMode === 'only' && activeBrushId && activeBrushId !== 'eraser') {
+      return activeBrushId;
+    }
+    return filterCatId || 'all';
+  }
   let exportMenuOpen = false;
   let exportBusy = false;
   let aiBusy = false;
@@ -812,6 +820,9 @@ window.MorphologyStudio = (function () {
     const groups = collectGroupedTokens();
     const aiReady = getGlobalAiSettings().ready;
 
+    const effFilter = getActiveFilterCat();
+    const effFilterMeta = effFilter !== 'all' ? byId[effFilter] : null;
+
     const versesHtml = state.verses.map((v, vIdx) => {
       const words = String(v.text || '').trim().split(/\s+/).filter(Boolean);
       const tokensHtml = words.map((rawW, wIdx) => {
@@ -819,23 +830,21 @@ window.MorphologyStudio = (function () {
         const key = `${vIdx}:${wIdx}`;
         const mk = state.wordColors[key] || null;
         const cat = mk ? byId[mk.catId] : null;
+        const visibleCat = (cat && (effFilter === 'all' || cat.id === effFilter)) ? cat : null;
         const note = state.wordNotes[key] || '';
         const isSel = state.selectedToken && state.selectedToken.vIdx === vIdx && state.selectedToken.wIdx === wIdx;
-        const dimmed = filterCatId !== 'all' && (!cat || cat.id !== filterCatId);
 
         let styleStr = '';
-        if (cat) {
-          const darkTxt = cat.hex.toLowerCase() === '#eab308' || cat.hex.toLowerCase() === '#ffc107';
-          styleStr = `background:${cat.hex};color:${darkTxt ? '#0f172a' : '#ffffff'};border-bottom-color:${cat.hex};font-weight:700;${dimmed ? 'opacity:0.25;' : ''}`;
-        } else if (dimmed) {
-          styleStr = 'opacity:0.38;';
+        if (visibleCat) {
+          const darkTxt = visibleCat.hex.toLowerCase() === '#eab308' || visibleCat.hex.toLowerCase() === '#ffc107';
+          styleStr = `background:${visibleCat.hex};color:${darkTxt ? '#0f172a' : '#ffffff'};border-bottom-color:${visibleCat.hex};font-weight:700;`;
         }
         const tip = [
-          cat ? `${cat.icon} ${cat.label}${mk.detail && mk.detail !== cat.label ? ' · ' + mk.detail : ''}` : '',
+          visibleCat ? `${visibleCat.icon} ${visibleCat.label}${mk.detail && mk.detail !== visibleCat.label ? ' · ' + mk.detail : ''}` : '',
           note ? `📝 ${note}` : ''
         ].filter(Boolean).join(' | ');
 
-        return `<span class="mk-word ${cat ? 'marked' : ''} ${isSel ? 'sel' : ''} ${activeBrushId ? 'brush-on' : ''} ${note ? 'has-note' : ''}"
+        return `<span class="mk-word ${visibleCat ? 'marked' : ''} ${isSel ? 'sel' : ''} ${activeBrushId ? 'brush-on' : ''} ${note ? 'has-note' : ''}"
           style="${styleStr}" title="${esc(tip || 'Clic para colorear categoría gramatical · Shift+Clic rango · Clic derecho Strong/Nota')}"
           onclick="MorphologyStudio.onWordClick(event, ${vIdx}, ${wIdx}, '${esc(v.verse)}', '${esc(cw)}')"
           oncontextmenu="MorphologyStudio.onWordContextMenu(event, ${vIdx}, ${wIdx}, '${esc(v.verse)}', '${esc(rawW)}')">${esc(rawW)}${note ? '<sup class="st-note-dot">✦</sup>' : ''}</span>`;
@@ -856,15 +865,19 @@ window.MorphologyStudio = (function () {
       </div>
     ` : '';
 
-    const activeGroups = pal.filter(c => (groups.get(c.id) || []).length > 0);
+    const allActiveGroups = pal.filter(c => (groups.get(c.id) || []).length > 0);
+    const activeGroups = effFilter !== 'all' ? allActiveGroups.filter(c => c.id === effFilter) : allActiveGroups;
+    const totalMarkedWords = Object.keys(state.wordColors).length;
+    const visibleMarkedWords = effFilter !== 'all' ? (groups.get(effFilter) || []).length : totalMarkedWords;
+
     const registryCardsHtml = activeGroups.length ? `
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px;margin-bottom:10px;">
         ${activeGroups.map(c => {
           const arr = groups.get(c.id) || [];
-          const isFilt = filterCatId === c.id;
+          const isFilt = effFilter === c.id;
           return `
             <div class="mk-sum-item" style="border-left-color:${c.hex};${isFilt ? `box-shadow:0 0 0 2px ${c.hex}55;` : ''}"
-              onclick="MorphologyStudio.setFilterCat('${isFilt ? 'all' : c.id}')" title="Clic para resaltar solo ${esc(c.label)} en el pasaje">
+              onclick="MorphologyStudio.setFilterCat('${isFilt ? 'all' : c.id}')" title="${isFilt ? 'Clic para ver los 9 colores juntos' : `Clic para ver solo ${esc(c.label)}`}">
               <div style="display:flex;justify-content:space-between;align-items:center;">
                 <strong style="color:${c.hex};">${c.icon} ${esc(c.label)}</strong>
                 <span class="st-meta-chip">${arr.length}</span>
@@ -876,15 +889,21 @@ window.MorphologyStudio = (function () {
           `;
         }).join('')}
       </div>
+    ` : (allActiveGroups.length && effFilterMeta ? `
+      <div class="mk-empty-registry" style="margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <span>Aún no hay palabras marcadas con <strong style="color:${effFilterMeta.hex};">${effFilterMeta.icon} ${esc(effFilterMeta.label)}</strong> (tienes <strong>${totalMarkedWords}</strong> en otros pinceles).</span>
+        <button type="button" class="st-btn secondary st-xs" onclick="MorphologyStudio.showAllBrushes()">👁️ Ver todos (${totalMarkedWords})</button>
+      </div>
     ` : `
       <div class="mk-empty-registry" style="margin-bottom:10px;">
         Pulsa <strong>🪄 Auto-colorear Gramática</strong> arriba a la derecha o haz clic en las palabras del pasaje con cualquiera de los <strong>9 Colores</strong> para ver aquí automáticamente todos los verbos, sustantivos, pronombres, genitivos y preposiciones clasificados.
       </div>
-    `;
+    `);
 
-    const manualRowsHtml = state.manualNotes.length ? `
+    const visibleManualNotes = effFilter !== 'all' ? state.manualNotes.filter(m => m.catId === effFilter) : state.manualNotes;
+    const manualRowsHtml = visibleManualNotes.length ? `
       <div class="mk-findings-list" style="margin-top:8px;">
-        ${state.manualNotes.map(m => {
+        ${visibleManualNotes.map(m => {
           const cat = byId[m.catId] || pal[0];
           return `
             <div class="mk-finding-row" style="border-left:4px solid ${cat.hex};">
@@ -905,7 +924,7 @@ window.MorphologyStudio = (function () {
       ${noticeHtml}
       <div class="st-canvas-toolbar st-exec-canvas-bar">
         <div class="st-canvas-tip">
-          🎨 <strong>Paso 1 · Gramática Inicial (9 Colores):</strong> <strong>Clic</strong> = colorear palabra · <strong>Shift+Clic</strong> = rango · <strong>Clic derecho</strong> → Strong/Interlineal/Nota. ${filterCatId !== 'all' ? `<button type="button" class="st-btn secondary st-xs" style="margin-left:6px;" onclick="MorphologyStudio.setFilterCat('all')">Mostrar los 9 colores</button>` : ''}
+          🎨 <strong>Paso 1 · Gramática Inicial (9 Colores):</strong> <strong>Clic</strong> = colorear palabra · <strong>Shift+Clic</strong> = rango · <strong>Clic derecho</strong> → Strong/Interlineal/Nota.${effFilterMeta ? ` <span class="st-meta-chip" style="margin-left:4px;border-color:${effFilterMeta.hex}88;color:${effFilterMeta.hex};">🎯 Solo ${effFilterMeta.icon} ${esc(effFilterMeta.short)}</span> <button type="button" class="st-btn secondary st-xs" style="margin-left:4px;" onclick="MorphologyStudio.showAllBrushes()">👁️ Ver todos</button>` : ''}
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0;">
           <button type="button" class="st-btn secondary st-sm" onclick="MorphologyStudio.runOfflineReview()">✅ Revisar (Offline)</button>
@@ -918,10 +937,13 @@ window.MorphologyStudio = (function () {
       <div class="st-card mk-registry-card">
         <div class="mk-registry-head">
           <div>
-            <h4 style="margin:0;">📌 Registro Vivo de las 9 Categorías Gramaticales <span class="st-meta-chip">${Object.keys(state.wordColors).length} palabra(s)</span></h4>
-            <div style="font-size:0.76rem;opacity:0.78;margin-top:2px;">Haz clic en cualquier tarjeta de categoría para resaltar solo esa función en el texto, o añade apuntes morfológicos manuales.</div>
+            <h4 style="margin:0;">📌 Registro Vivo de las 9 Categorías Gramaticales <span class="st-meta-chip">${visibleMarkedWords}${effFilter !== 'all' && totalMarkedWords !== visibleMarkedWords ? ` / ${totalMarkedWords}` : ''} palabra(s)</span>${effFilterMeta ? ` <span class="st-meta-chip" style="border-color:${effFilterMeta.hex}88;color:${effFilterMeta.hex};">${effFilterMeta.icon} ${esc(effFilterMeta.label)}</span>` : ''}</h4>
+            <div style="font-size:0.76rem;opacity:0.78;margin-top:2px;">Al elegir un pincel arriba se muestra solo su categoría · Pulsa <strong>👁️ Ver todos</strong> para ver los 9 colores juntos.</div>
           </div>
-          <button type="button" class="st-btn primary st-xs" onclick="MorphologyStudio.addManualEntry()">+ Añadir apunte manual</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            ${effFilter !== 'all' ? `<button type="button" class="st-btn secondary st-xs" onclick="MorphologyStudio.showAllBrushes()">👁️ Ver todos (${totalMarkedWords})</button>` : ''}
+            <button type="button" class="st-btn primary st-xs" onclick="MorphologyStudio.addManualEntry()">+ Añadir apunte manual</button>
+          </div>
         </div>
         ${registryCardsHtml}
         ${manualRowsHtml}
@@ -1099,6 +1121,9 @@ window.MorphologyStudio = (function () {
     const colorCount = Object.keys(state.wordColors).length;
     const aiReady = getGlobalAiSettings().ready;
 
+    const mpGroupsRibbon = collectGroupedTokens();
+    const mpTotalCount = Object.keys(state.wordColors).length;
+    const mpShowingAll = getActiveFilterCat() === 'all';
     const ribbonHtml = state.currentStep === 0 ? `
       <div class="st-ribbon">
         <div class="st-ribbon-group">
@@ -1115,18 +1140,22 @@ window.MorphologyStudio = (function () {
           <span class="st-ribbon-label">🎨 9 Colores</span>
           ${pal.map(c => {
             const isAct = activeBrushId === c.id;
+            const cnt = (mpGroupsRibbon.get(c.id) || []).length;
             const darkTxt = c.hex.toLowerCase() === '#eab308' || c.hex.toLowerCase() === '#ffc107';
             return `
               <button type="button" class="st-brush-pill ${isAct ? 'active' : ''}"
                 style="${isAct ? `background:${c.hex};color:${darkTxt ? '#0f172a' : '#fff'};border-color:${c.hex};` : `border-color:${c.hex}77;`}"
-                onclick="MorphologyStudio.selectBrush('${c.id}')" title="${esc(c.label)}: ${esc(c.roleDesc)}">
-                <span class="st-brush-dot" style="background:${c.hex};"></span>${esc(c.short)}
+                onclick="MorphologyStudio.selectBrush('${c.id}')" title="${esc(c.label)}: ${esc(c.roleDesc)} (clic para marcar y ver solo esta categoría)">
+                <span class="st-brush-dot" style="background:${c.hex};"></span>${esc(c.short)}${cnt > 0 ? `<span style="font-size:0.67rem;font-weight:800;margin-left:3px;padding:0 5px;border-radius:99px;background:${isAct ? (darkTxt ? 'rgba(15,23,42,0.18)' : 'rgba(255,255,255,0.25)') : `${c.hex}22`};">${cnt}</span>` : ''}
               </button>
             `;
           }).join('')}
           <span class="st-ribbon-sep"></span>
           <button type="button" class="st-brush-pill ${activeBrushId === 'eraser' ? 'active eraser' : ''}" onclick="MorphologyStudio.selectBrush('eraser')" title="Borrador: quitar color de una palabra">🧹</button>
-          ${activeBrushId ? `<button type="button" class="st-brush-pill" onclick="MorphologyStudio.selectBrush(null)" title="Soltar pincel">✋</button>` : ''}
+          ${activeBrushId ? `<button type="button" class="st-brush-pill" onclick="MorphologyStudio.selectBrush(null)" title="Soltar pincel y ver todos">✋</button>` : ''}
+          <button type="button" class="st-brush-pill ${mpShowingAll ? 'active' : ''}"
+            style="${mpShowingAll ? 'background:var(--fs-primary);color:#fff;border-color:var(--fs-primary);' : ''}"
+            onclick="MorphologyStudio.showAllBrushes()" title="Ver los 9 colores y todo el Registro Vivo juntos">👁️ Ver todos${mpTotalCount > 0 ? ` (${mpTotalCount})` : ''}</button>
         </div>
         <div class="st-ribbon-auto-group">
           <button type="button" class="st-brush-pill st-auto-color" onclick="MorphologyStudio.autoColorPassage(false, false)" title="Identificar y colorear automáticamente las 9 categorías gramaticales (100% offline)">${window.EBIIcons ? EBIIcons.svg('wand', 13) : ''} Auto-colorear Gramática</button>
@@ -1209,8 +1238,37 @@ window.MorphologyStudio = (function () {
     undo,
     goToStep: n => { state.currentStep = n ? 1 : 0; lastScanNotice = null; saveStorage(); render(); },
     setRightTab: t => { state.rightTab = t; saveStorage(); render(); },
-    selectBrush: id => { activeBrushId = (activeBrushId === id) ? null : id; render(); },
-    setFilterCat: id => { filterCatId = id || 'all'; render(); },
+    selectBrush: id => {
+      if (id && id !== 'eraser') {
+        if (activeBrushId === id && brushFilterMode === 'all') {
+          brushFilterMode = 'only';
+          filterCatId = 'all';
+        } else if (activeBrushId === id && brushFilterMode === 'only') {
+          activeBrushId = null;
+          filterCatId = 'all';
+        } else {
+          activeBrushId = id;
+          brushFilterMode = 'only';
+          filterCatId = 'all';
+        }
+      } else {
+        activeBrushId = (activeBrushId === id) ? null : id;
+        filterCatId = 'all';
+      }
+      render();
+    },
+    showAllBrushes: () => { brushFilterMode = 'all'; filterCatId = 'all'; render(); },
+    setFilterCat: id => {
+      if (!id || id === 'all') {
+        brushFilterMode = 'all';
+        filterCatId = 'all';
+      } else {
+        activeBrushId = id;
+        brushFilterMode = 'only';
+        filterCatId = 'all';
+      }
+      render();
+    },
     dismissNotice: () => { lastScanNotice = null; render(); },
     toggleExportMenu: () => { exportMenuOpen = !exportMenuOpen; render(); },
     closeExportMenu: () => { if (exportMenuOpen) { exportMenuOpen = false; render(); } },
