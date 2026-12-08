@@ -48,6 +48,7 @@ window.MarkupStudio = (function () {
   let inlineGrammarQuery = '';
   let bibleCompareCache = { key: '', rows: [], loading: false };
   let lastScanNotice = null; // { text, tone, ts }
+  let reviewWarnKeys = {}; // 'vIdx:wIdx' -> string (aviso no bloqueante)
   let pairingSourceId = null; // id de hallazgo en espera de unirse como par A ↔ B / A ≈ B
 
   let state = {
@@ -248,6 +249,7 @@ window.MarkupStudio = (function () {
     state.feedback = null;
     state.tutorChat = [];
     lastScanNotice = null;
+    reviewWarnKeys = {};
     pairingSourceId = null;
     bibleCompareCache = { key: '', rows: [], loading: false };
     state.currentStep = autoPreMark ? 8 : 1;
@@ -803,6 +805,7 @@ window.MarkupStudio = (function () {
   // ==========================================================================
   function toggleWordTag(vIdx, wIdx, tagId) {
     const key = `${vIdx}:${wIdx}`;
+    delete reviewWarnKeys[key];
     pushUndo();
     lastScanNotice = null;
     if (tagId === 'eraser') {
@@ -1109,11 +1112,135 @@ window.MarkupStudio = (function () {
   // ==========================================================================
   // REVISOR OFFLINE + TUTOR IA + DEMO COMPLETA IA
   // ==========================================================================
-  function runOfflineReview() {
+  function runOfflineReview(silentToast) {
     const res = Engine.reviewCurrentLens(state.currentStep, state);
-    state.feedback = Object.assign({ source: 'offline' }, res);
+    const items = Array.isArray(res.items) ? res.items.slice() : [];
+    const curLens = state.currentStep >= 1 && state.currentStep <= 7 ? MK.getLensByNum(state.currentStep) : null;
+    const scan = Engine.scanPassageOffline(state.verses || []);
+    reviewWarnKeys = {};
+
+    const objectiveTags = new Set([
+      'att_repeat', 'att_contrast', 'cmd_imp', 'cmd_anchor', 'cmd_aim',
+      'tr_time', 'tr_place', 'tr_speaker', 'tr_subject', 'tr_rhetorical'
+    ]);
+    let hitsOk = 0, hitsMissing = 0, flagged = 0;
+    const activeFilterTag = getActiveBrushFilterTag(curLens);
+    const checkLensIds = curLens ? [curLens.id] : MK.LENSES.map(l => l.id);
+
+    const scanKeySetByLens = {};
+    const scanKeySetByTag = {};
+    checkLensIds.forEach(lid => {
+      const list = scan.hits[lid] || [];
+      scanKeySetByLens[lid] = new Set(list.map(h => `${h.vIdx}:${h.wIdx}`));
+      list.forEach(h => {
+        if (!scanKeySetByTag[h.tagId]) scanKeySetByTag[h.tagId] = new Set();
+        scanKeySetByTag[h.tagId].add(`${h.vIdx}:${h.wIdx}`);
+      });
+    });
+
+    Object.entries(state.marks || {}).forEach(([key, arr]) => {
+      if (!Array.isArray(arr)) return;
+      const [vi, wi] = key.split(':').map(Number);
+      const rawW = (state.verses[vi]?.text || '').trim().split(/\s+/)[wi] || '';
+      const vNum = state.verses[vi]?.verse || '?';
+      arr.forEach(m => {
+        if (!checkLensIds.includes(m.lensId)) return;
+        if (activeFilterTag && m.tagId !== activeFilterTag) return;
+        const inTag = scanKeySetByTag[m.tagId] && scanKeySetByTag[m.tagId].has(key);
+        const inLens = scanKeySetByLens[m.lensId] && scanKeySetByLens[m.lensId].has(key);
+        if (inTag || inLens) {
+          hitsOk++;
+        } else if (objectiveTags.has(m.tagId)) {
+          flagged++;
+          const msg = `v.${vNum} «${rawW}»: marcada como ${m.label}, pero no coincide con los marcadores típicos offline. Si por contexto estás seguro, puedes dejarla y avanzar.`;
+          reviewWarnKeys[key] = msg;
+          if (flagged <= 6) items.push({ level: 'warn', message: msg });
+        }
+      });
+    });
+
+    checkLensIds.forEach(lid => {
+      (scan.hits[lid] || []).forEach(h => {
+        if (activeFilterTag && h.tagId !== activeFilterTag) return;
+        const key = `${h.vIdx}:${h.wIdx}`;
+        const arr = state.marks[key] || [];
+        const has = activeFilterTag ? arr.some(m => m.tagId === activeFilterTag) : arr.some(m => m.lensId === lid);
+        if (!has) hitsMissing++;
+      });
+    });
+
+    if (hitsOk > 0 || hitsMissing > 0 || flagged > 0) {
+      const scopeName = activeFilterTag ? (MK.getTagMeta(activeFilterTag)?.label || activeFilterTag) : (curLens ? curLens.shortTitle : '7 Lentes');
+      items.unshift({
+        level: flagged > 0 ? 'warn' : 'ok',
+        message: `Cruce offline (${scopeName}): ✅ ${hitsOk} coincidencia(s) · ⚠️ ${flagged} para verificar · 🧩 ${hitsMissing} sugerencia(s) sin marcar.`
+      });
+    }
+
+    state.feedback = {
+      source: 'offline',
+      ok: flagged === 0 && res.ok,
+      summary: items[0] ? items[0].message : res.summary,
+      items
+    };
     state.rightTab = 'tutor';
+    if (!silentToast && flagged > 0) {
+      lastScanNotice = {
+        tone: 'warn',
+        text: `⚠️ Revisión lista: ${hitsOk} coincidencia(s), ${flagged} marca(s) resaltada(s) para verificar y ${hitsMissing} sugerencia(s) faltante(s). Puedes ajustarlas o continuar libremente.`
+      };
+    }
     saveStorage();
+    render();
+    return { hitsOk, hitsMissing, flagged };
+  }
+
+  function completeCurrentBrushOffline() {
+    if (!state.verses || !state.verses.length) {
+      lastScanNotice = { tone: 'warn', text: 'Carga primero un pasaje bíblico.' };
+      render();
+      return 0;
+    }
+    const curLens = state.currentStep >= 1 && state.currentStep <= 7 ? MK.getLensByNum(state.currentStep) : null;
+    const targetTag = (curLens && activeTagId && activeTagId !== 'eraser') ? activeTagId : null;
+    const scan = Engine.scanPassageOffline(state.verses);
+    const targetLensIds = curLens ? [curLens.id] : MK.LENSES.map(l => l.id);
+
+    pushUndo();
+    let added = 0;
+    targetLensIds.forEach(lid => {
+      (scan.hits[lid] || []).forEach(h => {
+        if (targetTag && h.tagId !== targetTag) return;
+        const key = `${h.vIdx}:${h.wIdx}`;
+        const meta = MK.getTagMeta(h.tagId);
+        if (!meta) return;
+        const arr = Array.isArray(state.marks[key]) ? state.marks[key].slice() : [];
+        if (!arr.some(m => m.lensId === lid)) {
+          arr.push(makeMarkEntry(meta));
+          state.marks[key] = arr;
+          added++;
+        }
+      });
+    });
+
+    if (added > 0 && typeof syncFindingsFromMarks === 'function') {
+      try { syncFindingsFromMarks(); } catch (e) {}
+    }
+
+    const rev = runOfflineReview(true);
+    const scopeName = targetTag ? (MK.getTagMeta(targetTag)?.label || 'pincel') : (curLens ? curLens.shortTitle : '7 Lentes');
+    lastScanNotice = {
+      tone: rev.flagged > 0 ? 'warn' : (added > 0 ? 'ok' : 'info'),
+      text: `🧩 Completado (${scopeName}): se añadieron ${added} marca(s) faltante(s) respetando tus marcas actuales.${rev.flagged > 0 ? ` Se resaltaron ${rev.flagged} marca(s) para revisión manual.` : ''} (Puedes continuar sin restricciones o deshacer con ↶).`
+    };
+    saveStorage();
+    render();
+    return added;
+  }
+
+  function clearReviewHighlights() {
+    reviewWarnKeys = {};
+    lastScanNotice = null;
     render();
   }
 
@@ -1686,7 +1813,8 @@ window.MarkupStudio = (function () {
             onclick="MarkupStudio.showAllBrushes()" title="Ver todas las marcas y hallazgos de este lente juntos">👁️ Ver todos${totalLensCount > 0 ? ` (${totalLensCount})` : ''}</button>
         </div>
         <div class="st-ribbon-auto-group">
-          <button type="button" class="st-brush-pill st-auto-color" onclick="MarkupStudio.applyOfflineAutoScan('${lens.id}', false)" title="Pre-marcar sugerencias de ${esc(lens.name)} con el motor offline">${window.EBIIcons ? EBIIcons.svg('wand', 13) : ''} Pre-marcar este Lente</button>
+          <button type="button" class="st-brush-pill st-complete-step" onclick="MarkupStudio.completeCurrentBrushOffline()" title="Completar solo lo faltante de este pincel/lente respetando tus marcas y resaltando posibles errores para revisar">🧩 Completar ${activeTagId && activeTagId !== 'eraser' ? esc(MK.getTagMeta(activeTagId)?.label || 'pincel') : 'este Lente'}</button>
+          <button type="button" class="st-brush-pill st-auto-color" onclick="MarkupStudio.applyOfflineAutoScan('${lens.id}', false)" title="Pre-marcar sugerencias de ${esc(lens.name)} con el motor offline">${window.EBIIcons ? EBIIcons.svg('wand', 13) : ''} Pre-marcar Lente</button>
           <button type="button" class="st-brush-pill" onclick="MarkupStudio.clearMarksForLens('${lens.id}')" title="Limpiar marcas de este lente">${window.EBIIcons ? EBIIcons.svg('trash', 13) : ''}</button>
         </div>
       </div>
@@ -2052,15 +2180,17 @@ window.MarkupStudio = (function () {
         const multiDots = visibleMarks.length > 1
           ? `<span class="mk-multi-dots">${visibleMarks.map(m => `<i style="background:${m.color};" title="${esc(m.label)}"></i>`).join('')}</span>`
           : '';
+        const warnMsg = reviewWarnKeys[key] || '';
         const titleTip = [
           visibleMarks.map(m => `${m.icon} ${m.label}`).join(' · '),
+          warnMsg ? `⚠️ ${warnMsg}` : '',
           note ? `📝 ${note}` : ''
         ].filter(Boolean).join(' | ');
 
-        return `<span class="mk-word ${primary ? 'marked' : ''} ${strokeCls} ${spanCls} ${isSel ? 'sel' : ''} ${activeTagId ? 'brush-on' : ''} ${note ? 'has-note' : ''}"
+        return `<span class="mk-word ${primary ? 'marked' : ''} ${warnMsg ? 'ebi-review-warn' : ''} ${strokeCls} ${spanCls} ${isSel ? 'sel' : ''} ${activeTagId ? 'brush-on' : ''} ${note ? 'has-note' : ''}"
           style="${styleStr}" title="${esc(titleTip || 'Clic para marcar · Shift+Clic para frase completa · Clic derecho para Strong/Preguntas/Notas')}"
           onclick="MarkupStudio.onWordClick(event, ${vIdx}, ${wIdx}, '${esc(v.verse)}', '${esc(cleanW)}')"
-          oncontextmenu="MarkupStudio.onWordContextMenu(event, ${vIdx}, ${wIdx}, '${esc(v.verse)}', '${esc(rawW)}')">${leadBadge}${esc(rawW)}${multiDots}${note ? '<sup class="st-note-dot">✦</sup>' : ''}</span>`;
+          oncontextmenu="MarkupStudio.onWordContextMenu(event, ${vIdx}, ${wIdx}, '${esc(v.verse)}', '${esc(rawW)}')">${leadBadge}${esc(rawW)}${warnMsg ? `<sup class="ebi-warn-dot" title="${esc(warnMsg)}">!</sup>` : ''}${multiDots}${note ? '<sup class="st-note-dot">✦</sup>' : ''}</span>`;
       }).join(' ');
 
       return `
@@ -2383,9 +2513,12 @@ window.MarkupStudio = (function () {
       body += `<div class="st-side-box">`;
       if (state.feedback) {
         body += `
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
             <strong style="font-size:0.84rem;">${state.feedback.source === 'ai' ? '🤖 Tutor IA Markup' : '🧭 Revisor Local Offline'}</strong>
-            <span style="font-size:0.75rem;color:${state.feedback.ok ? '#16a34a' : '#d97706'};font-weight:700;">${state.feedback.ok ? '✓ Listo' : 'Observaciones'}</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              ${Object.keys(reviewWarnKeys).length ? `<button type="button" class="st-btn secondary st-xs" onclick="MarkupStudio.clearReviewHighlights()">✕ Quitar avisos</button>` : ''}
+              <span style="font-size:0.75rem;color:${state.feedback.ok ? '#16a34a' : '#d97706'};font-weight:700;">${state.feedback.ok ? '✓ Listo' : 'Observaciones'}</span>
+            </div>
           </div>
           <div style="font-size:0.82rem;white-space:pre-line;margin-bottom:8px;">${esc(state.feedback.summary)}</div>
           ${(state.feedback.items || []).map(it => `
@@ -2682,6 +2815,8 @@ window.MarkupStudio = (function () {
     startFromCustomText,
     toggleWordTag,
     applyOfflineAutoScan,
+    completeCurrentBrushOffline,
+    clearReviewHighlights,
     markAllOccurrencesOfWord,
     clearMarksForLens,
     onWordClick,
