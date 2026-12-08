@@ -292,6 +292,11 @@
                         <button type="button" class="st-btn primary st-sm" onclick="EBIStudiesStore.openModal('all')" title="Abrir o gestionar estudios guardados en GitHub (carpeta estudios/)"><i data-ebi-icon="folder-open" data-size="14"></i> Cargar (GitHub)</button>
                         <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.saveStudy('packs')" title="Guardar todo el estudio actual en GitHub (Pizarra + Markup + Fraseo + Arcing + Diagramming)"><i data-ebi-icon="save" data-size="14"></i> Guardar (GitHub)</button>
                     </div>
+                    <div class="mesa-action-group" role="group" aria-label="Guardado provisional y recuperación en este navegador">
+                        <span class="mesa-group-lbl"><i data-ebi-icon="database" data-size="12"></i> Avance</span>
+                        <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.saveProvisionalSnapshot(false)" title="Guardar un punto provisional del progreso actual en este navegador antes de exportar o borrar">📌 Guardar avance</button>
+                        <button type="button" id="ebiProvisionalCountBtn" class="st-btn secondary st-sm" onclick="EBIStudiesStore.openProvisionalModal()" title="Ver y restaurar avances provisionales o respaldos automáticos creados antes de borrar">🕒 Recuperar<span class="ebi-prov-cnt"></span></button>
+                    </div>
                     <div class="mesa-action-group" role="group" aria-label="Guardar, cargar en disco local y exportar">
                         <span class="mesa-group-lbl"><i data-ebi-icon="hard-drive" data-size="12"></i> Disco Local</span>
                         <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.exportPackToDisk('packs')" title="Descargar todo el estudio actual como archivo .json en tu computadora"><i data-ebi-icon="download" data-size="14"></i> Guardar en PC (.json)</button>
@@ -4638,6 +4643,8 @@
     <script src="./js/ebi-studies-store.js"></script>
     <!-- CONTROLADOR UNIVERSAL DE PANELES PLEGABLES, MODO AUTO Y LIENZO COMPLETO (ZEN) -->
     <script src="./js/ebi-workspace-panels.js"></script>
+    <!-- ORGANIZADOR ENRIQUECIDO DE CUADERNOS Y SÍNTESIS (TÍTULOS, VIÑETAS, CITAS, VISTA PREVIA) -->
+    <script src="./js/ebi-rich-notes.js"></script>
     <!-- CONTROL DE ACCESO PRIVADO CON CONTRASEÑA (SERVIDOR SCRYPT + LOCAL) -->
     <script src="./js/ebi-auth-gate.js"></script>
 
