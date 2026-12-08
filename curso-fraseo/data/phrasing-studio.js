@@ -3505,6 +3505,11 @@ window.PhrasingStudio = (function () {
               Siguiente versículo (v. ${esc(state.verses[vIdx + 1].verse)}) →
             </button>
           ` : ''}
+          ${state.currentPass === 4 ? `
+            <button type="button" class="st-btn success" onclick="PhrasingStudio.sendToArcingStudio()" title="Continuar el flujo EBI hacia 4. Arqueo / Arcing trayendo tus cláusulas y dejando Saborear para 6. Compendio">
+              🏹 Pasar a 4. Arcing (dejar Saborear para Compendio) →
+            </button>
+          ` : ''}
           <button type="button" class="st-btn primary" onclick="PhrasingStudio.stepNext()">${nextBtnLabel}</button>
         </div>
       </div>
@@ -3799,7 +3804,22 @@ window.PhrasingStudio = (function () {
     sendStudyToMainAiAssistant,
     openWordStrong,
     openChapterInterlinear,
-    openAiModal: () => { aiConfig.showModal = true; render(); },
+    sendToArcingStudio: () => {
+      saveStorage();
+      if (window.EBIWorkspaceBridge && typeof window.EBIWorkspaceBridge.sendPassage === 'function') {
+        window.EBIWorkspaceBridge.sendPassage('mesa-arcing', 'phrasing');
+      } else if (typeof window.goToShortcut === 'function') {
+        window.goToShortcut('mesaInteractiva', 'mesa-arcing');
+      }
+    },
+    openAiModal: () => {
+      if (window.EBIAuthGate && typeof window.EBIAuthGate.isAdminUnlocked === 'function' && !window.EBIAuthGate.isAdminUnlocked()) {
+        window.EBIAuthGate.openAdminUnlockModal(() => { aiConfig.showModal = true; render(); });
+        return;
+      }
+      aiConfig.showModal = true;
+      render();
+    },
     closeAiModal: () => { aiConfig.showModal = false; render(); },
     syncModalProvider: () => {
       readModalInputs();

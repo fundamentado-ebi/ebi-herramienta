@@ -2601,3 +2601,250 @@ body.dark-mode .cp-synth-note {
   border-radius: 8px;
   background: var(--fs-surface-alt);
 }
+
+/* ============================================================================
+   REDISEÑO DE CURSOS EQUIP (ESTILO CONSULTA RÁPIDA) + FIX .ecv-step-title
+   ============================================================================ */
+.ecv-layout {
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 16px;
+}
+.ecv-layout.ecv-sidebar-collapsed {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ecv-layout.ecv-sidebar-collapsed .ecv-sidebar {
+  display: none;
+}
+.ecv-sidebar {
+  background: var(--fs-surface, #ffffff);
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 10px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+}
+body.dark-mode .ecv-sidebar {
+  background: #171c2b;
+  border-color: #334155;
+}
+.ecv-lesson-group {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  margin-bottom: 8px;
+  background: var(--fs-surface, #ffffff);
+}
+body.dark-mode .ecv-lesson-group {
+  border-color: #2d3748;
+  background: #1e2538;
+}
+.ecv-lesson-head {
+  padding: 8px 10px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  background: #f8fafc;
+  color: #1e293b;
+  border-bottom: 1px solid transparent;
+}
+.ecv-lesson-group.open .ecv-lesson-head {
+  border-bottom-color: #e2e8f0;
+}
+body.dark-mode .ecv-lesson-head {
+  background: #1c2234;
+  color: #e2e8f0;
+}
+body.dark-mode .ecv-lesson-group.open .ecv-lesson-head {
+  border-bottom-color: #2d3748;
+}
+.ecv-lesson-head small {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #475569;
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+body.dark-mode .ecv-lesson-head small {
+  background: #0f172a;
+  color: #94a3b8;
+}
+/* FIX CRÍTICO: Evitar que el título grande (1.38rem) se herede en los ítems del índice lateral */
+.ecv-step-item {
+  padding: 6px 8px;
+  margin-bottom: 2px;
+  border-radius: 8px;
+  font-size: 0.81rem;
+  line-height: 1.35;
+  align-items: flex-start;
+  gap: 7px;
+}
+.ecv-step-item .ecv-step-title {
+  font-size: 0.81rem !important;
+  font-weight: 500 !important;
+  color: inherit !important;
+  margin: 0 !important;
+  line-height: 1.35 !important;
+  flex: 1;
+}
+.ecv-step-item.active {
+  background: rgba(37, 99, 235, 0.1);
+  border-color: rgba(37, 99, 235, 0.4);
+  color: #1e3a8a;
+}
+.ecv-step-item.active .ecv-step-title {
+  font-weight: 700 !important;
+  color: #1e3a8a !important;
+}
+body.dark-mode .ecv-step-item.active {
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #93c5fd;
+}
+body.dark-mode .ecv-step-item.active .ecv-step-title {
+  color: #93c5fd !important;
+}
+.ecv-step-num {
+  min-width: 24px;
+  font-size: 0.72rem;
+  padding-top: 1px;
+}
+.ecv-content {
+  border-color: #cbd5e1;
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+  padding: 20px 24px;
+}
+body.dark-mode .ecv-content {
+  border-color: #334155;
+}
+.ecv-toggle-index-btn {
+  font-size: 0.76rem !important;
+  padding: 5px 10px !important;
+}
+
+/* ============================================================================
+   CABECERA COMPACTA DE TALLERES Y MENÚ DESPLEGABLE «⋯ OPCIONES» (MÁS ESPACIO A VERSOS)
+   ============================================================================ */
+.st-shell.st-exec.ebi-compact-header {
+  padding: 10px 14px !important;
+}
+.st-shell.ebi-compact-header .st-exec-header {
+  padding-bottom: 8px !important;
+  margin-bottom: 6px !important;
+  gap: 8px !important;
+}
+.st-shell.ebi-compact-header .st-kicker {
+  font-size: 0.66rem !important;
+  margin-bottom: 1px !important;
+  opacity: 0.8;
+}
+.st-shell.ebi-compact-header .st-exec-title {
+  flex: 1 1 200px;
+  min-width: 180px;
+}
+.st-shell.ebi-compact-header .st-exec-title .st-main-title {
+  font-size: 1.04rem !important;
+  margin: 0 0 3px !important;
+}
+.st-shell.ebi-compact-header .st-pipeline {
+  margin-bottom: 8px !important;
+  padding: 4px 6px !important;
+}
+.st-shell.ebi-compact-header .st-ribbon {
+  margin-bottom: 8px !important;
+  padding: 6px 10px !important;
+}
+
+.ebi-more-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.ebi-more-btn {
+  font-weight: 700 !important;
+}
+.ebi-more-wrap.open .ebi-more-btn {
+  background: var(--fs-primary, #1e3c72) !important;
+  color: #ffffff !important;
+  border-color: var(--fs-primary, #1e3c72) !important;
+}
+.ebi-more-menu {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 248px;
+  max-width: 90vw;
+  max-height: 75vh;
+  overflow-y: auto;
+  background: var(--fs-surface, #ffffff);
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 8px;
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.2);
+  z-index: 950;
+  flex-direction: column;
+  gap: 4px;
+}
+.ebi-more-wrap.open .ebi-more-menu {
+  display: flex;
+}
+body.dark-mode .ebi-more-menu {
+  background: #171c2b;
+  border-color: #334155;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+}
+.ebi-more-sec-lbl {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--fs-muted, #64748b);
+  padding: 3px 6px 2px;
+}
+.ebi-more-sep {
+  height: 1px;
+  background: var(--fs-border, #e2e8f0);
+  margin: 5px 2px;
+}
+.ebi-more-slot-main,
+.ebi-more-slot-layout,
+.ebi-more-slot-danger {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ebi-more-menu .st-btn,
+.ebi-more-menu .st-dropdown > button {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 7px 10px !important;
+  font-size: 0.81rem !important;
+}
+.ebi-more-menu .st-dropdown {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+/* Cuando Exportar ▾ se abre dentro de «⋯ Opciones», mostrar sus formatos en línea sin cortarse */
+.ebi-more-menu .st-dropdown .st-dropdown-menu {
+  position: static !important;
+  display: flex !important;
+  flex-direction: column;
+  box-shadow: none !important;
+  border: 1px solid var(--fs-border, #e2e8f0) !important;
+  background: var(--fs-surface-alt, #f8fafc) !important;
+  margin-top: 4px !important;
+  padding: 4px !important;
+  border-radius: 8px !important;
+  min-width: 0 !important;
+  width: 100% !important;
+}
+body.dark-mode .ebi-more-menu .st-dropdown .st-dropdown-menu {
+  background: #1e2538 !important;
+  border-color: #334155 !important;
+}
+.ebi-more-menu .st-dropdown .st-dropdown-menu button {
+  font-size: 0.78rem !important;
+  padding: 6px 8px !important;
+}
