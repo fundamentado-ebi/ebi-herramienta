@@ -915,10 +915,12 @@ window.ArcingStudio = (function () {
 
   function exportJson() {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
+    a.href = url;
     a.download = `arcing_${(state.passageRef || 'estudio').replace(/[^a-z0-9]+/gi, '_').toLowerCase()}.json`;
     a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   function importJsonFile(file) {
@@ -1276,7 +1278,7 @@ window.ArcingStudio = (function () {
 
             <label style="font-size:0.76rem;display:flex;align-items:center;gap:6px;cursor:pointer;opacity:0.85;">
               <input type="checkbox" ${state.showExtended ? 'checked' : ''} onchange="ArcingStudio.toggleExtendedRels(this.checked)" />
-              Incluir 4 relaciones extendidas (Mns, Ag, Ill, Con)
+              Incluir 4 relaciones extendidas (B/A, Gen/Sp, F/I, Ant/Ful)
             </label>
           </div>
         `;
