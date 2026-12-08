@@ -26,6 +26,7 @@ window.DiagrammingStudio = (function () {
   let aiBusy = false;
   let exportBusy = false;
   let dragCtx = null;
+  let lastCrossNotice = null; // null | { tone: 'ok'|'info', text: string }
 
   const defaultSample = GK.SAMPLE_DIAGRAMS[0];
   let state = {
@@ -185,12 +186,23 @@ window.DiagrammingStudio = (function () {
     state.rawText = clean;
     if (bibleMeta) state.bibleMeta = Object.assign({}, bibleMeta);
     if (autoBuild) {
-      state.nodes = Engine.autoDiagramOffline(clean);
+      const upstream = window.EBICrossContext?.buildDiagramFromUpstream?.(state.passageRef, state.rawText);
+      if (upstream && Array.isArray(upstream.nodes) && upstream.nodes.length) {
+        state.nodes = upstream.nodes;
+        lastCrossNotice = {
+          tone: 'ok',
+          text: `🔗 Auto-diagramado construido usando tu trabajo previo en ${upstream.sourceSummary} (${state.nodes.length} piezas Reed-Kellogg).`
+        };
+      } else {
+        state.nodes = Engine.autoDiagramOffline(clean);
+        lastCrossNotice = null;
+      }
       state.selectedNodeId = state.nodes[0] ? state.nodes[0].id : null;
     } else {
       // Lienzo limpio para diagramar uno mismo desde el Banco de Palabras
       state.nodes = [];
       state.selectedNodeId = null;
+      lastCrossNotice = null;
     }
     state.selectedSlotIdx = 0;
     state.currentStep = 1;
@@ -850,7 +862,17 @@ window.DiagrammingStudio = (function () {
       return;
     }
     pushUndo();
-    state.nodes = Engine.autoDiagramOffline(state.rawText);
+    const upstream = window.EBICrossContext?.buildDiagramFromUpstream?.(state.passageRef, state.rawText);
+    if (upstream && Array.isArray(upstream.nodes) && upstream.nodes.length) {
+      state.nodes = upstream.nodes;
+      lastCrossNotice = {
+        tone: 'ok',
+        text: `🔗 Auto-diagramado construido usando tu trabajo previo en ${upstream.sourceSummary} (${state.nodes.length} piezas Reed-Kellogg).`
+      };
+    } else {
+      state.nodes = Engine.autoDiagramOffline(state.rawText);
+      lastCrossNotice = null;
+    }
     state.selectedNodeId = state.nodes[0] ? state.nodes[0].id : null;
     state.selectedSlotIdx = 0;
     state.currentStep = 1;
@@ -1160,7 +1182,11 @@ window.DiagrammingStudio = (function () {
   }
 
   function renderWordBank() {
-    const tokens = Engine.tokenizeSentence(state.rawText);
+    const rawTokens = Engine.tokenizeSentence(state.rawText);
+    const bankCtx = window.EBICrossContext?.enrichDiagramWordBankTokens?.(rawTokens, state.passageRef, state.rawText) || {
+      hasMorphology: false, matchedCount: 0, hasDials: false, dialsLinesCount: 0, tokens: rawTokens
+    };
+    const tokens = bankCtx.tokens;
     const diagramBlob = (state.nodes || []).map(n => (n.slots || []).join(' ')).join(' ').toLowerCase();
     let placedCount = 0;
     const chips = tokens.map(t => {
@@ -1169,11 +1195,14 @@ window.DiagrammingStudio = (function () {
       const isPlaced = re ? re.test(diagramBlob) : false;
       if (isPlaced) placedCount++;
       const tagInfo = GK.getTag(t.guessTag);
+      const morphDot = t.morphHex ? `<span style="width:7px;height:7px;border-radius:50%;background:${t.morphHex};display:inline-block;flex-shrink:0;" title="${esc(t.morphLabel || '')}"></span>` : '';
+      const tipExtra = t.morphLabel ? ` | Paso 1: ${t.morphLabel}${t.morphNote ? ' — ' + t.morphNote : ''}` : '';
       return `
         <button type="button" class="dg-wb-chip ${isPlaced ? 'placed' : ''}"
-          title="Clic: insertar en la ranura seleccionada | Shift+Clic: reemplazar ranura | Sugerencia: ${esc(tagInfo.label)}"
+          style="${!isPlaced && t.morphHex ? `border-color:${t.morphHex}66;` : ''}"
+          title="Clic: insertar en la ranura seleccionada | Shift+Clic: reemplazar ranura | Sugerencia: ${esc(tagInfo.label)}${esc(tipExtra)}"
           onclick="DiagrammingStudio.insertWordFromBank('${esc(t.clean)}', event.shiftKey)">
-          ${isPlaced ? '✓ ' : ''}${esc(t.raw)}
+          ${isPlaced ? '✓ ' : morphDot}${esc(t.raw)}
           ${state.showTags ? `<span class="dg-wb-tag" style="background:${tagInfo.color};">${esc(t.guessTag)}</span>` : ''}
         </button>
       `;
@@ -1184,6 +1213,8 @@ window.DiagrammingStudio = (function () {
         <span style="font-size:0.73rem;font-weight:800;color:var(--fs-muted);margin-right:4px;">
           🧩 BANCO DE PALABRAS (${placedCount}/${tokens.length} · ${pct}%):
         </span>
+        ${bankCtx.hasMorphology ? `<span class="st-meta-chip ok" style="font-size:0.68rem;padding:1px 7px;" title="Las etiquetas y colores de estas palabras provienen de tu trabajo real en 1. Morfología (9 Colores)">🎨 Base Paso 1 (${bankCtx.matchedCount})</span>` : ''}
+        ${bankCtx.hasDials ? `<span class="st-meta-chip ok" style="font-size:0.68rem;padding:1px 7px;" title="Auto-Diagramar aprovechará tus ${bankCtx.dialsLinesCount} frases clasificadas en 3. Fraseo DIALS">📐 Base Paso 3 (${bankCtx.dialsLinesCount} fr.)</span>` : ''}
         ${chips || '<span style="font-size:0.8rem;opacity:0.7;">Ve al Paso 0 para cargar un versículo.</span>'}
       </div>
     `;
@@ -1228,12 +1259,18 @@ window.DiagrammingStudio = (function () {
     const sel = state.nodes.find(n => n.id === state.selectedNodeId);
 
     const toolbar = `
+      ${lastCrossNotice ? `
+        <div class="mk-scan-toast ${esc(lastCrossNotice.tone || 'ok')}" style="margin-bottom:8px;">
+          <span>${esc(lastCrossNotice.text)}</span>
+          <button type="button" class="mk-scan-toast-close" onclick="DiagrammingStudio.dismissCrossNotice()">✕</button>
+        </div>
+      ` : ''}
       <div class="st-canvas-toolbar st-exec-canvas-bar">
         <div class="st-canvas-tip">
           🔬 <strong>Lienzo Reed-Kellogg:</strong> Añade una <strong>Línea Base</strong> (S|V), haz clic en las palabras del banco para rellenar las ranuras, cuelga <strong>Terrazas</strong> debajo y arrastra libremente.
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0;">
-          <button type="button" class="st-btn secondary st-sm" onclick="DiagrammingStudio.runAutoDiagramOffline()" title="Generar borrador automático 100% offline">⚡ Auto-Diagramar</button>
+          <button type="button" class="st-btn secondary st-sm" onclick="DiagrammingStudio.runAutoDiagramOffline()" title="Generar borrador automático (prioriza tus colores de 1. Morfología y frases de 3. DIALS si existen)">⚡ Auto-Diagramar</button>
           ${aiReady ? `<button type="button" class="st-btn secondary st-sm" onclick="DiagrammingStudio.runAiAutoDiagram()" ${aiBusy ? 'disabled' : ''}>${aiBusy ? '⏳…' : '🤖 Auto IA'}</button>` : ''}
           <button type="button" class="st-btn secondary st-sm" onclick="DiagrammingStudio.clearCanvas()" title="Vaciar lienzo para hacerlo desde cero">🗑️ Limpiar</button>
           <button type="button" class="st-btn primary st-sm" onclick="DiagrammingStudio.runOfflineReview()">✅ Revisar</button>
@@ -1548,9 +1585,9 @@ window.DiagrammingStudio = (function () {
             <label class="st-switch ${state.showGrid ? 'on' : ''}"><input type="checkbox" ${state.showGrid ? 'checked' : ''} onchange="DiagrammingStudio.toggleOpt('showGrid', this.checked)" /> Cuadrícula</label>
             <label class="st-switch ${state.colorByRole ? 'on' : ''}"><input type="checkbox" ${state.colorByRole ? 'checked' : ''} onchange="DiagrammingStudio.toggleOpt('colorByRole', this.checked)" /> Colores Rol</label>
             <span class="st-ribbon-sep"></span>
-            <button type="button" class="st-brush-pill" onclick="DiagrammingStudio.setZoom(${Math.max(0.6, +(state.zoom - 0.1).toFixed(2))})" title="Alejar lienzo">−</button>
+            <button type="button" class="st-brush-pill" onclick="DiagrammingStudio.setZoom(-0.1)" title="Alejar lienzo">−</button>
             <span style="font-size:0.74rem;font-weight:700;opacity:0.85;">${Math.round((state.zoom || 1) * 100)}%</span>
-            <button type="button" class="st-brush-pill" onclick="DiagrammingStudio.setZoom(${Math.min(1.6, +(state.zoom + 0.1).toFixed(2))})" title="Acercar lienzo">+</button>
+            <button type="button" class="st-brush-pill" onclick="DiagrammingStudio.setZoom(0.1)" title="Acercar lienzo">+</button>
           </div>
           <div class="st-ribbon-auto-group">
             <button type="button" class="st-brush-pill st-auto-color" onclick="DiagrammingStudio.runAutoDiagramOffline()" title="Generar borrador automático del diagrama 100% offline">${window.EBIIcons ? EBIIcons.svg('wand', 13) : ''} Auto-Diagramar</button>
@@ -1674,6 +1711,7 @@ window.DiagrammingStudio = (function () {
     setRightTab,
     toggleOpt,
     setZoom,
+    dismissCrossNotice: () => { lastCrossNotice = null; render(); },
     hasReturnContext: () => returnToStudioFlag,
     clearReturnContext: () => { returnToStudioFlag = false; }
   };
