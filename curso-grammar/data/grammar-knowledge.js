@@ -809,7 +809,36 @@ window.GrammarOfflineEngine = (function () {
       });
     }
 
-    if (hasBase && missing.length === 0 && !placeholders.length) {
+    const warnNodes = {};
+    const LX = window.ExegesisLinguistics;
+    if (LX && typeof LX.analyzeTokensOffline === 'function') {
+      nodes.forEach(n => {
+        const def = window.GRAMMAR_KNOWLEDGE?.getPiece?.(n.type);
+        if (!def || !Array.isArray(def.slots)) return;
+        (n.slots || []).forEach((val, sIdx) => {
+          const txt = String(val || '').trim();
+          const slotLbl = String(def.slots[sIdx] || '');
+          if (!txt || /^(sujeto|verbo|objeto directo|modificador|predicativo|rama superior|prep\.|op|conj\.)$/i.test(txt)) return;
+          const toks = LX.analyzeTokensOffline(txt).filter(t => t && t.catId);
+          if (!toks.length) return;
+          if (/sujeto/i.test(slotLbl) && toks.every(t => t.catId === 'verbo' && t.isFiniteVerb)) {
+            const msg = `Pieza «${txt}» está en casilla Sujeto, pero parece un verbo conjugado. Revísala o continúa libremente.`;
+            warnNodes[n.id] = msg;
+            items.push({ level: 'warn', nodeId: n.id, message: msg, lessonId: 1 });
+          } else if (/verbo/i.test(slotLbl) && toks.every(t => t.catId === 'preposicion' || t.catId === 'determinante')) {
+            const msg = `Pieza «${txt}» está en casilla Verbo, pero parece una preposición o artículo. Revísala o continúa libremente.`;
+            warnNodes[n.id] = msg;
+            items.push({ level: 'warn', nodeId: n.id, message: msg, lessonId: 1 });
+          } else if (/^prep/i.test(slotLbl) && toks.every(t => t.catId === 'verbo' && t.isFiniteVerb)) {
+            const msg = `Pieza «${txt}» está en casilla Preposición, pero parece un verbo. Revísala o continúa libremente.`;
+            warnNodes[n.id] = msg;
+            items.push({ level: 'warn', nodeId: n.id, message: msg, lessonId: 3 });
+          }
+        });
+      });
+    }
+
+    if (hasBase && missing.length === 0 && !placeholders.length && Object.keys(warnNodes).length === 0) {
       items.push({
         level: 'ok',
         message: `Diagrama sólido con ${nodes.length} piezas sintácticas. Ya puedes exportarlo como SVG/PNG/PDF o enviarlo al Asistente IA para verificación teológica y griega.`
@@ -821,7 +850,8 @@ window.GrammarOfflineEngine = (function () {
       summary: items[0] ? items[0].message : 'Revisión completada.',
       items,
       coveragePct,
-      missingWords: missing
+      missingWords: missing,
+      warnNodes
     };
   }
 

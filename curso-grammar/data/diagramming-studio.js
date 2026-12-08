@@ -26,7 +26,8 @@ window.DiagrammingStudio = (function () {
   let aiBusy = false;
   let exportBusy = false;
   let dragCtx = null;
-  let lastCrossNotice = null; // null | { tone: 'ok'|'info', text: string }
+  let lastCrossNotice = null; // null | { tone: 'ok'|'info'|'warn', text: string }
+  let reviewWarnNodes = {}; // nodeId -> string
 
   const defaultSample = GK.SAMPLE_DIAGRAMS[0];
   let state = {
@@ -650,9 +651,15 @@ window.DiagrammingStudio = (function () {
       ? `<circle class="dg-resize-handle" cx="${handlePos.x}" cy="${handlePos.y}" r="6" fill="#0d9488" stroke="#ffffff" stroke-width="2" data-resize-id="${esc(node.id)}"><title>Arrastra horizontalmente para cambiar el ancho</title></circle>`
       : '';
 
+    const warnMsg = !isExport ? (reviewWarnNodes[node.id] || '') : '';
+    const warnHalo = warnMsg
+      ? `<rect x="${bbox.x - 3}" y="${bbox.y - 3}" width="${bbox.w + 6}" height="${bbox.h + 6}" rx="9" fill="rgba(234,88,12,0.06)" stroke="#ea580c" stroke-width="2" stroke-dasharray="5 3"><title>⚠️ ${esc(warnMsg)}</title></rect>`
+      : '';
+
     return `
-      <g class="dg-node-group ${isSelected && !isExport ? 'selected' : ''}" data-node-id="${esc(node.id)}"
+      <g class="dg-node-group ${isSelected && !isExport ? 'selected' : ''} ${warnMsg ? 'ebi-dg-warn' : ''}" data-node-id="${esc(node.id)}"
         ${isExport ? '' : `onpointerdown="DiagrammingStudio.onNodePointerDown(event, '${esc(node.id)}')"`}>
+        ${warnHalo}
         ${selBox}
         ${geom}
         ${resizeHandle}
@@ -893,10 +900,97 @@ window.DiagrammingStudio = (function () {
   // ==========================================================================
   // REVISOR OFFLINE + TUTOR IA + AUTO-DIAGRAMACIÓN IA + STRONG + PUENTE AI
   // ==========================================================================
-  function runOfflineReview() {
+  function runOfflineReview(silentToast) {
     const res = Engine.reviewDiagramOffline(state);
+    reviewWarnNodes = Object.assign({}, res.warnNodes || {});
+    const warnCount = Object.keys(reviewWarnNodes).length;
     state.feedback = Object.assign({ source: 'offline' }, res);
     state.rightTab = 'tutor';
+    if (!silentToast && warnCount > 0) {
+      lastCrossNotice = {
+        tone: 'warn',
+        text: `⚠️ Revisión lista: cobertura ${res.coveragePct}% y ${warnCount} pieza(s) resaltada(s) para verificar su rol. Puedes ajustarlas o continuar libremente.`
+      };
+    }
+    render();
+    return { res, warnCount };
+  }
+
+  function completeMissingWordsOffline() {
+    if (!state.rawText || !state.rawText.trim()) {
+      alert('Carga primero un pasaje bíblico.');
+      return 0;
+    }
+    if (!state.nodes || !state.nodes.length) {
+      runAutoDiagramOffline();
+      return state.nodes.length;
+    }
+    const revBefore = Engine.reviewDiagramOffline(state);
+    const missing = Array.isArray(revBefore.missingWords) ? revBefore.missingWords : [];
+    if (!missing.length) {
+      const { warnCount } = runOfflineReview(true);
+      lastCrossNotice = {
+        tone: warnCount > 0 ? 'warn' : 'ok',
+        text: `🧩 Todas las palabras del pasaje ya están ubicadas (100%).${warnCount > 0 ? ` Hay ${warnCount} pieza(s) resaltada(s) para tu revisión manual.` : ' ¡Excelente trabajo!'}`
+      };
+      render();
+      return 0;
+    }
+
+    pushUndo();
+    const maxY = state.nodes.reduce((m, n) => Math.max(m, (Number(n.y) || 0) + 95), 220);
+    const LX = window.ExegesisLinguistics;
+    let curX = 60, curY = maxY + 24, added = 0;
+
+    for (let i = 0; i < missing.length; i++) {
+      const w = missing[i];
+      const tokInfo = (LX && typeof LX.analyzeTokensOffline === 'function') ? LX.analyzeTokensOffline(w)[0] : null;
+      const isPrep = tokInfo && (tokInfo.catId === 'preposicion' || tokInfo.catId === 'genitivo');
+      if (isPrep && i + 1 < missing.length) {
+        const objW = missing[i + 1];
+        state.nodes.push({
+          id: uid('dg_'),
+          type: 'prep-phrase',
+          x: curX,
+          y: curY,
+          width: 170,
+          slots: [w, objW],
+          tag: 'Prep|OP',
+          note: 'Completado automáticamente (arrastra para colgar donde corresponda)'
+        });
+        i++;
+        added++;
+        curX += 195;
+      } else {
+        state.nodes.push({
+          id: uid('dg_'),
+          type: 'left-terrace',
+          x: curX,
+          y: curY,
+          width: 130,
+          slots: [w],
+          tag: (tokInfo && tokInfo.catLabel) ? tokInfo.catLabel : 'Mod.',
+          note: 'Completado automáticamente (arrastra para colgar donde corresponda)'
+        });
+        added++;
+        curX += 150;
+      }
+      if (curX > 700) { curX = 60; curY += 92; }
+    }
+
+    const { warnCount } = runOfflineReview(true);
+    lastCrossNotice = {
+      tone: warnCount > 0 ? 'warn' : 'ok',
+      text: `🧩 Completadas ${missing.length} palabra(s) faltante(s) en ${added} pieza(s) nueva(s) debajo de tu diagrama (sin tocar tus piezas actuales).${warnCount > 0 ? ` Hay ${warnCount} pieza(s) resaltada(s) para revisar.` : ''} (Puedes continuar o deshacer con ↶).`
+    };
+    saveStorage();
+    render();
+    return added;
+  }
+
+  function clearReviewHighlights() {
+    reviewWarnNodes = {};
+    lastCrossNotice = null;
     render();
   }
 
@@ -1270,6 +1364,7 @@ window.DiagrammingStudio = (function () {
           🔬 <strong>Lienzo Reed-Kellogg:</strong> Añade una <strong>Línea Base</strong> (S|V), haz clic en las palabras del banco para rellenar las ranuras, cuelga <strong>Terrazas</strong> debajo y arrastra libremente.
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0;">
+          <button type="button" class="st-btn secondary st-sm st-complete-step" onclick="DiagrammingStudio.completeMissingWordsOffline()" title="Añadir solo las palabras que faltan conservando todas tus piezas actuales y resaltando posibles avisos">🧩 Completar faltantes</button>
           <button type="button" class="st-btn secondary st-sm" onclick="DiagrammingStudio.runAutoDiagramOffline()" title="Generar borrador automático (prioriza tus colores de 1. Morfología y frases de 3. DIALS si existen)">⚡ Auto-Diagramar</button>
           ${aiReady ? `<button type="button" class="st-btn secondary st-sm" onclick="DiagrammingStudio.runAiAutoDiagram()" ${aiBusy ? 'disabled' : ''}>${aiBusy ? '⏳…' : '🤖 Auto IA'}</button>` : ''}
           <button type="button" class="st-btn secondary st-sm" onclick="DiagrammingStudio.clearCanvas()" title="Vaciar lienzo para hacerlo desde cero">🗑️ Limpiar</button>
@@ -1456,7 +1551,10 @@ window.DiagrammingStudio = (function () {
           ${aiBusy ? '<div style="font-size:0.82rem;opacity:0.8;">⏳ Consultando a Gemini…</div>' : ''}
           ${state.feedback ? `
             <div style="padding:10px;border-radius:8px;background:var(--fs-surface-alt);border:1px solid var(--fs-border);font-size:0.82rem;white-space:pre-wrap;">
-              <div style="font-weight:800;margin-bottom:5px;">${state.feedback.source === 'ai' ? '🤖 Tutor IA' : '🧭 Revisor Offline Pro'}</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;">
+                <span style="font-weight:800;">${state.feedback.source === 'ai' ? '🤖 Tutor IA' : '🧭 Revisor Offline Pro'}</span>
+                ${Object.keys(reviewWarnNodes).length ? `<button type="button" class="st-btn secondary st-xs" onclick="DiagrammingStudio.clearReviewHighlights()">✕ Quitar avisos</button>` : ''}
+              </div>
               ${esc(state.feedback.summary)}
               ${(state.feedback.items || []).slice(1).map(it => `<div style="margin-top:6px;">• ${esc(it.message)}</div>`).join('')}
             </div>
@@ -1590,6 +1688,7 @@ window.DiagrammingStudio = (function () {
             <button type="button" class="st-brush-pill" onclick="DiagrammingStudio.setZoom(0.1)" title="Acercar lienzo">+</button>
           </div>
           <div class="st-ribbon-auto-group">
+            <button type="button" class="st-brush-pill st-complete-step" onclick="DiagrammingStudio.completeMissingWordsOffline()" title="Añadir solo las palabras faltantes conservando tu diagrama actual">🧩 Completar faltantes</button>
             <button type="button" class="st-brush-pill st-auto-color" onclick="DiagrammingStudio.runAutoDiagramOffline()" title="Generar borrador automático del diagrama 100% offline">${window.EBIIcons ? EBIIcons.svg('wand', 13) : ''} Auto-Diagramar</button>
             ${gAi.ready ? `<button type="button" class="st-brush-pill" onclick="DiagrammingStudio.runAiAutoDiagram()" ${aiBusy ? 'disabled' : ''}>${aiBusy ? '⏳…' : `${window.EBIIcons ? EBIIcons.svg('bot', 13) : ''} Auto IA`}</button>` : ''}
             <button type="button" class="st-brush-pill" onclick="DiagrammingStudio.runOfflineReview()" title="Revisar cobertura léxica y sintaxis offline">${window.EBIIcons ? EBIIcons.svg('check', 13) : ''} Revisar</button>
@@ -1683,6 +1782,8 @@ window.DiagrammingStudio = (function () {
     deleteSelected,
     insertWordFromBank,
     runAutoDiagramOffline,
+    completeMissingWordsOffline,
+    clearReviewHighlights,
     runAiAutoDiagram,
     clearCanvas,
     undo,
