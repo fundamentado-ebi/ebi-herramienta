@@ -25,6 +25,7 @@ window.ArcingStudio = (function () {
   let ctxState = null; // { x, y, word, verse }
   let inlineGrammarQuery = '';
   let bibleCompareCache = { key: '', rows: [], loading: false };
+  let lastCrossNotice = null; // null | { tone: 'ok'|'info', text: string }
 
   const defaultSample = AK.SAMPLE_PASSAGES[0];
   let state = {
@@ -264,13 +265,43 @@ window.ArcingStudio = (function () {
   }
 
   function pullFromPhrasingStudio() {
+    if (window.EBICrossContext && typeof window.EBICrossContext.buildArcingFromDials === 'function') {
+      const built = window.EBICrossContext.buildArcingFromDials(true);
+      if (built && built.propositions && built.propositions.length) {
+        if (state.arcs && state.arcs.length > 0) {
+          const ok = confirm('Ya tienes arcos trabajados en este pasaje. ¿Deseas reemplazarlos con la sincronización desde 3. Fraseo DIALS? (Podrás deshacer este cambio con ↩ Deshacer).');
+          if (!ok) return 0;
+        }
+        pushUndo();
+        state.passageRef = built.passageRef || state.passageRef;
+        state.rawText = built.rawText || state.rawText;
+        if (built.bibleMeta) state.bibleMeta = Object.assign({}, built.bibleMeta);
+        state.propositions = built.propositions;
+        state.arcs = built.arcs || [];
+        state.mainSummary = built.mainSummary || '';
+        state.application = '';
+        state.currentStep = state.arcs.length ? 2 : 1;
+        state.selectedArcId = state.arcs[0] ? state.arcs[0].id : null;
+        state.selectedPropId = state.propositions[0] ? state.propositions[0].id : null;
+        state.feedback = null;
+        arcPickFirstBlock = null;
+        lastCrossNotice = {
+          tone: 'ok',
+          text: `🔗 Importadas ${state.propositions.length} cláusulas y ${state.arcs.length} arco(s) lógicos traducidos automáticamente desde tu estudio en 3. Fraseo DIALS.`
+        };
+        saveStorage();
+        render();
+        return built.propositions.length;
+      }
+    }
     if (!window.PhrasingStudio || typeof window.PhrasingStudio.getState !== 'function') {
       alert('No se encontró un pasaje activo en Fraseo DIALS.');
-      return;
+      return 0;
     }
     const ps = window.PhrasingStudio.getState();
-    if (!ps || !ps.rawText) { alert('Carga primero un pasaje en Fraseo DIALS.'); return; }
+    if (!ps || !ps.rawText) { alert('Carga primero un pasaje en Fraseo DIALS.'); return 0; }
     loadNewPassage(ps.passageRef, ps.rawText, ps.bibleMeta, false);
+    return state.propositions.length;
   }
 
   // ==========================================================================
@@ -1068,6 +1099,12 @@ window.ArcingStudio = (function () {
     }
 
     const toolbar = `
+      ${lastCrossNotice ? `
+        <div class="mk-scan-toast ${esc(lastCrossNotice.tone || 'ok')}" style="margin-bottom:8px;">
+          <span>${esc(lastCrossNotice.text)}</span>
+          <button type="button" class="mk-scan-toast-close" onclick="ArcingStudio.dismissCrossNotice()">✕</button>
+        </div>
+      ` : ''}
       <div class="st-canvas-toolbar st-exec-canvas-bar">
         <div class="st-canvas-tip">
           ${isStep1 ? '✂️ <strong>Proposiciones:</strong> Pasa entre palabras y pulsa <strong>|</strong> para cortar una nueva proposición (1a, 1b…), o <strong>⤴ Unir</strong>.' : ''}
@@ -1075,6 +1112,7 @@ window.ArcingStudio = (function () {
           ${isStep3 ? '🎯 <strong>Idea Central:</strong> Las proposiciones resaltadas con <strong>★ Principal</strong> emergen al seguir todas tus flechas curvas desde el arco exterior.' : ''}
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0;">
+          ${window.EBICrossContext?.hasDialsForPassage?.(state.passageRef, state.rawText) ? `<button type="button" class="st-btn secondary st-sm" onclick="ArcingStudio.pullFromPhrasingStudio()" title="Importar tus cláusulas ya divididas y traducir tus relaciones desde 3. Fraseo DIALS">📐 Sincronizar de 3. DIALS</button>` : ''}
           ${isStep2 ? `<button type="button" class="st-btn secondary st-sm" onclick="ArcingStudio.runOfflineAutoArc()" title="Generar borrador completo de arcos curvos multinivel 100% offline">🪄 Auto-arquear</button>` : ''}
           ${isStep2 && state.arcs.length ? `<button type="button" class="st-btn secondary st-sm" onclick="ArcingStudio.clearAllArcs()" title="Borrar todos los arcos curvos">🗑️ Arcos</button>` : ''}
           <button type="button" class="st-btn secondary st-sm" onclick="ArcingStudio.runOfflineReview()">✅ Revisar (Offline)</button>
@@ -1534,8 +1572,35 @@ window.ArcingStudio = (function () {
         render();
         return;
       }
+      if (!opts.autoBuild && window.EBICrossContext?.hasDialsForPassage?.(opts.ref, opts.rawText)) {
+        const built = window.EBICrossContext.buildArcingFromDials(true);
+        if (built && built.propositions && built.propositions.length) {
+          pushUndo();
+          state.passageRef = opts.ref || built.passageRef || 'Pasaje Activo';
+          state.rawText = String(opts.rawText).trim();
+          if (opts.bibleMeta) state.bibleMeta = Object.assign({}, opts.bibleMeta);
+          state.propositions = built.propositions;
+          state.arcs = built.arcs || [];
+          state.mainSummary = built.mainSummary || '';
+          state.application = '';
+          state.currentStep = state.arcs.length ? 2 : 1;
+          state.selectedArcId = state.arcs[0] ? state.arcs[0].id : null;
+          state.selectedPropId = state.propositions[0] ? state.propositions[0].id : null;
+          state.feedback = null;
+          arcPickFirstBlock = null;
+          lastCrossNotice = {
+            tone: 'ok',
+            text: `🔗 Base importada de 3. Fraseo DIALS: ${state.propositions.length} cláusulas y ${state.arcs.length} arco(s) lógicos.`
+          };
+          saveStorage();
+          render();
+          return;
+        }
+      }
+      lastCrossNotice = null;
       loadNewPassage(opts.ref || 'Pasaje Activo', opts.rawText, opts.bibleMeta || null, !!opts.autoBuild);
     },
+    dismissCrossNotice: () => { lastCrossNotice = null; render(); },
     loadFromLocalBible,
     pullFromInlineBibleBar,
     startFromCustomText,
