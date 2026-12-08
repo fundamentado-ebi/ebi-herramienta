@@ -46,7 +46,8 @@ window.PhrasingStudio = (function () {
   let ctxState = null; // { x, y, lineId, wordIdx, cleanWord }
   let noteEditorState = null; // { lineId, wordIdx, cleanWord, text }
   let relPanelTabOverride = null; // null | 'core' | 'gen'
-  let lastAutoNotice = null; // null | { tone: 'ok' | 'warn', text: string }
+  let lastAutoNotice = null; // null | { tone: 'ok' | 'warn' | 'info', text: string }
+  let reviewWarnLines = {}; // lineId -> string (aviso no bloqueante)
 
   let aiConfig = {
     useGlobalAppKeys: true,
@@ -1843,12 +1844,119 @@ window.PhrasingStudio = (function () {
     if (bu) aiConfig.baseUrl = bu.value.trim() || 'https://api.openai.com/v1';
   }
 
-  function runOfflineReview() {
+  function runOfflineReview(silentToast) {
     const effPass = state.currentPass === 6 ? 4 : state.currentPass;
     const res = Engine.reviewCurrentPass(effPass, state.subStage4, state.lines, state.savor, state.activeVerse);
+    reviewWarnLines = {};
+    (res.items || []).forEach(it => {
+      if (it.level === 'warn' && it.lineId && !reviewWarnLines[it.lineId]) {
+        reviewWarnLines[it.lineId] = it.message;
+      }
+    });
+    const warnCount = Object.keys(reviewWarnLines).length;
     state.feedback = { source: 'offline', ok: res.ok, summary: res.summary, items: res.items };
     state.rightTab = 'tutor';
+    if (!silentToast && warnCount > 0) {
+      lastAutoNotice = {
+        tone: 'warn',
+        text: `⚠️ Revisión del Pase ${state.currentPass === 6 ? 'Integral' : state.currentPass}: ${warnCount} frase(s) resaltada(s) para revisión manual. Haz clic en cada aviso del Tutor para revisarla o continúa libremente.`
+      };
+    }
     saveStorage();
+    render();
+    return { res, warnCount };
+  }
+
+  function completeCurrentPassOffline() {
+    const targets = getVisibleLines().filter(x => !x.isContext).map(x => x.line);
+    if (!targets.length) return 0;
+    const pass = state.currentPass;
+    pushUndo();
+    let changes = 0;
+
+    if (pass === 1 || pass === 6) {
+      targets.forEach(ln => {
+        if (!ln.type) {
+          classifySingleLineType(ln);
+          changes++;
+        }
+      });
+    }
+
+    if (pass === 2 || pass === 6) {
+      const subTypes = new Set(['Prepositional', 'Genitive', 'Relative', 'Infinitive', 'Participle', 'Appositional', 'Substantival']);
+      targets.forEach((ln, idx) => {
+        if (idx === 0 || (ln.indent || 0) > 0) return;
+        const d = getDeepDiagnosis(ln);
+        const sugType = ln.type || (d && d.suggestedType) || '';
+        const isSubConj = sugType === 'Conjunction' && /^(porque|pues|para que|a fin de que|si |cuando|aunque|de modo que|por tanto|así que|sino)/i.test(String(ln.text || '').trim());
+        if (subTypes.has(sugType) || isSubConj) {
+          ln.indent = sugType === 'Genitive' ? Math.min(4, ((targets[idx - 1]?.indent || 0) + 1)) : 1;
+          changes++;
+        }
+      });
+    }
+
+    if (pass === 3 || pass === 6) {
+      targets.forEach(ln => {
+        if (ln.anchorId || ln.isList) return;
+        const gIdx = state.lines.indexOf(ln);
+        if (gIdx <= 0) return;
+        const ind = ln.indent || 0;
+        if (ind === 0 && ln.type !== 'Genitive' && ln.type !== 'Relative') return;
+        let anchor = null;
+        for (let k = gIdx - 1; k >= 0; k--) {
+          const cand = state.lines[k];
+          if ((cand.indent || 0) < ind || (ind === 0 && cand.verse === ln.verse)) {
+            anchor = cand;
+            break;
+          }
+        }
+        if (!anchor) anchor = state.lines[gIdx - 1];
+        if (anchor && anchor.id !== ln.id) {
+          ln.anchorId = anchor.id;
+          changes++;
+        }
+      });
+    }
+
+    if (pass === 4 || pass === 6) {
+      targets.forEach(ln => {
+        if (!ln.anchorId || ln.isList || ln.type === 'Relative') return;
+        const d = getDeepDiagnosis(ln);
+        const i = state.lines.indexOf(ln);
+        const prev = i > 0 ? state.lines[i - 1] : null;
+        const next = i >= 0 && i + 1 < state.lines.length ? state.lines[i + 1] : null;
+        const hint = d || (Engine && typeof Engine.detectPhraseHint === 'function' ? Engine.detectPhraseHint(ln.text, prev, next, ln) : null);
+        if (ln.type === 'Genitive') {
+          if (!ln.genRel && hint && hint.suggestedGen) {
+            ln.genRel = hint.suggestedGen;
+            changes++;
+          }
+        } else {
+          if (!ln.rel && hint && hint.suggestedRel) {
+            ln.rel = hint.suggestedRel;
+            changes++;
+          }
+        }
+      });
+    }
+
+    const { warnCount } = runOfflineReview(true);
+    const passName = pass === 6 ? 'Vista Integral' : `Pase ${pass}`;
+    lastAutoNotice = {
+      tone: warnCount > 0 ? 'warn' : (changes > 0 ? 'ok' : 'info'),
+      text: `🧩 Completado (${passName}): se completaron ${changes} elemento(s) faltante(s) respetando todo tu trabajo previo.${warnCount > 0 ? ` Hay ${warnCount} frase(s) resaltada(s) para que las revises manualmente.` : ' ¡Sin observaciones pendientes!'} (Puedes avanzar libremente o deshacer con ↶).`
+    };
+    saveStorage();
+    render();
+    requestAnimationFrame(redrawArrows);
+    return changes;
+  }
+
+  function clearReviewHighlights() {
+    reviewWarnLines = {};
+    lastAutoNotice = null;
     render();
   }
 
@@ -2497,6 +2605,7 @@ window.PhrasingStudio = (function () {
               🔗 ${groupArrowMode ? 'Agrupando…' : 'Agrupar en 1 flecha'}
             </button>
           ` : ''}
+          ${(state.currentPass >= 1 && state.currentPass <= 4) || state.currentPass === 6 ? `<button type="button" class="st-btn secondary st-sm st-complete-step" onclick="PhrasingStudio.completeCurrentPassOffline()" title="Completar solo lo faltante de este Pase respetando tus elecciones y resaltando posibles errores para tu revisión manual">🧩 Completar ${state.currentPass === 6 ? 'faltantes' : 'Pase ' + state.currentPass}</button>` : ''}
           <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.runOfflineReview()">✅ Revisar (Offline)</button>
           ${(state.mode !== 'offline' || hasAiReady()) ? `
             <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.askAiCoach('hint')" ${aiBusy ? 'disabled' : ''}>💡 Pista IA</button>
@@ -2540,7 +2649,7 @@ window.PhrasingStudio = (function () {
         : (isGroupAnchorCandidate ? `PhrasingStudio.confirmGroupArrowAnchor('${esc(ln.id)}')` : `PhrasingStudio.selectLine('${esc(ln.id)}')`);
 
       rowsHtml += `
-        <div class="st-row ${isSelected ? 'selected' : ''} ${isGroupPicked ? 'group-picked' : ''} ${isContext ? 'is-context' : ''}" data-id="${esc(ln.id)}"
+        <div class="st-row ${isSelected ? 'selected' : ''} ${isGroupPicked ? 'group-picked' : ''} ${isContext ? 'is-context' : ''} ${reviewWarnLines[ln.id] ? 'ebi-review-warn-row' : ''}" data-id="${esc(ln.id)}" ${reviewWarnLines[ln.id] ? `title="${esc('⚠️ ' + reviewWarnLines[ln.id])}"` : ''}
           onclick="${rowClick}">
           ${railsHtml}
           <div class="st-row-main" style="padding-left:${34 + effIndent * 28}px;">
@@ -3428,9 +3537,12 @@ window.PhrasingStudio = (function () {
       if (state.feedback) {
         const badgeTxt = state.feedback.source === 'ai' ? '🤖 Tutor IA' : '🧭 Revisor Local Offline';
         body += `
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
             <strong style="font-size:0.84rem;">${badgeTxt}</strong>
-            <span style="font-size:0.75rem; color:${state.feedback.ok ? '#16a34a' : '#d97706'}; font-weight:700;">${state.feedback.ok ? '✓ Listo' : 'Observaciones'}</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              ${Object.keys(reviewWarnLines).length ? `<button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.clearReviewHighlights()">✕ Quitar avisos</button>` : ''}
+              <span style="font-size:0.75rem; color:${state.feedback.ok ? '#16a34a' : '#d97706'}; font-weight:700;">${state.feedback.ok ? '✓ Listo' : 'Observaciones'}</span>
+            </div>
           </div>
           <p style="font-size:0.83rem; margin:0 0 8px;">${esc(state.feedback.summary)}</p>
           ${(state.feedback.items || []).map(it => `
@@ -3796,6 +3908,8 @@ window.PhrasingStudio = (function () {
     analyzeWordInGrammarTab,
     setSavorField: (k, v) => { state.savor[k] = v; saveStorage(); },
     runOfflineReview,
+    completeCurrentPassOffline,
+    clearReviewHighlights,
     runFullAiAutopilot,
     askAiCoach,
     sendTutorQuestion,
