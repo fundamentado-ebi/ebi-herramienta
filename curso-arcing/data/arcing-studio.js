@@ -20,7 +20,8 @@ window.ArcingStudio = (function () {
   let exportMenuOpen = false;
   let aiBusy = false;
   let exportBusy = false;
-  let arcPickFirstBlock = null; // { startIdx, endIdx } durante creación de arco curvo
+  let arcPickFirstBlock = null; // { startIdx, endIdx } durante creación de arco curvo (2 bloques)
+  let multiArcPick = null; // null | { relId: 'BL'|'S'|'P'|'A', blocks: [{ startIdx, endIdx }] }
   let editingPropId = null;
   let ctxState = null; // { x, y, word, verse }
   let inlineGrammarQuery = '';
@@ -33,6 +34,7 @@ window.ArcingStudio = (function () {
     mode: 'offline', // 'offline' | 'copilot' | 'autopilot'
     currentStep: 2,  // 0=Pasaje, 1=Proposiciones, 2=Arcos Curvos, 3=Idea Central
     showExtended: false,
+    showMorphology: false, // Opcional: mostrar los 9 colores de 1. Morfología sobre las proposiciones
     rightTab: 'diag', // 'diag' | 'lexicon' | 'tutor'
     passageRef: defaultSample.ref,
     bibleMeta: Object.assign({}, defaultSample.bibleMeta),
@@ -318,11 +320,14 @@ window.ArcingStudio = (function () {
     pr.text = words.slice(0, wordIdx).join(' ');
     const newP = { id: uid('p_'), verse: pr.verse, label: '', text: words.slice(wordIdx).join(' ') };
     state.propositions.splice(idx + 1, 0, newP);
-    // Ajustar índices de arcos existentes tras la inserción
+    // Ajustar índices de arcos existentes (binarios y 3+ bloques) tras la inserción
     state.arcs.forEach(a => {
       if (a.startIdx > idx) a.startIdx++;
       if (a.endIdx >= idx) a.endIdx++;
       if (a.splitIdx >= idx) a.splitIdx++;
+      if (Array.isArray(a.splits)) {
+        a.splits = a.splits.map(s => (s >= idx ? s + 1 : s));
+      }
     });
     Engine.recomputeLabels(state.propositions);
     state.selectedPropId = newP.id;
@@ -338,12 +343,22 @@ window.ArcingStudio = (function () {
     const cur = state.propositions[idx];
     prev.text = `${prev.text.trim()} ${cur.text.trim()}`;
     state.propositions.splice(idx, 1);
-    // Eliminar arcos que unían exactamente idx-1 e idx y ajustar los demás
+    // Eliminar arcos que unían exactamente idx-1 e idx y ajustar los demás (incluyendo splits multi-bloque)
     state.arcs = state.arcs.filter(a => !(a.startIdx === idx - 1 && a.endIdx === idx)).map(a => {
       const copy = Object.assign({}, a);
       if (copy.startIdx >= idx) copy.startIdx--;
       if (copy.endIdx >= idx) copy.endIdx--;
       if (copy.splitIdx >= idx) copy.splitIdx--;
+      if (Array.isArray(copy.splits)) {
+        copy.splits = Array.from(new Set(
+          copy.splits
+            .filter(s => s !== idx - 1)
+            .map(s => (s >= idx ? s - 1 : s))
+            .filter(s => s >= copy.startIdx && s < copy.endIdx)
+        )).sort((x, y) => x - y);
+        if (copy.splits.length) copy.splitIdx = copy.splits[0];
+        if (copy.splits.length < 2) delete copy.splits;
+      }
       return copy;
     }).filter(a => a.endIdx > a.startIdx && a.splitIdx >= a.startIdx && a.splitIdx < a.endIdx);
     Engine.recomputeLabels(state.propositions);
@@ -417,15 +432,116 @@ window.ArcingStudio = (function () {
     render();
   }
 
+  function createMultiBlockArc(blocksInput, relId) {
+    if (!Array.isArray(blocksInput) || blocksInput.length < 3) {
+      alert('Selecciona al menos 3 bloques contiguos para crear un arco múltiple (Bilateral, Serie, Progresión o Alternativa).');
+      return false;
+    }
+    const sorted = blocksInput.slice().sort((a, b) => a.startIdx - b.startIdx);
+    // Regla 1 de John Piper: Nunca cruzar arcos — los bloques deben ser estrictamente contiguos y sin solape
+    for (let i = 0; i < sorted.length - 1; i++) {
+      if (sorted[i].endIdx + 1 !== sorted[i + 1].startIdx) {
+        alert('Regla de Piper («Nunca cruces los arcos»): los bloques seleccionados deben ser contiguos y sin saltos intermedios.');
+        return false;
+      }
+    }
+    const useRel = ['BL', 'S', 'P', 'A', 'B/A'].includes(relId) ? relId : 'S';
+    if (useRel === 'BL' && sorted.length !== 3) {
+      alert('La relación Bilateral (BL) según John Piper (Exégesis Bíblica, p. 15) une exactamente 3 bloques contiguos: Arriba ← [Puente central] → Abajo.');
+      return false;
+    }
+    const startIdx = sorted[0].startIdx;
+    const endIdx = sorted[sorted.length - 1].endIdx;
+    const existing = state.arcs.find(a => a.startIdx === startIdx && a.endIdx === endIdx);
+    if (existing) {
+      state.selectedArcId = existing.id;
+      multiArcPick = null;
+      render();
+      return true;
+    }
+
+    const splits = sorted.slice(0, -1).map(b => b.endIdx);
+    const relMeta = AK.getRelation(useRel);
+    const noteText = useRel === 'BL'
+      ? `Bilateral (3 bloques): el bloque central (${formatBlockLabel(sorted[1])}) sirve de apoyo simultáneo al superior (${formatBlockLabel(sorted[0])}) y al inferior (${formatBlockLabel(sorted[2])}).`
+      : `${relMeta ? relMeta.es : useRel} coordinada de ${sorted.length} bloques (${sorted.map(formatBlockLabel).join(' · ')}).`;
+
+    pushUndo();
+    const newArc = {
+      id: uid('arc_'),
+      startIdx,
+      endIdx,
+      splitIdx: splits[0],
+      splits,
+      relId: useRel,
+      winner: useRel === 'BL' ? 'both' : 'coord',
+      note: noteText
+    };
+    state.arcs.push(newArc);
+    state.selectedArcId = newArc.id;
+    arcPickFirstBlock = null;
+    multiArcPick = null;
+    saveStorage();
+    render();
+    return true;
+  }
+
+  function formatBlockLabel(blk) {
+    if (!blk) return '';
+    const a = state.propositions[blk.startIdx]?.label || '';
+    const b = state.propositions[blk.endIdx]?.label || '';
+    return a === b ? a : `${a}–${b}`;
+  }
+
+  function startMultiArcMode(defaultRelId) {
+    arcPickFirstBlock = null;
+    if (multiArcPick) {
+      multiArcPick = null;
+    } else {
+      multiArcPick = { relId: ['BL', 'S', 'P', 'A'].includes(defaultRelId) ? defaultRelId : 'BL', blocks: [] };
+    }
+    render();
+  }
+
+  function setMultiArcRel(relId) {
+    if (!multiArcPick) return;
+    multiArcPick.relId = ['BL', 'S', 'P', 'A'].includes(relId) ? relId : 'BL';
+    if (multiArcPick.relId === 'BL' && multiArcPick.blocks.length > 3) {
+      multiArcPick.blocks = multiArcPick.blocks.slice(0, 3);
+    }
+    render();
+  }
+
+  function confirmMultiArcPick() {
+    if (!multiArcPick) return;
+    createMultiBlockArc(multiArcPick.blocks, multiArcPick.relId);
+  }
+
   function clickPropForArcing(propIdx) {
     const blk = getTopContainingBlock(propIdx);
+    if (multiArcPick) {
+      const exIdx = multiArcPick.blocks.findIndex(b => b.startIdx === blk.startIdx && b.endIdx === blk.endIdx);
+      if (exIdx >= 0) {
+        multiArcPick.blocks.splice(exIdx, 1);
+      } else {
+        if (multiArcPick.relId === 'BL' && multiArcPick.blocks.length >= 3) {
+          alert('Una Bilateral (BL) usa exactamente 3 bloques contiguos (Arriba, Puente central y Abajo). Desmarca uno o cambia a Serie (S) / Progresión (P) para 4+ bloques.');
+          return;
+        }
+        multiArcPick.blocks.push(blk);
+        multiArcPick.blocks.sort((a, b) => a.startIdx - b.startIdx);
+      }
+      state.selectedPropId = state.propositions[propIdx]?.id || state.selectedPropId;
+      render();
+      return;
+    }
+
     if (!arcPickFirstBlock) {
       arcPickFirstBlock = blk;
       state.selectedPropId = state.propositions[propIdx]?.id || state.selectedPropId;
       render();
       return;
     }
-    // Si hace clic dentro del mismo bloque, cancela selección
     if (arcPickFirstBlock.startIdx === blk.startIdx && arcPickFirstBlock.endIdx === blk.endIdx) {
       arcPickFirstBlock = null;
       render();
@@ -439,6 +555,23 @@ window.ArcingStudio = (function () {
     const right = getTopContainingBlock(idx + 1);
     if (left.startIdx === right.startIdx && left.endIdx === right.endIdx) return;
     createArcBetweenBlocks(left, right);
+  }
+
+  function quickArcUp(idx) {
+    if (idx <= 0) return;
+    const up = getTopContainingBlock(idx - 1);
+    const cur = getTopContainingBlock(idx);
+    if (up.startIdx === cur.startIdx && up.endIdx === cur.endIdx) return;
+    createArcBetweenBlocks(up, cur);
+  }
+
+  function quickArcBilateral(idx) {
+    const cur = getTopContainingBlock(idx);
+    if (cur.startIdx <= 0 || cur.endIdx >= state.propositions.length - 1) return;
+    const up = getTopContainingBlock(cur.startIdx - 1);
+    const dn = getTopContainingBlock(cur.endIdx + 1);
+    if (up.endIdx + 1 !== cur.startIdx || cur.endIdx + 1 !== dn.startIdx) return;
+    createMultiBlockArc([up, cur, dn], 'BL');
   }
 
   function updateArcField(arcId, field, value) {
@@ -566,30 +699,32 @@ window.ArcingStudio = (function () {
       const lvl = levelById[arc.id] || 0;
       const xApex = Math.max(24, rightEdge - 48 - lvl * colStep);
 
-      // Resolver origen superior [startIdx..splitIdx] e inferior [splitIdx+1..endIdx]
-      const topKey = `${arc.startIdx}:${arc.splitIdx}`;
-      const botKey = `${arc.splitIdx + 1}:${arc.endIdx}`;
-
-      let topPt = anchorByRange[topKey];
-      if (!topPt) {
-        const rStart = rowMetrics[arc.startIdx];
-        const rEnd = rowMetrics[arc.splitIdx];
-        if (!rStart || !rEnd) return;
-        topPt = { x: rightEdge, y: (rStart.midY + rEnd.midY) / 2 };
+      // Resolver todos los bloques hijos (2 en arcos binarios; 3 en Bilateral BL; 3+ en Serie/Progresión/Alternativa)
+      const childRanges = Engine.getArcChildRanges(arc);
+      const childPts = [];
+      for (let ci = 0; ci < childRanges.length; ci++) {
+        const cr = childRanges[ci];
+        const cKey = `${cr.startIdx}:${cr.endIdx}`;
+        let pt = anchorByRange[cKey];
+        if (!pt) {
+          const rStart = rowMetrics[cr.startIdx];
+          const rEnd = rowMetrics[cr.endIdx];
+          if (!rStart || !rEnd) return;
+          pt = { x: rightEdge, y: (rStart.midY + rEnd.midY) / 2 };
+        }
+        childPts.push(pt);
       }
+      if (childPts.length < 2) return;
 
-      let botPt = anchorByRange[botKey];
-      if (!botPt) {
-        const rStart = rowMetrics[arc.splitIdx + 1];
-        const rEnd = rowMetrics[arc.endIdx];
-        if (!rStart || !rEnd) return;
-        botPt = { x: rightEdge, y: (rStart.midY + rEnd.midY) / 2 };
-      }
-
+      const topPt = childPts[0];
+      const botPt = childPts[childPts.length - 1];
       const yTop = topPt.y;
       const yBot = botPt.y;
-      const yMid = (yTop + yBot) / 2;
-      anchorByRange[`${arc.startIdx}:${arc.endIdx}`] = { x: xApex, y: yMid };
+      const isTernaryBL = (arc.relId === 'BL' || rel.kind === 'dual') && childPts.length === 3;
+      const yHub = isTernaryBL
+        ? Math.max(yTop + 18, Math.min(yBot - 18, childPts[1].y))
+        : (yTop + yBot) / 2;
+      anchorByRange[`${arc.startIdx}:${arc.endIdx}`] = { x: xApex, y: yHub };
 
       const isSel = state.selectedArcId === arc.id;
       const stroke = rel.color || '#d97706';
@@ -597,26 +732,17 @@ window.ArcingStudio = (function () {
       const op = isSel ? 1 : 0.9;
       const mUrl = ensureMarker(stroke);
 
-      // Curvas Bézier Cúbicas suaves (arcos curvos auténticos tipo Biblearc!)
-      // Mitad superior: desde (xApex, yMid) curvando suavemente hacia (topPt.x, yTop)
-      // Mitad inferior: desde (xApex, yMid) curvando suavemente hacia (botPt.x, yBot)
-      const cTopX = xApex;
-      const cTopY = yTop;
-      const cTopMidX = xApex + (topPt.x - xApex) * 0.42;
-
-      const cBotX = xApex;
-      const cBotY = yBot;
-      const cBotMidX = xApex + (botPt.x - xApex) * 0.42;
-
-      const dToTop = `M ${xApex} ${yMid} C ${cTopX} ${yMid - (yMid - yTop) * 0.62}, ${cTopMidX} ${cTopY}, ${topPt.x - 2} ${yTop}`;
-      const dToBot = `M ${xApex} ${yMid} C ${cBotX} ${yMid + (yBot - yMid) * 0.62}, ${cBotMidX} ${cBotY}, ${botPt.x - 2} ${yBot}`;
-
       const isCoord = rel.kind === 'coord' || arc.winner === 'coord';
       const isDual = rel.kind === 'dual' || arc.winner === 'both';
       const topArrow = (!isCoord && (arc.winner === 'top' || isDual)) ? `marker-end="${mUrl}"` : '';
       const botArrow = (!isCoord && (arc.winner === 'bottom' || isDual)) ? `marker-end="${mUrl}"` : '';
 
-      // Halo suave si está seleccionado
+      const cTopMidX = xApex + (topPt.x - xApex) * 0.42;
+      const cBotMidX = xApex + (botPt.x - xApex) * 0.42;
+
+      const dToTop = `M ${xApex} ${yHub} C ${xApex} ${yHub - (yHub - yTop) * 0.62}, ${cTopMidX} ${yTop}, ${topPt.x - 2} ${yTop}`;
+      const dToBot = `M ${xApex} ${yHub} C ${xApex} ${yHub + (yBot - yHub) * 0.62}, ${cBotMidX} ${yBot}, ${botPt.x - 2} ${yBot}`;
+
       if (isSel) {
         pathsHtml += `<path d="${dToTop}" fill="none" stroke="${stroke}" stroke-width="7" opacity="0.18"></path>`;
         pathsHtml += `<path d="${dToBot}" fill="none" stroke="${stroke}" stroke-width="7" opacity="0.18"></path>`;
@@ -625,7 +751,22 @@ window.ArcingStudio = (function () {
       pathsHtml += `<path d="${dToTop}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" opacity="${op}" ${topArrow} style="cursor:pointer;" onclick="ArcingStudio.selectArc('${esc(arc.id)}')"></path>`;
       pathsHtml += `<path d="${dToBot}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" opacity="${op}" ${botArrow} style="cursor:pointer;" onclick="ArcingStudio.selectArc('${esc(arc.id)}')"></path>`;
 
-      // Puntos terminales suaves en ramas coordinadas o subordinadas sin flecha
+      // Ramas intermedias para arcos de 3+ bloques (Puente central en Bilateral BL o miembros intermedios en S/P/A)
+      if (childPts.length >= 3) {
+        for (let mi = 1; mi < childPts.length - 1; mi++) {
+          const mpPt = childPts[mi];
+          const midX = xApex + (mpPt.x - xApex) * 0.45;
+          const dMid = isTernaryBL
+            ? `M ${mpPt.x - 2} ${mpPt.y} C ${midX} ${mpPt.y}, ${midX} ${yHub}, ${xApex} ${yHub}`
+            : `M ${xApex} ${mpPt.y} L ${mpPt.x - 2} ${mpPt.y}`;
+          if (isSel) {
+            pathsHtml += `<path d="${dMid}" fill="none" stroke="${stroke}" stroke-width="6.5" opacity="0.18"></path>`;
+          }
+          pathsHtml += `<path d="${dMid}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" opacity="${op}" style="cursor:pointer;" onclick="ArcingStudio.selectArc('${esc(arc.id)}')"></path>`;
+          pathsHtml += `<circle cx="${mpPt.x - 1}" cy="${mpPt.y}" r="3" fill="${stroke}" opacity="${op}"></circle>`;
+        }
+      }
+
       if (!topArrow) {
         pathsHtml += `<circle cx="${topPt.x - 1}" cy="${yTop}" r="2.8" fill="${stroke}" opacity="${op}"></circle>`;
       }
@@ -633,19 +774,24 @@ window.ArcingStudio = (function () {
         pathsHtml += `<circle cx="${botPt.x - 1}" cy="${yBot}" r="2.8" fill="${stroke}" opacity="${op}"></circle>`;
       }
 
-      // Píldora interactiva con el código oficial (G, ∴, Ac/Pur, S, -/+, etc.) sobre el ápice curvo
-      const code = rel.code || '?';
+      // Píldora interactiva con el código oficial (G, ∴, BL, Ac/Pur, S, P, A, etc.)
+      // Regla de John Piper (p. 18): resaltar polo primario en Ac/Pur, Ac/Res y Sit/R con marca ★
+      const isPrimaryPoleRel = ['Ac/Pur', 'Ac/Res', 'Sit/R'].includes(arc.relId) && (arc.winner === 'top' || arc.winner === 'bottom');
+      const baseCode = rel.code || '?';
+      const code = childPts.length >= 3 && !isTernaryBL ? `${baseCode}·${childPts.length}` : baseCode;
       const warnArcMsg = reviewWarnArcs[arc.id] || '';
-      const pillW = Math.max(28, code.length * 7.2 + 12);
+      const pillW = Math.max(28, code.length * 7.2 + (isPrimaryPoleRel ? 18 : 12));
       const pillH = 20;
       const rx = xApex - pillW / 2;
-      const ry = yMid - pillH / 2;
+      const ry = yHub - pillH / 2;
+      const rangeSummary = childRanges.map(formatBlockLabel).join(' ⌒ ');
       badgesHtml += `
         <g class="arc-svg-pill ${isSel ? 'selected' : ''} ${warnArcMsg ? 'ebi-arc-warn' : ''}" style="cursor:pointer;" onclick="ArcingStudio.selectArc('${esc(arc.id)}')">
-          <title>${esc((warnArcMsg ? '⚠️ ' + warnArcMsg + ' | ' : '') + rel.es + ' (' + rel.code + ') — Clic para editar relación o invertir dirección')}</title>
+          <title>${esc((warnArcMsg ? '⚠️ ' + warnArcMsg + ' | ' : '') + rel.es + ' (' + rel.code + ') · ' + rangeSummary + ' — Clic para editar')}</title>
           ${warnArcMsg ? `<rect x="${rx - 3}" y="${ry - 3}" width="${pillW + 6}" height="${pillH + 6}" rx="13" fill="none" stroke="#ea580c" stroke-width="2" stroke-dasharray="4 2"></rect>` : ''}
+          ${isPrimaryPoleRel && !warnArcMsg ? `<rect x="${rx - 2}" y="${ry - 2}" width="${pillW + 4}" height="${pillH + 4}" rx="12" fill="none" stroke="${stroke}" stroke-width="1" opacity="0.55"></rect>` : ''}
           <rect x="${rx}" y="${ry}" width="${pillW}" height="${pillH}" rx="10" fill="${isSel ? stroke : '#ffffff'}" stroke="${stroke}" stroke-width="${isSel ? 2.2 : 1.8}"></rect>
-          <text x="${xApex}" y="${yMid + 4}" text-anchor="middle" font-size="10.5" font-weight="800" font-family="system-ui, sans-serif" fill="${isSel ? '#ffffff' : stroke}">${esc(code)}</text>
+          <text x="${xApex}" y="${yHub + 4}" text-anchor="middle" font-size="10.5" font-weight="800" font-family="system-ui, sans-serif" fill="${isSel ? '#ffffff' : stroke}">${esc(code)}${isPrimaryPoleRel ? '★' : ''}</text>
           ${warnArcMsg ? `<circle cx="${rx + pillW + 2}" cy="${ry + 2}" r="6.5" fill="#ea580c" stroke="#ffffff" stroke-width="1.2"></circle><text x="${rx + pillW + 2}" y="${ry + 5.2}" text-anchor="middle" font-size="9" font-weight="900" fill="#ffffff">!</text>` : ''}
         </g>
       `;
@@ -989,10 +1135,17 @@ window.ArcingStudio = (function () {
       out.push('\n--- ARCOS CURVOS Y RELACIONES ---');
       state.arcs.forEach(a => {
         const r = AK.getRelation(a.relId);
-        const topRng = a.startIdx === a.splitIdx ? state.propositions[a.startIdx]?.label : `${state.propositions[a.startIdx]?.label}–${state.propositions[a.splitIdx]?.label}`;
-        const botRng = (a.splitIdx + 1) === a.endIdx ? state.propositions[a.endIdx]?.label : `${state.propositions[a.splitIdx + 1]?.label}–${state.propositions[a.endIdx]?.label}`;
-        const dir = a.winner === 'coord' ? '═' : (a.winner === 'top' ? '▲' : (a.winner === 'bottom' ? '▼' : '↕'));
-        out.push(`  (${topRng}) ${dir} [${r ? r.code + ' ' + r.es : a.relId}] (${botRng})${a.note ? ' — ' + a.note : ''}`);
+        const ranges = Engine.getArcChildRanges(a);
+        if (ranges.length === 3 && a.relId === 'BL') {
+          out.push(`  (${formatBlockLabel(ranges[0])}) ◄── [BL Bilateral: puente (${formatBlockLabel(ranges[1])})] ──► (${formatBlockLabel(ranges[2])})${a.note ? ' — ' + a.note : ''}`);
+        } else if (ranges.length >= 3) {
+          out.push(`  (${ranges.map(formatBlockLabel).join(' ═ ')}) [${r ? r.code + ' ' + r.es : a.relId}]${a.note ? ' — ' + a.note : ''}`);
+        } else {
+          const topRng = formatBlockLabel(ranges[0]);
+          const botRng = formatBlockLabel(ranges[1]);
+          const dir = a.winner === 'coord' ? '═' : (a.winner === 'top' ? '▲' : (a.winner === 'bottom' ? '▼' : '↕'));
+          out.push(`  (${topRng}) ${dir} [${r ? r.code + ' ' + r.es : a.relId}] (${botRng})${a.note ? ' — ' + a.note : ''}`);
+        }
       });
     }
     if (state.mainSummary) out.push('\n🎯 Idea Central (Main Point): ' + state.mainSummary);
@@ -1049,12 +1202,27 @@ window.ArcingStudio = (function () {
       </div>
       <div id="arc-exp-box" style="position:relative;border:1px solid #cbd5e1;border-radius:10px;padding:8px 12px 8px ${gutterW}px;background:#ffffff;">
         <svg id="arc-exp-svg" style="position:absolute;left:0;top:0;pointer-events:none;"></svg>
-        ${state.propositions.map((p, i) => `
-          <div class="arc-exp-row" style="padding:10px 8px;border-bottom:1px dashed #e2e8f0;font-size:14px;line-height:1.65;${winners.has(i) ? 'background:#fefce8;border-radius:6px;font-weight:700;' : ''}">
-            <span style="display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:5px;background:${winners.has(i) ? '#eab308' : '#e2e8f0'};color:#0f172a;margin-right:8px;">${winners.has(i) ? '★ ' : ''}${esc(p.label)}</span>
-            ${esc(p.text)}
-          </div>
-        `).join('')}
+        ${(() => {
+          const expMorph = state.showMorphology
+            ? window.EBICrossContext?.buildMorphologyWordMapForPropositions?.(state.propositions, state.passageRef, state.rawText)
+            : null;
+          return state.propositions.map((p, i) => {
+            const propHtml = (expMorph && expMorph.active)
+              ? String(p.text || '').trim().split(/\s+/).filter(Boolean).map((w, wi) => {
+                  const mm = expMorph.map[`${i}:${wi}`];
+                  if (!mm) return esc(w);
+                  const dk = mm.hex.toLowerCase() === '#eab308' || mm.hex.toLowerCase() === '#ffc107';
+                  return `<span style="background:${mm.hex};color:${dk ? '#0f172a' : '#ffffff'};padding:1px 4px;border-radius:4px;font-weight:700;">${esc(w)}</span>`;
+                }).join(' ')
+              : esc(p.text);
+            return `
+              <div class="arc-exp-row" style="padding:10px 8px;border-bottom:1px dashed #e2e8f0;font-size:14px;line-height:1.65;${winners.has(i) ? 'background:#fefce8;border-radius:6px;font-weight:700;' : ''}">
+                <span style="display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:5px;background:${winners.has(i) ? '#eab308' : '#e2e8f0'};color:#0f172a;margin-right:8px;">${winners.has(i) ? '★ ' : ''}${esc(p.label)}</span>
+                ${propHtml}
+              </div>
+            `;
+          }).join('');
+        })()}
       </div>
       ${state.mainSummary ? `<div style="margin-top:16px;padding:12px 16px;border-left:4px solid #eab308;background:#fefce8;border-radius:8px;font-size:13.5px;"><strong>🎯 Idea Central (Main Point Summary):</strong><div style="margin-top:4px;">${esc(state.mainSummary)}</div></div>` : ''}
       ${state.application ? `<div style="margin-top:10px;padding:12px 16px;border-left:4px solid #16a34a;background:#f0fdf4;border-radius:8px;font-size:13px;"><strong>🤲 Aplicación:</strong><div style="margin-top:4px;">${esc(state.application)}</div></div>` : ''}
@@ -1182,10 +1350,31 @@ window.ArcingStudio = (function () {
     const winnersSet = new Set(Engine.computeMainPropositionIndices(state.propositions, state.arcs));
 
     let banner = '';
-    if (isStep2 && arcPickFirstBlock) {
-      const aLbl = state.propositions[arcPickFirstBlock.startIdx]?.label;
-      const bLbl = state.propositions[arcPickFirstBlock.endIdx]?.label;
-      const blkStr = aLbl === bLbl ? aLbl : `${aLbl}–${bLbl}`;
+    if (isStep2 && multiArcPick) {
+      const selCount = multiArcPick.blocks.length;
+      const selSummary = multiArcPick.blocks.map(formatBlockLabel).join(' · ');
+      const canConfirm = multiArcPick.relId === 'BL' ? selCount === 3 : selCount >= 3;
+      banner = `
+        <div class="st-action-banner" style="border-color:#b45309;flex-wrap:wrap;gap:8px;">
+          <div style="flex:1;min-width:240px;">
+            <strong>⇕ Modo Arco de 3+ Bloques (Manual John Piper):</strong>
+            Haz clic en ${multiArcPick.relId === 'BL' ? '<strong>3 bloques contiguos</strong> (Arriba → Puente central → Abajo)' : '<strong>3 o más bloques contiguos</strong>'}.
+            ${selCount ? `<span style="margin-left:6px;">Seleccionados (${selCount}): <strong>${esc(selSummary)}</strong></span>` : ''}
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <select class="st-sel" style="font-weight:700;" onchange="ArcingStudio.setMultiArcRel(this.value)">
+              <option value="BL" ${multiArcPick.relId === 'BL' ? 'selected' : ''}>BL — Bilateral (3 bloques)</option>
+              <option value="S" ${multiArcPick.relId === 'S' ? 'selected' : ''}>S — Serie (3+ bloques)</option>
+              <option value="P" ${multiArcPick.relId === 'P' ? 'selected' : ''}>P — Progresión (3+ bloques)</option>
+              <option value="A" ${multiArcPick.relId === 'A' ? 'selected' : ''}>A — Alternativa (3+ bloques)</option>
+            </select>
+            <button type="button" class="st-btn primary st-sm" onclick="ArcingStudio.confirmMultiArcPick()" ${canConfirm ? '' : 'disabled'}>✓ Unir (${selCount})</button>
+            <button type="button" class="st-btn secondary st-sm" onclick="ArcingStudio.cancelArcPick()">Cancelar</button>
+          </div>
+        </div>
+      `;
+    } else if (isStep2 && arcPickFirstBlock) {
+      const blkStr = formatBlockLabel(arcPickFirstBlock);
       banner = `
         <div class="st-action-banner" style="border-color:#6366f1;">
           <span>🏹 <strong>Trazando Arco Curvo:</strong> Bloque 1 seleccionado (<strong>${esc(blkStr)}</strong>). Haz clic en cualquier proposición del <strong>bloque contiguo</strong> (arriba o abajo) para conectarlos con una curva.</span>
@@ -1209,6 +1398,7 @@ window.ArcingStudio = (function () {
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0;">
           ${window.EBICrossContext?.hasDialsForPassage?.(state.passageRef, state.rawText) ? `<button type="button" class="st-btn secondary st-sm" onclick="ArcingStudio.pullFromPhrasingStudio()" title="Importar tus cláusulas ya divididas y traducir tus relaciones desde 3. Fraseo DIALS">📐 Sincronizar de 3. DIALS</button>` : ''}
+          ${isStep2 ? `<button type="button" class="st-btn ${multiArcPick ? 'primary' : 'secondary'} st-sm" onclick="ArcingStudio.startMultiArcMode('BL')" title="Seleccionar 3 bloques contiguos para Bilateral (BL) o 3+ bloques para Serie (S), Progresión (P) o Alternativa (A) según John Piper">⇕ ${multiArcPick ? 'Agrupando 3+…' : '3+ bloques (BL/S/P)'}</button>` : ''}
           ${(isStep1 || isStep2) ? `<button type="button" class="st-btn secondary st-sm st-complete-step" onclick="ArcingStudio.completeCurrentStepOffline()" title="Completar solo lo faltante de este paso conservando tus proposiciones y arcos actuales, y resaltando posibles errores para tu revisión manual">🧩 Completar ${isStep1 ? 'cortes' : 'arcos'}</button>` : ''}
           ${isStep2 ? `<button type="button" class="st-btn secondary st-sm" onclick="ArcingStudio.runOfflineAutoArc()" title="Generar borrador completo de arcos curvos multinivel 100% offline">🪄 Auto-arquear</button>` : ''}
           ${isStep2 && state.arcs.length ? `<button type="button" class="st-btn secondary st-sm" onclick="ArcingStudio.clearAllArcs()" title="Borrar todos los arcos curvos">🗑️ Arcos</button>` : ''}
@@ -1221,9 +1411,16 @@ window.ArcingStudio = (function () {
       </div>
     `;
 
+    const morphMapRes = state.showMorphology
+      ? window.EBICrossContext?.buildMorphologyWordMapForPropositions?.(state.propositions, state.passageRef, state.rawText)
+      : null;
+
     const rowsHtml = state.propositions.map((p, idx) => {
       const isWinner = state.currentStep >= 2 && state.arcs.length > 0 && winnersSet.has(idx);
-      const inPicked = arcPickFirstBlock && idx >= arcPickFirstBlock.startIdx && idx <= arcPickFirstBlock.endIdx;
+      const multiPos = multiArcPick
+        ? multiArcPick.blocks.findIndex(b => idx >= b.startIdx && idx <= b.endIdx)
+        : -1;
+      const inPicked = (arcPickFirstBlock && idx >= arcPickFirstBlock.startIdx && idx <= arcPickFirstBlock.endIdx) || multiPos >= 0;
       const isSelProp = state.selectedPropId === p.id;
       const words = String(p.text || '').trim().split(/\s+/).filter(Boolean);
 
@@ -1241,7 +1438,15 @@ window.ArcingStudio = (function () {
           const splitBtn = (isStep1 && wi > 0)
             ? `<span class="st-split-gap" title="Dividir nueva proposición aquí" onclick="event.stopPropagation(); ArcingStudio.splitPropAtWord('${esc(p.id)}', ${wi})"><span class="st-split-bar"></span></span>`
             : (wi > 0 ? ' ' : '');
-          return `${splitBtn}<span class="st-word-token" oncontextmenu="ArcingStudio.onWordContextMenu(event, '${esc(w)}', '${esc(p.verse)}')">${esc(w)}</span>`;
+          const mm = (morphMapRes && morphMapRes.active) ? morphMapRes.map[`${idx}:${wi}`] : null;
+          let tokStyle = '';
+          let tokTip = '';
+          if (mm) {
+            const dk = mm.hex.toLowerCase() === '#eab308' || mm.hex.toLowerCase() === '#ffc107';
+            tokStyle = ` style="background:${mm.hex};color:${dk ? '#0f172a' : '#ffffff'};padding:1px 5px;border-radius:5px;font-weight:700;"`;
+            tokTip = ` title="${esc(`🎨 ${mm.catLabel}${mm.note ? ' · 📝 ' + mm.note : ''}`)}"`;
+          }
+          return `${splitBtn}<span class="st-word-token${mm ? ' arc-morph-tok' : ''}"${tokStyle}${tokTip} oncontextmenu="ArcingStudio.onWordContextMenu(event, '${esc(w)}', '${esc(p.verse)}')">${esc(w)}</span>`;
         }).join('');
       }
 
@@ -1249,17 +1454,23 @@ window.ArcingStudio = (function () {
         ? `ArcingStudio.clickPropForArcing(${idx})`
         : `ArcingStudio.selectProp('${esc(p.id)}')`;
 
-      const canQuickLinkNext = isStep2 && idx < state.propositions.length - 1 && !arcPickFirstBlock && (() => {
-        const b1 = getTopContainingBlock(idx);
-        const b2 = getTopContainingBlock(idx + 1);
-        return b1.startIdx !== b2.startIdx || b1.endIdx !== b2.endIdx;
+      const curBlk = isStep2 ? getTopContainingBlock(idx) : null;
+      const canQuickLinkUp = isStep2 && idx > 0 && !arcPickFirstBlock && !multiArcPick && (() => {
+        const bPrev = getTopContainingBlock(idx - 1);
+        return bPrev.startIdx !== curBlk.startIdx || bPrev.endIdx !== curBlk.endIdx;
       })();
+      const canQuickLinkNext = isStep2 && idx < state.propositions.length - 1 && !arcPickFirstBlock && !multiArcPick && (() => {
+        const bNext = getTopContainingBlock(idx + 1);
+        return curBlk.startIdx !== bNext.startIdx || curBlk.endIdx !== bNext.endIdx;
+      })();
+      const canQuickBilateral = isStep2 && !arcPickFirstBlock && !multiArcPick && curBlk &&
+        idx === curBlk.startIdx && curBlk.startIdx > 0 && curBlk.endIdx < state.propositions.length - 1;
 
       return `
         <div class="arc-prop-row ${isWinner ? 'is-main-winner' : ''} ${inPicked ? 'arc-picked' : ''} ${isSelProp && !isStep2 ? 'selected' : ''}"
           data-idx="${idx}" onclick="${rowClick}">
           <div class="arc-prop-left">
-            <span class="arc-prop-badge ${isWinner ? 'winner' : ''}">${isWinner ? '★ ' : ''}${esc(p.label)}</span>
+            <span class="arc-prop-badge ${isWinner ? 'winner' : ''}">${multiPos >= 0 ? `#${multiPos + 1} · ` : (isWinner ? '★ ' : '')}${esc(p.label)}</span>
             <div class="arc-prop-text">${textHtml}</div>
           </div>
           <div class="arc-prop-actions" onclick="event.stopPropagation()">
@@ -1267,7 +1478,9 @@ window.ArcingStudio = (function () {
               <button type="button" class="st-btn secondary st-xs" onclick="ArcingStudio.startEditProp('${esc(p.id)}')" title="Editar texto">✎</button>
               ${idx > 0 ? `<button type="button" class="st-btn secondary st-xs" onclick="ArcingStudio.mergePropWithPrev('${esc(p.id)}')" title="Unir con la proposición superior">⤴ Unir</button>` : ''}
             ` : ''}
-            ${canQuickLinkNext ? `<button type="button" class="st-btn secondary st-xs arc-quick-btn" onclick="ArcingStudio.quickArcAdjacent(${idx})" title="Unir con un arco curvo hacia el bloque siguiente">⌒ Unir abajo</button>` : ''}
+            ${canQuickLinkUp ? `<button type="button" class="st-btn secondary st-xs arc-quick-btn" onclick="ArcingStudio.quickArcUp(${idx})" title="Unir con un arco curvo hacia el bloque superior">⌒ Arriba</button>` : ''}
+            ${canQuickLinkNext ? `<button type="button" class="st-btn secondary st-xs arc-quick-btn" onclick="ArcingStudio.quickArcAdjacent(${idx})" title="Unir con un arco curvo hacia el bloque inferior">⌒ Abajo</button>` : ''}
+            ${canQuickBilateral ? `<button type="button" class="st-btn secondary st-xs arc-quick-btn" onclick="ArcingStudio.quickArcBilateral(${idx})" title="Crear arco Bilateral (BL) de 3 bloques usando este bloque como puente central entre arriba y abajo">⇕ BL</button>` : ''}
           </div>
         </div>
       `;
@@ -1320,25 +1533,29 @@ window.ArcingStudio = (function () {
       const selArc = state.arcs.find(a => a.id === state.selectedArcId) || null;
       if (state.currentStep >= 2 && selArc) {
         const rel = AK.getRelation(selArc.relId);
-        const topLbl = selArc.startIdx === selArc.splitIdx
-          ? state.propositions[selArc.startIdx]?.label
-          : `${state.propositions[selArc.startIdx]?.label}–${state.propositions[selArc.splitIdx]?.label}`;
-        const botLbl = (selArc.splitIdx + 1) === selArc.endIdx
-          ? state.propositions[selArc.endIdx]?.label
-          : `${state.propositions[selArc.splitIdx + 1]?.label}–${state.propositions[selArc.endIdx]?.label}`;
+        const selRanges = Engine.getArcChildRanges(selArc);
+        const isMultiBlock = selRanges.length >= 3;
+        const topLbl = formatBlockLabel(selRanges[0]);
+        const botLbl = formatBlockLabel(selRanges[selRanges.length - 1]);
+        const headerRangeTxt = selRanges.map(r => `(${formatBlockLabel(r)})`).join(' ⌒ ');
 
-        const visibleRels = AK.RELATIONS.filter(r => !r.isExtended || state.showExtended || r.id === selArc.relId);
+        const multiAllowed = selRanges.length === 3 ? new Set(['BL', 'S', 'P', 'A', 'B/A']) : new Set(['S', 'P', 'A', 'B/A']);
+        const visibleRels = AK.RELATIONS.filter(r => {
+          if (isMultiBlock && !multiAllowed.has(r.id) && r.id !== selArc.relId) return false;
+          return !r.isExtended || state.showExtended || r.id === selArc.relId;
+        });
         const fams = ['coordinada', 'distinta', 'reiteracion', 'contraria', 'extendida'];
+        const isPiperPrimaryPole = ['Ac/Pur', 'Ac/Res', 'Sit/R'].includes(selArc.relId);
 
         body += `
           <div class="st-side-box highlight st-diag-card">
             <div class="st-diag-head">
-              <span class="st-diag-kicker">Arco Curvo Seleccionado · (${esc(topLbl)}) ⌒ (${esc(botLbl)})</span>
+              <span class="st-diag-kicker">Arco ${isMultiBlock ? `de ${selRanges.length} Bloques` : 'Curvo'} · ${esc(headerRangeTxt)}</span>
               ${rel && rel.greek ? `<span class="st-greek-pill">🏛️ ${esc(rel.greek)}</span>` : ''}
             </div>
 
             <div style="display:flex;flex-direction:column;gap:6px;">
-              <label class="st-lbl" style="margin:0;">Relación Lógica (18 Oficiales${state.showExtended ? ' + 4 Ext.' : ''}):</label>
+              <label class="st-lbl" style="margin:0;">Relación Lógica (${isMultiBlock ? (selRanges.length === 3 ? 'Bilateral o Coordinada 3 bloques' : 'Coordinada ' + selRanges.length + ' bloques') : '18 Oficiales' + (state.showExtended ? ' + 4 Ext.' : '')}):</label>
               <select class="st-input" style="font-size:0.83rem;font-weight:700;" onchange="ArcingStudio.updateArcField('${esc(selArc.id)}', 'relId', this.value)">
                 ${fams.map(f => {
                   const list = visibleRels.filter(r => r.family === f);
@@ -1349,12 +1566,24 @@ window.ArcingStudio = (function () {
                 }).join('')}
               </select>
 
-              <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
-                <button type="button" class="st-btn ${selArc.winner === 'top' ? 'primary' : 'secondary'} st-xs" onclick="ArcingStudio.updateArcField('${esc(selArc.id)}', 'winner', 'top')" title="La proposición o bloque superior lleva el peso principal">▲ Arriba (${esc(topLbl)})</button>
-                <button type="button" class="st-btn ${selArc.winner === 'bottom' ? 'primary' : 'secondary'} st-xs" onclick="ArcingStudio.updateArcField('${esc(selArc.id)}', 'winner', 'bottom')" title="La proposición o bloque inferior lleva el peso principal">▼ Abajo (${esc(botLbl)})</button>
-                <button type="button" class="st-btn ${selArc.winner === 'coord' ? 'primary' : 'secondary'} st-xs" onclick="ArcingStudio.updateArcField('${esc(selArc.id)}', 'winner', 'coord')" title="Igual peso coordinado (sin flecha)">═ Igual</button>
-                <button type="button" class="st-btn secondary st-xs" style="color:#dc2626;margin-left:auto;" onclick="ArcingStudio.deleteArc('${esc(selArc.id)}')" title="Eliminar este arco">🗑️</button>
-              </div>
+              ${isMultiBlock ? `
+                <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+                  <span style="font-size:0.76rem;font-weight:700;opacity:0.88;">
+                    ${selArc.relId === 'BL'
+                      ? `⇕ Puente (${esc(formatBlockLabel(selRanges[1]))}) apoya a ▲ ${esc(topLbl)} y ▼ ${esc(botLbl)}`
+                      : `═ ${selRanges.length} bloques coordinados con igual peso`}
+                  </span>
+                  <button type="button" class="st-btn secondary st-xs" style="color:#dc2626;margin-left:auto;" onclick="ArcingStudio.deleteArc('${esc(selArc.id)}')" title="Eliminar este arco">🗑️</button>
+                </div>
+              ` : `
+                <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+                  <button type="button" class="st-btn ${selArc.winner === 'top' ? 'primary' : 'secondary'} st-xs" onclick="ArcingStudio.updateArcField('${esc(selArc.id)}', 'winner', 'top')" title="La proposición o bloque superior lleva el peso principal">▲${isPiperPrimaryPole && selArc.winner === 'top' ? ' ★' : ''} Arriba (${esc(topLbl)})</button>
+                  <button type="button" class="st-btn ${selArc.winner === 'bottom' ? 'primary' : 'secondary'} st-xs" onclick="ArcingStudio.updateArcField('${esc(selArc.id)}', 'winner', 'bottom')" title="La proposición o bloque inferior lleva el peso principal">▼${isPiperPrimaryPole && selArc.winner === 'bottom' ? ' ★' : ''} Abajo (${esc(botLbl)})</button>
+                  <button type="button" class="st-btn ${selArc.winner === 'coord' ? 'primary' : 'secondary'} st-xs" onclick="ArcingStudio.updateArcField('${esc(selArc.id)}', 'winner', 'coord')" title="Igual peso coordinado (sin flecha)">═ Igual</button>
+                  <button type="button" class="st-btn secondary st-xs" style="color:#dc2626;margin-left:auto;" onclick="ArcingStudio.deleteArc('${esc(selArc.id)}')" title="Eliminar este arco">🗑️</button>
+                </div>
+                ${isPiperPrimaryPole ? `<div style="font-size:0.74rem;opacity:0.84;">⭐ <strong>Regla de Piper (p. 18):</strong> en <code>Ac/Pur</code>, <code>Ac/Res</code> y <code>Sit/R</code>, elige con ▲ o ▼ el <em>polo primario</em> que domina la intención del autor.</div>` : ''}
+              `}
             </div>
 
             ${rel ? `
@@ -1594,6 +1823,10 @@ window.ArcingStudio = (function () {
         <div class="st-ribbon arc-ribbon">
           <div class="st-ribbon-group">
             <span class="st-ribbon-label">${window.EBIIcons ? EBIIcons.svg('spline', 13) : ''} Herramientas Arcing</span>
+            <label class="st-switch ${state.showMorphology ? 'on' : ''}" title="Mostrar u ocultar sobre las proposiciones tus 9 colores gramaticales de 1. Morfología (se actualiza al editar Paso 1)">
+              <input type="checkbox" ${state.showMorphology ? 'checked' : ''} onchange="ArcingStudio.toggleMorphologyColors(this.checked)" /> 🎨 Morfología
+            </label>
+            ${window.EBICrossContext?.getMorphologyContext?.(state.passageRef, state.rawText) ? `<button type="button" class="st-brush-pill" onclick="ArcingStudio.refreshFromMorphology(false)" title="Traer y actualizar los colores de 1. Morfología sin tocar tus proposiciones ni arcos">🔄 Paso 1</button>` : ''}
             <label class="st-switch ${state.showExtended ? 'on' : ''}" title="Mostrar u ocultar las 4 relaciones extendidas del Paso 4.5 (B/A, Gen/Sp, F/I, Ant/Ful)">
               <input type="checkbox" ${state.showExtended ? 'checked' : ''} onchange="ArcingStudio.toggleExtendedRels(this.checked)" /> +4 Rels Extendidas
             </label>
@@ -1714,8 +1947,38 @@ window.ArcingStudio = (function () {
     selectProp: id => { state.selectedPropId = id; render(); },
     selectArc: id => { state.selectedArcId = id; state.rightTab = 'diag'; render(); },
     clickPropForArcing,
-    cancelArcPick: () => { arcPickFirstBlock = null; render(); },
+    cancelArcPick: () => { arcPickFirstBlock = null; multiArcPick = null; render(); },
     quickArcAdjacent,
+    quickArcUp,
+    quickArcBilateral,
+    startMultiArcMode,
+    setMultiArcRel,
+    confirmMultiArcPick,
+    toggleMorphologyColors: val => {
+      state.showMorphology = !!val;
+      if (state.showMorphology) {
+        const res = window.EBICrossContext?.buildMorphologyWordMapForPropositions?.(state.propositions, state.passageRef, state.rawText);
+        if (!res || !res.active) {
+          lastCrossNotice = { tone: 'info', text: '🎨 Colores de Morfología activados. Colorea este mismo pasaje en «1. Morfología (9 Colores)» y aparecerán automáticamente aquí.' };
+        }
+      }
+      saveStorage();
+      render();
+    },
+    refreshFromMorphology: silent => {
+      const res = window.EBICrossContext?.buildMorphologyWordMapForPropositions?.(state.propositions, state.passageRef, state.rawText);
+      if (!silent) {
+        if (res && res.active) {
+          state.showMorphology = true;
+          lastCrossNotice = { tone: 'ok', text: `🎨 Colores de 1. Morfología actualizados sobre tus proposiciones (${res.matchedWords} palabra(s)) sin modificar tus arcos.` };
+        } else {
+          lastCrossNotice = { tone: 'info', text: 'No hay palabras coloreadas en 1. Morfología para este mismo pasaje todavía.' };
+        }
+      }
+      saveStorage();
+      render();
+      return res || { active: false, matchedWords: 0 };
+    },
     updateArcField,
     flipArcWinner,
     deleteArc,

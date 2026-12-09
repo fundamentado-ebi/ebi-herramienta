@@ -548,20 +548,44 @@ window.ArcingOfflineEngine = (function () {
   }
 
   // Trazador automático de la(s) Proposición(es) Principal(es) desde el arco más externo hacia adentro (Lección 6)
+  // Devuelve los rangos hijos contiguos de un arco (2 para arcos binarios; 3+ para Bilateral / S / P / A)
+  function getArcChildRanges(arc) {
+    if (!arc) return [];
+    if (Array.isArray(arc.splits) && arc.splits.length >= 1) {
+      const cleanSplits = Array.from(new Set(
+        arc.splits.map(Number).filter(s => Number.isFinite(s) && s >= arc.startIdx && s < arc.endIdx)
+      )).sort((a, b) => a - b);
+      if (cleanSplits.length >= 1) {
+        const ranges = [];
+        let cur = arc.startIdx;
+        cleanSplits.forEach(s => {
+          ranges.push({ startIdx: cur, endIdx: s });
+          cur = s + 1;
+        });
+        ranges.push({ startIdx: cur, endIdx: arc.endIdx });
+        return ranges;
+      }
+    }
+    const sp = (typeof arc.splitIdx === 'number' && arc.splitIdx >= arc.startIdx && arc.splitIdx < arc.endIdx)
+      ? arc.splitIdx
+      : arc.startIdx;
+    return [
+      { startIdx: arc.startIdx, endIdx: sp },
+      { startIdx: sp + 1, endIdx: arc.endIdx }
+    ];
+  }
+
   function computeMainPropositionIndices(props, arcs) {
     if (!props.length) return [];
     if (!arcs.length) return [0];
 
-    // Buscar el arco de mayor cobertura
     const sorted = arcs.slice().sort((x, y) => (y.endIdx - y.startIdx) - (x.endIdx - x.startIdx));
     const rootArc = sorted[0];
 
     function traceWinners(startIdx, endIdx, visited) {
       if (startIdx === endIdx) return [startIdx];
-      // Encontrar el arco que exactamente cubre [startIdx, endIdx]
       const arc = arcs.find(a => a.startIdx === startIdx && a.endIdx === endIdx && !visited.has(a.id));
       if (!arc) {
-        // Si no hay un arco exacto para este sub-rango, buscar el más grande dentro de él
         const inner = arcs.filter(a => a.startIdx >= startIdx && a.endIdx <= endIdx && !visited.has(a.id))
           .sort((x, y) => (y.endIdx - y.startIdx) - (x.endIdx - x.startIdx))[0];
         if (!inner) return [startIdx];
@@ -575,14 +599,33 @@ window.ArcingOfflineEngine = (function () {
     function traceArc(arc, visited) {
       const rel = AK.getRelation(arc.relId);
       const kind = rel ? rel.kind : 'sub';
+      const ranges = getArcChildRanges(arc);
+
+      // Bilateral (Manual Piper p. 15 y Lc. 12:37-38 p. 21):
+      // En un arco ternario [A, B, C], el bloque central B es el puente subordinado que apoya a A (arriba) y a C (abajo).
+      // Por tanto, las ideas principales son A y C (extremos), NO el puente central B.
+      if ((kind === 'dual' || arc.relId === 'BL') && ranges.length >= 3) {
+        const first = ranges[0];
+        const last = ranges[ranges.length - 1];
+        return traceWinners(first.startIdx, first.endIdx, new Set(visited))
+          .concat(traceWinners(last.startIdx, last.endIdx, new Set(visited)));
+      }
+
+      // Relaciones coordinadas (S, P, A, B/A — 2, 3 o más bloques iguales, ej. Mt. 24:29 y Rom. 8:30 en Piper p. 9)
       if (kind === 'coord' || arc.winner === 'coord' || kind === 'dual' || arc.winner === 'both') {
-        return traceWinners(arc.startIdx, arc.splitIdx, new Set(visited))
-          .concat(traceWinners(arc.splitIdx + 1, arc.endIdx, new Set(visited)));
+        let all = [];
+        ranges.forEach(r => {
+          all = all.concat(traceWinners(r.startIdx, r.endIdx, new Set(visited)));
+        });
+        return all;
       }
+
       if (arc.winner === 'bottom') {
-        return traceWinners(arc.splitIdx + 1, arc.endIdx, visited);
+        const last = ranges[ranges.length - 1];
+        return traceWinners(last.startIdx, last.endIdx, visited);
       }
-      return traceWinners(arc.startIdx, arc.splitIdx, visited);
+      const first = ranges[0];
+      return traceWinners(first.startIdx, first.endIdx, visited);
     }
 
     const res = traceArc(rootArc, new Set([rootArc.id]));
@@ -632,8 +675,22 @@ window.ArcingOfflineEngine = (function () {
         };
         const warnArcs = {};
         arcs.forEach(a => {
-          const topP = props[a.startIdx];
-          const botP = props[a.splitIdx + 1];
+          const ranges = getArcChildRanges(a);
+          if (a.relId === 'BL' && ranges.length === 2) {
+            items.push({
+              level: 'tip',
+              arcId: a.id,
+              message: `Arco (${props[a.startIdx]?.label}–${props[a.endIdx]?.label}): según John Piper (Exégesis Bíblica, p. 15), la Bilateral (BL) conecta 3 bloques: el bloque central sirve de puente tanto al superior (G) como al inferior (∴). Puedes crearla con «⇕ BL» o «⇕ 3+ bloques».`,
+              lessonLink: { lessonId: 8, stepNum: '8.3', label: 'L8 Bilateral' }
+            });
+            return;
+          }
+          if (ranges.length >= 3) {
+            // Arco multi-bloque válido (BL de 3 bloques o S/P/A de 3+ bloques)
+            return;
+          }
+          const topP = props[ranges[0].startIdx];
+          const botP = props[ranges[1].startIdx];
           if (!topP || !botP || !a.relId) return;
           const topTxt = String(topP.text || '').trim();
           const botTxt = String(botP.text || '').trim();
@@ -705,6 +762,7 @@ window.ArcingOfflineEngine = (function () {
     splitIntoPropositionsOffline,
     suggestRelationOffline,
     autoArcOffline,
+    getArcChildRanges,
     computeMainPropositionIndices,
     reviewArcingOffline,
     buildMasterSystemPrompt
