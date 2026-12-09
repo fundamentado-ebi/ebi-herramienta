@@ -51,6 +51,50 @@ window.MarkupStudio = (function () {
   let reviewWarnKeys = {}; // 'vIdx:wIdx' -> string (aviso no bloqueante)
   let pairingSourceId = null; // id de hallazgo en espera de unirse como par A ↔ B / A ≈ B
 
+  const MK_ARROW_RELATIONS = [
+    { id: 'contraste',     label: 'Contraste (↔)',              color: '#dc2626' },
+    { id: 'repeticion',    label: 'Repetición / Eco',           color: '#d97706' },
+    { id: 'simil',         label: 'Símil / Metáfora (≈)',       color: '#0891b2' },
+    { id: 'mandato_ancla', label: 'Mandato → Ancla / Fin',      color: '#16a34a' },
+    { id: 'causa_efecto',  label: 'Causa → Efecto / Transición', color: '#7c3aed' },
+    { id: 'tema',          label: 'Tema / Referencia',          color: '#2563eb' },
+    { id: 'teologia',      label: 'Teología / Respuesta',       color: '#0f766e' }
+  ];
+
+  function getMkArrowRelMeta(relId) {
+    return MK_ARROW_RELATIONS.find(r => r.id === relId) || MK_ARROW_RELATIONS[0];
+  }
+
+  function defaultMkArrowRelForStep() {
+    const lens = state.currentStep >= 1 && state.currentStep <= 7 ? MK.getLensByNum(state.currentStep) : null;
+    if (!lens) return 'contraste';
+    if (lens.id === 'attention') {
+      if (activeTagId === 'att_rep') return 'repeticion';
+      if (activeTagId === 'att_sim') return 'simil';
+      return 'contraste';
+    }
+    if (lens.id === 'topics') return 'tema';
+    if (lens.id === 'commands') return 'mandato_ancla';
+    if (lens.id === 'transitions') return 'causa_efecto';
+    if (lens.id === 'theology') return 'teologia';
+    return 'tema';
+  }
+
+  function getVisibleArrowsForCurrentStep() {
+    const list = Array.isArray(state.arrows) ? state.arrows : [];
+    if (state.currentStep === 8) {
+      return list.filter(a => !a.lensId || a.lensId === 'integral' || state.activeLensToggles[a.lensId] !== false);
+    }
+    const lens = MK.getLensByNum(state.currentStep);
+    if (!lens) return list;
+    return list.filter(a => !a.lensId || a.lensId === 'integral' || a.lensId === lens.id);
+  }
+
+  let arrowMode = false;
+  let arrowSource = null; // { key, vIdx, wIdx, verse, word }
+  let showArrows = true;
+  let selectedArrowId = null;
+
   let state = {
     mode: 'offline', // 'offline' | 'copilot' | 'autopilot'
     currentStep: 1,  // 0=Pasaje, 1..7=Lentes 1..7, 8=Vista Integral
@@ -67,6 +111,7 @@ window.MarkupStudio = (function () {
     wordNotes: {}, // "vIdx:wIdx" -> "nota de observación"
     questions: [], // [{ id, verse, word, qType, text, answer, spanKey }]
     findings: [],  // [{ id, spanKey, manual, userEdited, lensId, tagId, verse, spanCoords, text, pairText, category, note }]
+    arrows: [],    // [{ id, lensId, fromKey, toKey, fromWord, toWord, fromVerse, toVerse, relId, note }]
     coreIssue: '', // Oración unificadora del Asunto Central (Lente 3)
     contextBefore: '', // Resumen del Contexto Precedente (Biblearc Lente 5)
     contextAfter: '',  // Resumen del Contexto Posterior (Biblearc Lente 5)
@@ -117,6 +162,7 @@ window.MarkupStudio = (function () {
           if (!state.wordNotes) state.wordNotes = {};
           if (!Array.isArray(state.questions)) state.questions = [];
           if (!Array.isArray(state.findings)) state.findings = [];
+          if (!Array.isArray(state.arrows)) state.arrows = [];
           if (typeof state.coreIssue !== 'string') state.coreIssue = '';
           if (typeof state.contextBefore !== 'string') state.contextBefore = '';
           if (typeof state.contextAfter !== 'string') state.contextAfter = '';
@@ -140,6 +186,7 @@ window.MarkupStudio = (function () {
       wordNotes: state.wordNotes,
       questions: state.questions,
       findings: state.findings,
+      arrows: state.arrows || [],
       coreIssue: state.coreIssue,
       contextBefore: state.contextBefore,
       contextAfter: state.contextAfter,
@@ -155,11 +202,13 @@ window.MarkupStudio = (function () {
     state.wordNotes = snap.wordNotes || {};
     state.questions = snap.questions || [];
     state.findings = snap.findings || [];
+    state.arrows = Array.isArray(snap.arrows) ? snap.arrows : [];
     state.coreIssue = snap.coreIssue || '';
     state.contextBefore = snap.contextBefore || '';
     state.contextAfter = snap.contextAfter || '';
     state.lensNotes = snap.lensNotes || state.lensNotes;
     pairingSourceId = null;
+    arrowSource = null;
     saveStorage();
     render();
   }
@@ -241,6 +290,9 @@ window.MarkupStudio = (function () {
     state.wordNotes = {};
     state.questions = [];
     state.findings = [];
+    state.arrows = [];
+    arrowSource = null;
+    selectedArrowId = null;
     state.coreIssue = '';
     state.contextBefore = '';
     state.contextAfter = '';
@@ -1016,10 +1068,111 @@ window.MarkupStudio = (function () {
     render();
   }
 
+  function toggleArrowMode() {
+    arrowMode = !arrowMode;
+    arrowSource = null;
+    if (arrowMode) {
+      activeTagId = null;
+      showArrows = true;
+    }
+    render();
+  }
+
+  function cancelArrowSource() {
+    arrowSource = null;
+    render();
+  }
+
+  function toggleShowArrows() {
+    showArrows = !showArrows;
+    render();
+  }
+
+  function startArrowFromContext(vIdx, wIdx, verse, word) {
+    ctxState = null;
+    activeTagId = null;
+    arrowMode = true;
+    showArrows = true;
+    arrowSource = { key: `${vIdx}:${wIdx}`, vIdx, wIdx, verse: String(verse), word: Engine.cleanWord(word) };
+    render();
+  }
+
+  function selectArrow(id) {
+    selectedArrowId = (selectedArrowId === id) ? null : id;
+    if (selectedArrowId && !showArrows) showArrows = true;
+    render();
+  }
+
+  function updateArrow(id, field, val) {
+    if (!Array.isArray(state.arrows)) state.arrows = [];
+    const a = state.arrows.find(x => x.id === id);
+    if (!a) return;
+    a[field] = String(val || '');
+    saveStorage();
+    if (field === 'relId') render();
+  }
+
+  function flipArrow(id) {
+    if (!Array.isArray(state.arrows)) return;
+    const a = state.arrows.find(x => x.id === id);
+    if (!a) return;
+    pushUndo();
+    const tmpKey = a.fromKey, tmpWord = a.fromWord, tmpVerse = a.fromVerse;
+    a.fromKey = a.toKey; a.fromWord = a.toWord; a.fromVerse = a.toVerse;
+    a.toKey = tmpKey; a.toWord = tmpWord; a.toVerse = tmpVerse;
+    saveStorage();
+    render();
+  }
+
+  function deleteArrow(id) {
+    if (!Array.isArray(state.arrows)) return;
+    pushUndo();
+    state.arrows = state.arrows.filter(x => x.id !== id);
+    if (selectedArrowId === id) selectedArrowId = null;
+    saveStorage();
+    render();
+  }
+
   function onWordClick(ev, vIdx, wIdx, verse, cleanW) {
     ev.stopPropagation();
     const prevSel = state.selectedToken;
     state.selectedToken = { vIdx, wIdx, verse, word: cleanW };
+    if (arrowMode) {
+      const key = `${vIdx}:${wIdx}`;
+      if (!arrowSource) {
+        arrowSource = { key, vIdx, wIdx, verse: String(verse), word: cleanW };
+        render();
+        return;
+      }
+      if (arrowSource.key === key) {
+        arrowSource = null;
+        render();
+        return;
+      }
+      if (!Array.isArray(state.arrows)) state.arrows = [];
+      pushUndo();
+      const curLens = state.currentStep >= 1 && state.currentStep <= 7 ? MK.getLensByNum(state.currentStep) : null;
+      const newArrow = {
+        id: uid('mka_'),
+        lensId: curLens ? curLens.id : 'integral',
+        fromKey: arrowSource.key,
+        toKey: key,
+        fromWord: arrowSource.word,
+        toWord: cleanW,
+        fromVerse: arrowSource.verse,
+        toVerse: String(verse),
+        relId: defaultMkArrowRelForStep(),
+        note: ''
+      };
+      state.arrows.push(newArrow);
+      selectedArrowId = newArrow.id;
+      arrowSource = null;
+      showArrows = true;
+      saveStorage();
+      render();
+      setTimeout(() => document.getElementById(`mk-arrow-note-${newArrow.id}`)?.focus(), 40);
+      return;
+    }
     if (activeTagId) {
       // Shift+Clic marca toda la frase/cláusula desde la última palabra seleccionada en el mismo versículo
       if (ev.shiftKey && prevSel && prevSel.vIdx === vIdx && prevSel.wIdx !== wIdx) {
@@ -1577,6 +1730,14 @@ window.MarkupStudio = (function () {
         out.push('');
       }
     });
+    if (Array.isArray(state.arrows) && state.arrows.length) {
+      out.push('🔗 CONEXIONES Y FLECHAS:');
+      state.arrows.forEach(a => {
+        const rel = getMkArrowRelMeta(a.relId);
+        out.push(`  • [v.${a.fromVerse} «${a.fromWord}» ⟶ v.${a.toVerse} «${a.toWord}» · ${rel.label}]${a.note ? ': ' + a.note : ''}`);
+      });
+      out.push('');
+    }
     return out.join('\n');
   }
 
@@ -1606,6 +1767,7 @@ window.MarkupStudio = (function () {
         if (d && Array.isArray(d.verses)) {
           state = Object.assign(state, d);
           if (!Array.isArray(state.findings)) state.findings = [];
+          if (!Array.isArray(state.arrows)) state.arrows = [];
           if (typeof state.coreIssue !== 'string') state.coreIssue = '';
           upgradeLegacyMarkColors();
           syncFindingsFromMarks();
@@ -1805,7 +1967,9 @@ window.MarkupStudio = (function () {
               </button>`;
             }).join('')}
             <button type="button" class="st-brush-pill ${activeTagId === 'eraser' ? 'active eraser' : ''}" onclick="MarkupStudio.selectBrush('eraser')" title="Borrador">🧹</button>
-            ${activeTagId ? `<button type="button" class="st-brush-pill" onclick="MarkupStudio.selectBrush(null)" title="Soltar pincel">✋</button>` : ''}
+            <button type="button" class="st-brush-pill ${arrowMode ? 'active mp-arrow-btn-on' : ''}" onclick="MarkupStudio.toggleArrowMode()" title="Conectar dos palabras con una flecha curva">↗ Flecha${getVisibleArrowsForCurrentStep().length ? ` (${getVisibleArrowsForCurrentStep().length})` : ''}</button>
+            ${getVisibleArrowsForCurrentStep().length ? `<button type="button" class="st-brush-pill ${showArrows ? '' : 'eraser'}" onclick="MarkupStudio.toggleShowArrows()" title="Mostrar u ocultar las flechas sobre el pasaje">${showArrows ? '👁️ Flechas' : '🙈 Flechas'}</button>` : ''}
+            ${(activeTagId || arrowMode) ? `<button type="button" class="st-brush-pill" onclick="MarkupStudio.selectBrush(null)" title="Soltar pincel/flecha">✋</button>` : ''}
           </div>
         </div>
       `;
@@ -1837,7 +2001,9 @@ window.MarkupStudio = (function () {
           }).join('')}
           <span class="st-ribbon-sep"></span>
           <button type="button" class="st-brush-pill ${activeTagId === 'eraser' ? 'active eraser' : ''}" onclick="MarkupStudio.selectBrush('eraser')" title="Quitar marca de este lente en una palabra">🧹</button>
-          ${activeTagId ? `<button type="button" class="st-brush-pill" onclick="MarkupStudio.selectBrush(null)" title="Soltar pincel y ver todos">✋</button>` : ''}
+          <button type="button" class="st-brush-pill ${arrowMode ? 'active mp-arrow-btn-on' : ''}" onclick="MarkupStudio.toggleArrowMode()" title="Conectar dos palabras con una flecha curva en este Lente">↗ Flecha${getVisibleArrowsForCurrentStep().length ? ` (${getVisibleArrowsForCurrentStep().length})` : ''}</button>
+          ${getVisibleArrowsForCurrentStep().length ? `<button type="button" class="st-brush-pill ${showArrows ? '' : 'eraser'}" onclick="MarkupStudio.toggleShowArrows()" title="Mostrar u ocultar las flechas sobre el pasaje">${showArrows ? '👁️ Flechas' : '🙈 Flechas'}</button>` : ''}
+          ${(activeTagId || arrowMode) ? `<button type="button" class="st-brush-pill" onclick="MarkupStudio.selectBrush(null)" title="Soltar pincel/flecha">✋</button>` : ''}
           <button type="button" class="st-brush-pill ${isShowingAll ? 'active' : ''}"
             style="${isShowingAll ? 'background:var(--fs-primary);color:#fff;border-color:var(--fs-primary);' : ''}"
             onclick="MarkupStudio.showAllBrushes()" title="Ver todas las marcas y hallazgos de este lente juntos">👁️ Ver todos${totalLensCount > 0 ? ` (${totalLensCount})` : ''}</button>
@@ -2217,8 +2383,12 @@ window.MarkupStudio = (function () {
           note ? `📝 ${note}` : ''
         ].filter(Boolean).join(' | ');
 
-        return `<span class="mk-word ${primary ? 'marked' : ''} ${warnMsg ? 'ebi-review-warn' : ''} ${strokeCls} ${spanCls} ${isSel ? 'sel' : ''} ${activeTagId ? 'brush-on' : ''} ${note ? 'has-note' : ''}"
-          style="${styleStr}" title="${esc(titleTip || 'Clic para marcar · Shift+Clic para frase completa · Clic derecho para Strong/Preguntas/Notas')}"
+        const isArrowSrc = !!(arrowSource && arrowSource.key === key);
+        const selArrowObj = selectedArrowId ? (state.arrows || []).find(a => a.id === selectedArrowId) : null;
+        const isArrowHl = !!(selArrowObj && (selArrowObj.fromKey === key || selArrowObj.toKey === key));
+        return `<span class="mk-word ${primary ? 'marked' : ''} ${warnMsg ? 'ebi-review-warn' : ''} ${strokeCls} ${spanCls} ${isSel ? 'sel' : ''} ${(activeTagId || arrowMode) ? 'brush-on' : ''} ${note ? 'has-note' : ''} ${isArrowSrc ? 'mp-arrow-src' : ''} ${isArrowHl ? 'mp-arrow-hl' : ''}"
+          data-mk-key="${esc(key)}"
+          style="${styleStr}" title="${esc(titleTip || (arrowMode ? 'Modo Flecha: clic para elegir origen/destino' : 'Clic para marcar · Shift+Clic para frase completa · Clic derecho para Strong/Preguntas/Notas'))}"
           onclick="MarkupStudio.onWordClick(event, ${vIdx}, ${wIdx}, '${esc(v.verse)}', '${esc(cleanW)}')"
           oncontextmenu="MarkupStudio.onWordContextMenu(event, ${vIdx}, ${wIdx}, '${esc(v.verse)}', '${esc(rawW)}')">${leadBadge}${esc(rawW)}${warnMsg ? `<sup class="ebi-warn-dot" title="${esc(warnMsg)}">!</sup>` : ''}${multiDots}${note ? '<sup class="st-note-dot">✦</sup>' : ''}</span>`;
       }).join(' ');
@@ -2375,10 +2545,57 @@ window.MarkupStudio = (function () {
         </div>
       ` : ''}
       ${noticeHtml}
+      ${(() => {
+        const visArrows = getVisibleArrowsForCurrentStep();
+        const mkArrowTipHtml = arrowMode
+          ? (arrowSource
+              ? `↗ <strong>Modo Flecha:</strong> Origen <strong>«${esc(arrowSource.word)}»</strong> (v.${esc(arrowSource.verse)}) → haz clic en la palabra <strong>DESTINO</strong> <button type="button" class="st-btn secondary st-xs" style="margin-left:6px;" onclick="MarkupStudio.cancelArrowSource()">Cancelar</button>`
+              : `↗ <strong>Modo Flecha activo:</strong> haz clic en la palabra <strong>ORIGEN</strong> y luego en la palabra <strong>DESTINO</strong> para conectarlas con una flecha curva. <button type="button" class="st-btn secondary st-xs" style="margin-left:6px;" onclick="MarkupStudio.toggleArrowMode()">Salir</button>`)
+          : (curLens
+              ? `<strong>${curLens.icon} ${esc(curLens.name)}:</strong> <strong>Clic</strong> = palabra · <strong>Shift+Clic</strong> = frase completa · <strong>↗ Flecha</strong> = conectar palabras · <strong>Clic derecho</strong> → Strong/Nota.`
+              : '⚡ <strong>Vista Integral:</strong> Enciende/apaga lentes arriba · <strong>Clic</strong> o <strong>Shift+Clic</strong> con un pincel rápido · <strong>↗ Flecha</strong> para conectar palabras.');
+
+        const mkArrowsPanelHtml = `
+          <div class="st-card mk-registry-card" style="margin-top:10px;">
+            <div class="mk-registry-head" style="margin-bottom:6px;">
+              <div>
+                <h4 style="margin:0;">🔗 Conexiones y Flechas ${curLens ? `(${esc(curLens.shortTitle)})` : '(Vista Integral)'} <span class="st-meta-chip">${visArrows.length}</span></h4>
+                <div style="font-size:0.75rem;opacity:0.78;margin-top:2px;">Une contrastes, repeticiones, mandatos con su ancla o transiciones y registra tu observación aquí.</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                ${visArrows.length ? `<button type="button" class="st-btn secondary st-xs" onclick="MarkupStudio.toggleShowArrows()">${showArrows ? '🙈 Ocultar flechas' : '👁️ Ver flechas'}</button>` : ''}
+                <button type="button" class="st-btn ${arrowMode ? 'primary' : 'secondary'} st-xs" onclick="MarkupStudio.toggleArrowMode()">${arrowMode ? '✓ Modo Flecha Activo' : '↗ Nueva flecha'}</button>
+              </div>
+            </div>
+            ${visArrows.length ? `
+              <div class="mk-findings-list">
+                ${visArrows.map(a => {
+                  const rel = getMkArrowRelMeta(a.relId);
+                  const isActA = selectedArrowId === a.id;
+                  return `
+                    <div class="mk-finding-row mp-arrow-row ${isActA ? 'active' : ''}" style="border-left:4px solid ${rel.color};">
+                      <button type="button" class="mp-arrow-pair-btn" onclick="MarkupStudio.selectArrow('${esc(a.id)}')" title="Resaltar esta flecha en el texto">
+                        <span class="mp-arrow-v">v.${esc(a.fromVerse)}</span> «${esc(a.fromWord)}»
+                        <span class="mp-arrow-sym" style="color:${rel.color};">⟶</span>
+                        <span class="mp-arrow-v">v.${esc(a.toVerse)}</span> «${esc(a.toWord)}»
+                      </button>
+                      <select class="st-sel mk-fd-tag-sel" style="border-color:${rel.color};color:${rel.color};font-weight:700;" onchange="MarkupStudio.updateArrow('${esc(a.id)}', 'relId', this.value)">
+                        ${MK_ARROW_RELATIONS.map(r => `<option value="${r.id}" ${a.relId === r.id ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}
+                      </select>
+                      <input type="text" id="mk-arrow-note-${esc(a.id)}" class="st-input mk-fd-note" value="${esc(a.note)}" placeholder="Anotación sobre esta conexión…" onchange="MarkupStudio.updateArrow('${esc(a.id)}', 'note', this.value)" />
+                      <button type="button" class="st-btn secondary st-xs" onclick="MarkupStudio.flipArrow('${esc(a.id)}')" title="Invertir dirección de la flecha">⇄</button>
+                      <button type="button" class="st-btn secondary st-xs" onclick="MarkupStudio.deleteArrow('${esc(a.id)}')" title="Eliminar flecha">✕</button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            ` : `<div style="font-size:0.78rem;opacity:0.74;padding:4px 2px;">Aún no hay flechas en ${curLens ? esc(curLens.shortTitle) : 'esta vista'}. Pulsa <strong>↗ Flecha</strong> arriba (o clic derecho sobre una palabra → <em>Conectar con otra palabra</em>).</div>`}
+          </div>
+        `;
+
+        return `
       <div class="st-canvas-toolbar st-exec-canvas-bar">
-        <div class="st-canvas-tip">
-          ${curLens ? `<strong>${curLens.icon} ${esc(curLens.name)}:</strong> <strong>Clic</strong> = palabra · <strong>Shift+Clic</strong> = frase completa (baja automáticamente al registro editable) · <strong>Clic derecho</strong> → Strong/Nota.` : '⚡ <strong>Vista Integral:</strong> Enciende/apaga lentes arriba · <strong>Clic</strong> o <strong>Shift+Clic</strong> con un pincel rápido para marcar frases completas.'}
-        </div>
+        <div class="st-canvas-tip">${mkArrowTipHtml}</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0;">
           <button type="button" class="st-btn secondary st-sm" onclick="MarkupStudio.runOfflineReview()">✅ Revisar (Offline)</button>
           ${(state.mode !== 'offline' || aiReady) ? `
@@ -2394,7 +2611,10 @@ window.MarkupStudio = (function () {
             onchange="MarkupStudio.setContextSummary('before', this.value)">${esc(state.contextBefore || '')}</textarea>
         </div>
       ` : ''}
-      <div class="st-canvas-box mk-canvas">${versesHtml}</div>
+      <div id="mk-canvas-wrap" class="st-canvas-box mk-canvas mp-canvas-wrap ${arrowMode ? 'mp-arrow-mode' : ''}">
+        <svg id="mk-arrows-svg" class="mp-arrows-svg" aria-hidden="true"></svg>
+        <div class="mp-verses-layer">${versesHtml}</div>
+      </div>
       ${curLens && curLens.id === 'context' ? `
         <div class="mk-ctx-summary-box after">
           <label class="mk-ctx-sum-lbl">➡ Resumen del Contexto Posterior (lo que viene después del pasaje):</label>
@@ -2403,6 +2623,9 @@ window.MarkupStudio = (function () {
         </div>
       ` : ''}
       ${notebookHtml}
+      ${mkArrowsPanelHtml}
+        `;
+      })()}
     `;
   }
 
@@ -2608,6 +2831,7 @@ window.MarkupStudio = (function () {
             <button type="button" class="st-ctx-dot eraser" title="Quitar marcas" onclick="MarkupStudio.toggleWordTag(${ctxState.vIdx}, ${ctxState.wIdx}, 'eraser'); MarkupStudio.closeCtxMenu();">✕</button>
           </div>
           <button type="button" class="st-ctx-item" onclick="MarkupStudio.addQuestion('¿Qué significa «${esc(ctxState.word)}» en el v.${esc(ctxState.verse)}?', '¿Qué significa?', '${esc(ctxState.verse)}', '${esc(ctxState.word)}'); MarkupStudio.closeCtxMenu(); MarkupStudio.goToStep(2);">❓ Crear Pregunta sobre «${esc(ctxState.word)}»</button>
+          <button type="button" class="st-ctx-item" onclick="MarkupStudio.startArrowFromContext(${ctxState.vIdx}, ${ctxState.wIdx}, '${esc(ctxState.verse)}', '${esc(ctxState.word)}')">↗ Conectar con otra palabra (Flecha)…</button>
           <button type="button" class="st-ctx-item" onclick="MarkupStudio.openWordNoteModal(${ctxState.vIdx}, ${ctxState.wIdx}, '${esc(ctxState.verse)}', '${esc(ctxState.word)}')">📝 Nota de observación en esta palabra</button>
           <div class="st-ctx-sep"></div>
           <button type="button" class="st-ctx-item" onclick="MarkupStudio.openConcordanceInLexicon('${esc(ctxState.word)}', '${esc(ctxState.verse)}')">📖 Concordancia &amp; Strong aquí (Léxico)</button>
@@ -2777,10 +3001,101 @@ window.MarkupStudio = (function () {
     if (state.rightTab === 'lexicon' && window.EBIConcordance) {
       window.EBIConcordance.paintInlineStudioWidget('markup');
     }
+    if (state.currentStep >= 1) {
+      requestAnimationFrame(drawMarkupArrowsOverlay);
+    }
   }
+
+  function drawMarkupArrowsOverlay() {
+    const wrap = document.getElementById('mk-canvas-wrap');
+    const svg = document.getElementById('mk-arrows-svg');
+    if (!wrap || !svg) return;
+    const arrows = getVisibleArrowsForCurrentStep();
+    if (!showArrows || !arrows.length) {
+      svg.innerHTML = '';
+      return;
+    }
+
+    const wRect = wrap.getBoundingClientRect();
+    const width = Math.max(wrap.scrollWidth, wrap.clientWidth, 1);
+    const height = Math.max(wrap.scrollHeight, wrap.clientHeight, 1);
+    svg.setAttribute('width', String(width));
+    svg.setAttribute('height', String(height));
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+
+    const defs = MK_ARROW_RELATIONS.map(r => `
+      <marker id="mk-ah-${r.id}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+        <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="${r.color}" />
+      </marker>
+    `).join('');
+
+    const paths = [];
+    arrows.forEach((a, idx) => {
+      const elFrom = wrap.querySelector(`[data-mk-key="${a.fromKey}"]`);
+      const elTo = wrap.querySelector(`[data-mk-key="${a.toKey}"]`);
+      if (!elFrom || !elTo) return;
+
+      const r1 = elFrom.getBoundingClientRect();
+      const r2 = elTo.getBoundingClientRect();
+      const rel = getMkArrowRelMeta(a.relId);
+      const isSel = selectedArrowId === a.id;
+
+      const x1 = (r1.left - wRect.left) + wrap.scrollLeft + r1.width / 2;
+      const x2 = (r2.left - wRect.left) + wrap.scrollLeft + r2.width / 2;
+      const y1Top = (r1.top - wRect.top) + wrap.scrollTop;
+      const y1Bot = (r1.bottom - wRect.top) + wrap.scrollTop;
+      const y2Top = (r2.top - wRect.top) + wrap.scrollTop;
+      const y2Bot = (r2.bottom - wRect.top) + wrap.scrollTop;
+
+      const sameLine = Math.abs(y1Top - y2Top) < 22;
+      const tierLift = (idx % 3) * 7;
+      let d = '';
+      if (sameLine) {
+        const dist = Math.abs(x2 - x1);
+        const arcH = Math.min(58, Math.max(20, dist * 0.22)) + tierLift;
+        const sy = y1Top - 2;
+        const ey = y2Top - 2;
+        const cx = (x1 + x2) / 2;
+        const cy = Math.max(4, Math.min(sy, ey) - arcH);
+        d = `M ${x1.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${ey.toFixed(1)}`;
+      } else {
+        const goingDown = y2Top > y1Top;
+        const sy = goingDown ? (y1Bot + 1) : (y1Top - 2);
+        const ey = goingDown ? (y2Top - 3) : (y2Bot + 2);
+        const dx = x2 - x1;
+        const bow = (dx >= 0 ? 1 : -1) * Math.min(46, Math.max(18, Math.abs(dx) * 0.25)) + (tierLift * (goingDown ? 1 : -1));
+        const cx = (x1 + x2) / 2 + bow;
+        const cy = (sy + ey) / 2;
+        d = `M ${x1.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${ey.toFixed(1)}`;
+      }
+
+      const tipTxt = `${a.fromWord} → ${a.toWord} (${rel.label})${a.note ? ': ' + a.note : ''}`;
+      paths.push(`
+        <g class="mp-arrow-grp ${isSel ? 'selected' : ''}">
+          <path d="${d}" fill="none" stroke="transparent" stroke-width="13" class="mp-arrow-hit"
+            onclick="event.stopPropagation(); MarkupStudio.selectArrow('${esc(a.id)}')">
+            <title>${esc(tipTxt)}</title>
+          </path>
+          <path d="${d}" fill="none" stroke="${rel.color}" stroke-width="${isSel ? '2.8' : '2'}"
+            stroke-linecap="round" opacity="${isSel ? '1' : '0.86'}"
+            marker-end="url(#mk-ah-${rel.id})" style="pointer-events:none;" />
+        </g>
+      `);
+    });
+
+    svg.innerHTML = `<defs>${defs}</defs>${paths.join('')}`;
+  }
+
+  let mkArrowResizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(mkArrowResizeTimer);
+    mkArrowResizeTimer = setTimeout(drawMarkupArrowsOverlay, 90);
+  });
 
   function goToStep(n) {
     state.currentStep = Math.max(0, Math.min(8, Number(n) || 0));
+    arrowMode = false;
+    arrowSource = null;
     const lens = MK.getLensByNum(state.currentStep);
     if (lens && lens.tags && lens.tags[0]) {
       activeTagId = lens.tags[0].id;
@@ -2812,6 +3127,9 @@ window.MarkupStudio = (function () {
     state.wordNotes = {};
     state.questions = [];
     state.findings = [];
+    state.arrows = [];
+    arrowSource = null;
+    selectedArrowId = null;
     state.coreIssue = '';
     state.contextBefore = '';
     state.contextAfter = '';
@@ -2833,6 +3151,8 @@ window.MarkupStudio = (function () {
     goToStep,
     setRightTab: t => { state.rightTab = t; saveStorage(); render(); },
     selectBrush: id => {
+      arrowMode = false;
+      arrowSource = null;
       if (id && id !== 'eraser') {
         if (activeTagId === id && brushFilterMode === 'all') {
           brushFilterMode = 'only';
@@ -2875,6 +3195,15 @@ window.MarkupStudio = (function () {
     cancelPairing: () => { pairingSourceId = null; render(); },
     splitFindingPair,
     deleteFinding,
+    toggleArrowMode,
+    cancelArrowSource,
+    toggleShowArrows,
+    startArrowFromContext,
+    selectArrow,
+    updateArrow,
+    flipArrow,
+    deleteArrow,
+    drawMarkupArrowsOverlay,
     setCoreIssue: val => { state.coreIssue = String(val || ''); saveStorage(); },
     setContextSummary: (which, val) => {
       if (which === 'before') state.contextBefore = String(val || '');
