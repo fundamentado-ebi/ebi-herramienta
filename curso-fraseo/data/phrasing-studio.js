@@ -1064,22 +1064,26 @@ window.PhrasingStudio = (function () {
     render();
   }
 
-  function syncFromMorphology() {
-    if (!window.EBICrossContext || typeof window.EBICrossContext.syncMorphologyToPhrasingLines !== 'function') return 0;
+  function syncFromMorphology(silent) {
+    if (!window.EBICrossContext || typeof window.EBICrossContext.syncMorphologyToPhrasingLines !== 'function') return null;
     const res = window.EBICrossContext.syncMorphologyToPhrasingLines(state.lines, state.passageRef, state.rawText);
     if (!res || !res.active) {
-      lastAutoNotice = { tone: 'warn', text: 'No hay palabras coloreadas en 1. Morfología para este mismo pasaje todavía.' };
-      render();
-      return 0;
+      if (!silent) {
+        lastAutoNotice = { tone: 'warn', text: 'No hay palabras coloreadas en 1. Morfología para este mismo pasaje todavía.' };
+        render();
+      }
+      return res;
     }
-    if (state.lenses) state.lenses.grammar = true;
-    lastAutoNotice = {
-      tone: 'ok',
-      text: `🎨 Sincronizado con 1. Morfología: ${res.syncedColors} color(es) y ${res.syncedNotes} nota(s) aplicados a tus frases actuales.`
-    };
+    if (!silent && state.lenses) state.lenses.grammar = true;
+    if (!silent) {
+      lastAutoNotice = {
+        tone: 'ok',
+        text: `🎨 Sincronizado con 1. Morfología: ${res.syncedColors} color(es)${res.clearedColors ? ` (${res.clearedColors} borrado(s))` : ''} y ${res.syncedNotes} nota(s) actualizados sin perder tus frases ni flechas.`
+      };
+    }
     saveStorage();
     render();
-    return res.syncedColors;
+    return res;
   }
 
   function autoColorLines(scope, overwrite) {
