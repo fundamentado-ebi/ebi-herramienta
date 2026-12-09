@@ -1299,6 +1299,26 @@ window.PhrasingStudio = (function () {
     if (aiInp) aiInp.focus();
   }
 
+  function openConcordanceInLexicon(word, lineId) {
+    ctxState = null;
+    const clean = String(word || '').replace(/^[,.;:!?«"“‘'(\[]+|[,.;:!?»"”’')\]]+$/g, '').trim();
+    const ln = state.lines.find(l => l.id === (lineId || state.selectedLineId)) || state.lines[0];
+    state.rightTab = 'grammar';
+    saveStorage();
+    render();
+    if (window.EBIConcordance) {
+      const bm = state.bibleMeta || {};
+      window.EBIConcordance.lookupInStudio('phrasing', {
+        word: clean,
+        bookName: bm.bookName || '',
+        chapter: bm.chapter || 1,
+        verse: ln ? ln.verse : '1',
+        testament: bm.testament || 'NT',
+        abbrev: bm.abbrev || ''
+      });
+    }
+  }
+
   function openWordStrong(word) {
     ctxState = null;
     const clean = String(word || '').replace(/^[,.;:!?«"“‘'(\[]+|[,.;:!?»"”’')\]]+$/g, '').trim();
@@ -2390,6 +2410,9 @@ window.PhrasingStudio = (function () {
     html += `</div>`;
 
     root.innerHTML = html;
+    if (state.rightTab === 'grammar' && window.EBIConcordance) {
+      window.EBIConcordance.paintInlineStudioWidget('phrasing');
+    }
     requestAnimationFrame(drawSvgArrows);
   }
 
@@ -3232,7 +3255,8 @@ window.PhrasingStudio = (function () {
             ${(K.PHRASE_TYPES || []).map(pt => `<button type="button" class="st-ctx-dot" style="background:${pt.color};${ctxLn && ctxLn.type === pt.id ? 'outline:2px solid #0f172a;outline-offset:1px;' : ''}" title="${esc(pt.es)}" onclick="PhrasingStudio.setLineField('${esc(ctxState.lineId)}', 'type', '${pt.id}'); PhrasingStudio.closeCtxMenu();"></button>`).join('')}
             <button type="button" class="st-ctx-dot eraser" title="Quitar Tipo de Frase" onclick="PhrasingStudio.setLineField('${esc(ctxState.lineId)}', 'type', ''); PhrasingStudio.closeCtxMenu();">✕</button>
           </div>
-          <button type="button" class="st-ctx-item" onclick="PhrasingStudio.openWordStrong('${esc(ctxState.cleanWord)}')">🔍 Buscar ${isOT ? 'Hebreo' : 'Griego'} Strong</button>
+          <button type="button" class="st-ctx-item" onclick="PhrasingStudio.openConcordanceInLexicon('${esc(ctxState.cleanWord)}', '${esc(ctxState.lineId)}')">📖 Concordancia &amp; Strong aquí (Léxico)</button>
+          <button type="button" class="st-ctx-item" onclick="PhrasingStudio.openWordStrong('${esc(ctxState.cleanWord)}')">🔍 Buscar ${isOT ? 'Hebreo' : 'Griego'} Strong (LogosKlogos)</button>
           <button type="button" class="st-ctx-item" onclick="PhrasingStudio.openChapterInterlinear()">📖 Ver capítulo en Interlineal</button>
           <button type="button" class="st-ctx-item" onclick="PhrasingStudio.analyzeWordInGrammarTab('${esc(ctxState.cleanWord)}')">🔎 Analizar en Búsqueda Gramatical</button>
           <div class="st-ctx-sep"></div>
@@ -3455,15 +3479,16 @@ window.PhrasingStudio = (function () {
         ? window.ExegesisGrammarDB.search(inlineGrammarQuery).slice(0, 5)
         : [];
 
+      body += `${window.EBIConcordance ? window.EBIConcordance.renderInlinePlaceholder('phrasing') : ''}`;
       if (selLn) {
         const words = selLn.text.split(/\s+/).map(w => w.replace(/^[,.;:!?«"“‘'(\[]+|[,.;:!?»"”’')\]]+$/g, '')).filter(w => w && w !== '…');
         body += `
           <div class="st-side-box highlight">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-              <strong style="font-size:0.83rem;">🏛️ Léxico Strong e Interlineal (v.${esc(selLn.verse)})</strong>
+              <strong style="font-size:0.83rem;">🏛️ Léxico Strong e Interlineal (LogosKlogos · v.${esc(selLn.verse)})</strong>
               <button type="button" class="st-link-btn" onclick="PhrasingStudio.openChapterInterlinear()">📖 Interlineal Cap.</button>
             </div>
-            <div style="font-size:0.76rem;opacity:0.8;margin:4px 0 6px;">Clic para buscar en Strong (${state.bibleMeta && state.bibleMeta.testament === 'AT' ? 'Hebreo' : 'Griego'}):</div>
+            <div style="font-size:0.76rem;opacity:0.8;margin:4px 0 6px;">Clic para buscar en Strong externo (${state.bibleMeta && state.bibleMeta.testament === 'AT' ? 'Hebreo' : 'Griego'}):</div>
             <div style="display:flex;flex-wrap:wrap;gap:4px;">
               ${words.map(w => `<button type="button" class="st-chip-link" onclick="PhrasingStudio.openWordStrong('${esc(w)}')">🔍 ${esc(w)}</button>`).join('')}
             </div>
@@ -3921,6 +3946,7 @@ window.PhrasingStudio = (function () {
     exportDocument,
     sendStudyToMainAiAssistant,
     openWordStrong,
+    openConcordanceInLexicon,
     openChapterInterlinear,
     sendToArcingStudio: () => {
       saveStorage();
