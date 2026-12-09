@@ -23,6 +23,7 @@ window.DiagrammingStudio = (function () {
   let returnToStudioFlag = false;
   let undoStack = [];
   let exportMenuOpen = false;
+  let ctxState = null;
   let aiBusy = false;
   let exportBusy = false;
   let dragCtx = null;
@@ -1061,6 +1062,55 @@ window.DiagrammingStudio = (function () {
     }
   }
 
+  function onWordContextMenu(ev, word) {
+    ev.preventDefault();
+    ev.stopPropagation();
+    const clean = Engine.stripVerseNumbers(word).replace(/^[,.;:!?«»"“”‘’'(\[\{—–-]+|[,.;:!?«»"“”‘’')\]\}—–-]+$/g, '').trim();
+    if (!clean) return;
+    ctxState = {
+      x: Math.min(window.innerWidth - 260, Math.max(10, ev.clientX)),
+      y: Math.min(window.innerHeight - 210, Math.max(10, ev.clientY)),
+      word: clean
+    };
+    render();
+  }
+
+  function closeCtxMenu() {
+    if (ctxState) { ctxState = null; render(); }
+  }
+
+  function openConcordanceInLexicon(word) {
+    ctxState = null;
+    const clean = Engine.stripVerseNumbers(word).replace(/^[,.;:!?«»"“”‘’'(\[\{—–-]+|[,.;:!?«»"“”‘’')\]\}—–-]+$/g, '').trim();
+    state.rightTab = 'lexicon';
+    render();
+    if (window.EBIConcordance) {
+      const bm = state.bibleMeta || {};
+      window.EBIConcordance.lookupInStudio('diagram', {
+        word: clean,
+        bookName: bm.bookName || '',
+        chapter: bm.chapter || 1,
+        verse: bm.vStart || '1',
+        testament: bm.testament || 'NT',
+        abbrev: bm.abbrev || ''
+      });
+    }
+  }
+
+  function renderCtxMenu() {
+    if (!ctxState) return '';
+    return `
+      <div class="st-ctx-backdrop" onclick="DiagrammingStudio.closeCtxMenu()">
+        <div class="st-ctx-menu" style="left:${ctxState.x}px;top:${ctxState.y}px;" onclick="event.stopPropagation()">
+          <div class="st-ctx-head">«${esc(ctxState.word)}»</div>
+          <button type="button" class="st-ctx-item" onclick="DiagrammingStudio.openConcordanceInLexicon('${esc(ctxState.word)}')">📖 Concordancia &amp; Strong aquí (Léxico)</button>
+          <button type="button" class="st-ctx-item" onclick="DiagrammingStudio.openStrongSearch('${esc(ctxState.word)}')">🔍 Buscar Strong (LogosKlogos)</button>
+          <button type="button" class="st-ctx-item" onclick="DiagrammingStudio.openInterlinear()">📖 Ver capítulo en Interlineal</button>
+        </div>
+      </div>
+    `;
+  }
+
   function openStrongSearch(word, testament) {
     const clean = Engine.stripVerseNumbers(word).replace(/[^\p{L}]/gu, '');
     if (!clean) return;
@@ -1294,8 +1344,9 @@ window.DiagrammingStudio = (function () {
       return `
         <button type="button" class="dg-wb-chip ${isPlaced ? 'placed' : ''}"
           style="${!isPlaced && t.morphHex ? `border-color:${t.morphHex}66;` : ''}"
-          title="Clic: insertar en la ranura seleccionada | Shift+Clic: reemplazar ranura | Sugerencia: ${esc(tagInfo.label)}${esc(tipExtra)}"
-          onclick="DiagrammingStudio.insertWordFromBank('${esc(t.clean)}', event.shiftKey)">
+          title="Clic: insertar en la ranura seleccionada | Shift+Clic: reemplazar ranura | Clic derecho: Concordancia y Strong | Sugerencia: ${esc(tagInfo.label)}${esc(tipExtra)}"
+          onclick="DiagrammingStudio.insertWordFromBank('${esc(t.clean)}', event.shiftKey)"
+          oncontextmenu="DiagrammingStudio.onWordContextMenu(event, '${esc(t.clean)}')">
           ${isPlaced ? '✓ ' : morphDot}${esc(t.raw)}
           ${state.showTags ? `<span class="dg-wb-tag" style="background:${tagInfo.color};">${esc(t.guessTag)}</span>` : ''}
         </button>
@@ -1539,6 +1590,20 @@ window.DiagrammingStudio = (function () {
           </div>
         </div>
       `;
+    } else if (state.rightTab === 'lexicon') {
+      const tokens = Engine.tokenizeSentence(state.rawText);
+      body = `
+        ${window.EBIConcordance ? window.EBIConcordance.renderInlinePlaceholder('diagram') : ''}
+        <div class="st-side-box highlight">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <strong style="font-size:0.83rem;">🏛️ Strong e Interlineal (LogosKlogos)</strong>
+            <button type="button" class="st-link-btn" onclick="DiagrammingStudio.openInterlinear()">📖 Interlineal Cap.</button>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;">
+            ${tokens.slice(0, 24).map(t => `<button type="button" class="st-chip-link" onclick="DiagrammingStudio.openStrongSearch('${esc(t.clean)}')" title="Clic: Strong externo en LogosKlogos">🔍 ${esc(t.clean)}</button>`).join('')}
+          </div>
+        </div>
+      `;
     } else {
       body = `
         <div class="st-card">
@@ -1570,6 +1635,7 @@ window.DiagrammingStudio = (function () {
     return `
       <div class="st-side-tabs">
         <button type="button" class="st-side-tab ${state.rightTab === 'inspector' ? 'active' : ''}" onclick="DiagrammingStudio.setRightTab('inspector')">📐 Inspector</button>
+        <button type="button" class="st-side-tab ${state.rightTab === 'lexicon' ? 'active' : ''}" onclick="DiagrammingStudio.setRightTab('lexicon')">🔎 Léxico</button>
         <button type="button" class="st-side-tab ${state.rightTab === 'ref' ? 'active' : ''}" onclick="DiagrammingStudio.setRightTab('ref')">📖 BASDIAG</button>
         <button type="button" class="st-side-tab ${state.rightTab === 'tutor' ? 'active' : ''}" onclick="DiagrammingStudio.setRightTab('tutor')">🤖 Tutor</button>
       </div>
@@ -1712,8 +1778,12 @@ window.DiagrammingStudio = (function () {
         </div>
 
         ${renderSavedModal()}
+        ${renderCtxMenu()}
       </div>
     `;
+    if (state.rightTab === 'lexicon' && window.EBIConcordance) {
+      window.EBIConcordance.paintInlineStudioWidget('diagram');
+    }
   }
 
   // Helpers públicos
@@ -1810,6 +1880,9 @@ window.DiagrammingStudio = (function () {
     closeExportMenu,
     toggleSavedModal,
     setRightTab,
+    onWordContextMenu,
+    closeCtxMenu,
+    openConcordanceInLexicon,
     toggleOpt,
     setZoom,
     dismissCrossNotice: () => { lastCrossNotice = null; render(); },
