@@ -75,6 +75,25 @@ window.MorphologyStudio = (function () {
   let inlineGrammarQuery = '';
   let bibleCompareCache = { key: '', rows: [], loading: false };
 
+  const ARROW_RELATIONS = [
+    { id: 'antecedente',   label: 'Pronombre → Antecedente', color: '#9333ea' },
+    { id: 'sujeto_verbo',  label: 'Sujeto → Verbo',          color: '#16a34a' },
+    { id: 'modificador',   label: 'Modificador / Adjetivo',  color: '#db2777' },
+    { id: 'genitivo',      label: 'Genitivo / Posesión',     color: '#2563eb' },
+    { id: 'preposicion',   label: 'Preposición → Objeto',    color: '#d97706' },
+    { id: 'paralelo',      label: 'Paralelo / Contraste',    color: '#dc2626' },
+    { id: 'personalizada', label: 'Conexión Exegética',      color: '#0f766e' }
+  ];
+
+  function getArrowRelMeta(relId) {
+    return ARROW_RELATIONS.find(r => r.id === relId) || ARROW_RELATIONS[0];
+  }
+
+  let arrowMode = false;
+  let arrowSource = null; // { key, vIdx, wIdx, verse, word }
+  let showArrows = true;
+  let selectedArrowId = null;
+
   let state = {
     mode: 'offline', // 'offline' | 'copilot'
     currentStep: 1,  // 0=Pasaje, 1=Taller 9 Colores
@@ -86,6 +105,7 @@ window.MorphologyStudio = (function () {
     wordColors: {}, // "vIdx:wIdx" -> { catId, detail }
     wordNotes: {},  // "vIdx:wIdx" -> string
     manualNotes: [], // [{ id, verse, word, catId, note }]
+    arrows: [],      // [{ id, fromKey, toKey, fromWord, toWord, fromVerse, toVerse, relId, note }]
     summaryNote: '',
     selectedToken: null,
     feedback: null,
@@ -152,6 +172,7 @@ window.MorphologyStudio = (function () {
           if (!state.wordColors) state.wordColors = {};
           if (!state.wordNotes) state.wordNotes = {};
           if (!Array.isArray(state.manualNotes)) state.manualNotes = [];
+          if (!Array.isArray(state.arrows)) state.arrows = [];
           if (typeof state.summaryNote !== 'string') state.summaryNote = '';
           if (!Array.isArray(state.verses) || (!state.verses.length && state.rawText)) {
             state.verses = state.rawText ? parseVerses(state.rawText) : [];
@@ -170,6 +191,7 @@ window.MorphologyStudio = (function () {
       wordColors: state.wordColors,
       wordNotes: state.wordNotes,
       manualNotes: state.manualNotes,
+      arrows: state.arrows || [],
       summaryNote: state.summaryNote
     }));
     if (undoStack.length > 30) undoStack.shift();
@@ -181,6 +203,7 @@ window.MorphologyStudio = (function () {
     state.wordColors = snap.wordColors || {};
     state.wordNotes = snap.wordNotes || {};
     state.manualNotes = snap.manualNotes || [];
+    state.arrows = Array.isArray(snap.arrows) ? snap.arrows : [];
     state.summaryNote = snap.summaryNote || '';
     saveStorage();
     render();
@@ -230,6 +253,9 @@ window.MorphologyStudio = (function () {
     state.wordColors = {};
     state.wordNotes = {};
     state.manualNotes = [];
+    state.arrows = [];
+    arrowSource = null;
+    selectedArrowId = null;
     state.summaryNote = '';
     state.selectedToken = null;
     state.feedback = null;
@@ -372,10 +398,109 @@ window.MorphologyStudio = (function () {
     render();
   }
 
+  function toggleArrowMode() {
+    arrowMode = !arrowMode;
+    arrowSource = null;
+    if (arrowMode) {
+      activeBrushId = null;
+      showArrows = true;
+    }
+    render();
+  }
+
+  function cancelArrowSource() {
+    arrowSource = null;
+    render();
+  }
+
+  function toggleShowArrows() {
+    showArrows = !showArrows;
+    render();
+  }
+
+  function startArrowFromContext(vIdx, wIdx, verse, word) {
+    ctxState = null;
+    activeBrushId = null;
+    arrowMode = true;
+    showArrows = true;
+    arrowSource = { key: `${vIdx}:${wIdx}`, vIdx, wIdx, verse: String(verse), word: cleanWord(word) };
+    render();
+  }
+
+  function selectArrow(id) {
+    selectedArrowId = (selectedArrowId === id) ? null : id;
+    if (selectedArrowId && !showArrows) showArrows = true;
+    render();
+  }
+
+  function updateArrow(id, field, val) {
+    if (!Array.isArray(state.arrows)) state.arrows = [];
+    const a = state.arrows.find(x => x.id === id);
+    if (!a) return;
+    a[field] = String(val || '');
+    saveStorage();
+    if (field === 'relId') render();
+  }
+
+  function flipArrow(id) {
+    if (!Array.isArray(state.arrows)) return;
+    const a = state.arrows.find(x => x.id === id);
+    if (!a) return;
+    pushUndo();
+    const tmpKey = a.fromKey, tmpWord = a.fromWord, tmpVerse = a.fromVerse;
+    a.fromKey = a.toKey; a.fromWord = a.toWord; a.fromVerse = a.toVerse;
+    a.toKey = tmpKey; a.toWord = tmpWord; a.toVerse = tmpVerse;
+    saveStorage();
+    render();
+  }
+
+  function deleteArrow(id) {
+    if (!Array.isArray(state.arrows)) return;
+    pushUndo();
+    state.arrows = state.arrows.filter(x => x.id !== id);
+    if (selectedArrowId === id) selectedArrowId = null;
+    saveStorage();
+    render();
+  }
+
   function onWordClick(ev, vIdx, wIdx, verse, cleanW) {
     ev.stopPropagation();
     const prev = state.selectedToken;
     state.selectedToken = { vIdx, wIdx, verse, word: cleanW };
+    if (arrowMode) {
+      const key = `${vIdx}:${wIdx}`;
+      if (!arrowSource) {
+        arrowSource = { key, vIdx, wIdx, verse: String(verse), word: cleanW };
+        render();
+        return;
+      }
+      if (arrowSource.key === key) {
+        arrowSource = null;
+        render();
+        return;
+      }
+      if (!Array.isArray(state.arrows)) state.arrows = [];
+      pushUndo();
+      const newArrow = {
+        id: uid('ar_'),
+        fromKey: arrowSource.key,
+        toKey: key,
+        fromWord: arrowSource.word,
+        toWord: cleanW,
+        fromVerse: arrowSource.verse,
+        toVerse: String(verse),
+        relId: 'antecedente',
+        note: ''
+      };
+      state.arrows.push(newArrow);
+      selectedArrowId = newArrow.id;
+      arrowSource = null;
+      showArrows = true;
+      saveStorage();
+      render();
+      setTimeout(() => document.getElementById(`mp-arrow-note-${newArrow.id}`)?.focus(), 40);
+      return;
+    }
     if (activeBrushId) {
       if (ev.shiftKey && prev && prev.vIdx === vIdx && prev.wIdx !== wIdx) {
         applyRangeWordColor(vIdx, prev.wIdx, wIdx, activeBrushId);
@@ -762,6 +887,13 @@ window.MorphologyStudio = (function () {
         out.push(`${c.icon} ${c.label} (${arr.length}): ${arr.map(x => `«${x.word}» (v.${x.verse}${x.note ? ' · ' + x.note : ''})`).join(', ')}`);
       }
     });
+    if (Array.isArray(state.arrows) && state.arrows.length) {
+      out.push('\nConexiones y Flechas Gramaticales:');
+      state.arrows.forEach(a => {
+        const rel = getArrowRelMeta(a.relId);
+        out.push(`  • [v.${a.fromVerse} «${a.fromWord}» ⟶ v.${a.toVerse} «${a.toWord}» · ${rel.label}]${a.note ? ': ' + a.note : ''}`);
+      });
+    }
     if (state.manualNotes.length) {
       out.push('\nNotas Morfológicas Manuales:');
       state.manualNotes.forEach(m => out.push(`  • [v.${m.verse} · ${getCatMeta(m.catId)?.label || m.catId}] «${m.word}»: ${m.note}`));
@@ -797,6 +929,7 @@ window.MorphologyStudio = (function () {
         const d = JSON.parse(reader.result);
         if (d && Array.isArray(d.verses)) {
           state = Object.assign(state, d);
+          if (!Array.isArray(state.arrows)) state.arrows = [];
           saveStorage();
           render();
         }
@@ -846,6 +979,7 @@ window.MorphologyStudio = (function () {
       </div>
       <div style="padding:14px 16px;border:1px solid #cbd5e1;border-radius:10px;margin-bottom:14px;">${versesHtml}</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">${groupsHtml}</div>
+      ${Array.isArray(state.arrows) && state.arrows.length ? `<div style="margin-top:12px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;"><strong>🔗 Conexiones y Flechas (${state.arrows.length}):</strong>${state.arrows.map(a => { const rel = getArrowRelMeta(a.relId); return `<div style="margin-top:4px;border-left:3px solid ${rel.color};padding-left:8px;"><strong>v.${esc(a.fromVerse)} «${esc(a.fromWord)}» ⟶ v.${esc(a.toVerse)} «${esc(a.toWord)}»</strong> <span style="color:${rel.color};">(${esc(rel.label)})</span>${a.note ? ': ' + esc(a.note) : ''}</div>`; }).join('')}</div>` : ''}
       ${state.summaryNote.trim() ? `<div style="margin-top:12px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;white-space:pre-line;"><strong>Síntesis Gramatical:</strong>\n${esc(state.summaryNote.trim())}</div>` : ''}
     `;
     document.body.appendChild(host);
@@ -914,6 +1048,9 @@ window.MorphologyStudio = (function () {
     state.wordColors = {};
     state.wordNotes = {};
     state.manualNotes = [];
+    state.arrows = [];
+    arrowSource = null;
+    selectedArrowId = null;
     state.summaryNote = '';
     state.selectedToken = null;
     state.feedback = null;
@@ -1027,8 +1164,12 @@ window.MorphologyStudio = (function () {
           note ? `📝 ${note}` : ''
         ].filter(Boolean).join(' | ');
 
-        return `<span class="mk-word ${visibleCat ? 'marked' : ''} ${revErr ? 'ebi-review-warn' : ''} ${isSel ? 'sel' : ''} ${activeBrushId ? 'brush-on' : ''} ${note ? 'has-note' : ''}"
-          style="${styleStr}" title="${esc(tip || 'Clic para colorear categoría gramatical · Shift+Clic rango · Clic derecho Strong/Nota')}"
+        const isArrowSrc = !!(arrowSource && arrowSource.key === key);
+        const selArrowObj = selectedArrowId ? (state.arrows || []).find(a => a.id === selectedArrowId) : null;
+        const isArrowHl = !!(selArrowObj && (selArrowObj.fromKey === key || selArrowObj.toKey === key));
+        return `<span class="mk-word ${visibleCat ? 'marked' : ''} ${revErr ? 'ebi-review-warn' : ''} ${isSel ? 'sel' : ''} ${(activeBrushId || arrowMode) ? 'brush-on' : ''} ${note ? 'has-note' : ''} ${isArrowSrc ? 'mp-arrow-src' : ''} ${isArrowHl ? 'mp-arrow-hl' : ''}"
+          data-mp-key="${esc(key)}"
+          style="${styleStr}" title="${esc(tip || (arrowMode ? 'Modo Flecha: clic para elegir origen/destino' : 'Clic para colorear categoría gramatical · Shift+Clic rango · Clic derecho Strong/Nota'))}"
           onclick="MorphologyStudio.onWordClick(event, ${vIdx}, ${wIdx}, '${esc(v.verse)}', '${esc(cw)}')"
           oncontextmenu="MorphologyStudio.onWordContextMenu(event, ${vIdx}, ${wIdx}, '${esc(v.verse)}', '${esc(rawW)}')">${esc(rawW)}${revErr ? `<sup class="ebi-warn-dot" title="${esc('Sugerido: ' + revErr.expectedLabel)}">!</sup>` : ''}${note ? '<sup class="st-note-dot">✦</sup>' : ''}</span>`;
       }).join(' ');
@@ -1103,19 +1244,65 @@ window.MorphologyStudio = (function () {
       </div>
     ` : '';
 
+    const arrowsList = Array.isArray(state.arrows) ? state.arrows : [];
+    const arrowTipHtml = arrowMode
+      ? (arrowSource
+          ? `↗ <strong>Modo Flecha:</strong> Origen <strong>«${esc(arrowSource.word)}»</strong> (v.${esc(arrowSource.verse)}) → haz clic en la palabra <strong>DESTINO</strong> <button type="button" class="st-btn secondary st-xs" style="margin-left:6px;" onclick="MorphologyStudio.cancelArrowSource()">Cancelar</button>`
+          : `↗ <strong>Modo Flecha activo:</strong> haz clic en la palabra <strong>ORIGEN</strong> y luego en la palabra <strong>DESTINO</strong> para conectarlas con una flecha curva. <button type="button" class="st-btn secondary st-xs" style="margin-left:6px;" onclick="MorphologyStudio.toggleArrowMode()">Salir</button>`)
+      : `🎨 <strong>Paso 1 · Gramática Inicial (9 Colores):</strong> <strong>Clic</strong> = colorear palabra · <strong>Shift+Clic</strong> = rango · <strong>↗ Flecha</strong> = conectar palabras · <strong>Clic derecho</strong> → Strong/Nota.${effFilterMeta ? ` <span class="st-meta-chip" style="margin-left:4px;border-color:${effFilterMeta.hex}88;color:${effFilterMeta.hex};">🎯 Solo ${effFilterMeta.icon} ${esc(effFilterMeta.short)}</span> <button type="button" class="st-btn secondary st-xs" style="margin-left:4px;" onclick="MorphologyStudio.showAllBrushes()">👁️ Ver todos</button>` : ''}`;
+
+    const arrowsPanelHtml = `
+      <div class="mp-arrows-findings-wrap">
+        <div class="mk-registry-head" style="margin-bottom:6px;">
+          <div>
+            <h4 style="margin:0;">🔗 Conexiones y Flechas <span class="st-meta-chip">${arrowsList.length}</span></h4>
+            <div style="font-size:0.75rem;opacity:0.78;margin-top:2px;">Une palabras relacionadas (antecedente, sujeto → verbo, modificador, contraste) y añade aquí tu anotación.</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            ${arrowsList.length ? `<button type="button" class="st-btn secondary st-xs" onclick="MorphologyStudio.toggleShowArrows()">${showArrows ? '🙈 Ocultar flechas' : '👁️ Ver flechas'}</button>` : ''}
+            <button type="button" class="st-btn ${arrowMode ? 'primary' : 'secondary'} st-xs" onclick="MorphologyStudio.toggleArrowMode()">${arrowMode ? '✓ Modo Flecha Activo' : '↗ Nueva flecha'}</button>
+          </div>
+        </div>
+        ${arrowsList.length ? `
+          <div class="mk-findings-list">
+            ${arrowsList.map(a => {
+              const rel = getArrowRelMeta(a.relId);
+              const isActA = selectedArrowId === a.id;
+              return `
+                <div class="mk-finding-row mp-arrow-row ${isActA ? 'active' : ''}" style="border-left:4px solid ${rel.color};">
+                  <button type="button" class="mp-arrow-pair-btn" onclick="MorphologyStudio.selectArrow('${esc(a.id)}')" title="Resaltar esta flecha en el texto">
+                    <span class="mp-arrow-v">v.${esc(a.fromVerse)}</span> «${esc(a.fromWord)}»
+                    <span class="mp-arrow-sym" style="color:${rel.color};">⟶</span>
+                    <span class="mp-arrow-v">v.${esc(a.toVerse)}</span> «${esc(a.toWord)}»
+                  </button>
+                  <select class="st-sel mk-fd-tag-sel" style="border-color:${rel.color};color:${rel.color};font-weight:700;" onchange="MorphologyStudio.updateArrow('${esc(a.id)}', 'relId', this.value)">
+                    ${ARROW_RELATIONS.map(r => `<option value="${r.id}" ${a.relId === r.id ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}
+                  </select>
+                  <input type="text" id="mp-arrow-note-${esc(a.id)}" class="st-input mk-fd-note" value="${esc(a.note)}" placeholder="Anotación sobre esta conexión…" onchange="MorphologyStudio.updateArrow('${esc(a.id)}', 'note', this.value)" />
+                  <button type="button" class="st-btn secondary st-xs" onclick="MorphologyStudio.flipArrow('${esc(a.id)}')" title="Invertir dirección de la flecha">⇄</button>
+                  <button type="button" class="st-btn secondary st-xs" onclick="MorphologyStudio.deleteArrow('${esc(a.id)}')" title="Eliminar flecha">✕</button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        ` : `<div style="font-size:0.78rem;opacity:0.74;padding:4px 2px;">Aún no hay flechas. Pulsa <strong>↗ Flecha</strong> arriba (o clic derecho sobre una palabra → <em>Conectar con otra palabra</em>).</div>`}
+      </div>
+    `;
+
     return `
       ${noticeHtml}
       <div class="st-canvas-toolbar st-exec-canvas-bar">
-        <div class="st-canvas-tip">
-          🎨 <strong>Paso 1 · Gramática Inicial (9 Colores):</strong> <strong>Clic</strong> = colorear palabra · <strong>Shift+Clic</strong> = rango · <strong>Clic derecho</strong> → Strong/Interlineal/Nota.${effFilterMeta ? ` <span class="st-meta-chip" style="margin-left:4px;border-color:${effFilterMeta.hex}88;color:${effFilterMeta.hex};">🎯 Solo ${effFilterMeta.icon} ${esc(effFilterMeta.short)}</span> <button type="button" class="st-btn secondary st-xs" style="margin-left:4px;" onclick="MorphologyStudio.showAllBrushes()">👁️ Ver todos</button>` : ''}
-        </div>
+        <div class="st-canvas-tip">${arrowTipHtml}</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0;">
           <button type="button" class="st-btn secondary st-sm" onclick="MorphologyStudio.runOfflineReview()">✅ Revisar (Offline)</button>
           ${aiReady ? `<button type="button" class="st-btn primary st-sm" onclick="MorphologyStudio.askAiTutor()" ${aiBusy ? 'disabled' : ''}>${aiBusy ? '⏳…' : '🧑‍🏫 Evaluar IA'}</button>` : ''}
         </div>
       </div>
 
-      <div class="st-canvas-box mk-canvas">${versesHtml}</div>
+      <div id="mp-canvas-wrap" class="st-canvas-box mk-canvas mp-canvas-wrap ${arrowMode ? 'mp-arrow-mode' : ''}">
+        <svg id="mp-arrows-svg" class="mp-arrows-svg" aria-hidden="true"></svg>
+        <div class="mp-verses-layer">${versesHtml}</div>
+      </div>
 
       <div class="st-card mk-registry-card">
         <div class="mk-registry-head">
@@ -1130,6 +1317,7 @@ window.MorphologyStudio = (function () {
         </div>
         ${registryCardsHtml}
         ${manualRowsHtml}
+        ${arrowsPanelHtml}
       </div>
 
       <div class="st-card mk-notebook">
@@ -1252,6 +1440,7 @@ window.MorphologyStudio = (function () {
               onclick="MorphologyStudio.toggleWordColor(${ctxState.vIdx}, ${ctxState.wIdx}, '${c.id}'); MorphologyStudio.closeCtxMenu();"></button>`).join('')}
             <button type="button" class="st-ctx-dot eraser" title="Quitar color" onclick="MorphologyStudio.toggleWordColor(${ctxState.vIdx}, ${ctxState.wIdx}, 'eraser'); MorphologyStudio.closeCtxMenu();">✕</button>
           </div>
+          <button type="button" class="st-ctx-item" onclick="MorphologyStudio.startArrowFromContext(${ctxState.vIdx}, ${ctxState.wIdx}, '${esc(ctxState.verse)}', '${esc(ctxState.word)}')">↗ Conectar con otra palabra (Flecha)…</button>
           <button type="button" class="st-ctx-item" onclick="MorphologyStudio.openWordNoteModal(${ctxState.vIdx}, ${ctxState.wIdx}, '${esc(ctxState.verse)}', '${esc(ctxState.word)}')">📝 Nota morfológica en esta palabra</button>
           <div class="st-ctx-sep"></div>
           <button type="button" class="st-ctx-item" onclick="MorphologyStudio.openConcordanceInLexicon('${esc(ctxState.word)}', '${esc(ctxState.verse)}')">📖 Concordancia &amp; Strong aquí (Léxico)</button>
@@ -1348,7 +1537,9 @@ window.MorphologyStudio = (function () {
           }).join('')}
           <span class="st-ribbon-sep"></span>
           <button type="button" class="st-brush-pill ${activeBrushId === 'eraser' ? 'active eraser' : ''}" onclick="MorphologyStudio.selectBrush('eraser')" title="Borrador: quitar color de una palabra">🧹</button>
-          ${activeBrushId ? `<button type="button" class="st-brush-pill" onclick="MorphologyStudio.selectBrush(null)" title="Soltar pincel y ver todos">✋</button>` : ''}
+          <button type="button" class="st-brush-pill ${arrowMode ? 'active mp-arrow-btn-on' : ''}" onclick="MorphologyStudio.toggleArrowMode()" title="Conectar dos palabras con una flecha curva (estilo Biblearc)">↗ Flecha${(state.arrows && state.arrows.length) ? ` (${state.arrows.length})` : ''}</button>
+          ${(state.arrows && state.arrows.length) ? `<button type="button" class="st-brush-pill ${showArrows ? '' : 'eraser'}" onclick="MorphologyStudio.toggleShowArrows()" title="Mostrar u ocultar las flechas dibujadas sobre el texto">${showArrows ? '👁️ Flechas' : '🙈 Flechas'}</button>` : ''}
+          ${(activeBrushId || arrowMode) ? `<button type="button" class="st-brush-pill" onclick="MorphologyStudio.selectBrush(null)" title="Soltar pincel/flecha">✋</button>` : ''}
           <button type="button" class="st-brush-pill ${mpShowingAll ? 'active' : ''}"
             style="${mpShowingAll ? 'background:var(--fs-primary);color:#fff;border-color:var(--fs-primary);' : ''}"
             onclick="MorphologyStudio.showAllBrushes()" title="Ver los 9 colores y todo el Registro Vivo juntos">👁️ Ver todos${mpTotalCount > 0 ? ` (${mpTotalCount})` : ''}</button>
@@ -1427,7 +1618,96 @@ window.MorphologyStudio = (function () {
     if (state.rightTab === 'lexicon' && window.EBIConcordance) {
       window.EBIConcordance.paintInlineStudioWidget('morph');
     }
+    if (state.currentStep === 1) {
+      requestAnimationFrame(drawMorphArrowsOverlay);
+    }
   }
+
+  function drawMorphArrowsOverlay() {
+    const wrap = document.getElementById('mp-canvas-wrap');
+    const svg = document.getElementById('mp-arrows-svg');
+    if (!wrap || !svg) return;
+    const arrows = Array.isArray(state.arrows) ? state.arrows : [];
+    if (!showArrows || !arrows.length) {
+      svg.innerHTML = '';
+      return;
+    }
+
+    const wRect = wrap.getBoundingClientRect();
+    const width = Math.max(wrap.scrollWidth, wrap.clientWidth, 1);
+    const height = Math.max(wrap.scrollHeight, wrap.clientHeight, 1);
+    svg.setAttribute('width', String(width));
+    svg.setAttribute('height', String(height));
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+
+    const defs = ARROW_RELATIONS.map(r => `
+      <marker id="mp-ah-${r.id}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+        <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="${r.color}" />
+      </marker>
+    `).join('');
+
+    const paths = [];
+    arrows.forEach((a, idx) => {
+      const elFrom = wrap.querySelector(`[data-mp-key="${a.fromKey}"]`);
+      const elTo = wrap.querySelector(`[data-mp-key="${a.toKey}"]`);
+      if (!elFrom || !elTo) return;
+
+      const r1 = elFrom.getBoundingClientRect();
+      const r2 = elTo.getBoundingClientRect();
+      const rel = getArrowRelMeta(a.relId);
+      const isSel = selectedArrowId === a.id;
+
+      const x1 = (r1.left - wRect.left) + wrap.scrollLeft + r1.width / 2;
+      const x2 = (r2.left - wRect.left) + wrap.scrollLeft + r2.width / 2;
+      const y1Top = (r1.top - wRect.top) + wrap.scrollTop;
+      const y1Bot = (r1.bottom - wRect.top) + wrap.scrollTop;
+      const y2Top = (r2.top - wRect.top) + wrap.scrollTop;
+      const y2Bot = (r2.bottom - wRect.top) + wrap.scrollTop;
+
+      const sameLine = Math.abs(y1Top - y2Top) < 22;
+      const tierLift = (idx % 3) * 7;
+      let d = '';
+      if (sameLine) {
+        const dist = Math.abs(x2 - x1);
+        const arcH = Math.min(58, Math.max(20, dist * 0.22)) + tierLift;
+        const sy = y1Top - 2;
+        const ey = y2Top - 2;
+        const cx = (x1 + x2) / 2;
+        const cy = Math.max(4, Math.min(sy, ey) - arcH);
+        d = `M ${x1.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${ey.toFixed(1)}`;
+      } else {
+        const goingDown = y2Top > y1Top;
+        const sy = goingDown ? (y1Bot + 1) : (y1Top - 2);
+        const ey = goingDown ? (y2Top - 3) : (y2Bot + 2);
+        const dx = x2 - x1;
+        const bow = (dx >= 0 ? 1 : -1) * Math.min(46, Math.max(18, Math.abs(dx) * 0.25)) + (tierLift * (goingDown ? 1 : -1));
+        const cx = (x1 + x2) / 2 + bow;
+        const cy = (sy + ey) / 2;
+        d = `M ${x1.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${ey.toFixed(1)}`;
+      }
+
+      const tipTxt = `${a.fromWord} → ${a.toWord} (${rel.label})${a.note ? ': ' + a.note : ''}`;
+      paths.push(`
+        <g class="mp-arrow-grp ${isSel ? 'selected' : ''}">
+          <path d="${d}" fill="none" stroke="transparent" stroke-width="13" class="mp-arrow-hit"
+            onclick="event.stopPropagation(); MorphologyStudio.selectArrow('${esc(a.id)}')">
+            <title>${esc(tipTxt)}</title>
+          </path>
+          <path d="${d}" fill="none" stroke="${rel.color}" stroke-width="${isSel ? '2.8' : '2'}"
+            stroke-linecap="round" opacity="${isSel ? '1' : '0.86'}"
+            marker-end="url(#mp-ah-${rel.id})" style="pointer-events:none;" />
+        </g>
+      `);
+    });
+
+    svg.innerHTML = `<defs>${defs}</defs>${paths.join('')}`;
+  }
+
+  let mpArrowResizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(mpArrowResizeTimer);
+    mpArrowResizeTimer = setTimeout(drawMorphArrowsOverlay, 90);
+  });
 
   loadStorage();
   document.addEventListener('DOMContentLoaded', render);
@@ -1439,6 +1719,8 @@ window.MorphologyStudio = (function () {
     goToStep: n => { state.currentStep = n ? 1 : 0; lastScanNotice = null; saveStorage(); render(); },
     setRightTab: t => { state.rightTab = t; saveStorage(); render(); },
     selectBrush: id => {
+      arrowMode = false;
+      arrowSource = null;
       if (id && id !== 'eraser') {
         if (activeBrushId === id && brushFilterMode === 'all') {
           brushFilterMode = 'only';
@@ -1487,6 +1769,15 @@ window.MorphologyStudio = (function () {
     addManualEntry,
     updateManualEntry,
     deleteManualEntry,
+    toggleArrowMode,
+    cancelArrowSource,
+    toggleShowArrows,
+    startArrowFromContext,
+    selectArrow,
+    updateArrow,
+    flipArrow,
+    deleteArrow,
+    drawMorphArrowsOverlay,
     setSummaryNote: val => { state.summaryNote = String(val || ''); saveStorage(); },
     openWordNoteModal,
     closeNoteModal: () => { noteModalState = null; render(); },

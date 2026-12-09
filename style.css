@@ -5789,3 +5789,94 @@ body.dark-mode .ebi-sub-body {
     flex-direction: column;
     gap: 5px;
 }
+
+
+/* ============================================================================
+   FLECHAS CURVAS SVG Y PANEL DE CONEXIONES EN PASO 1 (MORFOLOGÍA / 9 COLORES)
+   ============================================================================ */
+.mp-canvas-wrap {
+    position: relative;
+}
+.mp-verses-layer {
+    position: relative;
+    z-index: 2;
+}
+.mp-canvas-wrap .mk-verse-text {
+    line-height: 2.55;
+}
+.mp-arrows-svg {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    overflow: visible;
+}
+.mp-arrow-hit {
+    pointer-events: stroke;
+    cursor: pointer;
+}
+.mp-arrow-mode .mk-word {
+    cursor: crosshair;
+}
+.mk-word.mp-arrow-src {
+    outline: 2.5px dashed #9333ea;
+    outline-offset: 2px;
+    border-radius: 5px;
+}
+.mk-word.mp-arrow-hl {
+    box-shadow: 0 0 0 2.5px rgba(147, 51, 234, 0.55);
+    border-radius: 5px;
+}
+.st-brush-pill.mp-arrow-btn-on {
+    background: #9333ea !important;
+    color: #ffffff !important;
+    border-color: #7e22ce !important;
+}
+
+.mp-arrows-findings-wrap {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--ui-border, #cbd5e1);
+}
+body.dark-mode .mp-arrows-findings-wrap {
+    border-top-color: #334155;
+}
+.mp-arrow-row.active {
+    background: rgba(147, 51, 234, 0.08);
+    border-radius: 8px;
+}
+body.dark-mode .mp-arrow-row.active {
+    background: rgba(147, 51, 234, 0.18);
+}
+.mp-arrow-pair-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    padding: 4px 8px;
+    border-radius: 7px;
+    border: 1px solid var(--ui-border, #cbd5e1);
+    background: var(--ui-surface-subtle, #f8fafc);
+    color: var(--ui-text, #0f172a);
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: left;
+}
+.mp-arrow-pair-btn:hover {
+    border-color: #9333ea;
+}
+body.dark-mode .mp-arrow-pair-btn {
+    background: #1e293b;
+    color: #f1f5f9;
+    border-color: #334155;
+}
+.mp-arrow-v {
+    font-size: 0.7rem;
+    opacity: 0.75;
+    font-weight: 600;
+}
+.mp-arrow-sym {
+    font-weight: 900;
+    font-size: 0.92rem;
+}
