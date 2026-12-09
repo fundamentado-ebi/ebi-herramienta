@@ -335,12 +335,68 @@
         return [];
     }
 
-    // Exponer motor compartido de 9 Biblias para Fraseo (DIALS) y otros módulos
+    // Sincronización dinámica con EBIBibleRegistry (biblias/catalogo.js + /api/biblias/catalogo)
+    function syncBiblesFromRegistry() {
+        if (!window.EBIBibleRegistry || typeof window.EBIBibleRegistry.getPlainBibles !== 'function') return;
+        const list = window.EBIBibleRegistry.getPlainBibles();
+        list.forEach(item => {
+            if (!item || !item.id) return;
+            const id = String(item.id).toUpperCase();
+            if (!BIBLES_CATALOG[id]) {
+                BIBLES_CATALOG[id] = {
+                    slug: item.slug || id.toLowerCase(),
+                    label: item.label || item.shortTitle || id
+                };
+            }
+        });
+    }
+
+    function syncPlainBibleSelectors() {
+        syncBiblesFromRegistry();
+        const keys = Object.keys(BIBLES_CATALOG);
+        const targets = [
+            { id: 'phrasingBibleVersion', longLabel: false },
+            { id: 'pzBibleVersionSelect', longLabel: true },
+            { id: 'pzBoardVersionSelect', longLabel: false },
+            { id: 'ebiConcVersion', longLabel: false }
+        ];
+        targets.forEach(t => {
+            const sel = document.getElementById(t.id);
+            if (!sel) return;
+            const current = sel.value || 'LBLA';
+            const existing = new Set(Array.from(sel.options).map(o => o.value));
+            keys.forEach(k => {
+                if (!existing.has(k)) {
+                    const opt = document.createElement('option');
+                    opt.value = k;
+                    opt.textContent = t.longLabel ? `${k} — ${BIBLES_CATALOG[k].label}` : k;
+                    sel.appendChild(opt);
+                }
+            });
+            if (current && Array.from(sel.options).some(o => o.value === current)) {
+                sel.value = current;
+            }
+        });
+    }
+
+    syncBiblesFromRegistry();
+    window.addEventListener('ebi:catalog-updated', syncPlainBibleSelectors);
+    document.addEventListener('DOMContentLoaded', syncPlainBibleSelectors);
+
+    // Exponer motor compartido de Biblias locales para Fraseo (DIALS), Concordancia y Pizarra
     window.ExegesisBibleStore = {
         BIBLES_CATALOG,
+        BOOK_CATALOG,
         ensureBibleLoaded,
         resolveBookEntry,
+        syncBiblesFromRegistry,
+        syncPlainBibleSelectors,
+        getAvailableVersions() {
+            syncBiblesFromRegistry();
+            return Object.keys(BIBLES_CATALOG);
+        },
         async getVersesForPassage(verKey, bookName, chapter, vStart, vEnd) {
+            syncBiblesFromRegistry();
             const book = resolveBookEntry(bookName);
             if (!book) return [];
             const map = await ensureBibleLoaded(verKey || 'LBLA');
@@ -1503,6 +1559,56 @@
             renderVerseTokens(v);
             saveState();
             if (autoHideEnabled && !manualHidden) setBarsVisibility(false, false);
+        });
+
+        // Clic derecho sobre cualquier palabra en Pizarra -> Concordancia Local, Strong Local y LogosKlogos
+        const pzCtxMenu = document.createElement('div');
+        pzCtxMenu.id = 'pzWordCtxMenu';
+        pzCtxMenu.style.cssText = 'position:fixed;z-index:2600;background:#1e1e2e;color:#f1f5f9;border:1px solid rgba(245,185,34,0.45);border-radius:10px;padding:6px;min-width:230px;display:none;flex-direction:column;gap:3px;box-shadow:0 10px 30px rgba(0,0,0,0.55);font-size:0.84rem;';
+        boardOverlay.appendChild(pzCtxMenu);
+
+        function closePzCtx() { pzCtxMenu.style.display = 'none'; }
+        boardOverlay.addEventListener('click', closePzCtx);
+
+        boardStage.addEventListener('contextmenu', (e) => {
+            if (activeIndex < 0) return;
+            const tok = e.target.closest('.pz-w-tok');
+            if (!tok) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const rawW = tok.textContent || '';
+            const cleanW = rawW.replace(/^[,.;:!?«»"“”‘’'(\[\{—–-]+|[,.;:!?«»"“”‘’')\]\}—–-]+$/g, '').trim();
+            if (!cleanW) return;
+            const v = verses[activeIndex];
+            const bookEntry = v.canonBookId ? BOOK_BY_ID[v.canonBookId] : (parseBibleRefHeader(v.ref)?.book || null);
+            const test = bookEntry ? bookEntry.testament : 'NT';
+            const lkStrong = (test === 'AT' ? 'https://logosklogos.com/strong_hebrew?search=' : 'https://logosklogos.com/strongcodes?search=') + encodeURIComponent(cleanW);
+            const lkInter = (bookEntry && v.chapter) ? `https://logosklogos.com/interlinears/${test}/${encodeURIComponent(bookEntry.abbrev)}/${v.chapter}` : '';
+
+            pzCtxMenu.innerHTML = `
+                <div style="font-size:0.72rem;opacity:0.65;padding:3px 10px;">«${escapeHtml(cleanW)}»</div>
+                <button type="button" data-pzact="conc" style="text-align:left;background:transparent;border:none;color:#f8fafc;padding:8px 10px;border-radius:7px;cursor:pointer;font-weight:600;">📖 Concordancia Bíblica (9 Biblias)</button>
+                <button type="button" data-pzact="strong-local" style="text-align:left;background:transparent;border:none;color:#f8fafc;padding:8px 10px;border-radius:7px;cursor:pointer;font-weight:600;">🏛️ Strong Local (RV1909 + Léxico)</button>
+                <a href="${lkStrong}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:#fde047;padding:8px 10px;border-radius:7px;display:block;font-weight:600;">🔍 Buscar Strong (LogosKlogos)</a>
+                ${lkInter ? `<a href="${lkInter}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:#93c5fd;padding:8px 10px;border-radius:7px;display:block;font-weight:600;">📖 Ver capítulo en Interlineal</a>` : ''}
+            `;
+            pzCtxMenu.querySelectorAll('button, a').forEach(el => {
+                el.addEventListener('mouseenter', () => { el.style.background = 'rgba(245,185,34,0.2)'; });
+                el.addEventListener('mouseleave', () => { el.style.background = 'transparent'; });
+            });
+            pzCtxMenu.querySelector('[data-pzact="conc"]')?.addEventListener('click', () => {
+                closePzCtx();
+                closeBoard();
+                if (window.EBIConcordance) window.EBIConcordance.searchWord(cleanW, v.version || activeBibleVersion);
+            });
+            pzCtxMenu.querySelector('[data-pzact="strong-local"]')?.addEventListener('click', () => {
+                closePzCtx();
+                closeBoard();
+                if (window.EBIConcordance) window.EBIConcordance.openStrongSearch(cleanW);
+            });
+            pzCtxMenu.style.left = Math.min(window.innerWidth - 250, Math.max(10, e.clientX)) + 'px';
+            pzCtxMenu.style.top = Math.min(window.innerHeight - 200, Math.max(10, e.clientY)) + 'px';
+            pzCtxMenu.style.display = 'flex';
         });
 
         function resizeCanvas(restoreDataUrl, onReady) {

@@ -4342,8 +4342,17 @@
         </section>
 
         <section id="herramientaGramatical" class="section">
-    <h2>🔍 Búsqueda Gramatical y Referencia</h2>
+    <h2>🔍 Búsqueda Gramatical, Concordancia y Strong</h2>
 
+    <div class="sub-tabs-container">
+        <button type="button" class="sub-tab-btn herramientaGramatical-btn active" onclick="openSubTab(event, 'gram-tab-referencia', 'herramientaGramatical')">📚 1. Referencia Gramatical</button>
+        <button type="button" class="sub-tab-btn herramientaGramatical-btn" onclick="openSubTab(event, 'gram-tab-concordancia', 'herramientaGramatical')">📖 2. Concordancia Bíblica (9 Biblias)</button>
+        <button type="button" class="sub-tab-btn herramientaGramatical-btn" onclick="openSubTab(event, 'gram-tab-strong', 'herramientaGramatical')">🏛️ 3. Strong (H#### / G####)</button>
+        <button type="button" class="sub-tab-btn herramientaGramatical-btn" onclick="openSubTab(event, 'gram-tab-nomenclatura', 'herramientaGramatical')">🏷️ 4. Nomenclatura Morfológica</button>
+        <button type="button" class="sub-tab-btn herramientaGramatical-btn" onclick="openSubTab(event, 'gram-tab-anatomia', 'herramientaGramatical')">🧬 5. Prefijos, Raíz y Sufijos (Gr/Heb)</button>
+    </div>
+
+    <div id="gram-tab-referencia" class="sub-tab-content herramientaGramatical-content active">
     <div class="herramienta-gramatical-container">
         <div class="search-section">
             <div class="search-controls">
@@ -4393,6 +4402,23 @@
         <div class="no-results" id="noResults" style="display: none;">
             No se encontraron elementos gramaticales para tu búsqueda.
         </div>
+    </div>
+    </div>
+
+    <div id="gram-tab-concordancia" class="sub-tab-content herramientaGramatical-content">
+        <div id="ebiConcordanceMount"></div>
+    </div>
+
+    <div id="gram-tab-strong" class="sub-tab-content herramientaGramatical-content">
+        <div id="ebiStrongMount"></div>
+    </div>
+
+    <div id="gram-tab-nomenclatura" class="sub-tab-content herramientaGramatical-content">
+        <div id="ebiNomenclatureMount"></div>
+    </div>
+
+    <div id="gram-tab-anatomia" class="sub-tab-content herramientaGramatical-content">
+        <div id="ebiAnatomyMount"></div>
     </div>
 </section>
 
@@ -4588,7 +4614,9 @@
     <script src="./gramatica.js"></script>
     <script src="./ai-engine.js"></script>
     <script src="./js/pdf-offline-reader.js"></script>
-    <script src="./pizarra.js"></script>
+    <script src="./biblias/catalogo_custom.js"></script>
+<script src="./biblias/catalogo.js"></script>
+<script src="./pizarra.js"></script>
     <script src="./script.js"></script>
     <script src="./js/ebi-cross-module-context.js"></script>
     <script src="./curso-fraseo/data/phrasing-studio.js"></script>
@@ -4646,6 +4674,8 @@
     <script src="./js/ebi-workspace-panels.js"></script>
     <!-- ORGANIZADOR ENRIQUECIDO DE CUADERNOS Y SÍNTESIS (TÍTULOS, VIÑETAS, CITAS, VISTA PREVIA) -->
     <script src="./js/ebi-rich-notes.js"></script>
+    <!-- CONCORDANCIA BÍBLICA (9 BIBLIAS), STRONG LOCAL, NOMENCLATURA Y ANATOMÍA -->
+    <script src="./js/ebi-concordance.js"></script>
     <!-- CONTROL DE ACCESO PRIVADO CON CONTRASEÑA (SERVIDOR SCRYPT + LOCAL) -->
     <script src="./js/ebi-auth-gate.js"></script>
 

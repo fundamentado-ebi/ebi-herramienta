@@ -751,6 +751,164 @@ async function handleGithubAndStudiesApi(req, res, urlObj) {
   return sendJson(res, 404, { ok: false, error: 'Endpoint no encontrado.' });
 }
 
+
+// ============================================================================
+// ENDPOINT DE CATÁLOGO DINÁMICO DE BIBLIAS Y DICCIONARIOS (/api/biblias/catalogo)
+// ============================================================================
+function readFileHeadUtf8(filePath, maxBytes = 8192) {
+  const fd = fs.openSync(filePath, 'r');
+  try {
+    const buf = Buffer.alloc(maxBytes);
+    const bytesRead = fs.readSync(fd, buf, 0, maxBytes, 0);
+    return buf.slice(0, bytesRead).toString('utf8');
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+function extractJsonMetadataHead(headText) {
+  const idx = headText.indexOf('"metadata"');
+  if (idx === -1) return null;
+  const braceStart = headText.indexOf('{', idx);
+  if (braceStart === -1) return null;
+  let depth = 0, inStr = false, esc = false;
+  for (let i = braceStart; i < headText.length; i++) {
+    const ch = headText[i];
+    if (inStr) {
+      if (esc) { esc = false; }
+      else if (ch === '\\') { esc = true; }
+      else if (ch === '"') { inStr = false; }
+    } else {
+      if (ch === '"') inStr = true;
+      else if (ch === '{') depth++;
+      else if (ch === '}') {
+        depth--;
+        if (depth === 0) {
+          try { return JSON.parse(headText.slice(braceStart, i + 1)); } catch (e) { return null; }
+        }
+      }
+    }
+  }
+  return null;
+}
+
+function extractJsGlobalInfo(jsPath) {
+  if (!fs.existsSync(jsPath)) return null;
+  try {
+    const head = readFileHeadUtf8(jsPath, 512);
+    const m = head.match(/window\.(__EXEGESIS_[A-Z_]+__)\s*\[\s*["']([^"']+)["']\s*\]/);
+    return m ? { globalNs: m[1], globalKey: m[2] } : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function scanBibliasCatalog() {
+  const bibDir = path.join(ROOT_DIR, 'biblias');
+  const jsDir = path.join(bibDir, 'js');
+  const catalog = { plainBibles: [], taggedBibles: [], lexicons: [], morphDicts: [] };
+  if (!fs.existsSync(bibDir)) return catalog;
+
+  const jsonFiles = fs.readdirSync(bibDir).filter(f => f.toLowerCase().endsWith('.json')).sort();
+  for (const file of jsonFiles) {
+    const slug = file.replace(/\.json$/i, '');
+    const jsonFull = path.join(bibDir, file);
+    const jsFull = path.join(jsDir, slug + '.js');
+    let head = '';
+    try { head = readFileHeadUtf8(jsonFull, 8192); } catch (e) { continue; }
+    const meta = extractJsonMetadataHead(head);
+    const nsInfo = extractJsGlobalInfo(jsFull);
+    const jsonPath = `./biblias/${file}`;
+    const jsPath = fs.existsSync(jsFull) ? `./biblias/js/${slug}.js` : '';
+
+    if (slug === 'strongs_definitions_limpio') {
+      catalog.lexicons.push({
+        id: 'STRONGS_BASE', slug, shortTitle: 'Strong Base (14,696)',
+        name: 'Definiciones Strong Base (Original + Transliteración + Glosa)',
+        type: 'strong_base', isMultilexicon: false,
+        globalNs: nsInfo ? nsInfo.globalNs : '__EXEGESIS_STRONG__',
+        globalKey: nsInfo ? nsInfo.globalKey : 'DEFS',
+        jsonPath, jsPath
+      });
+      continue;
+    }
+    if (slug === 'rv_1909_strongs') {
+      catalog.taggedBibles.push({
+        id: 'RV1909', slug, shortTitle: 'RV1909 (Strong)',
+        name: 'Biblia Reina-Valera 1909 con Números de Strong',
+        type: 'strong_bible', scope: 'FULL', hasStrong: true, hasMorph: false,
+        isInterlinear: false, format: 'inline_braces',
+        globalNs: nsInfo ? nsInfo.globalNs : '__EXEGESIS_STRONG__',
+        globalKey: nsInfo ? nsInfo.globalKey : 'RV1909',
+        jsonPath, jsPath
+      });
+      continue;
+    }
+
+    if (meta && meta.type) {
+      const t = String(meta.type).toLowerCase();
+      if (t === 'morphology_dict' || t.includes('morph')) {
+        catalog.morphDicts.push({
+          id: meta.id || slug.toUpperCase(), slug,
+          shortTitle: meta.shortTitle || meta.name || slug,
+          name: meta.name || meta.shortTitle || slug,
+          type: 'morphology_dict',
+          globalNs: nsInfo ? nsInfo.globalNs : '__EXEGESIS_MORPH_DICT__',
+          globalKey: nsInfo ? nsInfo.globalKey : (meta.id || slug.toUpperCase()),
+          jsonPath, jsPath,
+          schemes: meta.schemes ? Object.keys(meta.schemes) : []
+        });
+      } else if (t.includes('lexicon') || t.includes('strong_dict') || t.includes('dict')) {
+        catalog.lexicons.push({
+          id: meta.id || slug.toUpperCase(), slug,
+          shortTitle: meta.shortTitle || meta.name || slug,
+          name: meta.name || meta.shortTitle || slug,
+          type: meta.type,
+          isMultilexicon: Boolean(meta.dictionaries || t.includes('multilexicon')),
+          dictionaries: meta.dictionaries || null,
+          globalNs: nsInfo ? nsInfo.globalNs : '__EXEGESIS_LEXICONS__',
+          globalKey: nsInfo ? nsInfo.globalKey : (meta.id || slug.toUpperCase()),
+          jsonPath, jsPath
+        });
+      } else if (t.includes('tagged') || t.includes('interlinear') || t.includes('strong')) {
+        catalog.taggedBibles.push({
+          id: meta.id || slug.toUpperCase(), slug,
+          shortTitle: meta.shortTitle || meta.name || slug,
+          name: meta.name || meta.shortTitle || slug,
+          type: meta.type,
+          scope: meta.scope || 'FULL',
+          hasStrong: meta.hasStrong !== false,
+          hasMorph: meta.hasMorph !== undefined ? !!meta.hasMorph : Boolean(meta.morphSchemes || t.includes('interlinear') || t.includes('morf') || t === 'tagged_es'),
+          isInterlinear: t.includes('interlinear'),
+          format: 'tokenized',
+          globalNs: nsInfo ? nsInfo.globalNs : '__EXEGESIS_INTERLINEAR__',
+          globalKey: nsInfo ? nsInfo.globalKey : (meta.id || slug.toUpperCase()),
+          jsonPath, jsPath,
+          morphSchemes: meta.morphSchemes || null
+        });
+      }
+      continue;
+    }
+
+    const id = (nsInfo && nsInfo.globalKey) ? nsInfo.globalKey.toUpperCase() : slug.toUpperCase();
+    catalog.plainBibles.push({
+      id, slug, shortTitle: id, label: id,
+      globalNs: nsInfo ? nsInfo.globalNs : '__EXEGESIS_BIBLES__',
+      globalKey: nsInfo ? nsInfo.globalKey : id,
+      jsonPath, jsPath
+    });
+  }
+  return catalog;
+}
+
+async function handleBibliasCatalogApi(req, res, urlObj) {
+  if (urlObj.pathname === '/api/biblias/catalogo' && req.method === 'GET') {
+    const catalog = scanBibliasCatalog();
+    return sendJson(res, 200, { ok: true, catalog });
+  }
+  return sendJson(res, 404, { ok: false, error: 'Endpoint no encontrado.' });
+}
+
 function serveStatic(req, res, urlObj) {
   let reqPath;
   try { reqPath = decodeURIComponent(urlObj.pathname); } catch (e) { res.writeHead(400); res.end('Bad Request'); return; }
@@ -797,6 +955,8 @@ const server = http.createServer((req, res) => {
   const urlObj = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
   if (urlObj.pathname.startsWith('/api/auth')) {
     handleAuthApi(req, res, urlObj).catch(err => sendJson(res, 500, { ok: false, error: err.message }));
+  } else if (urlObj.pathname.startsWith('/api/biblias')) {
+    handleBibliasCatalogApi(req, res, urlObj).catch(err => sendJson(res, 500, { ok: false, error: err.message }));
   } else if (urlObj.pathname.startsWith('/api/estudios') || urlObj.pathname.startsWith('/api/github')) {
     handleGithubAndStudiesApi(req, res, urlObj).catch(err => sendJson(res, 500, { ok: false, error: err.message }));
   } else {
