@@ -147,13 +147,13 @@ window.EBICrossContext = (function () {
   // ==========================================================================
   // 1. LECTURA ESTRUCTURADA DEL PASO 1: MORFOLOGÍA (9 COLORES + NOTAS)
   // ==========================================================================
-  function getMorphologyContext(targetRef, targetRawText) {
+  function getMorphologyContext(targetRef, targetRawText, allowEmpty) {
     const mp = safeGetState(() => window.MorphologyStudio?.getState?.(), 'ebi_morphology_studio_v1');
     if (!mp || !Array.isArray(mp.verses) || !mp.verses.length) return null;
 
     const colorKeys = mp.wordColors ? Object.keys(mp.wordColors) : [];
     const noteKeys = mp.wordNotes ? Object.keys(mp.wordNotes) : [];
-    if (!colorKeys.length && !noteKeys.length && !(mp.manualNotes && mp.manualNotes.length)) return null;
+    if (!allowEmpty && !colorKeys.length && !noteKeys.length && !(mp.manualNotes && mp.manualNotes.length)) return null;
 
     if (!isSamePassage(mp.passageRef, mp.rawText, targetRef, targetRawText)) return null;
 
@@ -217,16 +217,19 @@ window.EBICrossContext = (function () {
   // PUENTE A: PASO 1 (MORFOLOGÍA) + PASO 2 (MARKUP) ➔ PASO 3 (FRASEO DIALS)
   // ==========================================================================
   function syncMorphologyToPhrasingLines(lines, passageRef, rawText) {
-    const ctx = getMorphologyContext(passageRef, rawText);
+    const ctx = getMorphologyContext(passageRef, rawText, true);
     if (!ctx || !Array.isArray(lines) || !lines.length) {
-      return { active: false, syncedColors: 0, syncedNotes: 0 };
+      return { active: false, syncedColors: 0, syncedNotes: 0, clearedColors: 0 };
     }
 
-    // Clonar colas por versículo para consumir ocurrencias en orden exacto incluso tras dividir líneas
+    // Clonar colas por versículo y globales para consumir ocurrencias en orden exacto incluso tras dividir líneas
     const queues = new Map();
     ctx.byVerseWordQueue.forEach((arr, k) => queues.set(k, arr.slice()));
+    const globalQueues = new Map();
+    ctx.byGlobalWordQueue.forEach((arr, k) => globalQueues.set(k, arr.slice()));
 
     let syncedColors = 0;
+    let clearedColors = 0;
     let syncedNotes = 0;
 
     lines.forEach(ln => {
@@ -239,28 +242,157 @@ window.EBICrossContext = (function () {
         if (!lower) return;
         const vk = `${String(ln.verse || '')}|${lower}`;
         const q = queues.get(vk);
-        const hit = (q && q.length) ? q.shift() : null;
-        if (!hit) return;
+        let hit = (q && q.length) ? q.shift() : null;
+        if (!hit) {
+          const gq = globalQueues.get(lower);
+          if (gq && gq.length) hit = gq.shift();
+        }
 
-        const cur = ln.wordMarks[i] || {};
+        const cur = ln.wordMarks[i] ? Object.assign({}, ln.wordMarks[i]) : {};
         let changed = false;
-        if (hit.catId && hit.hex) {
+
+        if (hit && hit.catId && hit.hex) {
           cur.color = hit.hex;
           cur.catId = hit.catId;
           cur.fromMorphology = true;
           syncedColors++;
           changed = true;
-        }
-        if (hit.note && !cur.note) {
-          cur.note = `[Paso 1] ${hit.note}`;
-          syncedNotes++;
+        } else if (cur.fromMorphology) {
+          // Si el usuario quitó el color en 1. Morfología, limpiarlo también aquí (sin tocar marcas manuales)
+          delete cur.color;
+          delete cur.catId;
+          delete cur.fromMorphology;
+          clearedColors++;
           changed = true;
         }
-        if (changed) ln.wordMarks[i] = cur;
+
+        if (hit && hit.note) {
+          if (!cur.note || cur.noteFromMorphology) {
+            cur.note = `[Paso 1] ${hit.note}`;
+            cur.noteFromMorphology = true;
+            syncedNotes++;
+            changed = true;
+          }
+        } else if (cur.noteFromMorphology) {
+          delete cur.note;
+          delete cur.noteFromMorphology;
+          changed = true;
+        }
+
+        if (changed) {
+          if (!cur.color && !cur.note) delete ln.wordMarks[i];
+          else ln.wordMarks[i] = cur;
+        }
       });
     });
 
-    return { active: true, syncedColors, syncedNotes, summaryNote: ctx.summaryNote };
+    return {
+      active: ctx.coloredCount > 0 || ctx.notesCount > 0 || clearedColors > 0,
+      hasColors: ctx.coloredCount > 0,
+      syncedColors,
+      clearedColors,
+      syncedNotes,
+      summaryNote: ctx.summaryNote
+    };
+  }
+
+  // ==========================================================================
+  // PUENTE D: PASO 1 (MORFOLOGÍA 9 COLORES) ➔ PASO 4 (ARQUEO / ARCING)
+  // ==========================================================================
+  function buildMorphologyWordMapForPropositions(propositions, passageRef, rawText) {
+    const ctx = getMorphologyContext(passageRef, rawText, false);
+    if (!ctx || !Array.isArray(propositions) || !propositions.length) {
+      return { active: false, coloredCount: 0, matchedWords: 0, map: {} };
+    }
+    const queues = new Map();
+    ctx.byVerseWordQueue.forEach((arr, k) => queues.set(k, arr.slice()));
+    const globalQueues = new Map();
+    ctx.byGlobalWordQueue.forEach((arr, k) => globalQueues.set(k, arr.slice()));
+
+    const map = {};
+    let matchedWords = 0;
+
+    propositions.forEach((p, pIdx) => {
+      const words = String(p.text || '').trim().split(/\s+/).filter(Boolean);
+      const vStr = String(p.verse || '').replace(/[^0-9]/g, '');
+      words.forEach((rw, wIdx) => {
+        const lower = cleanWord(rw).toLowerCase();
+        if (!lower) return;
+        const vk = `${vStr}|${lower}`;
+        const q = queues.get(vk);
+        let hit = (q && q.length) ? q.shift() : null;
+        if (!hit) {
+          const gq = globalQueues.get(lower);
+          if (gq && gq.length) hit = gq.shift();
+        }
+        if (hit && hit.catId && hit.hex) {
+          map[`${pIdx}:${wIdx}`] = {
+            catId: hit.catId,
+            catLabel: hit.catLabel || hit.catId,
+            hex: hit.hex,
+            note: hit.note || ''
+          };
+          matchedWords++;
+        }
+      });
+    });
+
+    return {
+      active: matchedWords > 0,
+      coloredCount: ctx.coloredCount,
+      matchedWords,
+      map
+    };
+  }
+
+  // ==========================================================================
+  // SINCRONIZACIÓN GLOBAL SIN PÉRDIDAS (ACTUALIZA TODOS LOS MÓDULOS DESDE PASO 1)
+  // ==========================================================================
+  function syncAllModulesFromStep1(silent) {
+    const updated = [];
+    try {
+      if (window.PhrasingStudio && typeof window.PhrasingStudio.syncFromMorphology === 'function') {
+        const res = window.PhrasingStudio.syncFromMorphology(true);
+        if (res && res.active) {
+          updated.push(`3. DIALS (${res.syncedColors} col.${res.clearedColors ? `, -${res.clearedColors}` : ''})`);
+        }
+      }
+    } catch (e) {}
+
+    try {
+      if (window.ArcingStudio && typeof window.ArcingStudio.refreshFromMorphology === 'function') {
+        const arcRes = window.ArcingStudio.refreshFromMorphology(true);
+        if (arcRes && arcRes.active) {
+          updated.push(`4. Arcing (${arcRes.matchedWords} pal.)`);
+        }
+      }
+    } catch (e) {}
+
+    try {
+      if (window.DiagrammingStudio && typeof window.DiagrammingStudio.getState === 'function') {
+        const dgs = window.DiagrammingStudio.getState();
+        if (dgs && dgs.rawText && getMorphologyContext(dgs.passageRef, dgs.rawText, true)) {
+          if (typeof window.DiagrammingStudio.render === 'function') window.DiagrammingStudio.render();
+          updated.push('5. Diagramming');
+        }
+      }
+    } catch (e) {}
+
+    try {
+      if (window.CompendiumStudio && typeof window.CompendiumStudio.render === 'function') {
+        window.CompendiumStudio.render();
+        updated.push('6. Compendio');
+      }
+    } catch (e) {}
+
+    if (!silent && window.EBIWorkspaceBridge && typeof window.EBIWorkspaceBridge.showToast === 'function') {
+      if (updated.length) {
+        window.EBIWorkspaceBridge.showToast(`🔄 Cambios sincronizados sin perder avances: ${updated.join(' · ')}`);
+      } else {
+        window.EBIWorkspaceBridge.showToast('🔄 Módulos actualizados (trabaja el mismo pasaje en 1. Morfología para propagar sus 9 colores)');
+      }
+    }
+    return updated;
   }
 
   function getMarkupHintsForLine(verse, lineText, passageRef, rawText) {
@@ -935,6 +1067,8 @@ window.EBICrossContext = (function () {
     isSamePassage,
     getMorphologyContext,
     syncMorphologyToPhrasingLines,
+    buildMorphologyWordMapForPropositions,
+    syncAllModulesFromStep1,
     getMarkupHintsForLine,
     hasDialsForPassage,
     buildArcingFromDials,
