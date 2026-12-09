@@ -1,0 +1,576 @@
+[
+  {
+    "id": "INA27",
+    "sourceFile": "iNA27+ Nestle Aland Interlineal Griego Español.nt",
+    "verseCount": 7957,
+    "omittedVersesCount": 16,
+    "omittedVerses": [
+      "mateo|17|21",
+      "mateo|18|11",
+      "mateo|23|14",
+      "marcos|7|16",
+      "marcos|9|44",
+      "marcos|9|46",
+      "marcos|11|26",
+      "marcos|15|28",
+      "lucas|17|36",
+      "lucas|23|17",
+      "juan|5|4",
+      "hechos|8|37",
+      "hechos|15|34",
+      "hechos|24|7",
+      "hechos|28|29",
+      "romanos|16|24"
+    ],
+    "totalTokens": 137997,
+    "mergedAltMorphTokens": 0,
+    "badSups": 0,
+    "leftoverCount": 0,
+    "leftoverSample": [],
+    "uniqueStrongsCount": 5356,
+    "uniqueMorphsCount": 1036,
+    "strongsNotInMultilexicoCount": 0,
+    "morphsFallbackAlgoCount": 65,
+    "sample_juan_1_1": {
+      "text": "En principio estaba siendo la Palabra y la Palabra estaba siendo hacia a el Dios y dios estaba siendo la Palabra",
+      "tokens": [
+        {
+          "g": "εν",
+          "t": "En",
+          "s": [
+            "G1722"
+          ],
+          "m": [
+            "PREP"
+          ]
+        },
+        {
+          "g": "αρχη",
+          "t": "principio",
+          "s": [
+            "G746"
+          ],
+          "m": [
+            "N-DSF"
+          ]
+        },
+        {
+          "g": "ην",
+          "t": "estaba siendo",
+          "s": [
+            "G1510"
+          ],
+          "m": [
+            "V-IAI-3S"
+          ]
+        },
+        {
+          "g": "ο",
+          "t": "la",
+          "s": [
+            "G3588"
+          ],
+          "m": [
+            "T-NSM"
+          ]
+        },
+        {
+          "g": "λογος",
+          "t": "Palabra",
+          "s": [
+            "G3056"
+          ],
+          "m": [
+            "N-NSM"
+          ]
+        },
+        {
+          "g": "και",
+          "t": "y",
+          "s": [
+            "G2532"
+          ],
+          "m": [
+            "CONJ"
+          ]
+        },
+        {
+          "g": "ο",
+          "t": "la",
+          "s": [
+            "G3588"
+          ],
+          "m": [
+            "T-NSM"
+          ]
+        },
+        {
+          "g": "λογος",
+          "t": "Palabra",
+          "s": [
+            "G3056"
+          ],
+          "m": [
+            "N-NSM"
+          ]
+        },
+        {
+          "g": "ην",
+          "t": "estaba siendo",
+          "s": [
+            "G1510"
+          ],
+          "m": [
+            "V-IAI-3S"
+          ]
+        },
+        {
+          "g": "προς",
+          "t": "hacia",
+          "s": [
+            "G4314"
+          ],
+          "m": [
+            "PREP"
+          ]
+        },
+        {
+          "g": "τον",
+          "t": "a el",
+          "s": [
+            "G3588"
+          ],
+          "m": [
+            "T-ASM"
+          ]
+        },
+        {
+          "g": "θεον",
+          "t": "Dios",
+          "s": [
+            "G2316"
+          ],
+          "m": [
+            "N-ASM"
+          ]
+        },
+        {
+          "g": "και",
+          "t": "y",
+          "s": [
+            "G2532"
+          ],
+          "m": [
+            "CONJ"
+          ]
+        },
+        {
+          "g": "θεος",
+          "t": "dios",
+          "s": [
+            "G2316"
+          ],
+          "m": [
+            "N-NSM"
+          ]
+        },
+        {
+          "g": "ην",
+          "t": "estaba siendo",
+          "s": [
+            "G1510"
+          ],
+          "m": [
+            "V-IAI-3S"
+          ]
+        },
+        {
+          "g": "ο",
+          "t": "la",
+          "s": [
+            "G3588"
+          ],
+          "m": [
+            "T-NSM"
+          ]
+        },
+        {
+          "g": "λογος",
+          "t": "Palabra",
+          "s": [
+            "G3056"
+          ],
+          "m": [
+            "N-NSM"
+          ]
+        }
+      ]
+    },
+    "sample_mateo_1_1": {
+      "text": "Libro de origen de Jesús Ungido hijo de David hijo de Abrahán",
+      "tokens": [
+        {
+          "g": "βιβλος",
+          "t": "Libro",
+          "s": [
+            "G976"
+          ],
+          "m": [
+            "N-NSF"
+          ]
+        },
+        {
+          "g": "γενεσεως",
+          "t": "de origen",
+          "s": [
+            "G1078"
+          ],
+          "m": [
+            "N-GSF"
+          ]
+        },
+        {
+          "g": "ιησου",
+          "t": "de Jesús",
+          "s": [
+            "G2424"
+          ],
+          "m": [
+            "N-GSM"
+          ]
+        },
+        {
+          "g": "χριστου",
+          "t": "Ungido",
+          "s": [
+            "G5547"
+          ],
+          "m": [
+            "N-GSM"
+          ]
+        },
+        {
+          "g": "υιου",
+          "t": "hijo",
+          "s": [
+            "G5207"
+          ],
+          "m": [
+            "N-GSM"
+          ]
+        },
+        {
+          "g": "δαυιδ",
+          "t": "de David",
+          "s": [
+            "G1138"
+          ],
+          "m": [
+            "N-PRI"
+          ]
+        },
+        {
+          "g": "υιου",
+          "t": "hijo",
+          "s": [
+            "G5207"
+          ],
+          "m": [
+            "N-GSM"
+          ]
+        },
+        {
+          "g": "αβρααμ",
+          "t": "de Abrahán",
+          "s": [
+            "G11"
+          ],
+          "m": [
+            "N-PRI"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "IBY",
+    "sourceFile": "iBY+ Texto Bizantino Interlineal Griego Español.nt",
+    "verseCount": 7957,
+    "omittedVersesCount": 4,
+    "omittedVerses": [
+      "lucas|17|36",
+      "hechos|8|37",
+      "hechos|15|34",
+      "hechos|24|7"
+    ],
+    "totalTokens": 140155,
+    "mergedAltMorphTokens": 44,
+    "badSups": 0,
+    "leftoverCount": 0,
+    "leftoverSample": [],
+    "uniqueStrongsCount": 5403,
+    "uniqueMorphsCount": 1039,
+    "strongsNotInMultilexicoCount": 0,
+    "morphsFallbackAlgoCount": 64,
+    "sample_juan_1_1": {
+      "text": "En principio estaba siendo la Palabra y la Palabra estaba siendo hacia a el Dios y dios estaba siendo la Palabra",
+      "tokens": [
+        {
+          "g": "εν",
+          "t": "En",
+          "s": [
+            "G1722"
+          ],
+          "m": [
+            "PREP"
+          ]
+        },
+        {
+          "g": "αρχη",
+          "t": "principio",
+          "s": [
+            "G746"
+          ],
+          "m": [
+            "N-DSF"
+          ]
+        },
+        {
+          "g": "ην",
+          "t": "estaba siendo",
+          "s": [
+            "G1510"
+          ],
+          "m": [
+            "V-IAI-3S"
+          ]
+        },
+        {
+          "g": "ο",
+          "t": "la",
+          "s": [
+            "G3588"
+          ],
+          "m": [
+            "T-NSM"
+          ]
+        },
+        {
+          "g": "λογος",
+          "t": "Palabra",
+          "s": [
+            "G3056"
+          ],
+          "m": [
+            "N-NSM"
+          ]
+        },
+        {
+          "g": "και",
+          "t": "y",
+          "s": [
+            "G2532"
+          ],
+          "m": [
+            "CONJ"
+          ]
+        },
+        {
+          "g": "ο",
+          "t": "la",
+          "s": [
+            "G3588"
+          ],
+          "m": [
+            "T-NSM"
+          ]
+        },
+        {
+          "g": "λογος",
+          "t": "Palabra",
+          "s": [
+            "G3056"
+          ],
+          "m": [
+            "N-NSM"
+          ]
+        },
+        {
+          "g": "ην",
+          "t": "estaba siendo",
+          "s": [
+            "G1510"
+          ],
+          "m": [
+            "V-IAI-3S"
+          ]
+        },
+        {
+          "g": "προς",
+          "t": "hacia",
+          "s": [
+            "G4314"
+          ],
+          "m": [
+            "PREP"
+          ]
+        },
+        {
+          "g": "τον",
+          "t": "a el",
+          "s": [
+            "G3588"
+          ],
+          "m": [
+            "T-ASM"
+          ]
+        },
+        {
+          "g": "θεον",
+          "t": "Dios",
+          "s": [
+            "G2316"
+          ],
+          "m": [
+            "N-ASM"
+          ]
+        },
+        {
+          "g": "και",
+          "t": "y",
+          "s": [
+            "G2532"
+          ],
+          "m": [
+            "CONJ"
+          ]
+        },
+        {
+          "g": "θεος",
+          "t": "dios",
+          "s": [
+            "G2316"
+          ],
+          "m": [
+            "N-NSM"
+          ]
+        },
+        {
+          "g": "ην",
+          "t": "estaba siendo",
+          "s": [
+            "G1510"
+          ],
+          "m": [
+            "V-IAI-3S"
+          ]
+        },
+        {
+          "g": "ο",
+          "t": "la",
+          "s": [
+            "G3588"
+          ],
+          "m": [
+            "T-NSM"
+          ]
+        },
+        {
+          "g": "λογος",
+          "t": "Palabra",
+          "s": [
+            "G3056"
+          ],
+          "m": [
+            "N-NSM"
+          ]
+        }
+      ]
+    },
+    "sample_mateo_1_1": {
+      "text": "Libro de origen de Jesús Ungido hijo de David hijo de Abrahán",
+      "tokens": [
+        {
+          "g": "βιβλος",
+          "t": "Libro",
+          "s": [
+            "G976"
+          ],
+          "m": [
+            "N-NSF"
+          ]
+        },
+        {
+          "g": "γενεσεως",
+          "t": "de origen",
+          "s": [
+            "G1078"
+          ],
+          "m": [
+            "N-GSF"
+          ]
+        },
+        {
+          "g": "ιησου",
+          "t": "de Jesús",
+          "s": [
+            "G2424"
+          ],
+          "m": [
+            "N-GSM"
+          ]
+        },
+        {
+          "g": "χριστου",
+          "t": "Ungido",
+          "s": [
+            "G5547"
+          ],
+          "m": [
+            "N-GSM"
+          ]
+        },
+        {
+          "g": "υιου",
+          "t": "hijo",
+          "s": [
+            "G5207"
+          ],
+          "m": [
+            "N-GSM"
+          ]
+        },
+        {
+          "g": "δαυιδ",
+          "t": "de David",
+          "s": [
+            "G1138"
+          ],
+          "m": [
+            "N-PRI"
+          ]
+        },
+        {
+          "g": "υιου",
+          "t": "hijo",
+          "s": [
+            "G5207"
+          ],
+          "m": [
+            "N-GSM"
+          ]
+        },
+        {
+          "g": "αβρααμ",
+          "t": "de Abrahán",
+          "s": [
+            "G11"
+          ],
+          "m": [
+            "N-PRI"
+          ]
+        }
+      ]
+    }
+  }
+]
