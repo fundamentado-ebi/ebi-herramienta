@@ -464,6 +464,25 @@ window.MorphologyStudio = (function () {
   // ==========================================================================
   // PUENTES LÉXICOS, REVISOR OFFLINE / IA Y EXPORTACIONES
   // ==========================================================================
+  function openConcordanceInLexicon(word, verse) {
+    ctxState = null;
+    const clean = cleanWord(word);
+    state.rightTab = 'lexicon';
+    saveStorage();
+    render();
+    if (window.EBIConcordance) {
+      const bm = state.bibleMeta || {};
+      window.EBIConcordance.lookupInStudio('morph', {
+        word: clean,
+        bookName: bm.bookName || '',
+        chapter: bm.chapter || 1,
+        verse: verse || (state.selectedToken ? state.selectedToken.verse : '1'),
+        testament: bm.testament || 'NT',
+        abbrev: bm.abbrev || ''
+      });
+    }
+  }
+
   function openWordStrong(word) {
     ctxState = null;
     const clean = cleanWord(word);
@@ -1161,13 +1180,14 @@ window.MorphologyStudio = (function () {
         ? window.ExegesisGrammarDB.search(inlineGrammarQuery).slice(0, 5)
         : [];
       body = `
+        ${window.EBIConcordance ? window.EBIConcordance.renderInlinePlaceholder('morph') : ''}
         <div class="st-side-box highlight">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <strong style="font-size:0.83rem;">🏛️ Strong e Interlineal (v.${esc(selVerse)})</strong>
+            <strong style="font-size:0.83rem;">🏛️ Strong e Interlineal (LogosKlogos · v.${esc(selVerse)})</strong>
             <button type="button" class="st-link-btn" onclick="MorphologyStudio.openChapterInterlinear()">📖 Interlineal Cap.</button>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;">
-            ${words.slice(0, 24).map(w => `<button type="button" class="st-chip-link" onclick="MorphologyStudio.openWordStrong('${esc(w)}')">🔍 ${esc(w)}</button>`).join('')}
+            ${words.slice(0, 24).map(w => `<button type="button" class="st-chip-link" onclick="MorphologyStudio.openWordStrong('${esc(w)}')" title="Clic: Strong externo en LogosKlogos">🔍 ${esc(w)}</button>`).join('')}
           </div>
         </div>
         <div class="st-side-box">
@@ -1226,7 +1246,8 @@ window.MorphologyStudio = (function () {
           </div>
           <button type="button" class="st-ctx-item" onclick="MorphologyStudio.openWordNoteModal(${ctxState.vIdx}, ${ctxState.wIdx}, '${esc(ctxState.verse)}', '${esc(ctxState.word)}')">📝 Nota morfológica en esta palabra</button>
           <div class="st-ctx-sep"></div>
-          <button type="button" class="st-ctx-item" onclick="MorphologyStudio.openWordStrong('${esc(ctxState.word)}')">🔍 Buscar Strong (Hebreo/Griego)</button>
+          <button type="button" class="st-ctx-item" onclick="MorphologyStudio.openConcordanceInLexicon('${esc(ctxState.word)}', '${esc(ctxState.verse)}')">📖 Concordancia &amp; Strong aquí (Léxico)</button>
+          <button type="button" class="st-ctx-item" onclick="MorphologyStudio.openWordStrong('${esc(ctxState.word)}')">🔍 Buscar Strong (LogosKlogos)</button>
           <button type="button" class="st-ctx-item" onclick="MorphologyStudio.openChapterInterlinear()">📖 Ver capítulo en Interlineal</button>
           <button type="button" class="st-ctx-item" onclick="MorphologyStudio.closeCtxMenu(); if(window.openGrammarSearchWithQuery) window.openGrammarSearchWithQuery('${esc(ctxState.word)}');">🔎 Analizar en Búsqueda Gramatical</button>
         </div>
@@ -1395,6 +1416,9 @@ window.MorphologyStudio = (function () {
         ${state.savedModalOpen ? renderSavedModal() : ''}
       </div>
     `;
+    if (state.rightTab === 'lexicon' && window.EBIConcordance) {
+      window.EBIConcordance.paintInlineStudioWidget('morph');
+    }
   }
 
   loadStorage();
@@ -1460,6 +1484,7 @@ window.MorphologyStudio = (function () {
     closeNoteModal: () => { noteModalState = null; render(); },
     saveWordNote,
     openWordStrong,
+    openConcordanceInLexicon,
     openChapterInterlinear,
     onInlineGrammarSearch: val => {
       inlineGrammarQuery = val || '';

@@ -1,0 +1,2809 @@
+// ============================================================================
+// MOTOR UNIFICADO DE CONCORDANCIA BÍBLICA (9 BIBLIAS), STRONG LOCAL
+// (RV1909 + LÉXICO STRONG), NOMENCLATURA MORFOLÓGICA Y PREFIJOS/RAÍZ/SUFIJOS
+// Funciona 100% offline tanto abriendo index.html en carpeta local (file://)
+// mediante biblias/js/*.js como en servidor web (Node/Coolify) vía fetch().
+// Conserva 100% intactos todos los botones externos hacia logosklogos.com.
+// ============================================================================
+(function () {
+    'use strict';
+
+    // =========================================================================
+    // UTILIDADES GENERALES
+    // =========================================================================
+    function escHtml(s) {
+        return String(s ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function stripAccents(s) {
+        return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function normSearch(s) {
+        return stripAccents(s).toLowerCase().replace(/\s+/g, ' ').trim();
+    }
+
+    function cleanTokenWord(w) {
+        return String(w || '')
+            .replace(/^[,.;:!?«»"“”‘’'(\[{—–\-¶•·¡¿]+|[,.;:!?«»"“”‘’')\]}—–\-¶•·]+$/g, '')
+            .trim();
+    }
+
+    function escapeRegex(s) {
+        return String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function normalizeStrongCode(raw) {
+        const m = String(raw || '').trim().toUpperCase().match(/^([HG])0*(\d+)$/);
+        if (!m) return '';
+        return m[1] + String(parseInt(m[2], 10));
+    }
+
+    function highlightNormalized(text, query, wholeWord) {
+        const raw = String(text || '');
+        const qNorm = normSearch(query);
+        if (!qNorm) return escHtml(raw);
+
+        const accentMap = {
+            a: '[aáàäâ]', e: '[eéèëê]', i: '[iíìïî]',
+            o: '[oóòöô]', u: '[uúùüû]', n: '[nñ]'
+        };
+        const tokens = qNorm.split(' ').filter(Boolean);
+        const patternParts = tokens.map(tok =>
+            tok.split('').map(ch => accentMap[ch] || escapeRegex(ch)).join('')
+        );
+        const core = patternParts.join('\\s+');
+        const pat = wholeWord
+            ? `(?<![\\p{L}\\p{N}_])(${core})(?![\\p{L}\\p{N}_])`
+            : `(${core})`;
+
+        try {
+            const re = new RegExp(pat, 'giu');
+            let out = '';
+            let lastIdx = 0;
+            let m;
+            while ((m = re.exec(raw)) !== null) {
+                if (m.index > lastIdx) out += escHtml(raw.slice(lastIdx, m.index));
+                out += `<mark class="ebi-conc-hl">${escHtml(m[0])}</mark>`;
+                lastIdx = m.index + m[0].length;
+                if (m[0].length === 0) re.lastIndex++;
+            }
+            if (lastIdx < raw.length) out += escHtml(raw.slice(lastIdx));
+            return out;
+        } catch (e) {
+            return escHtml(raw);
+        }
+    }
+
+    function getBookCatalog() {
+        if (window.ExegesisBibleStore && Array.isArray(window.ExegesisBibleStore.BOOK_CATALOG)) {
+            return window.ExegesisBibleStore.BOOK_CATALOG;
+        }
+        return [];
+    }
+
+    function loadScriptAsset(src, getter) {
+        return new Promise((resolve) => {
+            try {
+                const existing = getter();
+                if (existing) { resolve(existing); return; }
+            } catch (e) {}
+            const script = document.createElement('script');
+            script.src = src;
+            script.async = true;
+            script.onload = () => {
+                try { resolve(getter() || null); } catch (e) { resolve(null); }
+            };
+            script.onerror = () => resolve(null);
+            document.head.appendChild(script);
+        });
+    }
+
+    async function fetchJsonCandidates(urls) {
+        let lastErr = '';
+        for (let i = 0; i < urls.length; i++) {
+            try {
+                const res = await fetch(urls[i]);
+                if (!res.ok) {
+                    lastErr = `HTTP ${res.status} (${urls[i]})`;
+                    continue;
+                }
+                const data = await res.json();
+                if (data) return { data, error: '' };
+            } catch (e) {
+                lastErr = e && e.message ? e.message : 'Error de red';
+            }
+        }
+        return { data: null, error: lastErr || 'No se pudo cargar el archivo JSON.' };
+    }
+
+    // =========================================================================
+    // 1. INDEXADOR Y BUSCADOR DE CONCORDANCIA EN ESPAÑOL (9 BIBLIAS LOCALES)
+    // =========================================================================
+    const indexedBibleCache = {};
+
+    function buildVersionIndex(verKey, bibleMap) {
+        if (indexedBibleCache[verKey]) return indexedBibleCache[verKey];
+        const catalog = getBookCatalog();
+        const keyToBook = {};
+        const bookOrder = {};
+        catalog.forEach((b, idx) => {
+            bookOrder[b.id] = idx;
+            (b.jsonKeys || [b.id]).forEach(jk => { keyToBook[jk] = b; });
+            keyToBook[b.id] = b;
+        });
+
+        const entries = [];
+        const seen = new Set();
+
+        for (const rawKey of Object.keys(bibleMap || {})) {
+            const m = rawKey.match(/^(.+?)\s+(\d+):(\d+)$/);
+            if (!m) continue;
+            const bkRaw = m[1].trim();
+            const ch = parseInt(m[2], 10);
+            const vs = parseInt(m[3], 10);
+            const book = keyToBook[bkRaw] || (window.ExegesisBibleStore && window.ExegesisBibleStore.resolveBookEntry(bkRaw));
+            if (!book) continue;
+            const dedupKey = `${book.id}|${ch}|${vs}`;
+            if (seen.has(dedupKey)) continue;
+            seen.add(dedupKey);
+            const text = String(bibleMap[rawKey] || '').trim();
+            if (!text) continue;
+
+            entries.push({
+                bookId: book.id,
+                bookDisplay: book.display,
+                testament: book.testament,
+                abbrev: book.abbrev,
+                bookOrder: bookOrder[book.id] ?? 999,
+                chapter: ch,
+                verse: vs,
+                text,
+                norm: normSearch(text)
+            });
+        }
+
+        entries.sort((a, b) => (a.bookOrder - b.bookOrder) || (a.chapter - b.chapter) || (a.verse - b.verse));
+        indexedBibleCache[verKey] = entries;
+        return entries;
+    }
+
+    function countMatchesInNorm(normText, qNorm, wholeWord) {
+        if (!qNorm) return 0;
+        if (!wholeWord) {
+            let count = 0;
+            let pos = 0;
+            while ((pos = normText.indexOf(qNorm, pos)) !== -1) {
+                count++;
+                pos += qNorm.length;
+            }
+            return count;
+        }
+        try {
+            const re = new RegExp(`(?<![a-z0-9_])${escapeRegex(qNorm)}(?![a-z0-9_])`, 'g');
+            const m = normText.match(re);
+            return m ? m.length : 0;
+        } catch (e) {
+            return normText.includes(qNorm) ? 1 : 0;
+        }
+    }
+
+    async function querySpanishConcordance({ query, version = 'LBLA', scope = 'ALL', bookId = '', wholeWord = true }) {
+        const q = String(query || '').trim();
+        if (!q || q.length < 2) {
+            return { ok: false, error: 'Escribe al menos 2 letras para buscar.' };
+        }
+        if (!window.ExegesisBibleStore || typeof window.ExegesisBibleStore.ensureBibleLoaded !== 'function') {
+            return { ok: false, error: 'El motor de Biblias locales aún no está listo.' };
+        }
+        const bibleMap = await window.ExegesisBibleStore.ensureBibleLoaded(version);
+        if (!bibleMap || Object.keys(bibleMap).length === 0) {
+            return { ok: false, error: `No se pudo cargar ${version} desde ./biblias/ ni ./biblias/js/.` };
+        }
+
+        const entries = buildVersionIndex(version, bibleMap);
+        const qNorm = normSearch(q);
+        const matched = [];
+        const perBook = new Map();
+        let totalOcc = 0;
+
+        for (let i = 0; i < entries.length; i++) {
+            const e = entries[i];
+            if (scope === 'AT' && e.testament !== 'AT') continue;
+            if (scope === 'NT' && e.testament !== 'NT') continue;
+            if (scope === 'BOOK' && bookId && e.bookId !== bookId) continue;
+
+            if (!e.norm.includes(qNorm)) continue;
+            const occ = countMatchesInNorm(e.norm, qNorm, wholeWord);
+            if (occ <= 0) continue;
+
+            totalOcc += occ;
+            matched.push({ entry: e, occ });
+            const prev = perBook.get(e.bookId) || {
+                bookId: e.bookId, display: e.bookDisplay, testament: e.testament,
+                order: e.bookOrder, verses: 0, occ: 0
+            };
+            prev.verses += 1;
+            prev.occ += occ;
+            perBook.set(e.bookId, prev);
+        }
+
+        const bookCounts = Array.from(perBook.values()).sort((a, b) => (b.occ - a.occ) || (a.order - b.order));
+        return {
+            ok: true,
+            query: q,
+            version,
+            scope,
+            bookId,
+            wholeWord,
+            results: matched,
+            bookCounts,
+            totalOccurrences: totalOcc
+        };
+    }
+
+    // =========================================================================
+    // 2. MOTOR UNIVERSAL MULTI-BIBLIA (STRONG / INTERLINEALES), MULTI-LÉXICO
+    //    Y DICCIONARIOS MORFOLÓGICOS (100% OFFLINE + SERVIDOR AUTO-DETECT)
+    // =========================================================================
+    const taggedBibleCache = new Map();     // id -> { id, meta, hasStrong, hasMorph, isInterlinear, versesList, verseByRef, byCodeIndex, byMorphIndex }
+    const taggedBibleLoading = new Map();
+    const lexiconCache = new Map();         // id -> { id, meta, isMultilexicon, dictionaries, entriesMap }
+    const lexiconLoading = new Map();
+    const morphDictCache = new Map();       // id -> { id, meta, exactMap, upperMap }
+    const morphDictLoading = new Map();
+
+    // Compatibilidad heredada para código que lea strongStore.error
+    const strongStore = { loaded: false, error: '' };
+
+    function decodeHtmlEntities(str) {
+        const s = String(str || '');
+        if (!s.includes('&')) return s;
+        const txt = document.createElement('textarea');
+        txt.innerHTML = s;
+        return txt.value;
+    }
+
+    function getPlainVersionsList() {
+        if (window.EBIBibleRegistry && typeof window.EBIBibleRegistry.getPlainBibles === 'function') {
+            const list = window.EBIBibleRegistry.getPlainBibles().map(x => String(x.id).toUpperCase());
+            if (list.length) return list;
+        }
+        if (window.ExegesisBibleStore && typeof window.ExegesisBibleStore.getAvailableVersions === 'function') {
+            const list = window.ExegesisBibleStore.getAvailableVersions();
+            if (list.length) return list;
+        }
+        return ['LBLA', 'NBLA', 'RVR1960', 'NVI', 'NTV', 'RVC', 'DHH94I', 'DHHS94', 'TLAI'];
+    }
+
+    function getTaggedBibleCatalog() {
+        if (window.EBIBibleRegistry && typeof window.EBIBibleRegistry.getTaggedBibles === 'function') {
+            const list = window.EBIBibleRegistry.getTaggedBibles();
+            if (list.length) return list;
+        }
+        return [
+            {
+                id: 'RV1960_SM', slug: 'rv1960_strong_morf', shortTitle: 'RV1960+ (Strong + Morf.)',
+                name: 'Reina-Valera 1960 con Strong y Morfología', type: 'tagged_es',
+                hasStrong: true, hasMorph: true, isInterlinear: false, format: 'tokenized',
+                globalNs: '__EXEGESIS_INTERLINEAR__', globalKey: 'RV1960_SM',
+                jsonPath: './biblias/rv1960_strong_morf.json', jsPath: './biblias/js/rv1960_strong_morf.js'
+            },
+            {
+                id: 'RV1909', slug: 'rv_1909_strongs', shortTitle: 'RV1909 (Strong)',
+                name: 'Reina-Valera 1909 con Números de Strong', type: 'strong_bible',
+                hasStrong: true, hasMorph: false, isInterlinear: false, format: 'inline_braces',
+                globalNs: '__EXEGESIS_STRONG__', globalKey: 'RV1909',
+                jsonPath: './biblias/rv_1909_strongs.json', jsPath: './biblias/js/rv_1909_strongs.js'
+            }
+        ];
+    }
+
+    function getLexiconCatalog() {
+        if (window.EBIBibleRegistry && typeof window.EBIBibleRegistry.getLexicons === 'function') {
+            const list = window.EBIBibleRegistry.getLexicons();
+            if (list.length) return list;
+        }
+        return [
+            {
+                id: 'MULTILEXICO', slug: 'multilexico_strong', shortTitle: 'Multiléxico (5 Diccionarios)',
+                name: 'Multiléxico Bíblico (Strong, Chávez, Tuggy, Vine, Swanson)',
+                type: 'strong_multilexicon', isMultilexicon: true,
+                globalNs: '__EXEGESIS_LEXICONS__', globalKey: 'MULTILEXICO',
+                jsonPath: './biblias/multilexico_strong.json', jsPath: './biblias/js/multilexico_strong.js',
+                dictionaries: {
+                    strong: 'Diccionario Strong (ES)',
+                    chavez: 'Moisés Chávez (Hebreo)',
+                    tuggy: 'Alfred Tuggy (Griego)',
+                    vine: 'W. E. Vine (AT/NT)',
+                    swanson: 'James Swanson'
+                }
+            },
+            {
+                id: 'STRONGS_BASE', slug: 'strongs_definitions_limpio', shortTitle: 'Strong Base (14,696)',
+                name: 'Definiciones Strong Base', type: 'strong_base', isMultilexicon: false,
+                globalNs: '__EXEGESIS_STRONG__', globalKey: 'DEFS',
+                jsonPath: './biblias/strongs_definitions_limpio.json', jsPath: './biblias/js/strongs_definitions_limpio.js'
+            }
+        ];
+    }
+
+    function getMorphDictCatalog() {
+        if (window.EBIBibleRegistry && typeof window.EBIBibleRegistry.getMorphDicts === 'function') {
+            const list = window.EBIBibleRegistry.getMorphDicts();
+            if (list.length) return list;
+        }
+        return [
+            {
+                id: 'CAMR_AF', slug: 'diccionario_morfologia_camr_af', shortTitle: 'CAMR + Andersen-Forbes',
+                name: 'Diccionario Morfológico Griego (RMAC + Compacto RV60+) y Hebreo (Andersen-Forbes)',
+                type: 'morphology_dict',
+                globalNs: '__EXEGESIS_MORPH_DICT__', globalKey: 'CAMR_AF',
+                jsonPath: './biblias/diccionario_morfologia_camr_af.json',
+                jsPath: './biblias/js/diccionario_morfologia_camr_af.js'
+            }
+        ];
+    }
+
+    function getDefaultTaggedBibleId() {
+        const list = getTaggedBibleCatalog();
+        return (list[0] && list[0].id) || 'RV1960_SM';
+    }
+
+    function getDefaultLexiconId() {
+        const list = getLexiconCatalog();
+        return (list[0] && list[0].id) || 'MULTILEXICO';
+    }
+
+    function getDefaultMorphDictId() {
+        const list = getMorphDictCatalog();
+        return (list[0] && list[0].id) || 'CAMR_AF';
+    }
+
+    function getGlobalValue(ns, key) {
+        if (!ns || !key) return null;
+        return (window[ns] && window[ns][key]) || null;
+    }
+
+    async function loadRegistryResource(entry) {
+        if (!entry) return { data: null, error: 'Recurso no encontrado en el catálogo.' };
+        const getter = () => getGlobalValue(entry.globalNs, entry.globalKey);
+        const already = getter();
+        if (already) return { data: already, error: '' };
+
+        const isFileProto = (typeof location !== 'undefined' && location.protocol === 'file:');
+        const jsonUrls = [];
+        if (entry.jsonPath) jsonUrls.push(entry.jsonPath);
+        if (entry.slug) {
+            jsonUrls.push(`./biblias/${entry.slug}.json`);
+            jsonUrls.push(`./Biblias/${entry.slug}.json`);
+        }
+        const jsSrc = entry.jsPath || (entry.slug ? `./biblias/js/${entry.slug}.js` : '');
+
+        let lastErr = '';
+        if (isFileProto) {
+            if (jsSrc) {
+                const d = await loadScriptAsset(jsSrc, getter);
+                if (d) return { data: d, error: '' };
+            }
+            if (jsonUrls.length) {
+                const f = await fetchJsonCandidates(jsonUrls);
+                if (f.data) return { data: f.data, error: '' };
+                lastErr = f.error;
+            }
+        } else {
+            if (jsonUrls.length) {
+                const f = await fetchJsonCandidates(jsonUrls);
+                if (f.data) return { data: f.data, error: '' };
+                lastErr = f.error;
+            }
+            if (jsSrc) {
+                const d = await loadScriptAsset(jsSrc, getter);
+                if (d) return { data: d, error: '' };
+            }
+        }
+        return { data: null, error: `No se pudo cargar ${entry.shortTitle || entry.id} (${jsSrc || entry.jsonPath}).${lastErr ? ' ' + lastErr : ''}` };
+    }
+
+    // Extrae pares (palabra/segmento + [códigos Strong]) de un versículo con llaves {H####}
+    function parseTaggedVerseSegments(rawText) {
+        const segments = [];
+        const parts = String(rawText || '').split(/(\{[HG]0*\d+\})/gi);
+        let curText = '';
+        let curCodes = [];
+
+        for (let i = 0; i < parts.length; i++) {
+            const p = parts[i];
+            if (!p) continue;
+            const cm = p.match(/^\{([HG]0*\d+)\}$/i);
+            if (cm) {
+                const code = normalizeStrongCode(cm[1]);
+                if (code) curCodes.push(code);
+            } else {
+                if (curCodes.length > 0) {
+                    segments.push({ text: curText, orig: '', strongs: curCodes.slice(), morphs: [] });
+                    curText = p;
+                    curCodes = [];
+                } else {
+                    curText += p;
+                }
+            }
+        }
+        if (curText || curCodes.length > 0) {
+            segments.push({ text: curText, orig: '', strongs: curCodes, morphs: [] });
+        }
+        return segments;
+    }
+
+    function normalizeTokenObject(tok) {
+        if (!tok || typeof tok !== 'object') return null;
+        const text = String(tok.t ?? tok.es ?? tok.gloss ?? tok.text ?? tok.w ?? '').trim();
+        const orig = String(tok.g ?? tok.grk ?? tok.heb ?? tok.orig ?? tok.w_orig ?? tok.lemma ?? '').trim();
+        const rawS = Array.isArray(tok.s) ? tok.s : (tok.s ? [tok.s] : (Array.isArray(tok.strongs) ? tok.strongs : (tok.strong ? [tok.strong] : [])));
+        const rawM = Array.isArray(tok.m) ? tok.m : (tok.m ? [tok.m] : (Array.isArray(tok.morphs) ? tok.morphs : (tok.morph ? [tok.morph] : [])));
+        const strongs = rawS.map(normalizeStrongCode).filter(Boolean);
+        const morphs = rawM.map(x => String(x || '').trim()).filter(Boolean);
+        return { text, orig, strongs, morphs };
+    }
+
+    async function ensureTaggedBibleLoaded(bibleId) {
+        const catalogList = getTaggedBibleCatalog();
+        const targetId = bibleId || getDefaultTaggedBibleId();
+        const entry = catalogList.find(x => String(x.id).toUpperCase() === String(targetId).toUpperCase()) || catalogList[0];
+        if (!entry) return { ok: false, error: 'No hay Biblias con Strong registradas.' };
+        const key = entry.id;
+
+        if (taggedBibleCache.has(key)) return { ok: true, store: taggedBibleCache.get(key) };
+        if (taggedBibleLoading.has(key)) return await taggedBibleLoading.get(key);
+
+        const promise = (async () => {
+            try {
+                const res = await loadRegistryResource(entry);
+                if (!res.data) {
+                    strongStore.error = res.error;
+                    return { ok: false, error: res.error };
+                }
+                const raw = res.data;
+                const meta = Object.assign({}, entry, raw.metadata || {});
+                const bookCatalog = getBookCatalog();
+                const bookById = new Map();
+                bookCatalog.forEach((b, idx) => bookById.set(b.id, { entry: b, num: idx + 1 }));
+
+                const store = {
+                    id: key,
+                    meta,
+                    shortTitle: meta.shortTitle || meta.name || key,
+                    hasStrong: false,
+                    hasMorph: false,
+                    isInterlinear: Boolean(meta.isInterlinear || String(meta.type || '').toLowerCase().includes('interlinear')),
+                    versesList: [],
+                    verseByRef: new Map(),
+                    byCodeIndex: new Map(),
+                    byMorphIndex: new Map()
+                };
+
+                const pushVerse = (vObj) => {
+                    store.versesList.push(vObj);
+                    store.verseByRef.set(`${vObj.bookId}|${vObj.chapter}|${vObj.verse}`, vObj);
+                    for (let j = 0; j < vObj.codes.length; j++) {
+                        const c = vObj.codes[j];
+                        let list = store.byCodeIndex.get(c);
+                        if (!list) { list = []; store.byCodeIndex.set(c, list); }
+                        list.push(vObj);
+                    }
+                    for (let j = 0; j < vObj.morphs.length; j++) {
+                        const m = vObj.morphs[j];
+                        let list = store.byMorphIndex.get(m);
+                        if (!list) { list = []; store.byMorphIndex.set(m, list); }
+                        list.push(vObj);
+                    }
+                };
+
+                const rawVerses = Array.isArray(raw) ? raw : (raw.verses || null);
+                if (rawVerses && !Array.isArray(rawVerses) && typeof rawVerses === 'object') {
+                    // Formato tokenizado por clave "bookId|chapter|verse" (RV1960_SM e interlineales)
+                    const keys = Object.keys(rawVerses);
+                    for (let i = 0; i < keys.length; i++) {
+                        const refKey = keys[i];
+                        const val = rawVerses[refKey];
+                        if (!val) continue;
+                        const parts = refKey.split('|');
+                        if (parts.length < 3) continue;
+                        const bIdRaw = parts[0];
+                        const chapter = parseInt(parts[1], 10) || 1;
+                        const verse = parseInt(parts[2], 10) || 1;
+                        const bInfo = bookById.get(bIdRaw) || null;
+                        const catEntry = bInfo ? bInfo.entry : (window.ExegesisBibleStore && window.ExegesisBibleStore.resolveBookEntry(bIdRaw));
+                        const bookId = catEntry ? catEntry.id : normSearch(bIdRaw);
+                        const bookDisplay = catEntry ? catEntry.display : bIdRaw;
+                        const bookNum = bInfo ? bInfo.num : 999;
+                        const testament = catEntry ? catEntry.testament : (bookNum >= 40 ? 'NT' : 'AT');
+                        const abbrev = catEntry ? catEntry.abbrev : '';
+
+                        const rawTokens = Array.isArray(val.tokens) ? val.tokens : [];
+                        const tokens = [];
+                        const codes = [];
+                        const seenC = new Set();
+                        const morphs = [];
+                        const seenM = new Set();
+
+                        for (let t = 0; t < rawTokens.length; t++) {
+                            const nt = normalizeTokenObject(rawTokens[t]);
+                            if (!nt) continue;
+                            tokens.push(nt);
+                            if (nt.orig) store.isInterlinear = true;
+                            for (let k = 0; k < nt.strongs.length; k++) {
+                                store.hasStrong = true;
+                                if (!seenC.has(nt.strongs[k])) { seenC.add(nt.strongs[k]); codes.push(nt.strongs[k]); }
+                            }
+                            for (let k = 0; k < nt.morphs.length; k++) {
+                                store.hasMorph = true;
+                                if (!seenM.has(nt.morphs[k])) { seenM.add(nt.morphs[k]); morphs.push(nt.morphs[k]); }
+                            }
+                        }
+
+                        const cleanText = String(val.text || tokens.map(x => x.text || x.orig).filter(Boolean).join(' ')).replace(/\s+/g, ' ').trim();
+                        const origText = tokens.map(x => x.orig).filter(Boolean).join(' ');
+                        pushVerse({
+                            bookNum, bookId, bookDisplay, testament, abbrev, chapter, verse,
+                            cleanText,
+                            normClean: normSearch(cleanText + (origText ? ' ' + origText : '')),
+                            tokens, codes, morphs
+                        });
+                    }
+                    store.versesList.sort((a, b) => (a.bookNum - b.bookNum) || (a.chapter - b.chapter) || (a.verse - b.verse));
+                } else if (Array.isArray(rawVerses)) {
+                    // Formato RV1909 (array con llaves {H####} en text)
+                    const tagRegex = /\{([HG]0*\d+)\}/gi;
+                    for (let i = 0; i < rawVerses.length; i++) {
+                        const v = rawVerses[i];
+                        const bNum = parseInt(v.book, 10);
+                        const catEntry = (bNum >= 1 && bNum <= bookCatalog.length)
+                            ? bookCatalog[bNum - 1]
+                            : (window.ExegesisBibleStore && window.ExegesisBibleStore.resolveBookEntry(v.book_name));
+                        const bookId = catEntry ? catEntry.id : normSearch(v.book_name);
+                        const bookDisplay = catEntry ? catEntry.display : (v.book_name || '');
+                        const testament = catEntry ? catEntry.testament : (bNum >= 40 ? 'NT' : 'AT');
+                        const abbrev = catEntry ? catEntry.abbrev : '';
+                        const chapter = parseInt(v.chapter, 10) || 1;
+                        const verse = parseInt(v.verse, 10) || 1;
+                        const rawText = String(v.text || '');
+
+                        const codes = [];
+                        const seenC = new Set();
+                        let m;
+                        tagRegex.lastIndex = 0;
+                        while ((m = tagRegex.exec(rawText)) !== null) {
+                            const c = normalizeStrongCode(m[1]);
+                            if (c && !seenC.has(c)) { seenC.add(c); codes.push(c); store.hasStrong = true; }
+                        }
+                        const cleanText = rawText.replace(/\{[HG]0*\d+\}/gi, '').replace(/\s+/g, ' ').trim();
+                        const tokens = parseTaggedVerseSegments(rawText);
+                        pushVerse({
+                            bookNum: bNum || 999, bookId, bookDisplay, testament, abbrev, chapter, verse,
+                            rawText, cleanText, normClean: normSearch(cleanText),
+                            tokens, codes, morphs: []
+                        });
+                    }
+                }
+
+                taggedBibleCache.set(key, store);
+                strongStore.loaded = true;
+                strongStore.error = '';
+                return { ok: true, store };
+            } catch (err) {
+                const msg = err && err.message ? err.message : `Error cargando ${key}.`;
+                strongStore.error = msg;
+                return { ok: false, error: msg };
+            } finally {
+                taggedBibleLoading.delete(key);
+            }
+        })();
+
+        taggedBibleLoading.set(key, promise);
+        return await promise;
+    }
+
+    async function ensureLexiconLoaded(lexId) {
+        const catalogList = getLexiconCatalog();
+        const targetId = lexId || getDefaultLexiconId();
+        const entry = catalogList.find(x => String(x.id).toUpperCase() === String(targetId).toUpperCase()) || catalogList[0];
+        if (!entry) return { ok: false, error: 'No hay diccionarios léxicos registrados.' };
+        const key = entry.id;
+
+        if (lexiconCache.has(key)) return { ok: true, store: lexiconCache.get(key) };
+        if (lexiconLoading.has(key)) return await lexiconLoading.get(key);
+
+        const promise = (async () => {
+            try {
+                const res = await loadRegistryResource(entry);
+                if (!res.data) return { ok: false, error: res.error };
+                const raw = res.data;
+                const meta = Object.assign({}, entry, (raw && !Array.isArray(raw) && raw.metadata) ? raw.metadata : {});
+                const entriesMap = new Map();
+                const isMulti = Boolean(meta.isMultilexicon || meta.dictionaries || meta.type === 'strong_multilexicon');
+
+                if (raw && !Array.isArray(raw) && raw.entries && typeof raw.entries === 'object' && !Array.isArray(raw.entries)) {
+                    // Formato objeto por clave Strong ("H1": { l, t, d: {...} } o similar)
+                    const keys = Object.keys(raw.entries);
+                    for (let i = 0; i < keys.length; i++) {
+                        const code = normalizeStrongCode(keys[i]);
+                        if (!code) continue;
+                        const it = raw.entries[keys[i]];
+                        if (!it) continue;
+                        if (typeof it === 'string') {
+                            entriesMap.set(code, { code, lemma: '', translit: '', pron: '', entry: it, dicts: null });
+                        } else if (it.d && typeof it.d === 'object') {
+                            entriesMap.set(code, {
+                                code,
+                                lemma: decodeHtmlEntities(it.l || it.root_word || ''),
+                                translit: decodeHtmlEntities(it.t || it.transliteration || ''),
+                                pron: decodeHtmlEntities(it.p || it.pronunciation || ''),
+                                entry: '',
+                                dicts: it.d
+                            });
+                        } else {
+                            entriesMap.set(code, {
+                                code,
+                                lemma: decodeHtmlEntities(it.l || it.root_word || ''),
+                                translit: decodeHtmlEntities(it.t || it.transliteration || ''),
+                                pron: decodeHtmlEntities(it.p || it.pronunciation || ''),
+                                entry: decodeHtmlEntities(String(it.entry || it.d || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()),
+                                dicts: null
+                            });
+                        }
+                    }
+                } else {
+                    // Formato array (strongs_definitions_limpio)
+                    const arr = Array.isArray(raw) ? raw : (Array.isArray(raw.entries) ? raw.entries : Object.values(raw || {}));
+                    for (let i = 0; i < arr.length; i++) {
+                        const it = arr[i];
+                        if (!it) continue;
+                        const code = normalizeStrongCode(it.number || it.strong || it.id);
+                        if (!code) continue;
+                        entriesMap.set(code, {
+                            code,
+                            lemma: decodeHtmlEntities(it.root_word || it.l || ''),
+                            translit: decodeHtmlEntities(it.transliteration || it.t || ''),
+                            pron: decodeHtmlEntities(it.pronunciation || it.p || ''),
+                            entry: decodeHtmlEntities(String(it.entry || it.d || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()),
+                            dicts: null
+                        });
+                    }
+                }
+
+                const store = {
+                    id: key,
+                    meta,
+                    shortTitle: meta.shortTitle || meta.name || key,
+                    isMultilexicon: isMulti,
+                    dictionaries: meta.dictionaries || null,
+                    entriesMap
+                };
+                lexiconCache.set(key, store);
+                return { ok: true, store };
+            } catch (err) {
+                return { ok: false, error: err && err.message ? err.message : `Error cargando diccionario ${key}.` };
+            } finally {
+                lexiconLoading.delete(key);
+            }
+        })();
+
+        lexiconLoading.set(key, promise);
+        return await promise;
+    }
+
+    async function ensureMorphDictLoaded(dictId) {
+        const catalogList = getMorphDictCatalog();
+        if (!catalogList.length) return { ok: false, error: 'Sin diccionario morfológico.' };
+        const targetId = dictId || getDefaultMorphDictId();
+        const entry = catalogList.find(x => String(x.id).toUpperCase() === String(targetId).toUpperCase()) || catalogList[0];
+        if (!entry) return { ok: false, error: 'Diccionario morfológico no encontrado.' };
+        const key = entry.id;
+
+        if (morphDictCache.has(key)) return { ok: true, store: morphDictCache.get(key) };
+        if (morphDictLoading.has(key)) return await morphDictLoading.get(key);
+
+        const promise = (async () => {
+            try {
+                const res = await loadRegistryResource(entry);
+                if (!res.data) return { ok: false, error: res.error };
+                const raw = res.data;
+                const meta = Object.assign({}, entry, raw.metadata || {});
+                const exactMap = new Map();
+                const upperMap = new Map();
+                const rawEntries = (raw && raw.entries && typeof raw.entries === 'object') ? raw.entries : {};
+                Object.keys(rawEntries).forEach(k => {
+                    const val = rawEntries[k];
+                    if (!val) return;
+                    const rec = (typeof val === 'string') ? { s: 'DICT', d: val } : { s: val.s || 'DICT', d: val.d || '' };
+                    exactMap.set(k, rec);
+                    const up = k.toUpperCase();
+                    if (!upperMap.has(up)) upperMap.set(up, { key: k, rec });
+                });
+                const store = { id: key, meta, shortTitle: meta.shortTitle || key, exactMap, upperMap };
+                morphDictCache.set(key, store);
+                return { ok: true, store };
+            } catch (err) {
+                return { ok: false, error: err && err.message ? err.message : `Error cargando ${key}.` };
+            } finally {
+                morphDictLoading.delete(key);
+            }
+        })();
+
+        morphDictLoading.set(key, promise);
+        return await promise;
+    }
+
+    async function ensureStrongResources(taggedBibleId, lexId, morphDictId) {
+        const [bRes, lRes] = await Promise.all([
+            ensureTaggedBibleLoaded(taggedBibleId || getDefaultTaggedBibleId()),
+            ensureLexiconLoaded(lexId || getDefaultLexiconId()),
+            ensureMorphDictLoaded(morphDictId || getDefaultMorphDictId()).catch(() => ({ ok: false }))
+        ]);
+        return {
+            ok: Boolean(bRes.ok),
+            bibleStore: bRes.ok ? bRes.store : null,
+            lexStore: lRes.ok ? lRes.store : null,
+            error: (!bRes.ok ? bRes.error : (!lRes.ok ? lRes.error : ''))
+        };
+    }
+
+    // Dado un versículo y una palabra, encuentra los Strong y códigos morfológicos asociados en la Biblia elegida
+    async function lookupVerseStrongForWord(bookName, chapter, verse, targetWord, taggedBibleId, lexId) {
+        const res = await ensureStrongResources(taggedBibleId, lexId);
+        if (!res.ok || !res.bibleStore) return { ok: false, error: res.error || 'No se pudo cargar la Biblia etiquetada.' };
+        const bStore = res.bibleStore;
+
+        const bookEntry = window.ExegesisBibleStore && window.ExegesisBibleStore.resolveBookEntry(bookName);
+        const bookId = bookEntry ? bookEntry.id : normSearch(bookName);
+        const vObj = bStore.verseByRef.get(`${bookId}|${Number(chapter)}|${Number(verse)}`);
+        if (!vObj) {
+            return { ok: true, foundVerse: false, vObj: null, matchedCodes: [], matchedMorphs: [], suggestedCodes: [], bibleStore: bStore, lexStore: res.lexStore };
+        }
+
+        const wNorm = normSearch(cleanTokenWord(targetWord));
+        const matchedCodes = [];
+        const matchedMorphs = [];
+        const seenC = new Set();
+        const seenM = new Set();
+
+        if (wNorm && wNorm.length >= 2) {
+            const stem = wNorm.length >= 5 ? wNorm.slice(0, wNorm.length - 1) : wNorm;
+            vObj.tokens.forEach(tok => {
+                if (!tok.strongs.length && !tok.morphs.length) return;
+                const segNorm = normSearch((tok.text || '') + ' ' + (tok.orig || ''));
+                const segWords = segNorm.split(/[^a-z0-9\u0370-\u03ff\u0590-\u05ff]+/i).filter(Boolean);
+                const exactHit = segWords.includes(wNorm);
+                const stemHit = !exactHit && stem.length >= 4 && segWords.some(sw => sw.startsWith(stem) || wNorm.startsWith(sw.slice(0, Math.max(4, sw.length - 1))));
+                if (exactHit || stemHit) {
+                    tok.strongs.forEach(c => { if (!seenC.has(c)) { seenC.add(c); matchedCodes.push(c); } });
+                    tok.morphs.forEach(m => { if (!seenM.has(m)) { seenM.add(m); matchedMorphs.push(m); } });
+                }
+            });
+        }
+
+        const fallbackCodes = matchedCodes.length > 0 ? matchedCodes : vObj.codes.slice(0, 8);
+        return {
+            ok: true,
+            foundVerse: true,
+            vObj,
+            matchedCodes,
+            matchedMorphs,
+            suggestedCodes: fallbackCodes,
+            bibleStore: bStore,
+            lexStore: res.lexStore
+        };
+    }
+
+    async function findTopStrongCodesForWord(word, limit = 8, taggedBibleId, lexId) {
+        const res = await ensureStrongResources(taggedBibleId, lexId);
+        if (!res.ok || !res.bibleStore) return { ok: false, error: res.error, topCodes: [] };
+        const bStore = res.bibleStore;
+        const qNorm = normSearch(cleanTokenWord(word));
+        if (!qNorm || qNorm.length < 2) return { ok: true, topCodes: [] };
+
+        let re;
+        try { re = new RegExp(`(?<![a-z0-9_])${escapeRegex(qNorm)}(?![a-z0-9_])`, 'g'); } catch (e) { re = null; }
+        const freq = new Map();
+        for (let i = 0; i < bStore.versesList.length; i++) {
+            const v = bStore.versesList[i];
+            if (!v.normClean.includes(qNorm)) continue;
+            if (re) { re.lastIndex = 0; if (!re.test(v.normClean)) continue; }
+            for (let j = 0; j < v.tokens.length; j++) {
+                const tok = v.tokens[j];
+                if (!tok.strongs.length) continue;
+                const sn = normSearch((tok.text || '') + ' ' + (tok.orig || ''));
+                const hit = re ? (re.lastIndex = 0, re.test(sn)) : sn.includes(qNorm);
+                if (hit) {
+                    for (let k = 0; k < tok.strongs.length; k++) {
+                        const c = tok.strongs[k];
+                        freq.set(c, (freq.get(c) || 0) + 1);
+                    }
+                }
+            }
+        }
+        const topCodes = Array.from(freq.entries()).sort((a, b) => b[1] - a[1]).slice(0, limit);
+        return { ok: true, topCodes };
+    }
+
+    function renderTaggedVerseHtml(vObj, activeCode, activeMorph, opts) {
+        if (!vObj || !Array.isArray(vObj.tokens)) return '';
+        const o = opts || {};
+        const showMorph = o.showMorph !== false;
+        const onStrongClick = o.onStrongClick || ((c) => `EBIConcordance.openStrongCode('${escHtml(c)}')`);
+        const onMorphClick = o.onMorphClick || ((m) => `EBIConcordance.decodeCode('${escHtml(m)}')`);
+
+        return vObj.tokens.map(tok => {
+            const txtHtml = escHtml(tok.text || '');
+            const origHtml = tok.orig ? `<span class="ebi-str-orig-word">${escHtml(tok.orig)}</span>` : '';
+            const strongAttr = tok.strongs.join(',');
+            const morphAttr = tok.morphs.join(',');
+            const strongBadges = tok.strongs.map(c => {
+                const isAct = activeCode && c === activeCode;
+                return `<button type="button" class="ebi-str-tag ${isAct ? 'active' : ''}" onclick="${onStrongClick(c)}" title="Ver léxico Strong ${escHtml(c)}">${escHtml(c)}</button>`;
+            }).join('');
+            const morphBadges = (showMorph && tok.morphs.length) ? tok.morphs.map(m => {
+                const isActM = activeMorph && m === activeMorph;
+                return `<button type="button" class="ebi-morph-tag ${isActM ? 'active' : ''}" onclick="${onMorphClick(m)}" title="Decodificar morfología ${escHtml(m)}">${escHtml(m)}</button>`;
+            }).join('') : '';
+
+            if (!strongBadges && !morphBadges && !origHtml) return txtHtml;
+            return `<span class="ebi-str-seg" data-word="${escHtml(tok.text || tok.orig)}" data-strong="${escHtml(strongAttr)}" data-morph="${escHtml(morphAttr)}">${origHtml}${txtHtml}${strongBadges}${morphBadges}</span>`;
+        }).join(' ');
+    }
+
+    function formatDictBodyHtml(text) {
+        const clean = String(text || '').trim();
+        if (!clean) return '';
+        return escHtml(clean).replace(/\n/g, '<br>');
+    }
+
+    function getLexiconEntryWithFallback(lexId, code) {
+        const normCode = normalizeStrongCode(code);
+        if (!normCode) return { entry: null, lexStore: null };
+        const primary = lexiconCache.get(lexId || getDefaultLexiconId()) || null;
+        if (primary && primary.entriesMap.has(normCode)) {
+            return { entry: primary.entriesMap.get(normCode), lexStore: primary };
+        }
+        for (const [, st] of lexiconCache.entries()) {
+            if (st.entriesMap.has(normCode)) return { entry: st.entriesMap.get(normCode), lexStore: st };
+        }
+        return { entry: null, lexStore: primary };
+    }
+
+    function renderStrongDefinitionCard(code, opts) {
+        const normCode = normalizeStrongCode(code);
+        if (!normCode) return '';
+        const o = (typeof opts === 'boolean') ? { compact: opts } : (opts || {});
+        const compact = Boolean(o.compact);
+        const lexId = o.lexId || getDefaultLexiconId();
+        const subDict = o.subDict || 'ALL';
+        const bibleId = o.bibleId || getDefaultTaggedBibleId();
+        const onSubDictChange = o.onSubDictChange || null;
+
+        const bStore = taggedBibleCache.get(bibleId) || null;
+        const occList = bStore ? (bStore.byCodeIndex.get(normCode) || []) : [];
+        const bLabel = bStore ? bStore.shortTitle : bibleId;
+        const { entry: def, lexStore } = getLexiconEntryWithFallback(lexId, normCode);
+        const isHeb = normCode.startsWith('H');
+
+        if (!def && !occList.length) {
+            return `<div class="ebi-conc-empty">No se encontró el código <strong>${escHtml(normCode)}</strong> en el diccionario seleccionado.</div>`;
+        }
+
+        let bodyContent = '';
+        let subTabsHtml = '';
+        if (def && def.dicts && typeof def.dicts === 'object') {
+            const availKeys = Object.keys(def.dicts).filter(k => def.dicts[k] && String(def.dicts[k]).trim());
+            const dictLabels = (lexStore && lexStore.dictionaries) || {
+                strong: 'Strong', chavez: 'Chávez', tuggy: 'Tuggy', vine: 'Vine', swanson: 'Swanson'
+            };
+            const shortLabels = { strong: 'Strong', chavez: 'Chávez', tuggy: 'Tuggy', vine: 'Vine', swanson: 'Swanson' };
+            const activeSub = (subDict === 'ALL' || availKeys.includes(subDict)) ? subDict : 'ALL';
+
+            if (availKeys.length > 1 && onSubDictChange) {
+                subTabsHtml = `
+                    <div class="ebi-lex-subtabs">
+                        <button type="button" class="ebi-inl-pill ${activeSub === 'ALL' ? 'active' : ''}" onclick="${onSubDictChange('ALL')}">Todos (${availKeys.length})</button>
+                        ${availKeys.map(k => `<button type="button" class="ebi-inl-pill ${activeSub === k ? 'active' : ''}" onclick="${onSubDictChange(k)}">${escHtml(shortLabels[k] || dictLabels[k] || k)}</button>`).join('')}
+                    </div>
+                `;
+            }
+
+            const toShow = activeSub === 'ALL' ? availKeys : [activeSub];
+            bodyContent = toShow.map(k => `
+                <div class="ebi-lex-section">
+                    <div class="ebi-lex-section-title">📚 ${escHtml(dictLabels[k] || k)}</div>
+                    <div class="ebi-str-entry">${formatDictBodyHtml(def.dicts[k])}</div>
+                </div>
+            `).join('');
+        } else if (def && def.entry) {
+            bodyContent = `<div class="ebi-str-entry">${formatDictBodyHtml(def.entry)}</div>`;
+        } else {
+            bodyContent = '<div class="ebi-str-entry" style="opacity:0.75;">Sin glosa registrada en este diccionario para el código seleccionado.</div>';
+        }
+
+        return `
+            <div class="ebi-str-def-card ${compact ? 'compact' : ''}">
+                <div class="ebi-str-def-head">
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <span class="ebi-morph-code-pill">${escHtml(normCode)}</span>
+                        ${def && def.lemma ? `<span class="ebi-str-lemma" dir="${isHeb ? 'rtl' : 'ltr'}">${escHtml(def.lemma)}</span>` : ''}
+                        ${def && def.translit ? `<em class="ebi-str-translit">${escHtml(def.translit)}</em>` : ''}
+                        ${def && def.pron ? `<span class="ebi-str-pron">[${escHtml(def.pron)}]</span>` : ''}
+                    </div>
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                        ${lexStore ? `<span class="ebi-conc-badge muted">${escHtml(lexStore.shortTitle)}</span>` : ''}
+                        <span class="ebi-conc-badge accent">${occList.length.toLocaleString()} vers. en ${escHtml(bLabel)}</span>
+                    </div>
+                </div>
+                ${subTabsHtml}
+                ${bodyContent}
+            </div>
+        `;
+    }
+
+    function renderInlineMorphCard(morphCode, opts) {
+        const c = String(morphCode || '').trim();
+        if (!c) return '';
+        const o = opts || {};
+        const res = decodeMorphCode(c, o.morphDictId);
+        if (!res) return '';
+        const closeBtn = o.onClose ? `<button type="button" class="st-link-btn" onclick="${o.onClose}" title="Cerrar ficha morfológica">✕</button>` : '';
+        if (!res.valid) {
+            return `<div class="ebi-morph-inline-card"><div class="ebi-morph-inline-head"><span>🏷️ <code>${escHtml(c)}</code> — ${escHtml(res.error)}</span>${closeBtn}</div></div>`;
+        }
+        return `
+            <div class="ebi-morph-inline-card">
+                <div class="ebi-morph-inline-head">
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                        <span class="ebi-morph-code-pill">${escHtml(res.code)}</span>
+                        <strong>${escHtml(res.summary)}</strong>
+                        <span class="ebi-conc-badge muted">${escHtml(res.lang)}</span>
+                    </div>
+                    <div style="display:inline-flex;gap:6px;align-items:center;">
+                        <button type="button" class="st-link-btn" onclick="EBIConcordance.decodeCode('${escHtml(res.code)}')" title="Ver tabla detallada en Nomenclatura">↗ Nomenclatura</button>
+                        ${closeBtn}
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    // =========================================================================
+    // 3. PANEL INLINE DENTRO DE LOS 5 TALLERES DE LA MESA DE TRABAJO (🔎 LÉXICO)
+    // =========================================================================
+    const studioInlineState = {};
+
+    function getStudioLiveMeta(studioId) {
+        try {
+            if (studioId === 'morph' && window.EBIMorphologyStudio && typeof window.EBIMorphologyStudio.getActiveMeta === 'function') {
+                return window.EBIMorphologyStudio.getActiveMeta();
+            }
+            if (studioId === 'markup' && window.EBIMarkupStudio && typeof window.EBIMarkupStudio.getActiveMeta === 'function') {
+                return window.EBIMarkupStudio.getActiveMeta();
+            }
+            if (studioId === 'phrasing' && window.EBIPhrasingStudio && typeof window.EBIPhrasingStudio.getActiveMeta === 'function') {
+                return window.EBIPhrasingStudio.getActiveMeta();
+            }
+            if (studioId === 'arcing' && window.EBIArcingStudio && typeof window.EBIArcingStudio.getActiveMeta === 'function') {
+                return window.EBIArcingStudio.getActiveMeta();
+            }
+            if (studioId === 'diagramming' && window.EBIDiagrammingStudio && typeof window.EBIDiagrammingStudio.getActiveMeta === 'function') {
+                return window.EBIDiagrammingStudio.getActiveMeta();
+            }
+        } catch (e) {}
+        return null;
+    }
+
+    function getStudioState(studioId) {
+        if (!studioInlineState[studioId]) {
+            const barVer = document.getElementById('phrasingBibleVersion');
+            studioInlineState[studioId] = {
+                mode: 'idle',
+                word: '',
+                strongCode: '',
+                morphCode: '',
+                topWordCodes: [],
+                scope: 'BOOK',
+                bibleVer: (barVer && barVer.value) ? barVer.value : 'LBLA',
+                taggedBibleId: getDefaultTaggedBibleId(),
+                lexId: getDefaultLexiconId(),
+                subDict: 'ALL',
+                showMorph: true,
+                concData: null,
+                verseStrongData: null,
+                strongError: '',
+                loading: false,
+                visibleOcc: 15,
+                visibleStrongOcc: 15
+            };
+        }
+        return studioInlineState[studioId];
+    }
+
+    async function runInlineStudioLookup(studioId, opts) {
+        const st = getStudioState(studioId);
+        const live = getStudioLiveMeta(studioId);
+        if (live) {
+            if (!st.bookName && live.bookName) st.bookName = live.bookName;
+            if (!st.chapter && live.chapter) st.chapter = live.chapter;
+            if (!st.verse && live.verse) st.verse = live.verse;
+            if (!st.testament && live.testament) st.testament = live.testament;
+            if (!st.abbrev && live.abbrev) st.abbrev = live.abbrev;
+        }
+        if (opts) {
+            if (opts.mode !== undefined) st.mode = opts.mode;
+            if (opts.word !== undefined) st.word = cleanTokenWord(opts.word);
+            if (opts.strongCode !== undefined) st.strongCode = normalizeStrongCode(opts.strongCode);
+            if (opts.morphCode !== undefined) st.morphCode = String(opts.morphCode || '').trim();
+            if (opts.scope !== undefined) st.scope = opts.scope;
+            if (opts.bibleVer !== undefined) st.bibleVer = opts.bibleVer;
+            if (opts.taggedBibleId !== undefined) st.taggedBibleId = opts.taggedBibleId;
+            if (opts.lexId !== undefined) st.lexId = opts.lexId;
+            if (opts.subDict !== undefined) st.subDict = opts.subDict;
+            if (opts.bookName !== undefined) st.bookName = opts.bookName;
+            if (opts.chapter !== undefined) st.chapter = opts.chapter;
+            if (opts.verse !== undefined) st.verse = opts.verse;
+            if (opts.testament !== undefined) st.testament = opts.testament;
+            if (opts.abbrev !== undefined) st.abbrev = opts.abbrev;
+        }
+
+        const barVer = document.getElementById('phrasingBibleVersion');
+        if (barVer && barVer.value && !opts?.bibleVer && !st._userPickedVer) {
+            st.bibleVer = barVer.value;
+        }
+
+        st.loading = true;
+        st.strongError = '';
+        st.visibleOcc = 15;
+        st.visibleStrongOcc = 15;
+        paintInlineStudioWidget(studioId);
+
+        const bookEntry = st.bookName && window.ExegesisBibleStore
+            ? window.ExegesisBibleStore.resolveBookEntry(st.bookName)
+            : null;
+        const bookId = bookEntry ? bookEntry.id : '';
+
+        const tasks = [];
+
+        if (st.mode === 'strong' && st.strongCode) {
+            st.verseStrongData = null;
+            st.concData = null;
+            st.topWordCodes = [];
+            tasks.push(
+                ensureStrongResources(st.taggedBibleId, st.lexId).then(res => {
+                    if (!res.ok) st.strongError = res.error || 'No se pudo cargar el módulo Strong.';
+                })
+            );
+        } else {
+            if (st.mode === 'verse-word' && st.bookName && st.chapter && st.verse) {
+                tasks.push(
+                    lookupVerseStrongForWord(st.bookName, st.chapter, st.verse, st.word, st.taggedBibleId, st.lexId)
+                        .then(res => {
+                            if (res && res.ok === false) {
+                                st.strongError = res.error || 'No se pudo cargar la Biblia Strong.';
+                                st.verseStrongData = null;
+                            } else {
+                                st.verseStrongData = res;
+                                if (!st.strongCode && res && res.suggestedCodes && res.suggestedCodes.length) {
+                                    st.strongCode = res.suggestedCodes[0];
+                                }
+                                if (!st.morphCode && res && res.matchedMorphs && res.matchedMorphs.length) {
+                                    st.morphCode = res.matchedMorphs[0];
+                                }
+                            }
+                        })
+                        .catch(err => { st.strongError = err?.message || 'Error Strong.'; })
+                );
+            } else if (st.word && st.word.length >= 2) {
+                tasks.push((async () => {
+                    const r = await ensureStrongResources(st.taggedBibleId, st.lexId);
+                    if (!r.ok) {
+                        st.strongError = r.error || 'No se pudo cargar Strong local.';
+                        return;
+                    }
+                    let matchedInCurrentVerse = false;
+                    if (st.bookName && st.chapter && st.verse) {
+                        const vRes = await lookupVerseStrongForWord(st.bookName, st.chapter, st.verse, st.word, st.taggedBibleId, st.lexId);
+                        if (vRes && vRes.foundVerse && vRes.matchedCodes && vRes.matchedCodes.length > 0) {
+                            st.verseStrongData = vRes;
+                            st.strongCode = vRes.matchedCodes[0];
+                            if (vRes.matchedMorphs && vRes.matchedMorphs.length) st.morphCode = vRes.matchedMorphs[0];
+                            st.topWordCodes = [];
+                            matchedInCurrentVerse = true;
+                        }
+                    }
+                    if (!matchedInCurrentVerse) {
+                        st.verseStrongData = null;
+                        const topRes = await findTopStrongCodesForWord(st.word, 8, st.taggedBibleId, st.lexId);
+                        st.topWordCodes = (topRes && topRes.topCodes) || [];
+                        if (!st.strongCode && st.topWordCodes.length) {
+                            st.strongCode = st.topWordCodes[0][0];
+                        }
+                    }
+                })());
+            }
+
+            if (st.word && st.word.length >= 2) {
+                tasks.push(
+                    querySpanishConcordance({
+                        query: st.word,
+                        version: st.bibleVer,
+                        scope: st.scope === 'BOOK' && !bookId ? 'ALL' : st.scope,
+                        bookId,
+                        wholeWord: true
+                    }).then(res => {
+                        st.concData = res;
+                    }).catch(err => {
+                        st.concData = { ok: false, error: err?.message || 'Error consultando Biblias locales.' };
+                    })
+                );
+            } else {
+                st.concData = null;
+            }
+        }
+
+        await Promise.all(tasks);
+        st.loading = false;
+        paintInlineStudioWidget(studioId);
+    }
+
+    function paintInlineStudioWidget(studioId) {
+        const container = document.getElementById(`ebi-inline-conc-${studioId}`);
+        if (!container) return;
+        const st = getStudioState(studioId);
+        const test = st.testament || 'NT';
+        const lkStrongUrl = st.word
+            ? ((test === 'AT' ? 'https://logosklogos.com/strong_hebrew?search=' : 'https://logosklogos.com/strongcodes?search=') + encodeURIComponent(st.word))
+            : 'https://logosklogos.com/strongcodes';
+        const lkInterUrl = (st.abbrev && st.chapter)
+            ? `https://logosklogos.com/interlinears/${test}/${encodeURIComponent(st.abbrev)}/${st.chapter}`
+            : '';
+
+        const taggedList = getTaggedBibleCatalog();
+        const lexList = getLexiconCatalog();
+        const activeTaggedEntry = taggedList.find(x => x.id === st.taggedBibleId) || taggedList[0];
+        if (activeTaggedEntry) st.taggedBibleId = activeTaggedEntry.id;
+        const activeLexEntry = lexList.find(x => x.id === st.lexId) || lexList[0];
+        if (activeLexEntry) st.lexId = activeLexEntry.id;
+
+        const bStore = taggedBibleCache.get(st.taggedBibleId) || null;
+        const hasMorph = bStore ? bStore.hasMorph : Boolean(activeTaggedEntry && activeTaggedEntry.hasMorph);
+
+        const verseRenderOpts = {
+            showMorph: st.showMorph && hasMorph,
+            onStrongClick: (c) => `EBIConcordance.selectInlineStrong('${studioId}','${escHtml(c)}')`,
+            onMorphClick: (m) => `EBIConcordance.selectInlineMorph('${studioId}','${escHtml(m)}')`
+        };
+
+        const defCardOpts = {
+            compact: true,
+            lexId: st.lexId,
+            subDict: st.subDict,
+            bibleId: st.taggedBibleId,
+            onSubDictChange: (sd) => `EBIConcordance.changeInlineSubDict('${studioId}','${escHtml(sd)}')`
+        };
+
+        let bodyHtml = '';
+        if (st.loading) {
+            bodyHtml = `<div style="font-size:0.78rem;opacity:0.85;padding:8px 0;">⏳ Consultando ${escHtml(activeTaggedEntry ? activeTaggedEntry.shortTitle : st.taggedBibleId)} y ${escHtml(activeLexEntry ? activeLexEntry.shortTitle : st.lexId)}…</div>`;
+        } else {
+            if (st.strongError) {
+                bodyHtml += `<div class="ebi-inl-subcard" style="border-left:3px solid #d97706;font-size:0.78rem;color:#b45309;">⚠️ ${escHtml(st.strongError)}</div>`;
+            }
+
+            // Bloque A1: Strong + Morfología en el versículo activo
+            if (st.verseStrongData && st.verseStrongData.foundVerse && st.verseStrongData.vObj) {
+                const vObj = st.verseStrongData.vObj;
+                const vTaggedHtml = renderTaggedVerseHtml(vObj, st.strongCode, st.morphCode, verseRenderOpts);
+                const morphCardHtml = st.morphCode ? renderInlineMorphCard(st.morphCode, {
+                    onClose: `EBIConcordance.selectInlineMorph('${studioId}','')`
+                }) : '';
+                const defHtml = st.strongCode ? renderStrongDefinitionCard(st.strongCode, defCardOpts) : '';
+                const codeOccs = (st.strongCode && bStore) ? (bStore.byCodeIndex.get(st.strongCode) || []) : [];
+
+                bodyHtml += `
+                    <div class="ebi-inl-subcard">
+                        <div class="ebi-inl-subhead">
+                            <strong>🏛️ ${escHtml(vObj.bookDisplay)} ${vObj.chapter}:${vObj.verse} (${escHtml(activeTaggedEntry ? activeTaggedEntry.shortTitle : st.taggedBibleId)})</strong>
+                            ${st.strongCode ? `<button type="button" class="st-link-btn" onclick="EBIConcordance.openStrongCode('${escHtml(st.strongCode)}')" title="Abrir vista completa de este código Strong">↗ Completo</button>` : ''}
+                        </div>
+                        <div class="ebi-str-verse-box">${vTaggedHtml}</div>
+                        ${morphCardHtml}
+                        ${defHtml}
+                        ${codeOccs.length ? `
+                            <details class="ebi-inl-details" style="margin-top:6px;">
+                                <summary>📜 Ver ${codeOccs.length} apariciones de <strong>${escHtml(st.strongCode)}</strong> en ${escHtml(activeTaggedEntry ? activeTaggedEntry.shortTitle : st.taggedBibleId)}</summary>
+                                <div class="ebi-inl-occ-list">
+                                    ${codeOccs.slice(0, st.visibleStrongOcc).map(vo => `
+                                        <div class="ebi-inl-occ-item">
+                                            <strong>${escHtml(vo.bookDisplay)} ${vo.chapter}:${vo.verse}:</strong>
+                                            <span>${renderTaggedVerseHtml(vo, st.strongCode, st.morphCode, verseRenderOpts)}</span>
+                                        </div>
+                                    `).join('')}
+                                    ${codeOccs.length > st.visibleStrongOcc ? `<button type="button" class="st-link-btn" style="margin-top:4px;" onclick="EBIConcordance.moreInlineStrongResults('${studioId}')">Ver más (${codeOccs.length - st.visibleStrongOcc} restantes)…</button>` : ''}
+                                </div>
+                            </details>
+                        ` : ''}
+                    </div>
+                `;
+            } else if (st.strongCode || (st.topWordCodes && st.topWordCodes.length)) {
+                const pillsHtml = (st.topWordCodes && st.topWordCodes.length) ? `
+                    <div class="ebi-inl-scope-row" style="margin-bottom:6px;">
+                        ${st.topWordCodes.map(([c, cnt]) => {
+                            const { entry: d } = getLexiconEntryWithFallback(st.lexId, c);
+                            return `<button type="button" class="ebi-inl-pill ${c === st.strongCode ? 'active' : ''}" onclick="EBIConcordance.selectInlineStrong('${studioId}','${c}')">${c}${d && d.lemma ? ` (${escHtml(d.lemma)})` : ''} · ${cnt}×</button>`;
+                        }).join('')}
+                    </div>
+                ` : '';
+                const morphCardHtml = st.morphCode ? renderInlineMorphCard(st.morphCode, {
+                    onClose: `EBIConcordance.selectInlineMorph('${studioId}','')`
+                }) : '';
+                const defHtml = st.strongCode ? renderStrongDefinitionCard(st.strongCode, defCardOpts) : '';
+                const codeOccs = (st.strongCode && bStore) ? (bStore.byCodeIndex.get(st.strongCode) || []) : [];
+
+                bodyHtml += `
+                    <div class="ebi-inl-subcard">
+                        <div class="ebi-inl-subhead">
+                            <strong>🏛️ Léxico Strong ${st.strongCode ? escHtml(st.strongCode) : ''}</strong>
+                            ${st.strongCode ? `<button type="button" class="st-link-btn" onclick="EBIConcordance.openStrongCode('${escHtml(st.strongCode)}')" title="Abrir vista completa en Búsqueda Gramatical">↗ Vista completa</button>` : ''}
+                        </div>
+                        ${pillsHtml}
+                        ${morphCardHtml}
+                        ${defHtml}
+                        ${codeOccs.length ? `
+                            <div class="ebi-inl-occ-list" style="margin-top:6px;">
+                                ${codeOccs.slice(0, st.visibleStrongOcc).map(vo => `
+                                    <div class="ebi-inl-occ-item">
+                                        <strong>${escHtml(vo.bookDisplay)} ${vo.chapter}:${vo.verse}:</strong>
+                                        <span>${renderTaggedVerseHtml(vo, st.strongCode, st.morphCode, verseRenderOpts)}</span>
+                                    </div>
+                                `).join('')}
+                                ${codeOccs.length > st.visibleStrongOcc ? `<button type="button" class="st-link-btn" style="margin-top:4px;" onclick="EBIConcordance.moreInlineStrongResults('${studioId}')">Ver más (${codeOccs.length - st.visibleStrongOcc} restantes)…</button>` : ''}
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }
+
+            // Bloque B: Concordancia Bíblica Local en Español (dinámica)
+            if (st.concData) {
+                if (!st.concData.ok) {
+                    bodyHtml += `<div style="font-size:0.77rem;color:#d97706;margin-top:6px;">⚠️ ${escHtml(st.concData.error)}</div>`;
+                } else {
+                    const res = st.concData.results;
+                    const slice = res.slice(0, st.visibleOcc);
+                    const versions = getPlainVersionsList();
+                    bodyHtml += `
+                        <div class="ebi-inl-subcard" style="margin-top:8px;">
+                            <div class="ebi-inl-subhead">
+                                <strong>📖 «${escHtml(st.concData.query)}»</strong>
+                                <div style="display:inline-flex;align-items:center;gap:5px;">
+                                    <select style="font-size:0.72rem;padding:1px 4px;border-radius:5px;border:1px solid #cbd5e1;" onchange="EBIConcordance.changeInlineVersion('${studioId}', this.value)">
+                                        ${versions.map(v => `<option value="${escHtml(v)}" ${st.bibleVer === v ? 'selected' : ''}>${escHtml(v)}</option>`).join('')}
+                                    </select>
+                                    <span class="ebi-conc-badge accent">${st.concData.totalOccurrences}× (${res.length} v.)</span>
+                                    <button type="button" class="st-link-btn" onclick="EBIConcordance.searchWord('${escHtml(st.concData.query)}', '${escHtml(st.bibleVer)}')" title="Abrir concordancia completa en pantalla grande">↗</button>
+                                </div>
+                            </div>
+                            <div class="ebi-inl-scope-row">
+                                ${[
+                                    { id: 'BOOK', lbl: st.bookName ? `Libro (${st.bookName})` : 'Libro' },
+                                    { id: 'NT', lbl: 'NT' },
+                                    { id: 'AT', lbl: 'AT' },
+                                    { id: 'ALL', lbl: 'Toda la Biblia' }
+                                ].map(sc => `<button type="button" class="ebi-inl-pill ${st.scope === sc.id ? 'active' : ''}" onclick="EBIConcordance.changeInlineScope('${studioId}', '${sc.id}')">${escHtml(sc.lbl)}</button>`).join('')}
+                            </div>
+                            ${slice.length === 0
+                                ? `<div style="font-size:0.77rem;opacity:0.78;padding:6px 0;">Sin apariciones en este alcance. Prueba <strong>Toda la Biblia</strong>.</div>`
+                                : `<div class="ebi-inl-occ-list">
+                                    ${slice.map(item => `
+                                        <div class="ebi-inl-occ-item">
+                                            <strong>${escHtml(item.entry.bookDisplay)} ${item.entry.chapter}:${item.entry.verse}:</strong>
+                                            <span>${highlightNormalized(item.entry.text, st.concData.query, true)}</span>
+                                        </div>
+                                    `).join('')}
+                                    ${res.length > slice.length ? `<button type="button" class="st-link-btn" style="margin-top:4px;" onclick="EBIConcordance.moreInlineResults('${studioId}')">Ver más (${res.length - slice.length} restantes)…</button>` : ''}
+                                </div>`
+                            }
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        container.innerHTML = `
+            <div class="st-side-box highlight ebi-inline-conc-box">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                    <strong style="font-size:0.83rem;">📖 Concordancia, Strong &amp; Morfología</strong>
+                    <div style="display:inline-flex;gap:6px;align-items:center;">
+                        ${st.word ? `<a class="st-link-btn" href="${lkStrongUrl}" target="_blank" rel="noopener noreferrer" title="Abrir también en LogosKlogos externo">🔗 LogosKlogos</a>` : ''}
+                        ${lkInterUrl ? `<a class="st-link-btn" href="${lkInterUrl}" target="_blank" rel="noopener noreferrer" title="Ver capítulo en Interlineal externo">📖 Interlineal</a>` : ''}
+                    </div>
+                </div>
+                <div class="ebi-inl-selectors-row">
+                    <select class="ebi-inl-mini-sel" title="Biblia con Strong / Interlineal" onchange="EBIConcordance.changeInlineTaggedBible('${studioId}', this.value)">
+                        ${taggedList.map(b => `<option value="${escHtml(b.id)}" ${st.taggedBibleId === b.id ? 'selected' : ''}>${escHtml(b.shortTitle)}</option>`).join('')}
+                    </select>
+                    <select class="ebi-inl-mini-sel" title="Diccionario Léxico" onchange="EBIConcordance.changeInlineLexicon('${studioId}', this.value)">
+                        ${lexList.map(l => `<option value="${escHtml(l.id)}" ${st.lexId === l.id ? 'selected' : ''}>${escHtml(l.shortTitle)}</option>`).join('')}
+                    </select>
+                    ${hasMorph ? `<label class="ebi-inl-morph-chk" title="Mostrar u ocultar etiquetas morfológicas"><input type="checkbox" ${st.showMorph ? 'checked' : ''} onchange="EBIConcordance.toggleInlineMorph('${studioId}', this.checked)" /><span>Morf.</span></label>` : ''}
+                </div>
+                <div style="display:flex;gap:5px;align-items:center;">
+                    <input type="text" id="ebi-inl-inp-${studioId}" class="st-input" style="font-size:0.8rem;padding:5px 8px;flex:1;"
+                        value="${escHtml(st.mode === 'strong' ? st.strongCode : (st.word || st.strongCode))}"
+                        placeholder="Palabra en español o Strong (G4655, H5315)…"
+                        onkeydown="if(event.key==='Enter'){ event.preventDefault(); EBIConcordance.searchFromInlineInput('${studioId}'); }" />
+                    <button type="button" class="st-btn primary st-xs" onclick="EBIConcordance.searchFromInlineInput('${studioId}')">Buscar</button>
+                </div>
+                ${bodyHtml || `<div style="font-size:0.76rem;opacity:0.78;margin-top:6px;">Haz <strong>clic derecho</strong> sobre cualquier palabra del pasaje → <em>Concordancia &amp; Strong aquí</em>, o escribe arriba una palabra o código Strong (<code>G4655</code>, <code>H5315</code>).</div>`}
+            </div>
+        `;
+    }
+
+    function lookupInStudio(studioId, opts) {
+        const st = getStudioState(studioId);
+        st.strongCode = '';
+        st.morphCode = '';
+        st.verseStrongData = null;
+        st.topWordCodes = [];
+        st.strongError = '';
+        runInlineStudioLookup(studioId, Object.assign({ mode: 'verse-word' }, opts));
+    }
+
+    function searchFromInlineInput(studioId) {
+        const inp = document.getElementById(`ebi-inl-inp-${studioId}`);
+        if (!inp) return;
+        const val = inp.value.trim();
+        if (!val) return;
+        const code = normalizeStrongCode(val);
+        const st = getStudioState(studioId);
+        st.strongError = '';
+        st.morphCode = '';
+        if (code) {
+            st.strongCode = code;
+            st.word = '';
+            st.verseStrongData = null;
+            st.concData = null;
+            st.topWordCodes = [];
+            runInlineStudioLookup(studioId, { mode: 'strong', strongCode: code, word: '' });
+        } else {
+            st.strongCode = '';
+            st.verseStrongData = null;
+            st.topWordCodes = [];
+            runInlineStudioLookup(studioId, { mode: 'word', word: val, strongCode: '' });
+        }
+    }
+
+    function selectInlineStrong(studioId, code) {
+        const st = getStudioState(studioId);
+        st.strongCode = normalizeStrongCode(code);
+        st.visibleStrongOcc = 15;
+        paintInlineStudioWidget(studioId);
+    }
+
+    function selectInlineMorph(studioId, morphCode) {
+        const st = getStudioState(studioId);
+        st.morphCode = String(morphCode || '').trim();
+        ensureMorphDictLoaded().then(() => paintInlineStudioWidget(studioId));
+    }
+
+    function changeInlineTaggedBible(studioId, newTaggedId) {
+        const st = getStudioState(studioId);
+        st.taggedBibleId = newTaggedId;
+        st.morphCode = '';
+        if (st.mode !== 'idle') {
+            runInlineStudioLookup(studioId, { taggedBibleId: newTaggedId });
+        } else {
+            paintInlineStudioWidget(studioId);
+        }
+    }
+
+    function changeInlineLexicon(studioId, newLexId) {
+        const st = getStudioState(studioId);
+        st.lexId = newLexId;
+        st.subDict = 'ALL';
+        ensureLexiconLoaded(newLexId).then(() => paintInlineStudioWidget(studioId));
+    }
+
+    function changeInlineSubDict(studioId, subDict) {
+        const st = getStudioState(studioId);
+        st.subDict = subDict || 'ALL';
+        paintInlineStudioWidget(studioId);
+    }
+
+    function toggleInlineMorph(studioId, checked) {
+        const st = getStudioState(studioId);
+        st.showMorph = Boolean(checked);
+        paintInlineStudioWidget(studioId);
+    }
+
+    function changeInlineScope(studioId, newScope) {
+        runInlineStudioLookup(studioId, { scope: newScope });
+    }
+
+    function changeInlineVersion(studioId, newVer) {
+        const st = getStudioState(studioId);
+        st._userPickedVer = true;
+        runInlineStudioLookup(studioId, { bibleVer: newVer });
+    }
+
+    function moreInlineResults(studioId) {
+        const st = getStudioState(studioId);
+        st.visibleOcc += 20;
+        paintInlineStudioWidget(studioId);
+    }
+
+    function moreInlineStrongResults(studioId) {
+        const st = getStudioState(studioId);
+        st.visibleStrongOcc += 20;
+        paintInlineStudioWidget(studioId);
+    }
+
+    // =========================================================================
+    // 4. PESTAÑAS COMPLETAS EN 🔍 BÚSQUEDA GRAMATICAL (#herramientaGramatical)
+    // =========================================================================
+    const concState = {
+        version: 'LBLA',
+        scope: 'ALL',
+        bookId: '',
+        bookFilterPill: '',
+        query: '',
+        wholeWord: true,
+        results: [],
+        bookCounts: [],
+        totalOccurrences: 0,
+        pageSize: 50,
+        visibleCount: 50,
+        searching: false,
+        initialized: false
+    };
+
+    async function runFullConcordanceSearch() {
+        const statusEl = document.getElementById('ebiConcStatus');
+        const resultsEl = document.getElementById('ebiConcResults');
+        const distEl = document.getElementById('ebiConcBookDist');
+        const q = (concState.query || '').trim();
+
+        if (!q || q.length < 2) {
+            if (statusEl) statusEl.innerHTML = 'Escribe al menos <strong>2 letras</strong> (ej. <em>gracia</em>, <em>fe</em>, <em>alma</em>, <em>en Cristo</em>) y pulsa <strong>Buscar</strong>.';
+            if (distEl) distEl.innerHTML = '';
+            if (resultsEl) resultsEl.innerHTML = '';
+            return;
+        }
+
+        concState.searching = true;
+        concState.bookFilterPill = '';
+        concState.visibleCount = concState.pageSize;
+        if (statusEl) statusEl.innerHTML = `⏳ Buscando «<strong>${escHtml(q)}</strong>» en <strong>${escHtml(concState.version)}</strong>…`;
+        if (resultsEl) resultsEl.innerHTML = '';
+        if (distEl) distEl.innerHTML = '';
+
+        const res = await querySpanishConcordance({
+            query: q,
+            version: concState.version,
+            scope: concState.scope,
+            bookId: concState.bookId,
+            wholeWord: concState.wholeWord
+        });
+        concState.searching = false;
+
+        if (!res.ok) {
+            if (statusEl) statusEl.innerHTML = `⚠️ ${escHtml(res.error)}`;
+            return;
+        }
+        concState.results = res.results;
+        concState.bookCounts = res.bookCounts;
+        concState.totalOccurrences = res.totalOccurrences;
+        renderFullConcordanceResults();
+    }
+
+    function renderFullConcordanceResults() {
+        const statusEl = document.getElementById('ebiConcStatus');
+        const distEl = document.getElementById('ebiConcBookDist');
+        const resultsEl = document.getElementById('ebiConcResults');
+        if (!statusEl || !resultsEl) return;
+
+        const allMatches = concState.results;
+        const filtered = concState.bookFilterPill
+            ? allMatches.filter(m => m.entry.bookId === concState.bookFilterPill)
+            : allMatches;
+
+        const scopeLabel = concState.scope === 'AT' ? 'Antiguo Testamento'
+            : (concState.scope === 'NT' ? 'Nuevo Testamento'
+                : (concState.scope === 'BOOK' && concState.bookId
+                    ? ((getBookCatalog().find(b => b.id === concState.bookId) || {}).display || concState.bookId)
+                    : 'Toda la Biblia'));
+
+        if (allMatches.length === 0) {
+            statusEl.innerHTML = `Sin resultados para «<strong>${escHtml(concState.query)}</strong>» en <strong>${escHtml(concState.version)}</strong> (${escHtml(scopeLabel)}). ${concState.wholeWord ? 'Prueba desactivar <em>Palabra exacta</em> para buscar por raíz.' : ''}`;
+            if (distEl) distEl.innerHTML = '';
+            resultsEl.innerHTML = '';
+            return;
+        }
+
+        statusEl.innerHTML = `✅ <strong>${concState.totalOccurrences.toLocaleString()}</strong> apariciones en <strong>${allMatches.length.toLocaleString()}</strong> versículos (<strong>${concState.bookCounts.length}</strong> ${concState.bookCounts.length === 1 ? 'libro' : 'libros'}) · Versión <strong>${escHtml(concState.version)}</strong> · Alcance: <strong>${escHtml(scopeLabel)}</strong>`;
+
+        if (distEl) {
+            if (concState.bookCounts.length > 1) {
+                const pills = [
+                    `<button type="button" class="ebi-conc-book-pill ${!concState.bookFilterPill ? 'active' : ''}" data-conc-book="">Todos (${allMatches.length})</button>`
+                ].concat(
+                    concState.bookCounts.slice(0, 28).map(bc =>
+                        `<button type="button" class="ebi-conc-book-pill ${concState.bookFilterPill === bc.bookId ? 'active' : ''}" data-conc-book="${escHtml(bc.bookId)}">${escHtml(bc.display)} <span>${bc.occ}</span></button>`
+                    )
+                );
+                distEl.innerHTML = `<div class="ebi-conc-dist-label">📚 Distribución por libro (clic para aislar):</div><div class="ebi-conc-dist-pills">${pills.join('')}</div>`;
+            } else {
+                distEl.innerHTML = '';
+            }
+        }
+
+        const slice = filtered.slice(0, concState.visibleCount);
+        const cardsHtml = slice.map((item, idx) => {
+            const e = item.entry;
+            const refFull = `${e.bookDisplay} ${e.chapter}:${e.verse}`;
+            const hlText = highlightNormalized(e.text, concState.query, concState.wholeWord);
+            const lkUrl = `https://logosklogos.com/interlinears/${e.testament}/${encodeURIComponent(e.abbrev)}/${e.chapter}`;
+
+            return `
+                <div class="ebi-conc-card" data-res-idx="${idx}">
+                    <div class="ebi-conc-card-head">
+                        <div class="ebi-conc-ref-wrap">
+                            <strong class="ebi-conc-ref">${escHtml(refFull)}</strong>
+                            <span class="ebi-conc-badge">${escHtml(concState.version)}</span>
+                            <span class="ebi-conc-badge muted">${escHtml(e.testament)}</span>
+                            ${item.occ > 1 ? `<span class="ebi-conc-badge accent">${item.occ}×</span>` : ''}
+                        </div>
+                        <div class="ebi-conc-card-actions">
+                            <button type="button" class="ebi-conc-mini-btn" data-conc-strong-verse="${idx}" title="Ver códigos Strong y original griego/hebreo de este versículo">🏛️ Strong del verso</button>
+                            <button type="button" class="ebi-conc-mini-btn" data-conc-copy="${idx}" title="Copiar cita y texto">📋 Copiar</button>
+                            <select class="ebi-conc-send-sel" data-conc-send="${idx}" aria-label="Enviar versículo a un módulo">
+                                <option value="">↗ Enviar a…</option>
+                                <option value="mesa-morfologia">1. Morfología (9 Colores)</option>
+                                <option value="mesa-markup">2. Estudio Markup (7 Lentes)</option>
+                                <option value="mesa-herramientas">3. Fraseo DIALS</option>
+                                <option value="mesa-arcing">4. Arqueo / Arcing</option>
+                                <option value="mesa-diagramming">5. Diagramming</option>
+                                <option value="mesa-pizarra">Pizarra Libre</option>
+                                <option value="mesa-ai">7. Asistente IA</option>
+                            </select>
+                            <a class="ebi-conc-mini-btn" href="${lkUrl}" target="_blank" rel="noopener noreferrer" title="Abrir capítulo en LogosKlogos (Interlineal externo opcional)">🔗 Interlineal</a>
+                        </div>
+                    </div>
+                    <div class="ebi-conc-verse-text">${hlText}</div>
+                </div>
+            `;
+        }).join('');
+
+        const remaining = filtered.length - slice.length;
+        const moreBtn = remaining > 0
+            ? `<div style="text-align:center;margin-top:14px;"><button type="button" id="ebiConcLoadMoreBtn" class="ebi-conc-btn primary">Mostrar más resultados (${Math.min(remaining, concState.pageSize)} de ${remaining} restantes)</button></div>`
+            : '';
+
+        resultsEl.innerHTML = cardsHtml + moreBtn;
+        resultsEl._currentSlice = slice;
+    }
+
+    function sendConcordanceVerse(entry, targetTab, verOverride) {
+        if (!entry || !targetTab) return;
+        const ver = verOverride || concState.version || 'LBLA';
+        const refFull = `${entry.bookDisplay} ${entry.chapter}:${entry.verse} (${ver})`;
+        const rawText = `${entry.verse} ${entry.text}`;
+        const payload = {
+            ref: refFull,
+            rawText,
+            bibleMeta: {
+                bookName: entry.bookDisplay,
+                testament: entry.testament,
+                abbrev: entry.abbrev,
+                chapter: entry.chapter,
+                vStart: entry.verse,
+                vEnd: entry.verse,
+                version: ver
+            }
+        };
+        if (window.EBIWorkspaceBridge && typeof window.EBIWorkspaceBridge.sendPassage === 'function') {
+            window.EBIWorkspaceBridge.sendPassage(targetTab, payload);
+        }
+    }
+
+    // --- Pestaña 3: Strong Local (H#### / G#### + RV1909 + Diccionario) ---
+    const strongTabState = {
+        query: '',
+        activeCode: '',
+        activeMorph: '',
+        taggedBibleId: '',
+        lexId: '',
+        subDict: 'ALL',
+        showMorph: true,
+        results: [],
+        visibleCount: 40
+    };
+
+    function getActiveStrongTabConfig() {
+        if (!strongTabState.taggedBibleId) strongTabState.taggedBibleId = getDefaultTaggedBibleId();
+        if (!strongTabState.lexId) strongTabState.lexId = getDefaultLexiconId();
+        return strongTabState;
+    }
+
+    function updateStrongTabMorphToggleVisibility() {
+        const cfg = getActiveStrongTabConfig();
+        const wrap = document.getElementById('ebiStrMorphToggleWrap');
+        const chk = document.getElementById('ebiStrShowMorph');
+        const bStore = taggedBibleCache.get(cfg.taggedBibleId);
+        const entry = getTaggedBibleCatalog().find(x => x.id === cfg.taggedBibleId);
+        const hasMorph = bStore ? bStore.hasMorph : Boolean(entry && entry.hasMorph);
+        if (wrap) wrap.style.display = hasMorph ? 'inline-flex' : 'none';
+        if (chk) chk.checked = Boolean(cfg.showMorph);
+    }
+
+    function selectStrongTabMorph(morphCode) {
+        const cfg = getActiveStrongTabConfig();
+        cfg.activeMorph = String(morphCode || '').trim();
+        const box = document.getElementById('ebiStrMorphBox');
+        if (!cfg.activeMorph) {
+            if (box) box.innerHTML = '';
+            renderFullStrongResults();
+            return;
+        }
+        ensureMorphDictLoaded().then(() => {
+            if (box) {
+                box.innerHTML = renderInlineMorphCard(cfg.activeMorph, {
+                    onClose: `EBIConcordance.selectStrongTabMorph('')`
+                });
+            }
+            renderFullStrongResults();
+        });
+    }
+
+    function changeStrongTabSubDict(subDict) {
+        const cfg = getActiveStrongTabConfig();
+        cfg.subDict = subDict || 'ALL';
+        const defBox = document.getElementById('ebiStrDefBox');
+        if (defBox && cfg.activeCode) {
+            const pillsEl = defBox.querySelector('.ebi-str-pills-wrap');
+            const pillsHtml = pillsEl ? pillsEl.outerHTML : '';
+            defBox.innerHTML = pillsHtml + renderStrongDefinitionCard(cfg.activeCode, {
+                compact: false,
+                lexId: cfg.lexId,
+                subDict: cfg.subDict,
+                bibleId: cfg.taggedBibleId,
+                onSubDictChange: (sd) => `EBIConcordance.changeStrongTabSubDict('${escHtml(sd)}')`
+            });
+        }
+    }
+
+    async function runFullStrongSearch(rawQuery, focusCode) {
+        const cfg = getActiveStrongTabConfig();
+        const statusEl = document.getElementById('ebiStrStatus');
+        const defBox = document.getElementById('ebiStrDefBox');
+        const morphBox = document.getElementById('ebiStrMorphBox');
+        const resultsEl = document.getElementById('ebiStrResults');
+        const q = String(rawQuery !== undefined ? rawQuery : cfg.query).trim();
+        cfg.query = q;
+        cfg.activeMorph = '';
+        if (morphBox) morphBox.innerHTML = '';
+
+        if (!q) {
+            if (statusEl) statusEl.innerHTML = 'Escribe un código Strong (ej. <code>G4655</code>, <code>H5315</code>, <code>G3056</code>, <code>H776</code>) o una palabra en español (ej. <em>alma</em>, <em>tinieblas</em>, <em>gracia</em>).';
+            if (defBox) defBox.innerHTML = '';
+            if (resultsEl) resultsEl.innerHTML = '';
+            return;
+        }
+
+        const bibleEntry = getTaggedBibleCatalog().find(x => x.id === cfg.taggedBibleId);
+        const lexEntry = getLexiconCatalog().find(x => x.id === cfg.lexId);
+        if (statusEl) {
+            statusEl.innerHTML = `⏳ Consultando <strong>${escHtml(bibleEntry ? bibleEntry.shortTitle : cfg.taggedBibleId)}</strong> + <strong>${escHtml(lexEntry ? lexEntry.shortTitle : cfg.lexId)}</strong>…`;
+        }
+
+        const res = await ensureStrongResources(cfg.taggedBibleId, cfg.lexId);
+        if (!res.ok || !res.bibleStore) {
+            if (statusEl) statusEl.innerHTML = `⚠️ ${escHtml(res.error || 'No se pudo cargar la Biblia seleccionada.')}`;
+            return;
+        }
+
+        const bStore = res.bibleStore;
+        updateStrongTabMorphToggleVisibility();
+        cfg.visibleCount = 40;
+
+        const defOpts = {
+            compact: false,
+            lexId: cfg.lexId,
+            subDict: cfg.subDict,
+            bibleId: cfg.taggedBibleId,
+            onSubDictChange: (sd) => `EBIConcordance.changeStrongTabSubDict('${escHtml(sd)}')`
+        };
+
+        const code = normalizeStrongCode(q);
+        if (code) {
+            cfg.activeCode = code;
+            const list = bStore.byCodeIndex.get(code) || [];
+            cfg.results = list;
+            if (defBox) defBox.innerHTML = renderStrongDefinitionCard(code, defOpts);
+            if (statusEl) statusEl.innerHTML = `✅ Código <strong>${escHtml(code)}</strong> encontrado en <strong>${list.length.toLocaleString()}</strong> versículos (${escHtml(bStore.shortTitle)}).`;
+            renderFullStrongResults();
+            return;
+        }
+
+        const qNorm = normSearch(q);
+        let re;
+        try { re = new RegExp(`(?<![a-z0-9_])${escapeRegex(qNorm)}(?![a-z0-9_])`, 'g'); } catch (e) { re = null; }
+        const matchedVerses = [];
+        const codeFreq = new Map();
+
+        for (let i = 0; i < bStore.versesList.length; i++) {
+            const v = bStore.versesList[i];
+            if (!v.normClean.includes(qNorm)) continue;
+            if (re) { re.lastIndex = 0; if (!re.test(v.normClean)) continue; }
+            matchedVerses.push(v);
+
+            for (let j = 0; j < v.tokens.length; j++) {
+                const tok = v.tokens[j];
+                if (!tok.strongs.length) continue;
+                const sn = normSearch((tok.text || '') + ' ' + (tok.orig || ''));
+                const hit = re ? (re.lastIndex = 0, re.test(sn)) : sn.includes(qNorm);
+                if (hit) {
+                    for (let k = 0; k < tok.strongs.length; k++) {
+                        const c = tok.strongs[k];
+                        codeFreq.set(c, (codeFreq.get(c) || 0) + 1);
+                    }
+                }
+            }
+        }
+
+        const topCodes = Array.from(codeFreq.entries()).sort((a, b) => b[1] - a[1]).slice(0, 12);
+        const chosenCode = focusCode ? normalizeStrongCode(focusCode) : (topCodes[0] ? topCodes[0][0] : '');
+        cfg.activeCode = chosenCode;
+        cfg.results = matchedVerses;
+
+        if (defBox) {
+            const pillsHtml = topCodes.length ? `
+                <div class="ebi-str-pills-wrap" style="margin-bottom:10px;">
+                    <div class="ebi-conc-dist-label">🏛️ Códigos Strong asociados a «${escHtml(q)}» en ${escHtml(bStore.shortTitle)} (clic para inspeccionar):</div>
+                    <div class="ebi-conc-dist-pills">
+                        ${topCodes.map(([c, cnt]) => {
+                            const { entry: d } = getLexiconEntryWithFallback(cfg.lexId, c);
+                            return `<button type="button" class="ebi-conc-book-pill ${c === chosenCode ? 'active' : ''}" data-str-pick="${c}">${c}${d && d.lemma ? ` (${escHtml(d.lemma)})` : ''} <span>${cnt}×</span></button>`;
+                        }).join('')}
+                    </div>
+                </div>
+            ` : '';
+            defBox.innerHTML = pillsHtml + (chosenCode ? renderStrongDefinitionCard(chosenCode, defOpts) : '');
+        }
+
+        if (statusEl) {
+            statusEl.innerHTML = `✅ «<strong>${escHtml(q)}</strong>» aparece en <strong>${matchedVerses.length.toLocaleString()}</strong> versículos de ${escHtml(bStore.shortTitle)}.`;
+        }
+        renderFullStrongResults();
+    }
+
+    function renderFullStrongResults() {
+        const cfg = getActiveStrongTabConfig();
+        const resultsEl = document.getElementById('ebiStrResults');
+        if (!resultsEl) return;
+        const list = cfg.results;
+        if (!list.length) {
+            resultsEl.innerHTML = '<div class="ebi-conc-empty">No se encontraron versículos con ese criterio.</div>';
+            return;
+        }
+        const bStore = taggedBibleCache.get(cfg.taggedBibleId);
+        const bLabel = bStore ? bStore.shortTitle : cfg.taggedBibleId;
+        const slice = list.slice(0, cfg.visibleCount);
+        resultsEl._currentSlice = slice;
+
+        const renderOpts = {
+            showMorph: cfg.showMorph && Boolean(bStore && bStore.hasMorph),
+            onStrongClick: (c) => `EBIConcordance.openStrongCode('${escHtml(c)}')`,
+            onMorphClick: (m) => `EBIConcordance.selectStrongTabMorph('${escHtml(m)}')`
+        };
+
+        const cards = slice.map((v, idx) => {
+            const refFull = `${v.bookDisplay} ${v.chapter}:${v.verse}`;
+            const taggedHtml = renderTaggedVerseHtml(v, cfg.activeCode, cfg.activeMorph, renderOpts);
+            const lkUrl = v.abbrev ? `https://logosklogos.com/interlinears/${v.testament}/${encodeURIComponent(v.abbrev)}/${v.chapter}` : '';
+            return `
+                <div class="ebi-conc-card">
+                    <div class="ebi-conc-card-head">
+                        <div class="ebi-conc-ref-wrap">
+                            <strong class="ebi-conc-ref">${escHtml(refFull)}</strong>
+                            <span class="ebi-conc-badge">${escHtml(bLabel)}</span>
+                            <span class="ebi-conc-badge muted">${escHtml(v.testament)}</span>
+                        </div>
+                        <div class="ebi-conc-card-actions">
+                            <button type="button" class="ebi-conc-mini-btn" data-str-copy="${idx}">📋 Copiar</button>
+                            <select class="ebi-conc-send-sel" data-str-send="${idx}" aria-label="Enviar versículo a un módulo">
+                                <option value="">↗ Enviar a…</option>
+                                <option value="mesa-morfologia">1. Morfología (9 Colores)</option>
+                                <option value="mesa-markup">2. Estudio Markup (7 Lentes)</option>
+                                <option value="mesa-herramientas">3. Fraseo DIALS</option>
+                                <option value="mesa-arcing">4. Arqueo / Arcing</option>
+                                <option value="mesa-diagramming">5. Diagramming</option>
+                                <option value="mesa-pizarra">Pizarra Libre</option>
+                                <option value="mesa-ai">7. Asistente IA</option>
+                            </select>
+                            ${lkUrl ? `<a class="ebi-conc-mini-btn" href="${lkUrl}" target="_blank" rel="noopener noreferrer" title="Abrir en LogosKlogos externo">🔗 Interlineal</a>` : ''}
+                        </div>
+                    </div>
+                    <div class="ebi-conc-verse-text">${taggedHtml}</div>
+                </div>
+            `;
+        }).join('');
+
+        const rem = list.length - slice.length;
+        const moreBtn = rem > 0
+            ? `<div style="text-align:center;margin-top:14px;"><button type="button" id="ebiStrLoadMoreBtn" class="ebi-conc-btn primary">Mostrar más versículos (${Math.min(rem, 40)} de ${rem} restantes)</button></div>`
+            : '';
+
+        resultsEl.innerHTML = cards + moreBtn;
+    }
+
+    // =========================================================================
+    // 5. DECODIFICADOR DE NOMENCLATURA MORFOLÓGICA (GRIEGO ROBINSON + HEBREO)
+    // =========================================================================
+    const GREEK_POS = {
+        N: { label: 'Sustantivo (Noun)', emoji: '🔴', ebi: 'Sustantivo' },
+        V: { label: 'Verbo (Verb)', emoji: '🟢', ebi: 'Verbo' },
+        A: { label: 'Adjetivo (Adjective)', emoji: '🩷', ebi: 'Adjetivo' },
+        T: { label: 'Artículo Definido (Article)', emoji: '🟠', ebi: 'Determinante / Artículo' },
+        P: { label: 'Pronombre Personal', emoji: '🟣', ebi: 'Pronombre' },
+        R: { label: 'Pronombre Relativo', emoji: '🟣', ebi: 'Pronombre Relativo' },
+        D: { label: 'Pronombre Demostrativo', emoji: '🟣', ebi: 'Pronombre / Determinante' },
+        I: { label: 'Pronombre Interrogativo', emoji: '🟣', ebi: 'Pronombre' },
+        X: { label: 'Pronombre Indefinido', emoji: '🟣', ebi: 'Pronombre' },
+        F: { label: 'Pronombre Reflexivo', emoji: '🟣', ebi: 'Pronombre' },
+        C: { label: 'Pronombre Recíproco', emoji: '🟣', ebi: 'Pronombre' },
+        S: { label: 'Pronombre Posesivo', emoji: '🟣', ebi: 'Pronombre' },
+        K: { label: 'Pronombre Correlativo', emoji: '🟣', ebi: 'Pronombre' },
+        Q: { label: 'Interrogativo / Correlativo', emoji: '🟣', ebi: 'Pronombre' },
+        PREP: { label: 'Preposición', emoji: '🟡', ebi: 'Preposición' },
+        CONJ: { label: 'Conjunción', emoji: '🩶', ebi: 'Adverbio / Conjunción' },
+        ADV: { label: 'Adverbio', emoji: '🩶', ebi: 'Adverbio' },
+        PRT: { label: 'Partícula', emoji: '🔮', ebi: 'Secundario / Partícula' },
+        INJ: { label: 'Interjección', emoji: '🔮', ebi: 'Secundario / Interjección' },
+        COND: { label: 'Partícula Condicional', emoji: '🩶', ebi: 'Conjunción' },
+        HEB: { label: 'Término Hebreo transliterado', emoji: '🔮', ebi: 'Secundario' },
+        ARAM: { label: 'Término Arameo transliterado', emoji: '🔮', ebi: 'Secundario' }
+    };
+
+    const GREEK_TENSE = {
+        P: ['Presente', 'Aspecto imperfectivo/continuo: acción en curso, habitual o repetida.'],
+        I: ['Imperfecto', 'Acción continua o repetida en tiempo pasado.'],
+        F: ['Futuro', 'Acción que ocurrirá o expectativa futura.'],
+        A: ['Aoristo', 'Aspecto perfectivo/puntual: contempla la acción como un todo completo sin enfatizar su duración.'],
+        X: ['Perfecto', 'Acción completada en el pasado cuyos efectos o estado permanecen en el presente.'],
+        Y: ['Pluscuamperfecto', 'Acción completada en el pasado con resultados en un punto pasado.'],
+        '2A': ['Segundo Aoristo', 'Mismo valor aspectual que el Aoristo (raíz irregular).'],
+        '2F': ['Segundo Futuro', 'Forma irregular de Futuro; mismo valor temporal.'],
+        '2X': ['Segundo Perfecto', 'Mismo valor que el Perfecto.'],
+        '2Y': ['Segundo Pluscuamperfecto', 'Mismo valor que el Pluscuamperfecto.']
+    };
+
+    const GREEK_VOICE = {
+        A: ['Activa', 'El sujeto realiza la acción del verbo.'],
+        M: ['Media', 'El sujeto participa con interés propio o reflexivo en la acción.'],
+        P: ['Pasiva', 'El sujeto recibe la acción (frecuentemente «pasivo divino»).'],
+        E: ['Media o Pasiva', 'Misma forma morfológica; el contexto define.'],
+        D: ['Deponente Media', 'Forma media con significado activo.'],
+        O: ['Deponente Pasiva', 'Forma pasiva con significado activo.'],
+        N: ['Deponente Media/Pasiva', 'Forma media/pasiva con significado activo.'],
+        Q: ['Impersonal Activa', 'Verbo impersonal (ej. δεῖ «es necesario»).']
+    };
+
+    const GREEK_MOOD = {
+        I: ['Indicativo', 'Modo de la realidad o afirmación factual (base de la doctrina).'],
+        S: ['Subjuntivo', 'Modo de la probabilidad, propósito (ἵνα) o condición eventual.'],
+        O: ['Optativo', 'Modo del deseo ferviente o posibilidad remota.'],
+        M: ['Imperativo', 'Modo del mandato, exhortación o súplica (Lente 4: Mandatos+).'],
+        N: ['Infinitivo', 'Verbo sustantivado sin persona ni número (Propósito / Resultado / Contenido).'],
+        P: ['Participio', 'Adjetivo verbal: indica manera, medio, causa, tiempo o atributo.']
+    };
+
+    const GREEK_CASE = {
+        N: ['Nominativo', 'Sujeto de la oración o predicado nominal.'],
+        G: ['Genitivo', 'Posesión, origen, descripción, agente o relación («de…» — 19 Genitivos en DIALS).'],
+        D: ['Dativo', 'Objeto indirecto, instrumento/medio («con/por»), esfera («en») o ventaja.'],
+        A: ['Acusativo', 'Objeto directo de la acción, dirección o medida.'],
+        V: ['Vocativo', 'Llamamiento o invocación directa («Señor», «hermanos»).']
+    };
+
+    const GREEK_NUM = { S: 'Singular', P: 'Plural' };
+    const GREEK_GEN = { M: 'Masculino', F: 'Femenino', N: 'Neutro' };
+    const GREEK_EXTRA = {
+        C: ['Comparativo', 'Grado comparativo (más… que).'],
+        S: ['Superlativo', 'Grado superlativo (el más…).'],
+        N: ['Negativa', 'Partícula o adverbio de negación (οὐ / μή).'],
+        I: ['Interrogativa', 'Introduce una pregunta.'],
+        K: ['Crasis', 'Fusión de dos palabras (ej. κἀγώ = καί + ἐγώ).'],
+        ATT: ['Forma Ática', 'Variante dialectal del griego ático.'],
+        ABB: ['Abreviada', 'Forma abreviada.'],
+        P: ['Forma enclítica / partícula', 'Matiz enfático o partícula asociada.']
+    };
+
+    const HEBREW_BINYAN = {
+        q: ['Qal', 'Voz activa simple (acción básica de la raíz).'],
+        N: ['Nifal', 'Voz pasiva o reflexiva simple.'],
+        p: ['Piel', 'Voz activa intensiva o factitiva (causa un estado).'],
+        P: ['Pual', 'Voz pasiva intensiva (pasiva del Piel).'],
+        h: ['Hifil', 'Voz activa causativa (hacer que otro realice la acción).'],
+        H: ['Hofal', 'Voz pasiva causativa (pasiva del Hifil).'],
+        t: ['Hitpael', 'Voz reflexiva o recíproca intensiva.']
+    };
+
+    const HEBREW_CONJ = {
+        p: ['Perfecto (Qatal)', 'Acción completa / vista como totalidad.'],
+        i: ['Imperfecto (Yiqtol)', 'Acción incompleta, habitual, futura o modal.'],
+        w: ['Wayyiqtol (Imperfecto consecutivo)', 'Narrativa secuencial en pasado («y sucedió…»).'],
+        q: ['Weqatal (Perfecto consecutivo)', 'Secuencia futura, instructiva o de resultado.'],
+        v: ['Imperativo', 'Mandato o petición directa.'],
+        a: ['Infinitivo Absoluto', 'Precede al verbo finito para dar énfasis intenso.'],
+        c: ['Infinitivo Constructo', 'Equivalente al infinitivo con preposiciones (לְ, בְּ, כְּ).'],
+        r: ['Participio Activo', 'Acción continua o sustantivada.'],
+        s: ['Participio Pasivo', 'Estado resultante («bendito», «escrito»).'],
+        j: ['Yusivo', 'Deseo o mandato indirecto en 3.ª persona.'],
+        h: ['Cohortativo', 'Resolución o invitación en 1.ª persona.']
+    };
+
+    function parseCaseNumGen(seg, rows) {
+        const c = seg[0], n = seg[1], g = seg[2];
+        if (c && GREEK_CASE[c]) rows.push({ token: c, field: 'Caso', value: GREEK_CASE[c][0], note: GREEK_CASE[c][1] });
+        if (n && GREEK_NUM[n]) rows.push({ token: n, field: 'Número', value: GREEK_NUM[n], note: n === 'S' ? 'Uno solo' : 'Varios / colectivo' });
+        if (g && GREEK_GEN[g]) rows.push({ token: g, field: 'Género gramatical', value: GREEK_GEN[g], note: 'Concordancia gramatical en griego.' });
+    }
+
+    function inferEbiColorFromText(descText) {
+        const t = normSearch(descText);
+        if (t.includes('verbo') || t.includes('participio')) return '🟢 Verbo';
+        if (t.includes('sustantivo') || t.includes('nombre')) return '🔴 Sustantivo';
+        if (t.includes('adjetivo')) return '🩷 Adjetivo';
+        if (t.includes('pronombre')) return '🟣 Pronombre';
+        if (t.includes('articulo') || t.includes('determinante')) return '🟠 Determinante';
+        if (t.includes('preposicion')) return '🟡 Preposición';
+        if (t.includes('conjuncion') || t.includes('adverbio')) return '🩶 Adverbio / Conjunción';
+        return '';
+    }
+
+    function parseMorphDictEntryToResult(code, rec, dictShortTitle) {
+        const schemeLabels = {
+            RMAC: 'Griego Koiné (RMAC · Robinson)',
+            AF_HEB: 'Hebreo Bíblico (Andersen-Forbes)',
+            GR_COMPACT: 'Griego Compacto (RV60+)'
+        };
+        const schemeName = schemeLabels[rec.s] || rec.s || 'Diccionario Morfológico';
+        const rawDesc = String(rec.d || '').trim();
+        const rows = [];
+
+        if (rawDesc.includes('\n') && rawDesc.includes(':')) {
+            const lines = rawDesc.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            lines.forEach((line, idx) => {
+                const col = line.indexOf(':');
+                if (col > 0) {
+                    const field = line.slice(0, col).trim();
+                    const value = line.slice(col + 1).trim();
+                    const colorNote = (idx === 0) ? inferEbiColorFromText(value) : '';
+                    rows.push({ token: code, field, value, note: colorNote ? `Color EBI sugerido: ${colorNote}` : '' });
+                } else {
+                    rows.push({ token: code, field: 'Rasgo', value: line, note: '' });
+                }
+            });
+        } else {
+            const parts = rawDesc.split(/,\s*/).map(p => p.trim()).filter(Boolean);
+            const fieldGuesses = ['Categoría', 'Subtipo / Binyan', 'Voz / Rasgo', 'Tiempo / Caso', 'Número', 'Género', 'Persona / Estado', 'Determinación'];
+            parts.forEach((p, idx) => {
+                const colorNote = (idx === 0) ? inferEbiColorFromText(p) : '';
+                rows.push({
+                    token: code,
+                    field: fieldGuesses[idx] || `Rasgo ${idx + 1}`,
+                    value: p.charAt(0).toUpperCase() + p.slice(1),
+                    note: colorNote ? `Color EBI sugerido: ${colorNote}` : ''
+                });
+            });
+        }
+
+        const summary = rows.map(r => r.value).join(' · ') || rawDesc;
+        return {
+            valid: true,
+            code,
+            lang: `${schemeName}${dictShortTitle ? ' · ' + dictShortTitle : ''}`,
+            summary,
+            rows,
+            fromDict: true
+        };
+    }
+
+    function lookupInLoadedMorphDicts(origRaw, preferredDictId) {
+        const candidates = [];
+        if (preferredDictId && morphDictCache.has(preferredDictId)) {
+            candidates.push(morphDictCache.get(preferredDictId));
+        }
+        for (const [, st] of morphDictCache.entries()) {
+            if (!candidates.includes(st)) candidates.push(st);
+        }
+        const up = origRaw.toUpperCase();
+        for (let i = 0; i < candidates.length; i++) {
+            const st = candidates[i];
+            if (st.exactMap.has(origRaw)) {
+                return parseMorphDictEntryToResult(origRaw, st.exactMap.get(origRaw), st.shortTitle);
+            }
+            if (st.upperMap.has(up)) {
+                const hit = st.upperMap.get(up);
+                return parseMorphDictEntryToResult(hit.key, hit.rec, st.shortTitle);
+            }
+        }
+        return null;
+    }
+
+    function decodeMorphCode(rawInput, preferredDictId) {
+        const origRaw = String(rawInput || '').trim();
+        const clean = origRaw.toUpperCase().replace(/\s+/g, '');
+        if (!clean) return null;
+
+        // 1. Consultar primero los diccionarios morfológicos cargados (CAMR_AF u otros futuros)
+        if (preferredDictId !== '__ALGO__') {
+            const dictHit = lookupInLoadedMorphDicts(origRaw, preferredDictId);
+            if (dictHit) return dictHit;
+        }
+
+        // 2. Respaldo algorítmico (OSHB / theWord / Robinson)
+        if (/^H[A-Za-z0-9/]+$/.test(origRaw) && origRaw.length >= 3 && !origRaw.includes('-')) {
+            const body = origRaw.slice(1);
+            const posCh = body[0];
+            const posMap = {
+                N: { label: 'Sustantivo Hebreo', emoji: '🔴', ebi: 'Sustantivo' },
+                V: { label: 'Verbo Hebreo', emoji: '🟢', ebi: 'Verbo' },
+                A: { label: 'Adjetivo Hebreo', emoji: '🩷', ebi: 'Adjetivo' },
+                P: { label: 'Pronombre Hebreo', emoji: '🟣', ebi: 'Pronombre' },
+                R: { label: 'Preposición Hebrea', emoji: '🟡', ebi: 'Preposición' },
+                C: { label: 'Conjunción Hebrea (וְ)', emoji: '🩶', ebi: 'Conjunción' },
+                D: { label: 'Adverbio Hebreo', emoji: '🩶', ebi: 'Adverbio' },
+                T: { label: 'Partícula / Artículo (הַ / אֵת)', emoji: '🟠', ebi: 'Determinante' }
+            };
+            const posInfo = posMap[posCh] || { label: 'Categoría Hebrea', emoji: '🔮', ebi: 'Secundario' };
+            const rows = [
+                { token: 'H', field: 'Idioma', value: 'Hebreo Bíblico (AT)', note: 'Prefijo H de código morfológico OSHB.' },
+                { token: posCh, field: 'Categoría', value: posInfo.label, note: `Color EBI sugerido: ${posInfo.emoji} ${posInfo.ebi}` }
+            ];
+            if (posCh === 'N') {
+                const sub = { c: 'Común', p: 'Propio', g: 'Gentilicio' };
+                const gen = { m: 'Masculino', f: 'Femenino', b: 'Ambos', c: 'Común' };
+                const num = { s: 'Singular', p: 'Plural', d: 'Dual' };
+                const st = { a: 'Estado Absoluto', c: 'Estado Constructo («…de»)', d: 'Determinado' };
+                if (body[1] && sub[body[1]]) rows.push({ token: body[1], field: 'Tipo', value: sub[body[1]], note: '' });
+                if (body[2] && gen[body[2]]) rows.push({ token: body[2], field: 'Género', value: gen[body[2]], note: '' });
+                if (body[3] && num[body[3]]) rows.push({ token: body[3], field: 'Número', value: num[body[3]], note: '' });
+                if (body[4] && st[body[4]]) rows.push({ token: body[4], field: 'Estado', value: st[body[4]], note: body[4] === 'c' ? 'Equivale a relación Genitiva en español.' : '' });
+            } else if (posCh === 'V') {
+                if (body[1] && HEBREW_BINYAN[body[1]]) rows.push({ token: body[1], field: 'Binyan', value: HEBREW_BINYAN[body[1]][0], note: HEBREW_BINYAN[body[1]][1] });
+                if (body[2] && HEBREW_CONJ[body[2]]) rows.push({ token: body[2], field: 'Conjugación', value: HEBREW_CONJ[body[2]][0], note: HEBREW_CONJ[body[2]][1] });
+                if (body[3] && /[123]/.test(body[3])) rows.push({ token: body[3], field: 'Persona', value: `${body[3]}.ª persona`, note: '' });
+                const gen = { m: 'Masculino', f: 'Femenino', c: 'Común' };
+                const num = { s: 'Singular', p: 'Plural' };
+                if (body[4] && gen[body[4]]) rows.push({ token: body[4], field: 'Género', value: gen[body[4]], note: '' });
+                if (body[5] && num[body[5]]) rows.push({ token: body[5], field: 'Número', value: num[body[5]], note: '' });
+            }
+            return { valid: true, code: origRaw, lang: 'Hebreo Bíblico (OSHB / theWord)', summary: rows.slice(1).map(r => r.value).join(' · '), rows };
+        }
+
+        if (/^(NC|NP|VQ|VN|VP|VH|VT)/i.test(origRaw) && !origRaw.includes('-') && origRaw.length >= 4) {
+            const up = origRaw.toUpperCase();
+            const isNoun = up.startsWith('N');
+            const posInfo = isNoun
+                ? { label: 'Sustantivo Hebreo (theWord)', emoji: '🔴', ebi: 'Sustantivo' }
+                : { label: 'Verbo Hebreo (theWord)', emoji: '🟢', ebi: 'Verbo' };
+            const rows = [{ token: up[0], field: 'Categoría', value: posInfo.label, note: `Color EBI sugerido: ${posInfo.emoji} ${posInfo.ebi}` }];
+            if (isNoun) {
+                if (up[1] === 'C') rows.push({ token: 'C', field: 'Tipo', value: 'Sustantivo Común', note: '' });
+                if (up[1] === 'P') rows.push({ token: 'P', field: 'Tipo', value: 'Nombre Propio', note: '' });
+                if (up[2] === 'C') rows.push({ token: 'C', field: 'Estado', value: 'Constructo («…de»)', note: 'Ligado en cadena genitiva.' });
+                if (up[2] === 'A') rows.push({ token: 'A', field: 'Estado', value: 'Absoluto', note: '' });
+                if (up[3] === 'S') rows.push({ token: 'S', field: 'Número', value: 'Singular', note: '' });
+                if (up[3] === 'P') rows.push({ token: 'P', field: 'Número', value: 'Plural', note: '' });
+                if (up[4] === 'F') rows.push({ token: 'F', field: 'Género', value: 'Femenino', note: '' });
+                if (up[4] === 'M') rows.push({ token: 'M', field: 'Género', value: 'Masculino', note: '' });
+            } else {
+                const b = origRaw[1];
+                if (b && HEBREW_BINYAN[b]) rows.push({ token: b, field: 'Binyan', value: HEBREW_BINYAN[b][0], note: HEBREW_BINYAN[b][1] });
+            }
+            return { valid: true, code: origRaw, lang: 'Hebreo Bíblico (theWord)', summary: rows.map(r => r.value).join(' · '), rows };
+        }
+
+        const parts = clean.split('-').filter(Boolean);
+        const rows = [];
+        const posKey = parts[0];
+        const posInfo = GREEK_POS[posKey];
+        if (!posInfo) {
+            return { valid: false, code: clean, error: `No se reconoció el código «${origRaw}». Prueba A-APM, V-AAI-3S, NCcSFC, VqAsSM3, NDSF o HNcmsa.` };
+        }
+        rows.push({ token: posKey, field: 'Categoría gramatical', value: posInfo.label, note: `Color EBI sugerido: ${posInfo.emoji} ${posInfo.ebi}` });
+
+        if (posKey === 'V' && parts.length >= 2) {
+            const tvm = parts[1];
+            let tenseKey = tvm[0], idx = 1;
+            if (tvm[0] === '2' && tvm.length >= 2) { tenseKey = tvm.slice(0, 2); idx = 2; }
+            const voiceKey = tvm[idx] || '', moodKey = tvm[idx + 1] || '';
+            if (GREEK_TENSE[tenseKey]) rows.push({ token: tenseKey, field: 'Tiempo / Aspecto', value: GREEK_TENSE[tenseKey][0], note: GREEK_TENSE[tenseKey][1] });
+            if (GREEK_VOICE[voiceKey]) rows.push({ token: voiceKey, field: 'Voz', value: GREEK_VOICE[voiceKey][0], note: GREEK_VOICE[voiceKey][1] });
+            if (GREEK_MOOD[moodKey]) rows.push({ token: moodKey, field: 'Modo', value: GREEK_MOOD[moodKey][0], note: GREEK_MOOD[moodKey][1] });
+            if (parts[2]) {
+                const p3 = parts[2];
+                if (moodKey === 'P') parseCaseNumGen(p3, rows);
+                else if (/^[123][SP]$/.test(p3)) {
+                    rows.push({ token: p3[0], field: 'Persona', value: `${p3[0]}.ª persona`, note: '' });
+                    rows.push({ token: p3[1], field: 'Número', value: GREEK_NUM[p3[1]] || p3[1], note: '' });
+                } else parseCaseNumGen(p3, rows);
+            }
+        } else if (parts.length >= 2) {
+            let p2 = parts[1];
+            if (/^[123][NGDAV][SP][MFN]?$/.test(p2)) {
+                rows.push({ token: p2[0], field: 'Persona', value: `${p2[0]}.ª persona`, note: '' });
+                p2 = p2.slice(1);
+            }
+            if (/^[NGDAV][SP][MFN]?$/.test(p2)) parseCaseNumGen(p2, rows);
+            else if (GREEK_EXTRA[p2]) rows.push({ token: p2, field: 'Matiz / Subtipo', value: GREEK_EXTRA[p2][0], note: GREEK_EXTRA[p2][1] });
+            if (parts[2] && GREEK_EXTRA[parts[2]]) rows.push({ token: parts[2], field: 'Grado / Matiz', value: GREEK_EXTRA[parts[2]][0], note: GREEK_EXTRA[parts[2]][1] });
+        }
+
+        return { valid: true, code: clean, lang: 'Griego Koiné (Robinson / theWord)', summary: rows.map(r => r.value).join(' · '), rows };
+    }
+
+    // =========================================================================
+    // 6. EXPLORADOR DE PREFIJOS, RAÍZ Y SUFIJOS (GRIEGO KOINÉ Y HEBREO)
+    // =========================================================================
+    const ANATOMY_ITEMS = [
+        { lang: 'GR', part: 'PREFIJO', form: 'εἰς- (eis-)', title: 'Dirección hacia adentro', ebi: '🟡 Preposición / Verbo compuesto', desc: 'Añade movimiento o entrada hacia el interior de un lugar o esfera.', example: 'εἰσέρχομαι (eis-érjomai) = entrar (ir hacia adentro).' },
+        { lang: 'GR', part: 'PREFIJO', form: 'ἐκ- / ἐξ- (ek- / ex-)', title: 'Salida, origen o intensidad', ebi: '🟡 Preposición / Verbo compuesto', desc: 'Indica movimiento desde dentro hacia afuera, o intensifica el verbo («completamente»).', example: 'ἐκκλησία (ek-klesía) = llamados fuera / iglesia; ἐκβάλλω = echar fuera.' },
+        { lang: 'GR', part: 'PREFIJO', form: 'σύν- / συμ- (syn- / sym-)', title: 'Unión, compañía, juntamente con', ebi: '🟡 Preposición / Verbo compuesto', desc: 'Marca comunión o participación conjunta (unión con Cristo en Pablo).', example: 'συνεγείρω (syn-egeíro) = resucitar juntamente con Cristo (Ef 2:6; Col 2:12).' },
+        { lang: 'GR', part: 'PREFIJO', form: 'ὑπέρ- (hyper-)', title: 'Sobreabundancia o representación', ebi: '🟡 Preposición / Verbo compuesto', desc: 'Eleva el grado por encima de toda medida («más que…», «sobreabundar»).', example: 'ὑπερνικάω (hyper-nikáo) = ser más que vencedor (Ro 8:37).' },
+        { lang: 'GR', part: 'PREFIJO', form: 'ἀντί- (anti-)', title: 'En lugar de / frente a / contra', ebi: '🟡 Preposición / Verbo compuesto', desc: 'Puede señalar sustitución («en vez de») u oposición («en contra de»).', example: 'ἀντίλυτρον (antí-lytron) = rescate sustitutivo (1 Ti 2:6).' },
+        { lang: 'GR', part: 'PREFIJO', form: 'διά- (dia-)', title: 'A través de / completamente', ebi: '🟡 Preposición / Verbo compuesto', desc: 'Señala tránsito completo de un extremo a otro o medio.', example: 'διαθήκη (dia-théke) = pacto; διέρχομαι = atravesar.' },
+        { lang: 'GR', part: 'PREFIJO', form: 'κατά- (kata-)', title: 'Hacia abajo / conforme a / contra', ebi: '🟡 Preposición / Verbo compuesto', desc: 'Indica descenso, conformidad o énfasis intensivo.', example: 'καταβαίνω (kata-baíno) = descender; καταλλαγή = reconciliación.' },
+        { lang: 'GR', part: 'PREFIJO', form: 'πρό- (pro-)', title: 'Antes / de antemano', ebi: '🟡 Preposición / Verbo compuesto', desc: 'Anterioridad temporal o espacial.', example: 'προορίζω (pro-orízo) = predestinar / determinar de antemano (Ef 1:5).' },
+        { lang: 'GR', part: 'PREFIJO', form: 'ἀ- / ἀν- (alfa privativa)', title: 'Negación («sin…», «no…»)', ebi: '🩶 Negación / Adjetivo', desc: 'Invierte el significado de la raíz, equivalente a «in- / des- / sin».', example: 'ἄνομος (á-nomos) = sin ley; ἀθάνατος = inmortal; ἀπιστία = incredulidad.' },
+        { lang: 'GR', part: 'PREFIJO', form: 'ἐ- (Aumento silábico)', title: 'Marca de tiempo pasado (Indicativo)', ebi: '🟢 Verbo (Pasado)', desc: 'Se antepone a la raíz verbal en Imperfecto y Aoristo de indicativo.', example: 'λύω (desato) → ἔλυσα (desaté — Aoristo); ἔλυον (desataba — Imperfecto).' },
+        { lang: 'GR', part: 'PREFIJO', form: 'λε- / γε- / πε- (Reduplicación)', title: 'Marca de Tiempo Perfecto', ebi: '🟢 Verbo (Perfecto)', desc: 'Repite la consonante inicial + ε para indicar acción pasada con efecto vigente.', example: 'γέγραπται (gé-graptai) = está escrito (Mt 4:4).' },
+        { lang: 'GR', part: 'SUFIJO', form: '-ος / -η / -ον (Nominativo)', title: 'Desinencia de Sujeto (Nominativo sg.)', ebi: '🔴 Sustantivo / 🩷 Adjetivo', desc: 'Identifica normalmente al sujeto que realiza la acción o al atributo.', example: 'λόγος (palabra), ἀγάπη (amor), ἔργον (obra).' },
+        { lang: 'GR', part: 'SUFIJO', form: '-ου / -ης / -ων (Genitivo)', title: 'Desinencia de Genitivo («de…»)', ebi: '🔵 Genitivo', desc: 'Marca posesión, origen, cualidad o relación (19 Genitivos en DIALS).', example: 'τοῦ Θεοῦ (de Dios), τῶν ἁμαρτιῶν (de los pecados).' },
+        { lang: 'GR', part: 'SUFIJO', form: '-ῳ / -ῃ / -οις / -αις (Dativo)', title: 'Desinencia de Dativo (en / para / con)', ebi: '🔴 Sustantivo / 🟡 Medio-Esfera', desc: 'Indica objeto indirecto, esfera («en Cristo») o instrumento («por la fe»).', example: 'τῇ χάριτι (por gracia, Ef 2:8), ἐν Χριστῷ (en Cristo).' },
+        { lang: 'GR', part: 'SUFIJO', form: '-ον / -ην / -ους / -ας (Acusativo)', title: 'Desinencia de Objeto Directo', ebi: '🔴 Sustantivo (DO)', desc: 'Señala quién o qué recibe directamente la acción del verbo transitivo.', example: 'τὸν κόσμον (al mundo, Jn 3:16), τὸν υἱόν (al Hijo).' },
+        { lang: 'GR', part: 'SUFIJO', form: '-ω / -εις / -ει / -ομεν / -ετε / -ουσι', title: 'Desinencias verbales activas (Presente)', ebi: '🟢 Verbo (Activa)', desc: 'Indican persona y número (1s, 2s, 3s, 1p, 2p, 3p) en presente activo.', example: 'πιστεύω (yo creo), πιστεύεις (tú crees), πιστεύομεν (nosotros creemos).' },
+        { lang: 'GR', part: 'SUFIJO', form: '-σα / -σας / -σε(ν) (Aoristo 1.º)', title: 'Sufijo sigmático de Aoristo', ebi: '🟢 Verbo (Aoristo)', desc: 'La letra σ + desinencia señala acción puntual/global en Aoristo activo.', example: 'ἠγάπησεν (egápe-sen = amó, Jn 3:16).' },
+        { lang: 'GR', part: 'SUFIJO', form: '-ων / -ουσα / -ον · -μενος (Participio)', title: 'Sufijos de Participio (Activo / Med-Pas)', ebi: '🟢 Verbo / Frase Participial', desc: 'Forman participios adverbiales o adjetivales («creyendo», «siendo amado»).', example: 'ὁ πιστεύων (el que cree / creyendo); ἀγαπώμενος (siendo amado).' },
+        { lang: 'GR', part: 'SUFIJO', form: '-ειν / -σαι / -εσθαι (Infinitivo)', title: 'Sufijos de Infinitivo', ebi: '🟢 Verbo / Frase Infinitiva', desc: 'Señalan verbo en infinitivo (Propósito, Resultado o Contenido).', example: 'σῶσαι (sô-sai = salvar, Jn 3:17).' },
+        { lang: 'GR', part: 'RAÍZ', form: 'δικ- (dik-)', title: 'Familia léxica de Justicia / Justificación', ebi: '🔴 Sustantivo / 🟢 Verbo', desc: 'Una misma raíz genera sustantivos, adjetivos y verbos conectados.', example: 'δίκαιος (justo), δικαιοσύνη (justicia), δικαιόω (justificar).' },
+        { lang: 'GR', part: 'RAÍZ', form: 'πιστ- (pist-)', title: 'Familia léxica de Fe / Fidelidad / Creer', ebi: '🔴 Sustantivo / 🟢 Verbo', desc: 'En griego «fe», «fiel» y «creer» comparten la misma raíz.', example: 'πίστις (fe), πιστός (fiel), πιστεύω (creer).' },
+        { lang: 'GR', part: 'RAÍZ', form: 'ἁγι- (hagi-)', title: 'Familia léxica de Santidad / Santificar', ebi: '🔴 Sustantivo / 🩷 Adjetivo', desc: 'Conecta «santo», «santificación» y «santificar» en un mismo campo.', example: 'ἅγιος (santo), ἁγιασμός (santificación), ἁγιάζω (santificar).' },
+        { lang: 'HEB', part: 'PREFIJO', form: 'הַ- (ha-)', title: 'Artículo Definido («el / la / los / las»)', ebi: '🟠 Determinante / Artículo', desc: 'Se pega directamente al inicio del sustantivo.', example: 'הָאָרֶץ (ha-’árets = la tierra, Gn 1:1).' },
+        { lang: 'HEB', part: 'PREFIJO', form: 'וְ- / וַ- (we- / wa-)', title: 'Conjunción «y / pero / entonces»', ebi: '🩶 Conjunción', desc: 'Une palabras o cláusulas; como וַ- encadena la narrativa del AT.', example: 'וַיֹּאמֶר אֱלֹהִים (wa-yómer Elohim = y dijo Dios, Gn 1:3).' },
+        { lang: 'HEB', part: 'PREFIJO', form: 'בְּ- (be-)', title: 'Preposición inseparable «en / con / por»', ebi: '🟡 Preposición', desc: 'Se prefija al sustantivo indicando ubicación, tiempo o instrumento.', example: 'בְּרֵאשִׁית (be-reshít = en el principio, Gn 1:1).' },
+        { lang: 'HEB', part: 'PREFIJO', form: 'לְ- (le-)', title: 'Preposición inseparable «a / para / de»', ebi: '🟡 Preposición', desc: 'Indica dirección, destinatario, propósito o posesión.', example: 'לַיהוָה (la-YHWH = al SEÑOR); לִשְׁמֹר (para guardar).' },
+        { lang: 'HEB', part: 'PREFIJO', form: 'כְּ- (ke-)', title: 'Preposición inseparable «como / según»', ebi: '🟡 Preposición (Comparación)', desc: 'Introduce comparación, semejanza o medida conforme a un estándar.', example: 'כִּדְמוּתֵנוּ (ki-dmuténu = conforme a nuestra semejanza, Gn 1:26).' },
+        { lang: 'HEB', part: 'PREFIJO', form: 'מִ- / מֵ- (mi- / me-)', title: 'Preposición «de / desde / más que»', ebi: '🟡 Preposición (Origen/Separación)', desc: 'Forma abreviada de מִן pegada a la palabra.', example: 'מִשָּׁמַיִם (mi-shamáyim = desde el cielo).' },
+        { lang: 'HEB', part: 'PREFIJO', form: 'א / ת / י / נ (Prefijos del Imperfecto)', title: 'Prefijos personales verbales (Eytán)', ebi: '🟢 Verbo (Imperfecto)', desc: 'Marcan persona: א (yo), ת (tú/ella), י (él/ellos), נ (nosotros).', example: 'יִשְׁמֹר (yi-shmor = él guardará); נִשְׁמֹר (ni-shmor = guardaremos).' },
+        { lang: 'HEB', part: 'SUFIJO', form: '-ִים (-îm) / -וֹת (-ôt)', title: 'Sufijos de Plural (Masculino / Femenino)', ebi: '🔴 Sustantivo (Plural)', desc: 'Forman el plural nominal (y plural de majestad como אֱלֹהִים).', example: 'אֱלֹהִים (Eloh-îm = Dios); תּוֹרוֹת (tor-ôt = leyes).' },
+        { lang: 'HEB', part: 'SUFIJO', form: '-ִי (-î) / -ךָ (-ja) / -וֹ (-ô)', title: 'Sufijos pronominales singulares (mi / tu / su)', ebi: '🟣 Pronombre posesivo / objeto', desc: 'En sustantivos indican posesión; en verbos indican objeto directo.', example: 'תּוֹרָתִי (torat-î = mi ley); שְׁמוֹ (shem-ô = su nombre).' },
+        { lang: 'HEB', part: 'SUFIJO', form: '-ֵנוּ (-énu) / -כֶם (-jem) / -ָם (-âm)', title: 'Sufijos pronominales plurales (nuestro / vuestro / su)', ebi: '🟣 Pronombre posesivo / objeto', desc: 'Expresan pertenencia comunitaria del pueblo del pacto.', example: 'אֱלֹהֵינוּ (Eloh-énu = nuestro Dios, Dt 6:4).' },
+        { lang: 'HEB', part: 'SUFIJO', form: '-ֵי (-ê) (Estado Constructo plural)', title: 'Marca de cadena genitiva («…de»)', ebi: '🔵 Genitivo (Constructo)', desc: 'El primer sustantivo cambia su terminación para unirse al siguiente.', example: 'בְּנֵי יִשְׂרָאֵל (ben-ê Yisra’él = hijos de Israel).' },
+        { lang: 'HEB', part: 'RAÍZ', form: 'שׁ-מ-ר (sh-m-r)', title: 'Raíz trilítera: Guardar / Custodiar', ebi: '🟢 Verbo / 🔴 Sustantivo', desc: 'De 3 consonantes nacen verbos, participios y sustantivos relacionados.', example: 'שָׁמַר (guardó), שֹׁמֵר (guardián, Sal 121:4), מִשְׁמֶרֶת (ordenanza).' },
+        { lang: 'HEB', part: 'RAÍZ', form: 'מ-ל-ך (m-l-k)', title: 'Raíz trilítera: Reinar / Rey / Reino', ebi: '🟢 Verbo / 🔴 Sustantivo', desc: 'Permite detectar repeticiones temáticas invisibles en español.', example: 'מֶלֶךְ (rey), מַלְכָּה (reina), מַלְכוּת (reino), מָלַךְ (reinó).' },
+        { lang: 'HEB', part: 'RAÍZ', form: 'ק-ד-שׁ (q-d-sh)', title: 'Raíz trilítera: Santo / Santuario / Santificar', ebi: '🔴 Sustantivo / 🩷 Adjetivo / 🟢 Verbo', desc: 'Rastrea la teología de la santidad en el Antiguo Testamento.', example: 'קָדוֹשׁ (santo), קֹדֶשׁ (santidad), מִקְדָּשׁ (santuario), קִדֵּשׁ (santificó).' }
+    ];
+
+    const anatomyState = { lang: 'ALL', part: 'ALL', query: '' };
+
+    function renderAnatomyGrid() {
+        const grid = document.getElementById('ebiAnatGrid');
+        const cntEl = document.getElementById('ebiAnatCount');
+        if (!grid) return;
+        const q = normSearch(anatomyState.query);
+        const items = ANATOMY_ITEMS.filter(it => {
+            if (anatomyState.lang !== 'ALL' && it.lang !== anatomyState.lang) return false;
+            if (anatomyState.part !== 'ALL' && it.part !== anatomyState.part) return false;
+            if (!q) return true;
+            return normSearch(`${it.form} ${it.title} ${it.desc} ${it.example} ${it.ebi} ${it.part}`).includes(q);
+        });
+        if (cntEl) cntEl.textContent = `${items.length} elemento${items.length === 1 ? '' : 's'}`;
+        if (!items.length) {
+            grid.innerHTML = '<div class="ebi-conc-empty">No se encontraron prefijos, raíces o sufijos con ese filtro.</div>';
+            return;
+        }
+        grid.innerHTML = items.map(it => `
+            <div class="ebi-anat-card">
+                <div class="ebi-anat-card-top">
+                    <span class="ebi-anat-form">${escHtml(it.form)}</span>
+                    <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                        <span class="ebi-conc-badge ${it.lang === 'GR' ? 'accent' : ''}">${it.lang === 'GR' ? '🏛️ Griego' : '🕎 Hebreo'}</span>
+                        <span class="ebi-conc-badge muted">${escHtml(it.part)}</span>
+                    </div>
+                </div>
+                <div class="ebi-anat-title">${escHtml(it.title)}</div>
+                <p class="ebi-anat-desc">${escHtml(it.desc)}</p>
+                <div class="ebi-anat-ex"><strong>📖 Ejemplo:</strong> ${escHtml(it.example)}</div>
+                <div class="ebi-anat-ebi"><strong>🎨 Vínculo EBI:</strong> ${escHtml(it.ebi)}</div>
+            </div>
+        `).join('');
+    }
+
+    // =========================================================================
+    // MONTAJE DE LAS PESTAÑAS EN 🔍 BÚSQUEDA GRAMATICAL
+    // =========================================================================
+    function mountConcordanceUI() {
+        const mount = document.getElementById('ebiConcordanceMount');
+        if (!mount || concState.initialized) return;
+        concState.initialized = true;
+
+        const barVer = document.getElementById('phrasingBibleVersion');
+        if (barVer && barVer.value) concState.version = barVer.value;
+        else if (window.EBIPizarraAPI && window.EBIPizarraAPI.getDefaultVersion) {
+            concState.version = window.EBIPizarraAPI.getDefaultVersion();
+        }
+
+        const catalog = getBookCatalog();
+        const atBooks = catalog.filter(b => b.testament === 'AT');
+        const ntBooks = catalog.filter(b => b.testament === 'NT');
+        const bookOptionsHtml = `
+            <option value="">— Selecciona un libro —</option>
+            <optgroup label="── Antiguo Testamento (39) ──">
+                ${atBooks.map(b => `<option value="${escHtml(b.id)}">${escHtml(b.display)}</option>`).join('')}
+            </optgroup>
+            <optgroup label="── Nuevo Testamento (27) ──">
+                ${ntBooks.map(b => `<option value="${escHtml(b.id)}">${escHtml(b.display)}</option>`).join('')}
+            </optgroup>
+        `;
+
+        mount.innerHTML = `
+            <div class="ebi-conc-box">
+                <div class="ebi-conc-intro">
+                    <strong>📖 Concordancia Bíblica Local (9 Biblias · 100% Offline)</strong> — Busca cualquier palabra o frase en español sobre tus Biblias locales para aplicar la <em>Escalera de 5 Niveles</em> (Libro → Autor → Testamento → Toda la Biblia), inspecciona su Strong local o envía el versículo a la Mesa de Trabajo.
+                </div>
+                <div class="ebi-conc-controls">
+                    <input type="text" id="ebiConcInput" class="ebi-conc-input" placeholder="Buscar palabra o expresión (ej: gracia, alma, justicia, en Cristo…)" />
+                    <select id="ebiConcVersion" class="ebi-conc-select" aria-label="Versión bíblica">
+                        <option value="LBLA">LBLA</option>
+                        <option value="NBLA">NBLA</option>
+                        <option value="RVR1960">RVR1960</option>
+                        <option value="NVI">NVI</option>
+                        <option value="NTV">NTV</option>
+                        <option value="RVC">RVC</option>
+                        <option value="DHH94I">DHH94I</option>
+                        <option value="DHHS94">DHHS94</option>
+                        <option value="TLAI">TLAI</option>
+                    </select>
+                    <select id="ebiConcScope" class="ebi-conc-select" aria-label="Alcance de búsqueda">
+                        <option value="ALL">Toda la Biblia (66 libros)</option>
+                        <option value="AT">Antiguo Testamento (AT)</option>
+                        <option value="NT">Nuevo Testamento (NT)</option>
+                        <option value="BOOK">Un libro específico…</option>
+                    </select>
+                    <select id="ebiConcBook" class="ebi-conc-select" style="display:none;" aria-label="Libro específico">
+                        ${bookOptionsHtml}
+                    </select>
+                    <label class="ebi-conc-chk" title="Si está marcado busca la palabra completa; desmárcalo para buscar por raíz">
+                        <input type="checkbox" id="ebiConcWholeWord" checked />
+                        <span>Palabra exacta</span>
+                    </label>
+                    <button type="button" id="ebiConcSearchBtn" class="ebi-conc-btn primary">🔎 Buscar</button>
+                    <button type="button" id="ebiConcClearBtn" class="ebi-conc-btn">Limpiar</button>
+                </div>
+                <div id="ebiConcStatus" class="ebi-conc-status">
+                    Escribe una palabra o expresión y pulsa <strong>Buscar</strong> (o Enter) para consultar al instante en tus 9 Biblias locales.
+                </div>
+                <div id="ebiConcBookDist" class="ebi-conc-dist"></div>
+                <div id="ebiConcResults" class="ebi-conc-results"></div>
+            </div>
+        `;
+
+        populateDynamicResourceSelects();
+        const verSel = document.getElementById('ebiConcVersion');
+        const scopeSel = document.getElementById('ebiConcScope');
+        const bookSel = document.getElementById('ebiConcBook');
+        const inp = document.getElementById('ebiConcInput');
+        const chkWhole = document.getElementById('ebiConcWholeWord');
+
+        if (verSel) verSel.value = concState.version;
+        verSel.addEventListener('change', () => { concState.version = verSel.value; if (concState.query.trim().length >= 2) runFullConcordanceSearch(); });
+        scopeSel.addEventListener('change', () => {
+            concState.scope = scopeSel.value;
+            bookSel.style.display = concState.scope === 'BOOK' ? '' : 'none';
+            if (concState.scope !== 'BOOK' && concState.query.trim().length >= 2) runFullConcordanceSearch();
+        });
+        bookSel.addEventListener('change', () => { concState.bookId = bookSel.value; if (concState.query.trim().length >= 2) runFullConcordanceSearch(); });
+        chkWhole.addEventListener('change', () => { concState.wholeWord = chkWhole.checked; if (concState.query.trim().length >= 2) runFullConcordanceSearch(); });
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); concState.query = inp.value; runFullConcordanceSearch(); } });
+        document.getElementById('ebiConcSearchBtn').addEventListener('click', () => { concState.query = inp.value; runFullConcordanceSearch(); });
+        document.getElementById('ebiConcClearBtn').addEventListener('click', () => {
+            inp.value = ''; concState.query = ''; concState.results = []; concState.bookCounts = []; concState.bookFilterPill = '';
+            document.getElementById('ebiConcStatus').innerHTML = 'Escribe una palabra o expresión y pulsa <strong>Buscar</strong> (o Enter).';
+            document.getElementById('ebiConcBookDist').innerHTML = '';
+            document.getElementById('ebiConcResults').innerHTML = '';
+        });
+
+        document.getElementById('ebiConcBookDist').addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-conc-book]');
+            if (!btn) return;
+            concState.bookFilterPill = btn.getAttribute('data-conc-book') || '';
+            concState.visibleCount = concState.pageSize;
+            renderFullConcordanceResults();
+        });
+
+        const resEl = document.getElementById('ebiConcResults');
+        resEl.addEventListener('click', async (e) => {
+            if (e.target && e.target.id === 'ebiConcLoadMoreBtn') {
+                concState.visibleCount += concState.pageSize;
+                renderFullConcordanceResults();
+                return;
+            }
+            const strBtn = e.target.closest('[data-conc-strong-verse]');
+            if (strBtn) {
+                const idx = parseInt(strBtn.getAttribute('data-conc-strong-verse'), 10);
+                const item = resEl._currentSlice && resEl._currentSlice[idx];
+                if (item) {
+                    const info = await lookupVerseStrongForWord(item.entry.bookDisplay, item.entry.chapter, item.entry.verse, concState.query);
+                    const pick = info && info.suggestedCodes && info.suggestedCodes[0] ? info.suggestedCodes[0] : concState.query;
+                    openStrongSearch(pick);
+                }
+                return;
+            }
+            const copyBtn = e.target.closest('[data-conc-copy]');
+            if (copyBtn) {
+                const idx = parseInt(copyBtn.getAttribute('data-conc-copy'), 10);
+                const item = resEl._currentSlice && resEl._currentSlice[idx];
+                if (item) {
+                    const txt = `${item.entry.bookDisplay} ${item.entry.chapter}:${item.entry.verse} (${concState.version}) — ${item.entry.text}`;
+                    navigator.clipboard.writeText(txt).then(() => {
+                        const old = copyBtn.textContent;
+                        copyBtn.textContent = '✅ Copiado';
+                        setTimeout(() => { copyBtn.textContent = old; }, 1400);
+                    }).catch(() => {});
+                }
+            }
+        });
+        resEl.addEventListener('change', (e) => {
+            const sel = e.target.closest('[data-conc-send]');
+            if (!sel || !sel.value) return;
+            const idx = parseInt(sel.getAttribute('data-conc-send'), 10);
+            const item = resEl._currentSlice && resEl._currentSlice[idx];
+            const target = sel.value;
+            sel.value = '';
+            if (item) sendConcordanceVerse(item.entry, target, concState.version);
+        });
+    }
+
+    function populateDynamicResourceSelects() {
+        const cfg = getActiveStrongTabConfig();
+
+        const strBibleSel = document.getElementById('ebiStrBibleSelect');
+        if (strBibleSel) {
+            const list = getTaggedBibleCatalog();
+            const cur = strBibleSel.value || cfg.taggedBibleId || getDefaultTaggedBibleId();
+            strBibleSel.innerHTML = list.map(b => `<option value="${escHtml(b.id)}">${escHtml(b.shortTitle)}</option>`).join('');
+            if (list.some(b => b.id === cur)) { strBibleSel.value = cur; cfg.taggedBibleId = cur; }
+            else if (list[0]) { strBibleSel.value = list[0].id; cfg.taggedBibleId = list[0].id; }
+            updateStrongTabMorphToggleVisibility();
+        }
+
+        const strLexSel = document.getElementById('ebiStrLexiconSelect');
+        if (strLexSel) {
+            const list = getLexiconCatalog();
+            const cur = strLexSel.value || cfg.lexId || getDefaultLexiconId();
+            strLexSel.innerHTML = list.map(l => `<option value="${escHtml(l.id)}">${escHtml(l.shortTitle)}</option>`).join('');
+            if (list.some(l => l.id === cur)) { strLexSel.value = cur; cfg.lexId = cur; }
+            else if (list[0]) { strLexSel.value = list[0].id; cfg.lexId = list[0].id; }
+        }
+
+        const morphDictSel = document.getElementById('ebiMorphDictSelect');
+        if (morphDictSel) {
+            const list = getMorphDictCatalog();
+            const cur = morphDictSel.value || getDefaultMorphDictId();
+            morphDictSel.innerHTML = list.map(d => `<option value="${escHtml(d.id)}">${escHtml(d.shortTitle)}</option>`).join('')
+                + '<option value="__ALGO__">Decodificador Algorítmico (Respaldo)</option>';
+            if (cur && Array.from(morphDictSel.options).some(o => o.value === cur)) {
+                morphDictSel.value = cur;
+            }
+        }
+
+        const concVerSel = document.getElementById('ebiConcVersion');
+        if (concVerSel) {
+            const list = getPlainVersionsList();
+            const cur = concVerSel.value || concState.version || 'LBLA';
+            concVerSel.innerHTML = list.map(v => `<option value="${escHtml(v)}">${escHtml(v)}</option>`).join('');
+            if (list.includes(cur)) concVerSel.value = cur;
+        }
+    }
+
+    function mountStrongTabUI() {
+        const mount = document.getElementById('ebiStrongMount');
+        if (!mount || mount.dataset.mounted === '1') return;
+        mount.dataset.mounted = '1';
+
+        const cfg = getActiveStrongTabConfig();
+        const taggedList = getTaggedBibleCatalog();
+        const lexList = getLexiconCatalog();
+
+        const presets = [
+            { q: 'G3056', lbl: 'G3056 (λόγος)' },
+            { q: 'G26', lbl: 'G26 (ἀγάπη)' },
+            { q: 'G5485', lbl: 'G5485 (χάρις)' },
+            { q: 'G4102', lbl: 'G4102 (πίστις)' },
+            { q: 'G4655', lbl: 'G4655 (σκότος)' },
+            { q: 'H5315', lbl: 'H5315 (נפשׁ / alma)' },
+            { q: 'H430', lbl: 'H430 (אֱלֹהִים)' },
+            { q: 'H7225', lbl: 'H7225 (רֵאשִׁית)' },
+            { q: 'H776', lbl: 'H776 (אֶרֶץ)' },
+            { q: 'H2617', lbl: 'H2617 (חֶסֶד)' }
+        ];
+
+        mount.innerHTML = `
+            <div class="ebi-conc-box">
+                <div class="ebi-conc-intro">
+                    <strong>🏛️ Concordancia, Strong, Interlineales y Multiléxico Local</strong> — Selecciona cualquier Biblia con Strong/Morfología y cualquier diccionario en los desplegables. Haz clic sobre un código <code>Strong</code> para abrir el léxico o sobre un código <code>Morfológico</code> para decodificarlo al instante.
+                </div>
+                <div class="ebi-conc-controls">
+                    <input type="text" id="ebiStrInput" class="ebi-conc-input" placeholder="Código Strong (ej: G3056, H7225) o palabra en español (ej: verbo, gracia, principio)…" />
+                    <select id="ebiStrBibleSelect" class="ebi-conc-select" aria-label="Biblia con Strong o Interlineal" title="Biblia con Strong / Morfología / Interlineal">
+                        ${taggedList.map(b => `<option value="${escHtml(b.id)}" ${cfg.taggedBibleId === b.id ? 'selected' : ''}>${escHtml(b.shortTitle)}</option>`).join('')}
+                    </select>
+                    <select id="ebiStrLexiconSelect" class="ebi-conc-select" aria-label="Diccionario léxico" title="Diccionario Léxico Strong">
+                        ${lexList.map(l => `<option value="${escHtml(l.id)}" ${cfg.lexId === l.id ? 'selected' : ''}>${escHtml(l.shortTitle)}</option>`).join('')}
+                    </select>
+                    <label id="ebiStrMorphToggleWrap" class="ebi-conc-chk" title="Mostrar u ocultar etiquetas morfológicas en los versículos">
+                        <input type="checkbox" id="ebiStrShowMorph" ${cfg.showMorph ? 'checked' : ''} />
+                        <span>Morfología</span>
+                    </label>
+                    <button type="button" id="ebiStrSearchBtn" class="ebi-conc-btn primary">🏛️ Buscar</button>
+                    <button type="button" id="ebiStrClearBtn" class="ebi-conc-btn">Limpiar</button>
+                </div>
+                <div class="ebi-conc-presets">
+                    <span class="ebi-conc-dist-label" style="margin-right:6px;">Ejemplos:</span>
+                    ${presets.map(p => `<button type="button" class="ebi-conc-book-pill" data-str-preset="${escHtml(p.q)}">${escHtml(p.lbl)}</button>`).join('')}
+                </div>
+                <div id="ebiStrStatus" class="ebi-conc-status">
+                    Escribe un código Strong (<code>G####</code> / <code>H####</code>) o palabra en español y pulsa <strong>Buscar</strong>.
+                </div>
+                <div id="ebiStrMorphBox" style="margin-bottom:10px;"></div>
+                <div id="ebiStrDefBox" style="margin-bottom:12px;"></div>
+                <div id="ebiStrResults" class="ebi-conc-results"></div>
+            </div>
+        `;
+
+        const inp = document.getElementById('ebiStrInput');
+        const bibleSel = document.getElementById('ebiStrBibleSelect');
+        const lexSel = document.getElementById('ebiStrLexiconSelect');
+        const morphChk = document.getElementById('ebiStrShowMorph');
+
+        updateStrongTabMorphToggleVisibility();
+
+        document.getElementById('ebiStrSearchBtn').addEventListener('click', () => runFullStrongSearch(inp.value));
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); runFullStrongSearch(inp.value); } });
+
+        bibleSel.addEventListener('change', () => {
+            cfg.taggedBibleId = bibleSel.value;
+            cfg.activeMorph = '';
+            const mb = document.getElementById('ebiStrMorphBox');
+            if (mb) mb.innerHTML = '';
+            updateStrongTabMorphToggleVisibility();
+            if (cfg.query) runFullStrongSearch(cfg.query, cfg.activeCode);
+        });
+
+        lexSel.addEventListener('change', () => {
+            cfg.lexId = lexSel.value;
+            cfg.subDict = 'ALL';
+            ensureLexiconLoaded(cfg.lexId).then(() => {
+                if (cfg.activeCode) changeStrongTabSubDict('ALL');
+                else if (cfg.query) runFullStrongSearch(cfg.query);
+            });
+        });
+
+        morphChk.addEventListener('change', () => {
+            cfg.showMorph = Boolean(morphChk.checked);
+            renderFullStrongResults();
+        });
+
+        document.getElementById('ebiStrClearBtn').addEventListener('click', () => {
+            inp.value = '';
+            cfg.query = '';
+            cfg.activeCode = '';
+            cfg.activeMorph = '';
+            cfg.results = [];
+            document.getElementById('ebiStrStatus').innerHTML = 'Escribe un código Strong (<code>G####</code> / <code>H####</code>) o palabra en español.';
+            document.getElementById('ebiStrMorphBox').innerHTML = '';
+            document.getElementById('ebiStrDefBox').innerHTML = '';
+            document.getElementById('ebiStrResults').innerHTML = '';
+        });
+
+        mount.addEventListener('click', (e) => {
+            const preset = e.target.closest('[data-str-preset]');
+            if (preset) {
+                const q = preset.getAttribute('data-str-preset');
+                inp.value = q;
+                runFullStrongSearch(q);
+                return;
+            }
+            const pick = e.target.closest('[data-str-pick]');
+            if (pick) {
+                const c = pick.getAttribute('data-str-pick');
+                runFullStrongSearch(cfg.query, c);
+                return;
+            }
+            if (e.target && e.target.id === 'ebiStrLoadMoreBtn') {
+                cfg.visibleCount += 40;
+                renderFullStrongResults();
+                return;
+            }
+            const copyBtn = e.target.closest('[data-str-copy]');
+            if (copyBtn) {
+                const resEl = document.getElementById('ebiStrResults');
+                const idx = parseInt(copyBtn.getAttribute('data-str-copy'), 10);
+                const item = resEl && resEl._currentSlice && resEl._currentSlice[idx];
+                if (item) {
+                    const bStore = taggedBibleCache.get(cfg.taggedBibleId);
+                    const lbl = bStore ? bStore.shortTitle : cfg.taggedBibleId;
+                    const txt = `${item.bookDisplay} ${item.chapter}:${item.verse} (${lbl}) — ${item.cleanText}`;
+                    navigator.clipboard.writeText(txt).then(() => {
+                        const old = copyBtn.textContent;
+                        copyBtn.textContent = '✅ Copiado';
+                        setTimeout(() => { copyBtn.textContent = old; }, 1400);
+                    }).catch(() => {});
+                }
+            }
+        });
+
+        mount.addEventListener('change', (e) => {
+            const sel = e.target.closest('[data-str-send]');
+            if (!sel || !sel.value) return;
+            const resEl = document.getElementById('ebiStrResults');
+            const idx = parseInt(sel.getAttribute('data-str-send'), 10);
+            const item = resEl && resEl._currentSlice && resEl._currentSlice[idx];
+            const target = sel.value;
+            sel.value = '';
+            if (item) {
+                sendConcordanceVerse({
+                    bookDisplay: item.bookDisplay,
+                    testament: item.testament,
+                    abbrev: item.abbrev,
+                    chapter: item.chapter,
+                    verse: item.verse,
+                    text: item.cleanText
+                }, target, 'RVR1960');
+            }
+        });
+    }
+
+    function mountNomenclatureUI() {
+        const mount = document.getElementById('ebiNomenclatureMount');
+        if (!mount || mount.dataset.mounted === '1') return;
+        mount.dataset.mounted = '1';
+
+        const morphList = getMorphDictCatalog();
+        const presets = [
+            { code: 'NCcSFC', hint: 'Hebreo (Andersen-Forbes): Sust. Común Sg. Fem. Constructo' },
+            { code: 'VqAsSM3', hint: 'Hebreo (Andersen-Forbes): Verbo Qal Activo Perfecto 3ms' },
+            { code: 'NDSF', hint: 'Griego Compacto (RV60+): Sust. Dativo Sg. Fem.' },
+            { code: 'VI-I3S', hint: 'Griego (RV60+): Verbo Imperfecto Ind. 3s' },
+            { code: 'V-AAI-3S', hint: 'Griego RMAC: Verbo Aoristo Activo Ind. 3s' },
+            { code: 'V-PAP-NSM', hint: 'Griego RMAC: Participio Pres. Act. Nom. Sg. Masc.' },
+            { code: 'A-APM', hint: 'Griego RMAC: Adjetivo Acusativo Plural Masc.' },
+            { code: 'N-GSF', hint: 'Griego RMAC: Sustantivo Genitivo Sg. Fem.' },
+            { code: 'T-NSM', hint: 'Griego RMAC: Artículo Nominativo Sg. Masc.' },
+            { code: 'HNcmsa', hint: 'Hebreo OSHB: Sust. Común Masc. Sg. Abs.' },
+            { code: 'HVqp3ms', hint: 'Hebreo OSHB: Verbo Qal Perf. 3ms' }
+        ];
+
+        mount.innerHTML = `
+            <div class="ebi-conc-box">
+                <div class="ebi-conc-intro">
+                    <strong>🏷️ Decodificador de Nomenclatura Morfológica (CAMR + Andersen-Forbes + Robinson RMAC)</strong> — Escribe o pega cualquier código morfológico griego o hebreo para consultar su desglose exacto desde el diccionario morfológico local (3,078 entradas) con respaldo algorítmico.
+                </div>
+                <div class="ebi-conc-controls">
+                    <input type="text" id="ebiMorphCodeInput" class="ebi-conc-input" placeholder="Código morfológico (ej: NCcSFC, VqAsSM3, V-AAI-3S, NDSF, A-APM…)" />
+                    <select id="ebiMorphDictSelect" class="ebi-conc-select" aria-label="Diccionario morfológico" title="Diccionario morfológico activo">
+                        ${morphList.map(d => `<option value="${escHtml(d.id)}">${escHtml(d.shortTitle)}</option>`).join('')}
+                        <option value="__ALGO__">Decodificador Algorítmico (Respaldo)</option>
+                    </select>
+                    <button type="button" id="ebiMorphDecodeBtn" class="ebi-conc-btn primary">🔍 Decodificar</button>
+                </div>
+                <div class="ebi-conc-presets">
+                    <span class="ebi-conc-dist-label" style="margin-right:6px;">Ejemplos rápidos:</span>
+                    ${presets.map(p => `<button type="button" class="ebi-conc-book-pill" data-morph-preset="${escHtml(p.code)}" title="${escHtml(p.hint)}">${escHtml(p.code)}</button>`).join('')}
+                </div>
+                <div id="ebiMorphResult" class="ebi-morph-result"></div>
+            </div>
+        `;
+
+        const inp = document.getElementById('ebiMorphCodeInput');
+        const dictSel = document.getElementById('ebiMorphDictSelect');
+        const out = document.getElementById('ebiMorphResult');
+
+        async function renderDecoded(code) {
+            const selectedDict = dictSel ? dictSel.value : getDefaultMorphDictId();
+            if (selectedDict && selectedDict !== '__ALGO__' && !morphDictCache.has(selectedDict)) {
+                await ensureMorphDictLoaded(selectedDict);
+            }
+            const res = decodeMorphCode(code, selectedDict);
+            if (!res) { out.innerHTML = ''; return; }
+            if (!res.valid) { out.innerHTML = `<div class="ebi-conc-empty">${escHtml(res.error)}</div>`; return; }
+            out.innerHTML = `
+                <div class="ebi-morph-card">
+                    <div class="ebi-morph-card-head">
+                        <div>
+                            <span class="ebi-morph-code-pill">${escHtml(res.code)}</span>
+                            <strong style="margin-left:8px;">${escHtml(res.summary)}</strong>
+                        </div>
+                        <span class="ebi-conc-badge accent">${escHtml(res.lang)}</span>
+                    </div>
+                    <table class="ebi-morph-table">
+                        <thead><tr><th>Código</th><th>Rasgo</th><th>Significado</th><th>Nota Exegética</th></tr></thead>
+                        <tbody>
+                            ${res.rows.map(r => `
+                                <tr>
+                                    <td><code>${escHtml(r.token)}</code></td>
+                                    <td><strong>${escHtml(r.field)}</strong></td>
+                                    <td>${escHtml(r.value)}</td>
+                                    <td>${escHtml(r.note || '—')}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        document.getElementById('ebiMorphDecodeBtn').addEventListener('click', () => renderDecoded(inp.value));
+        dictSel.addEventListener('change', () => { if (inp.value.trim()) renderDecoded(inp.value); });
+        inp.addEventListener('input', () => { if (inp.value.trim().length >= 1) renderDecoded(inp.value); else out.innerHTML = ''; });
+        mount.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-morph-preset]');
+            if (!btn) return;
+            const c = btn.getAttribute('data-morph-preset');
+            inp.value = c;
+            renderDecoded(c);
+        });
+
+        inp.value = 'VqAsSM3';
+        renderDecoded('VqAsSM3');
+    }
+
+    function mountAnatomyUI() {
+        const mount = document.getElementById('ebiAnatomyMount');
+        if (!mount || mount.dataset.mounted === '1') return;
+        mount.dataset.mounted = '1';
+
+        mount.innerHTML = `
+            <div class="ebi-conc-box">
+                <div class="ebi-conc-intro">
+                    <strong>🧬 Explorador de Prefijos, Raíz y Sufijos (Griego Koiné y Hebreo Bíblico)</strong> — Entiende cómo se arman las palabras en los idiomas originales (<code>[Prefijo] + [Raíz] + [Sufijo]</code>) para reconocer familias léxicas, casos, tiempos y preposiciones compuestas al estudiar el texto.
+                </div>
+                <div class="ebi-conc-controls">
+                    <input type="text" id="ebiAnatSearch" class="ebi-conc-input" placeholder="Filtrar prefijo, raíz, sufijo o significado (ej: syn, genitivo, aoristo, binyan, elohim…)" />
+                    <div class="ebi-anat-filters">
+                        <button type="button" class="ebi-conc-book-pill active" data-anat-lang="ALL">Todos</button>
+                        <button type="button" class="ebi-conc-book-pill" data-anat-lang="GR">🏛️ Griego (NT)</button>
+                        <button type="button" class="ebi-conc-book-pill" data-anat-lang="HEB">🕎 Hebreo (AT)</button>
+                    </div>
+                    <div class="ebi-anat-filters">
+                        <button type="button" class="ebi-conc-book-pill active" data-anat-part="ALL">Todas las partes</button>
+                        <button type="button" class="ebi-conc-book-pill" data-anat-part="PREFIJO">Prefijos</button>
+                        <button type="button" class="ebi-conc-book-pill" data-anat-part="RAÍZ">Raíces</button>
+                        <button type="button" class="ebi-conc-book-pill" data-anat-part="SUFIJO">Sufijos</button>
+                    </div>
+                    <span id="ebiAnatCount" class="ebi-conc-badge muted"></span>
+                </div>
+                <div id="ebiAnatGrid" class="ebi-anat-grid"></div>
+            </div>
+        `;
+
+        document.getElementById('ebiAnatSearch').addEventListener('input', (e) => { anatomyState.query = e.target.value; renderAnatomyGrid(); });
+        mount.addEventListener('click', (e) => {
+            const langBtn = e.target.closest('[data-anat-lang]');
+            if (langBtn) {
+                anatomyState.lang = langBtn.getAttribute('data-anat-lang');
+                mount.querySelectorAll('[data-anat-lang]').forEach(b => b.classList.toggle('active', b === langBtn));
+                renderAnatomyGrid();
+                return;
+            }
+            const partBtn = e.target.closest('[data-anat-part]');
+            if (partBtn) {
+                anatomyState.part = partBtn.getAttribute('data-anat-part');
+                mount.querySelectorAll('[data-anat-part]').forEach(b => b.classList.toggle('active', b === partBtn));
+                renderAnatomyGrid();
+            }
+        });
+        renderAnatomyGrid();
+    }
+
+    function ensureAllMounted() {
+        mountConcordanceUI();
+        mountStrongTabUI();
+        mountNomenclatureUI();
+        mountAnatomyUI();
+    }
+
+    function openConcordanceSearch(word, ver) {
+        ensureAllMounted();
+        if (typeof window.goToShortcut === 'function') {
+            window.goToShortcut('herramientaGramatical', 'gram-tab-concordancia');
+        }
+        setTimeout(() => {
+            const inp = document.getElementById('ebiConcInput');
+            const verSel = document.getElementById('ebiConcVersion');
+            if (ver && verSel) { verSel.value = ver; concState.version = ver; }
+            if (inp && word) {
+                inp.value = cleanTokenWord(word);
+                concState.query = inp.value;
+                runFullConcordanceSearch();
+            }
+        }, 80);
+    }
+
+    function openStrongSearch(queryOrCode) {
+        ensureAllMounted();
+        if (typeof window.goToShortcut === 'function') {
+            window.goToShortcut('herramientaGramatical', 'gram-tab-strong');
+        }
+        setTimeout(() => {
+            const inp = document.getElementById('ebiStrInput');
+            if (inp && queryOrCode) {
+                inp.value = String(queryOrCode).trim();
+                runFullStrongSearch(inp.value);
+            }
+        }, 80);
+    }
+
+    function openStrongCode(code) {
+        openStrongSearch(normalizeStrongCode(code) || code);
+    }
+
+    document.addEventListener('DOMContentLoaded', ensureAllMounted);
+
+    window.addEventListener('ebi:catalog-updated', () => {
+        populateDynamicResourceSelects();
+        Object.keys(studioInlineState).forEach(sid => {
+            const el = document.getElementById(`ebi-inline-conc-${sid}`);
+            if (el) paintInlineStudioWidget(sid);
+        });
+    });
+
+    window.EBIConcordance = {
+        ensureAllMounted,
+        populateDynamicResourceSelects,
+        renderInlinePlaceholder(studioId) {
+            return `<div id="ebi-inline-conc-${escHtml(studioId)}"></div>`;
+        },
+        paintInlineStudioWidget,
+        lookupInStudio,
+        searchFromInlineInput,
+        selectInlineStrong,
+        selectInlineMorph,
+        changeInlineTaggedBible,
+        changeInlineLexicon,
+        changeInlineSubDict,
+        toggleInlineMorph,
+        changeInlineScope,
+        changeInlineVersion,
+        moreInlineResults,
+        moreInlineStrongResults,
+        selectStrongTabMorph,
+        changeStrongTabSubDict,
+        searchWord: openConcordanceSearch,
+        openStrongSearch,
+        openStrongCode,
+        decodeCode(code) {
+            ensureAllMounted();
+            if (typeof window.goToShortcut === 'function') {
+                window.goToShortcut('herramientaGramatical', 'gram-tab-nomenclatura');
+            }
+            setTimeout(() => {
+                const inp = document.getElementById('ebiMorphCodeInput');
+                if (inp && code) { inp.value = code; inp.dispatchEvent(new Event('input')); }
+            }, 80);
+        }
+    };
+})();
