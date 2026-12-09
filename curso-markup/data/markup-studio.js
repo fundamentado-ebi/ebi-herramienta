@@ -1378,6 +1378,25 @@ window.MarkupStudio = (function () {
   // ==========================================================================
   // PUENTES: STRONG, INTERLINEAL, GRAMÁTICA, BIBLIAS PARALELAS, FRASEO E IA
   // ==========================================================================
+  function openConcordanceInLexicon(word, verse) {
+    ctxState = null;
+    const clean = Engine.cleanWord(word);
+    state.rightTab = 'lexicon';
+    saveStorage();
+    render();
+    if (window.EBIConcordance) {
+      const bm = state.bibleMeta || {};
+      window.EBIConcordance.lookupInStudio('markup', {
+        word: clean,
+        bookName: bm.bookName || '',
+        chapter: bm.chapter || 1,
+        verse: verse || (state.selectedToken ? state.selectedToken.verse : '1'),
+        testament: bm.testament || 'NT',
+        abbrev: bm.abbrev || ''
+      });
+    }
+  }
+
   function openWordStrong(word) {
     ctxState = null;
     const clean = Engine.cleanWord(word);
@@ -2480,13 +2499,14 @@ window.MarkupStudio = (function () {
         : [];
 
       body += `
+        ${window.EBIConcordance ? window.EBIConcordance.renderInlinePlaceholder('markup') : ''}
         <div class="st-side-box highlight">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <strong style="font-size:0.83rem;">🏛️ Strong e Interlineal (v.${esc(selVerse)})</strong>
+            <strong style="font-size:0.83rem;">🏛️ Strong e Interlineal (LogosKlogos · v.${esc(selVerse)})</strong>
             <button type="button" class="st-link-btn" onclick="MarkupStudio.openChapterInterlinear()">📖 Interlineal Cap.</button>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;">
-            ${words.slice(0, 24).map(w => `<button type="button" class="st-chip-link" onclick="MarkupStudio.openWordStrong('${esc(w)}')">🔍 ${esc(w)}</button>`).join('')}
+            ${words.slice(0, 24).map(w => `<button type="button" class="st-chip-link" onclick="MarkupStudio.openWordStrong('${esc(w)}')" title="Clic: Strong externo en LogosKlogos">🔍 ${esc(w)}</button>`).join('')}
           </div>
         </div>
         <div class="st-side-box">
@@ -2571,7 +2591,8 @@ window.MarkupStudio = (function () {
           <button type="button" class="st-ctx-item" onclick="MarkupStudio.addQuestion('¿Qué significa «${esc(ctxState.word)}» en el v.${esc(ctxState.verse)}?', '¿Qué significa?', '${esc(ctxState.verse)}', '${esc(ctxState.word)}'); MarkupStudio.closeCtxMenu(); MarkupStudio.goToStep(2);">❓ Crear Pregunta sobre «${esc(ctxState.word)}»</button>
           <button type="button" class="st-ctx-item" onclick="MarkupStudio.openWordNoteModal(${ctxState.vIdx}, ${ctxState.wIdx}, '${esc(ctxState.verse)}', '${esc(ctxState.word)}')">📝 Nota de observación en esta palabra</button>
           <div class="st-ctx-sep"></div>
-          <button type="button" class="st-ctx-item" onclick="MarkupStudio.openWordStrong('${esc(ctxState.word)}')">🔍 Buscar Strong (Hebreo/Griego)</button>
+          <button type="button" class="st-ctx-item" onclick="MarkupStudio.openConcordanceInLexicon('${esc(ctxState.word)}', '${esc(ctxState.verse)}')">📖 Concordancia &amp; Strong aquí (Léxico)</button>
+          <button type="button" class="st-ctx-item" onclick="MarkupStudio.openWordStrong('${esc(ctxState.word)}')">🔍 Buscar Strong (LogosKlogos)</button>
           <button type="button" class="st-ctx-item" onclick="MarkupStudio.openChapterInterlinear()">📖 Ver capítulo en Interlineal</button>
           <button type="button" class="st-ctx-item" onclick="MarkupStudio.analyzeWordInGrammarTab('${esc(ctxState.word)}')">🔎 Analizar en Búsqueda Gramatical</button>
         </div>
@@ -2734,6 +2755,9 @@ window.MarkupStudio = (function () {
         ${state.savedModalOpen ? renderSavedModal() : ''}
       </div>
     `;
+    if (state.rightTab === 'lexicon' && window.EBIConcordance) {
+      window.EBIConcordance.paintInlineStudioWidget('markup');
+    }
   }
 
   function goToStep(n) {
@@ -2847,6 +2871,7 @@ window.MarkupStudio = (function () {
     runFullAiAutopilot,
     sendTutorQuestion,
     openWordStrong,
+    openConcordanceInLexicon,
     openChapterInterlinear,
     analyzeWordInGrammarTab,
     onInlineGrammarSearch: val => {
