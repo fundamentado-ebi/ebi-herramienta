@@ -1039,6 +1039,26 @@ window.ArcingStudio = (function () {
   // ==========================================================================
   // PUENTES: STRONG, INTERLINEAL, GRAMÁTICA, BIBLIAS PARALELAS, CURSO E IA
   // ==========================================================================
+  function openConcordanceInLexicon(word, verse) {
+    ctxState = null;
+    const clean = String(word || '').replace(/^[,.;:!?«»"“”‘’'(\[]+|[,.;:!?«»"“”‘’')\]}]+$/g, '').trim();
+    state.rightTab = 'lexicon';
+    saveStorage();
+    render();
+    if (window.EBIConcordance) {
+      const bm = state.bibleMeta || {};
+      const selP = state.propositions.find(p => p.id === state.selectedPropId) || state.propositions[0];
+      window.EBIConcordance.lookupInStudio('arcing', {
+        word: clean,
+        bookName: bm.bookName || '',
+        chapter: bm.chapter || 1,
+        verse: verse || (selP ? selP.verse : '1'),
+        testament: bm.testament || 'NT',
+        abbrev: bm.abbrev || ''
+      });
+    }
+  }
+
   function openWordStrong(word) {
     ctxState = null;
     const clean = String(word || '').replace(/^[,.;:!?«»"“”‘’'(\[]+|[,.;:!?«»"“”‘’')\]}]+$/g, '').trim();
@@ -1637,13 +1657,14 @@ window.ArcingStudio = (function () {
       const quickHits = (inlineGrammarQuery.trim() && window.ExegesisGrammarDB) ? window.ExegesisGrammarDB.search(inlineGrammarQuery).slice(0, 5) : [];
 
       body += `
+        ${window.EBIConcordance ? window.EBIConcordance.renderInlinePlaceholder('arcing') : ''}
         <div class="st-side-box highlight">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <strong style="font-size:0.83rem;">🏛️ Strong e Interlineal (v.${esc(selV)})</strong>
+            <strong style="font-size:0.83rem;">🏛️ Strong e Interlineal (LogosKlogos · v.${esc(selV)})</strong>
             <button type="button" class="st-link-btn" onclick="ArcingStudio.openChapterInterlinear()">📖 Interlineal Cap.</button>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;">
-            ${words.slice(0, 22).map(w => `<button type="button" class="st-chip-link" onclick="ArcingStudio.openWordStrong('${esc(w)}')">🔍 ${esc(w)}</button>`).join('')}
+            ${words.slice(0, 22).map(w => `<button type="button" class="st-chip-link" onclick="ArcingStudio.openWordStrong('${esc(w)}')" title="Clic: Strong externo en LogosKlogos">🔍 ${esc(w)}</button>`).join('')}
           </div>
         </div>
         <div class="st-side-box">
@@ -1716,7 +1737,8 @@ window.ArcingStudio = (function () {
       <div class="st-ctx-backdrop" onclick="ArcingStudio.closeCtxMenu()">
         <div class="st-ctx-menu" style="left:${ctxState.x}px;top:${ctxState.y}px;" onclick="event.stopPropagation()">
           <div class="st-ctx-head">«${esc(ctxState.word)}» · v.${esc(ctxState.verse)}</div>
-          <button type="button" class="st-ctx-item" onclick="ArcingStudio.openWordStrong('${esc(ctxState.word)}')">🔍 Buscar Strong (Hebreo/Griego)</button>
+          <button type="button" class="st-ctx-item" onclick="ArcingStudio.openConcordanceInLexicon('${esc(ctxState.word)}', '${esc(ctxState.verse)}')">📖 Concordancia &amp; Strong aquí (Léxico)</button>
+          <button type="button" class="st-ctx-item" onclick="ArcingStudio.openWordStrong('${esc(ctxState.word)}')">🔍 Buscar Strong (LogosKlogos)</button>
           <button type="button" class="st-ctx-item" onclick="ArcingStudio.openChapterInterlinear()">📖 Ver capítulo en Interlineal</button>
           <button type="button" class="st-ctx-item" onclick="ArcingStudio.analyzeWordInGrammarTab('${esc(ctxState.word)}')">🔎 Analizar en Búsqueda Gramatical</button>
         </div>
@@ -1857,6 +1879,9 @@ window.ArcingStudio = (function () {
         ${state.savedModalOpen ? renderSavedModal() : ''}
       </div>
     `;
+    if (state.rightTab === 'lexicon' && window.EBIConcordance) {
+      window.EBIConcordance.paintInlineStudioWidget('arcing');
+    }
 
     requestAnimationFrame(drawCurvedArcsSvg);
   }
@@ -2000,6 +2025,7 @@ window.ArcingStudio = (function () {
     },
     closeCtxMenu: () => { ctxState = null; render(); },
     openWordStrong,
+    openConcordanceInLexicon,
     openChapterInterlinear,
     analyzeWordInGrammarTab,
     onInlineGrammarSearch: val => {
