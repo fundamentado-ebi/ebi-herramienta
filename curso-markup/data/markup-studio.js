@@ -342,8 +342,8 @@ window.MarkupStudio = (function () {
     });
   }
 
-  function makeMarkEntry(meta) {
-    return {
+  function makeMarkEntry(meta, groupId) {
+    const entry = {
       lensId: meta.lensId,
       tagId: meta.id,
       color: meta.color,
@@ -351,6 +351,14 @@ window.MarkupStudio = (function () {
       label: meta.label,
       icon: meta.icon
     };
+    if (groupId) entry.groupId = groupId;
+    return entry;
+  }
+
+  function marksShareGroup(a, b) {
+    if (!a || !b || a.tagId !== b.tagId) return false;
+    if (a.groupId || b.groupId) return a.groupId === b.groupId;
+    return true;
   }
 
   function extractContiguousSpansForLens(lensId) {
@@ -362,7 +370,7 @@ window.MarkupStudio = (function () {
         const arr = state.marks[`${vIdx}:${wIdx}`] || [];
         const hit = arr.find(m => m.lensId === lensId);
         if (hit) {
-          if (open && open.tagId === hit.tagId && wIdx === open.endW + 1) {
+          if (open && marksShareGroup(open, hit) && wIdx === open.endW + 1) {
             open.endW = wIdx;
             open.rawTokens.push(rawW);
           } else {
@@ -370,6 +378,7 @@ window.MarkupStudio = (function () {
             open = {
               lensId,
               tagId: hit.tagId,
+              groupId: hit.groupId || null,
               verse: String(v.verse),
               vIdx,
               startW: wIdx,
@@ -684,11 +693,12 @@ window.MarkupStudio = (function () {
         }
         // Si está vinculado al lienzo, actualizar también el color/pincel en el lienzo
         if (f.spanCoords) {
+          const updatedGroupId = uid('mg_');
           for (let wi = f.spanCoords.startW; wi <= f.spanCoords.endW; wi++) {
             const k = `${f.spanCoords.vIdx}:${wi}`;
             const arr = (state.marks[k] || []).slice();
             const idx = arr.findIndex(m => m.lensId === f.lensId);
-            if (idx >= 0) arr[idx] = makeMarkEntry(meta);
+            if (idx >= 0) arr[idx] = makeMarkEntry(meta, arr[idx].groupId || updatedGroupId);
             state.marks[k] = arr;
           }
         }
@@ -832,7 +842,7 @@ window.MarkupStudio = (function () {
     } else {
       // Si ya tiene otro sub-tag del mismo lente, reemplazarlo por el nuevo sub-tag
       const sameLensIdx = arr.findIndex(m => m.lensId === meta.lensId);
-      const entry = makeMarkEntry(meta);
+      const entry = makeMarkEntry(meta, uid('mg_'));
       if (sameLensIdx >= 0) arr[sameLensIdx] = entry;
       else arr.push(entry);
     }
@@ -937,7 +947,7 @@ window.MarkupStudio = (function () {
           const key = `${vIdx}:${wIdx}`;
           const arr = Array.isArray(state.marks[key]) ? state.marks[key].slice() : [];
           if (!arr.some(m => m.lensId === meta.lensId)) {
-            arr.push(makeMarkEntry(meta));
+            arr.push(makeMarkEntry(meta, uid('mg_')));
             state.marks[key] = arr;
           }
         }
@@ -976,6 +986,7 @@ window.MarkupStudio = (function () {
   function applyRangeWordTag(vIdx, startW, endW, tagId) {
     const s = Math.min(startW, endW);
     const e = Math.max(startW, endW);
+    const rangeGroupId = tagId === 'eraser' ? null : uid('mg_');
     pushUndo();
     lastScanNotice = null;
     for (let wi = s; wi <= e; wi++) {
@@ -994,7 +1005,7 @@ window.MarkupStudio = (function () {
         if (!meta) continue;
         const arr = Array.isArray(state.marks[key]) ? state.marks[key].slice() : [];
         const sameLensIdx = arr.findIndex(m => m.lensId === meta.lensId);
-        const entry = makeMarkEntry(meta);
+        const entry = makeMarkEntry(meta, rangeGroupId);
         if (sameLensIdx >= 0) arr[sameLensIdx] = entry;
         else arr.push(entry);
         state.marks[key] = arr;
@@ -2176,8 +2187,8 @@ window.MarkupStudio = (function () {
         const primary = visibleMarks[0] || null;
         const prevPrimary = wIdx > 0 ? (getVisibleMarksAt(vIdx, wIdx - 1)[0] || null) : null;
         const nextPrimary = wIdx < words.length - 1 ? (getVisibleMarksAt(vIdx, wIdx + 1)[0] || null) : null;
-        const samePrev = !!(primary && prevPrimary && prevPrimary.tagId === primary.tagId);
-        const sameNext = !!(primary && nextPrimary && nextPrimary.tagId === primary.tagId);
+        const samePrev = marksShareGroup(primary, prevPrimary);
+        const sameNext = marksShareGroup(primary, nextPrimary);
 
         const note = state.wordNotes[key] || '';
         const isSel = state.selectedToken && state.selectedToken.vIdx === vIdx && state.selectedToken.wIdx === wIdx;
