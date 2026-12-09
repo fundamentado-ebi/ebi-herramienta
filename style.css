@@ -5567,3 +5567,225 @@ body.dark-mode .ebi-lex-section {
 body.dark-mode .ebi-lex-section-title {
     color: #93c5fd;
 }
+
+
+/* ============================================================================
+   PANEL LATERAL ACORDEÓN LIBRE + COMPARADOR DINÁMICO DE BIBLIAS (v4)
+   ============================================================================ */
+.ebi-side-acc-root {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.ebi-side-acc-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px;
+    border-radius: 8px;
+    background: var(--ui-surface-subtle, #f1f5f9);
+    border: 1px solid var(--ui-border, #e2e8f0);
+}
+body.dark-mode .ebi-side-acc-toolbar {
+    background: #111827;
+    border-color: #2d3748;
+}
+.ebi-side-acc-hint {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--ui-text-secondary, #64748b);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+body.dark-mode .ebi-side-acc-hint { color: #94a3b8; }
+.ebi-side-acc-btns {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+}
+.ebi-acc-ctrl-btn {
+    font-size: 0.71rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+    border: 1px solid var(--ui-border, #cbd5e1);
+    background: var(--ui-surface, #ffffff);
+    color: var(--ui-text, #1e293b);
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+.ebi-acc-ctrl-btn:hover {
+    background: var(--ui-surface-muted, #e2e8f0);
+}
+body.dark-mode .ebi-acc-ctrl-btn {
+    background: #1e293b;
+    color: #e2e8f0;
+    border-color: #334155;
+}
+body.dark-mode .ebi-acc-ctrl-btn:hover { background: #334155; }
+
+.ebi-acc-panel {
+    border: 1px solid var(--ui-border, #cbd5e1);
+    border-radius: 10px;
+    background: var(--ui-surface, #ffffff);
+    overflow: hidden;
+}
+.ebi-acc-panel.highlight {
+    border-left: 3px solid var(--ui-primary, #1e3a8a);
+}
+body.dark-mode .ebi-acc-panel {
+    background: #0f172a;
+    border-color: #334155;
+}
+body.dark-mode .ebi-acc-panel.highlight {
+    border-left-color: #3b82f6;
+}
+
+.ebi-acc-summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+    background: var(--ui-surface-subtle, #f8fafc);
+    transition: background 0.15s ease;
+}
+.ebi-acc-summary::-webkit-details-marker { display: none; }
+.ebi-acc-summary::before {
+    content: '▸';
+    font-size: 0.78rem;
+    color: var(--ui-primary, #1e3a8a);
+    transition: transform 0.15s ease;
+    flex-shrink: 0;
+}
+.ebi-acc-panel[open] > .ebi-acc-summary::before {
+    transform: rotate(90deg);
+}
+.ebi-acc-summary:hover {
+    background: var(--ui-surface-muted, #eef2f7);
+}
+body.dark-mode .ebi-acc-summary {
+    background: #1e293b;
+    color: #f1f5f9;
+}
+body.dark-mode .ebi-acc-summary::before { color: #93c5fd; }
+body.dark-mode .ebi-acc-summary:hover { background: #263449; }
+
+.ebi-acc-title {
+    font-size: 0.81rem;
+    font-weight: 800;
+    color: var(--ui-text, #0f172a);
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+body.dark-mode .ebi-acc-title { color: #f8fafc; }
+
+.ebi-acc-badge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--ui-surface-muted, #e2e8f0);
+    color: var(--ui-text-secondary, #334155);
+    flex-shrink: 0;
+}
+.ebi-acc-badge.accent {
+    background: #dbeafe;
+    color: #1e40af;
+}
+body.dark-mode .ebi-acc-badge { background: #334155; color: #cbd5e1; }
+body.dark-mode .ebi-acc-badge.accent { background: #1e3a8a; color: #bfdbfe; }
+
+.ebi-acc-body {
+    padding: 8px 10px 10px;
+    border-top: 1px solid var(--ui-border, #e2e8f0);
+}
+body.dark-mode .ebi-acc-body { border-top-color: #263449; }
+
+/* Sub-acordeones dentro del Bloque 4 (Versículo, Morfología, Léxico, Apariciones, Concordancia) */
+.ebi-sub-acc {
+    margin-top: 7px;
+    border: 1px solid var(--ui-border, #e2e8f0);
+    border-radius: 8px;
+    background: var(--ui-surface-subtle, #f8fafc);
+    overflow: hidden;
+}
+.ebi-sub-acc.morph-acc { border-left: 3px solid #9333ea; }
+.ebi-sub-acc.lex-acc { border-left: 3px solid #2563eb; }
+body.dark-mode .ebi-sub-acc {
+    background: #111827;
+    border-color: #2d3748;
+}
+.ebi-sub-summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    font-size: 0.77rem;
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+    color: var(--ui-text, #1e293b);
+}
+.ebi-sub-summary::-webkit-details-marker { display: none; }
+.ebi-sub-summary::before {
+    content: '▸';
+    font-size: 0.72rem;
+    opacity: 0.75;
+    transition: transform 0.15s ease;
+    flex-shrink: 0;
+}
+.ebi-sub-acc[open] > .ebi-sub-summary::before { transform: rotate(90deg); }
+.ebi-sub-summary:hover { background: rgba(148, 163, 184, 0.12); }
+body.dark-mode .ebi-sub-summary { color: #e2e8f0; }
+
+.ebi-sub-sum-trunc {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ebi-sub-body {
+    padding: 6px 8px 8px;
+    border-top: 1px dashed var(--ui-border, #cbd5e1);
+    background: var(--ui-surface, #ffffff);
+}
+body.dark-mode .ebi-sub-body {
+    background: #0f172a;
+    border-top-color: #334155;
+}
+
+/* Comparador dinámico de Biblias (Bloque 2) */
+.ebi-cmp-toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 6px;
+}
+.ebi-cmp-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+.ebi-cmp-presets {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+.ebi-cmp-list {
+    max-height: 230px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}

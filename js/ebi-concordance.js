@@ -977,8 +977,285 @@
     }
 
     // =========================================================================
-    // 3. PANEL INLINE DENTRO DE LOS 5 TALLERES DE LA MESA DE TRABAJO (🔎 LÉXICO)
+    // 3. PANEL LATERAL ACORDEÓN LIBRE + COMPARADOR DINÁMICO + PANEL INLINE (5 TALLERES)
     // =========================================================================
+    const ACC_STORAGE_KEY = 'ebi_side_acc_v1';
+    const CMP_STORAGE_KEY = 'ebi_compare_versions_v1';
+    const DEFAULT_ACC_STATE = {
+        grammar: false,
+        compare: false,
+        logos: false,
+        concordance: true,
+        sub_verse: true,
+        sub_morph: true,
+        sub_lex: true,
+        sub_occ: false,
+        sub_conc: true
+    };
+
+    function loadAccState() {
+        try {
+            const raw = localStorage.getItem(ACC_STORAGE_KEY);
+            if (raw) return Object.assign({}, DEFAULT_ACC_STATE, JSON.parse(raw));
+        } catch (e) {}
+        return Object.assign({}, DEFAULT_ACC_STATE);
+    }
+
+    let accState = loadAccState();
+
+    function saveAccState() {
+        try { localStorage.setItem(ACC_STORAGE_KEY, JSON.stringify(accState)); } catch (e) {}
+    }
+
+    function isAccOpen(key, defaultOpen) {
+        if (Object.prototype.hasOwnProperty.call(accState, key)) {
+            return accState[key] ? 'open' : '';
+        }
+        return defaultOpen ? 'open' : '';
+    }
+
+    function setAccOpen(key, isOpen) {
+        accState[key] = Boolean(isOpen);
+        saveAccState();
+    }
+
+    function onAccToggle(el, key) {
+        if (!el || !key) return;
+        accState[key] = Boolean(el.open);
+        saveAccState();
+    }
+
+    function setAllAccordions(studioId, openBool) {
+        const flag = Boolean(openBool);
+        ['grammar', 'compare', 'logos', 'concordance', 'sub_verse', 'sub_morph', 'sub_lex', 'sub_occ', 'sub_conc'].forEach(k => {
+            accState[k] = flag;
+        });
+        saveAccState();
+        const rootEl = document.getElementById(`ebi-side-acc-root-${studioId}`) ||
+            (document.getElementById(`ebi-inline-conc-${studioId}`) && document.getElementById(`ebi-inline-conc-${studioId}`).parentElement);
+        if (rootEl) {
+            rootEl.querySelectorAll('details.ebi-acc-panel, details.ebi-sub-acc').forEach(d => {
+                d.open = flag;
+            });
+        }
+    }
+
+    function renderSideToolbar(studioId) {
+        return `
+            <div class="ebi-side-acc-toolbar">
+                <span class="ebi-side-acc-hint">Panel desplegable</span>
+                <div class="ebi-side-acc-btns">
+                    <button type="button" class="ebi-acc-ctrl-btn" onclick="EBIConcordance.setAllAccordions('${escHtml(studioId)}', false)" title="Contraer todas las secciones">⊟ Contraer todo</button>
+                    <button type="button" class="ebi-acc-ctrl-btn" onclick="EBIConcordance.setAllAccordions('${escHtml(studioId)}', true)" title="Expandir todas las secciones">⊞ Expandir</button>
+                </div>
+            </div>
+        `;
+    }
+
+    // --- Comparador Dinámico de Biblias (detecta TODAS las Biblias de lectura) ---
+    function getSelectedCompareVersions() {
+        const all = getPlainVersionsList();
+        try {
+            const raw = localStorage.getItem(CMP_STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed) && parsed.length) {
+                    const valid = parsed.filter(v => all.includes(v));
+                    if (valid.length) return valid;
+                }
+            }
+        } catch (e) {}
+        const base5 = ['LBLA', 'RVR1960', 'NBLA', 'NVI', 'NTV'].filter(v => all.includes(v));
+        return base5.length ? base5 : all.slice(0, 5);
+    }
+
+    function saveSelectedCompareVersions(list) {
+        try { localStorage.setItem(CMP_STORAGE_KEY, JSON.stringify(list)); } catch (e) {}
+    }
+
+    const compareStudioMeta = {};   // studioId -> { bookName, chapter, verse }
+    const compareVerseCache = new Map(); // "book|ch|v|VER" -> text
+
+    function renderComparePlaceholder(studioId, bookName, chapter, verse) {
+        compareStudioMeta[studioId] = {
+            bookName: String(bookName || '').trim(),
+            chapter: Number(chapter) || 0,
+            verse: Number(verse) || 0
+        };
+        return `<div id="ebi-inline-compare-${escHtml(studioId)}" data-book="${escHtml(bookName || '')}" data-chapter="${escHtml(chapter || '')}" data-verse="${escHtml(verse || '')}"></div>`;
+    }
+
+    async function paintCompareWidget(studioId) {
+        const el = document.getElementById(`ebi-inline-compare-${studioId}`);
+        if (!el) return;
+
+        let meta = compareStudioMeta[studioId] || {};
+        const attrBook = el.getAttribute('data-book');
+        const attrCh = Number(el.getAttribute('data-chapter')) || 0;
+        const attrV = Number(el.getAttribute('data-verse')) || 0;
+        if (attrBook) meta = { bookName: attrBook, chapter: attrCh, verse: attrV };
+        if (!meta.bookName) {
+            const live = getStudioLiveMeta(studioId);
+            if (live && live.bookName) {
+                meta = { bookName: live.bookName, chapter: Number(live.chapter) || 1, verse: Number(live.verse) || 1 };
+            }
+        }
+
+        const allVersions = getPlainVersionsList();
+        const selected = getSelectedCompareVersions();
+        const vLabel = meta.verse ? `v.${meta.verse}` : '';
+        const refBadge = meta.bookName && meta.chapter && meta.verse
+            ? `${meta.bookName} ${meta.chapter}:${meta.verse}`
+            : vLabel;
+
+        const openAttr = isAccOpen('compare', false);
+        const chipsHtml = `
+            <div class="ebi-cmp-toolbar">
+                <div class="ebi-cmp-chips">
+                    ${allVersions.map(ver => {
+                        const isOn = selected.includes(ver);
+                        return `<button type="button" class="ebi-inl-pill ${isOn ? 'active' : ''}" onclick="EBIConcordance.toggleCompareVersion('${escHtml(studioId)}','${escHtml(ver)}')" title="Activar o quitar ${escHtml(ver)}">${escHtml(ver)}</button>`;
+                    }).join('')}
+                </div>
+                <div class="ebi-cmp-presets">
+                    <button type="button" class="st-link-btn" onclick="EBIConcordance.setComparePreset('${escHtml(studioId)}','ALL')" title="Comparar en todas las Biblias disponibles">Todas (${allVersions.length})</button>
+                    <button type="button" class="st-link-btn" onclick="EBIConcordance.setComparePreset('${escHtml(studioId)}','BASE5')" title="Volver a las 5 principales">Base 5</button>
+                </div>
+            </div>
+        `;
+
+        if (!meta.bookName || !meta.chapter || !meta.verse || !window.ExegesisBibleStore) {
+            el.innerHTML = `
+                <details class="ebi-acc-panel" data-acc-key="compare" ${openAttr} ontoggle="EBIConcordance.onAccToggle(this,'compare')">
+                    <summary class="ebi-acc-summary">
+                        <span class="ebi-acc-title">📚 2. Comparar Biblias</span>
+                        <span class="ebi-acc-badge">${selected.length}/${allVersions.length}</span>
+                    </summary>
+                    <div class="ebi-acc-body">
+                        ${chipsHtml}
+                        <div style="font-size:0.77rem;opacity:0.78;margin-top:6px;">Carga un pasaje desde tus Biblias locales para comparar el versículo en ${allVersions.length} versiones.</div>
+                    </div>
+                </details>
+            `;
+            return;
+        }
+
+        // Mostrar estado inmediato si faltan versiones en caché
+        const missing = selected.filter(ver => !compareVerseCache.has(`${meta.bookName}|${meta.chapter}|${meta.verse}|${ver}`));
+        if (missing.length && openAttr) {
+            el.innerHTML = `
+                <details class="ebi-acc-panel" data-acc-key="compare" ${openAttr} ontoggle="EBIConcordance.onAccToggle(this,'compare')">
+                    <summary class="ebi-acc-summary">
+                        <span class="ebi-acc-title">📚 2. Comparar Biblias${refBadge ? ' · ' + escHtml(refBadge) : ''}</span>
+                        <span class="ebi-acc-badge">${selected.length}/${allVersions.length}</span>
+                    </summary>
+                    <div class="ebi-acc-body">
+                        ${chipsHtml}
+                        <div style="font-size:0.77rem;opacity:0.8;padding:6px 0;">⏳ Consultando ${selected.length} Biblias locales…</div>
+                    </div>
+                </details>
+            `;
+        }
+
+        const rows = await Promise.all(selected.map(async (ver) => {
+            const ck = `${meta.bookName}|${meta.chapter}|${meta.verse}|${ver}`;
+            if (compareVerseCache.has(ck)) {
+                return { ver, text: compareVerseCache.get(ck) };
+            }
+            try {
+                const arr = await window.ExegesisBibleStore.getVersesForPassage(ver, meta.bookName, meta.chapter, meta.verse, meta.verse);
+                const txt = (arr && arr[0] && arr[0].text) ? arr[0].text : '';
+                compareVerseCache.set(ck, txt);
+                return { ver, text: txt };
+            } catch (e) {
+                return { ver, text: '' };
+            }
+        }));
+
+        // Verificar que el elemento sigue montado con la misma referencia
+        const curEl = document.getElementById(`ebi-inline-compare-${studioId}`);
+        if (!curEl) return;
+        const validRows = rows.filter(r => r.text);
+
+        curEl.innerHTML = `
+            <details class="ebi-acc-panel" data-acc-key="compare" ${isAccOpen('compare', false)} ontoggle="EBIConcordance.onAccToggle(this,'compare')">
+                <summary class="ebi-acc-summary">
+                    <span class="ebi-acc-title">📚 2. Comparar Biblias${vLabel ? ' · ' + escHtml(vLabel) : ''}</span>
+                    <span class="ebi-acc-badge">${selected.length}/${allVersions.length}</span>
+                </summary>
+                <div class="ebi-acc-body">
+                    ${chipsHtml}
+                    ${validRows.length ? `
+                        <div class="ebi-cmp-list">
+                            ${validRows.map(r => `<div class="st-gram-hit"><strong style="color:#2563eb;">${escHtml(r.ver)}:</strong> ${escHtml(r.text)}</div>`).join('')}
+                        </div>
+                    ` : `<div style="font-size:0.77rem;opacity:0.78;margin-top:6px;">No se encontró <strong>${escHtml(refBadge)}</strong> en las versiones seleccionadas.</div>`}
+                </div>
+            </details>
+        `;
+    }
+
+    function toggleCompareVersion(studioId, ver) {
+        const cur = getSelectedCompareVersions();
+        const idx = cur.indexOf(ver);
+        if (idx >= 0) {
+            if (cur.length > 1) cur.splice(idx, 1);
+        } else {
+            cur.push(ver);
+        }
+        saveSelectedCompareVersions(cur);
+        setAccOpen('compare', true);
+        paintCompareWidget(studioId);
+    }
+
+    function setComparePreset(studioId, preset) {
+        const all = getPlainVersionsList();
+        const next = preset === 'ALL'
+            ? all.slice()
+            : ['LBLA', 'RVR1960', 'NBLA', 'NVI', 'NTV'].filter(v => all.includes(v));
+        saveSelectedCompareVersions(next.length ? next : all.slice(0, 5));
+        setAccOpen('compare', true);
+        paintCompareWidget(studioId);
+    }
+
+    // --- Búsqueda Gramatical Rápida compartida (para Diagramming u otros) ---
+    const quickGramState = {};
+    function renderQuickGrammarAccordion(studioId) {
+        const q = quickGramState[studioId] || '';
+        const hits = (q.trim() && window.ExegesisGrammarDB) ? window.ExegesisGrammarDB.search(q).slice(0, 5) : [];
+        return `
+            <details class="ebi-acc-panel" data-acc-key="grammar" ${isAccOpen('grammar', false)} ontoggle="EBIConcordance.onAccToggle(this,'grammar')">
+                <summary class="ebi-acc-summary">
+                    <span class="ebi-acc-title">🔎 1. Búsqueda Gramatical</span>
+                    ${hits.length ? `<span class="ebi-acc-badge accent">${hits.length}</span>` : ''}
+                </summary>
+                <div class="ebi-acc-body">
+                    <div style="display:flex;justify-content:flex-end;margin-bottom:5px;">
+                        <button type="button" class="st-link-btn" onclick="if(window.openGrammarSearchWithQuery) window.openGrammarSearchWithQuery('${escHtml(q)}')">↗ Catálogo completo</button>
+                    </div>
+                    <input type="text" id="ebi-qgram-inp-${escHtml(studioId)}" class="st-input" style="font-size:0.8rem;padding:6px 8px;" value="${escHtml(q)}"
+                        placeholder="Ej: sujeto, participio, genitivo, porque, διά…"
+                        oninput="EBIConcordance.onQuickGrammarInput('${escHtml(studioId)}', this.value)" />
+                    <div id="ebi-qgram-res-${escHtml(studioId)}" style="margin-top:6px;">
+                        ${hits.length ? `<div style="max-height:170px;overflow-y:auto;">${hits.map(h => `<div class="st-gram-hit"><strong>${escHtml(h.title)}</strong><div>${escHtml(h.description || h.basicMeaning || '')}</div></div>`).join('')}</div>` : ''}
+                    </div>
+                </div>
+            </details>
+        `;
+    }
+
+    function onQuickGrammarInput(studioId, val) {
+        quickGramState[studioId] = String(val || '');
+        const resEl = document.getElementById(`ebi-qgram-res-${studioId}`);
+        if (!resEl) return;
+        const q = quickGramState[studioId].trim();
+        const hits = (q && window.ExegesisGrammarDB) ? window.ExegesisGrammarDB.search(q).slice(0, 5) : [];
+        resEl.innerHTML = hits.length
+            ? `<div style="max-height:170px;overflow-y:auto;">${hits.map(h => `<div class="st-gram-hit"><strong>${escHtml(h.title)}</strong><div>${escHtml(h.description || h.basicMeaning || '')}</div></div>`).join('')}</div>`
+            : (q ? `<div style="font-size:0.77rem;opacity:0.75;">Sin resultados para «${escHtml(q)}».</div>` : '');
+    }
+
+    // --- Panel Inline Bloque 4: Concordancia, Strong y Morfología ---
     const studioInlineState = {};
 
     function getStudioLiveMeta(studioId) {
@@ -995,7 +1272,7 @@
             if (studioId === 'arcing' && window.EBIArcingStudio && typeof window.EBIArcingStudio.getActiveMeta === 'function') {
                 return window.EBIArcingStudio.getActiveMeta();
             }
-            if (studioId === 'diagramming' && window.EBIDiagrammingStudio && typeof window.EBIDiagrammingStudio.getActiveMeta === 'function') {
+            if ((studioId === 'diagramming' || studioId === 'diagram') && window.EBIDiagrammingStudio && typeof window.EBIDiagrammingStudio.getActiveMeta === 'function') {
                 return window.EBIDiagrammingStudio.getActiveMeta();
             }
         } catch (e) {}
@@ -1059,6 +1336,9 @@
         if (barVer && barVer.value && !opts?.bibleVer && !st._userPickedVer) {
             st.bibleVer = barVer.value;
         }
+
+        // Auto-abrir el bloque 4 cuando el usuario consulta una palabra o Strong
+        setAccOpen('concordance', true);
 
         st.loading = true;
         st.strongError = '';
@@ -1156,16 +1436,12 @@
     }
 
     function paintInlineStudioWidget(studioId) {
+        // Actualizar también el comparador dinámico de Biblias (Bloque 2) si está presente
+        paintCompareWidget(studioId);
+
         const container = document.getElementById(`ebi-inline-conc-${studioId}`);
         if (!container) return;
         const st = getStudioState(studioId);
-        const test = st.testament || 'NT';
-        const lkStrongUrl = st.word
-            ? ((test === 'AT' ? 'https://logosklogos.com/strong_hebrew?search=' : 'https://logosklogos.com/strongcodes?search=') + encodeURIComponent(st.word))
-            : 'https://logosklogos.com/strongcodes';
-        const lkInterUrl = (st.abbrev && st.chapter)
-            ? `https://logosklogos.com/interlinears/${test}/${encodeURIComponent(st.abbrev)}/${st.chapter}`
-            : '';
 
         const taggedList = getTaggedBibleCatalog();
         const lexList = getLexiconCatalog();
@@ -1176,6 +1452,8 @@
 
         const bStore = taggedBibleCache.get(st.taggedBibleId) || null;
         const hasMorph = bStore ? bStore.hasMorph : Boolean(activeTaggedEntry && activeTaggedEntry.hasMorph);
+        const taggedShort = activeTaggedEntry ? activeTaggedEntry.shortTitle : st.taggedBibleId;
+        const lexShort = activeLexEntry ? activeLexEntry.shortTitle : st.lexId;
 
         const verseRenderOpts = {
             showMorph: st.showMorph && hasMorph,
@@ -1193,34 +1471,80 @@
 
         let bodyHtml = '';
         if (st.loading) {
-            bodyHtml = `<div style="font-size:0.78rem;opacity:0.85;padding:8px 0;">⏳ Consultando ${escHtml(activeTaggedEntry ? activeTaggedEntry.shortTitle : st.taggedBibleId)} y ${escHtml(activeLexEntry ? activeLexEntry.shortTitle : st.lexId)}…</div>`;
+            bodyHtml = `<div style="font-size:0.78rem;opacity:0.85;padding:8px 0;">⏳ Consultando ${escHtml(taggedShort)} y ${escHtml(lexShort)}…</div>`;
         } else {
             if (st.strongError) {
                 bodyHtml += `<div class="ebi-inl-subcard" style="border-left:3px solid #d97706;font-size:0.78rem;color:#b45309;">⚠️ ${escHtml(st.strongError)}</div>`;
             }
 
-            // Bloque A1: Strong + Morfología en el versículo activo
+            // Sub-acordeón 4A: Versículo etiquetado (si existe) o píldoras de códigos Strong
             if (st.verseStrongData && st.verseStrongData.foundVerse && st.verseStrongData.vObj) {
                 const vObj = st.verseStrongData.vObj;
                 const vTaggedHtml = renderTaggedVerseHtml(vObj, st.strongCode, st.morphCode, verseRenderOpts);
-                const morphCardHtml = st.morphCode ? renderInlineMorphCard(st.morphCode, {
+                bodyHtml += `
+                    <details class="ebi-sub-acc" data-acc-key="sub_verse" ${isAccOpen('sub_verse', true)} ontoggle="EBIConcordance.onAccToggle(this,'sub_verse')">
+                        <summary class="ebi-sub-summary">
+                            <span>📜 ${escHtml(vObj.bookDisplay)} ${vObj.chapter}:${vObj.verse} <small style="opacity:0.75;">(${escHtml(taggedShort)})</small></span>
+                            ${st.strongCode ? `<button type="button" class="st-link-btn" onclick="event.preventDefault();event.stopPropagation();EBIConcordance.openStrongCode('${escHtml(st.strongCode)}')" title="Abrir vista completa">↗ Completo</button>` : ''}
+                        </summary>
+                        <div class="ebi-sub-body">
+                            <div class="ebi-str-verse-box">${vTaggedHtml}</div>
+                        </div>
+                    </details>
+                `;
+            } else if (st.topWordCodes && st.topWordCodes.length) {
+                bodyHtml += `
+                    <div class="ebi-inl-scope-row" style="margin:6px 0;">
+                        ${st.topWordCodes.map(([c, cnt]) => {
+                            const { entry: d } = getLexiconEntryWithFallback(st.lexId, c);
+                            return `<button type="button" class="ebi-inl-pill ${c === st.strongCode ? 'active' : ''}" onclick="EBIConcordance.selectInlineStrong('${studioId}','${c}')">${c}${d && d.lemma ? ` (${escHtml(d.lemma)})` : ''} · ${cnt}×</button>`;
+                        }).join('')}
+                    </div>
+                `;
+            }
+
+            // Sub-acordeón 4B: Código Morfológico decodificado (con vista previa en cabecera)
+            if (st.morphCode) {
+                const mRes = decodeMorphCode(st.morphCode);
+                const mPreview = (mRes && mRes.valid && mRes.summary) ? mRes.summary : '';
+                const morphCardHtml = renderInlineMorphCard(st.morphCode, {
                     onClose: `EBIConcordance.selectInlineMorph('${studioId}','')`
-                }) : '';
-                const defHtml = st.strongCode ? renderStrongDefinitionCard(st.strongCode, defCardOpts) : '';
-                const codeOccs = (st.strongCode && bStore) ? (bStore.byCodeIndex.get(st.strongCode) || []) : [];
+                });
+                bodyHtml += `
+                    <details class="ebi-sub-acc morph-acc" data-acc-key="sub_morph" ${isAccOpen('sub_morph', true)} ontoggle="EBIConcordance.onAccToggle(this,'sub_morph')">
+                        <summary class="ebi-sub-summary">
+                            <span class="ebi-sub-sum-trunc">🏷️ <strong>${escHtml(st.morphCode)}</strong>${mPreview ? ` — <small>${escHtml(mPreview)}</small>` : ''}</span>
+                        </summary>
+                        <div class="ebi-sub-body">${morphCardHtml}</div>
+                    </details>
+                `;
+            }
+
+            // Sub-acordeón 4C: Definición / Multiléxico Strong (con lema en cabecera)
+            if (st.strongCode) {
+                const { entry: d } = getLexiconEntryWithFallback(st.lexId, st.strongCode);
+                const defHtml = renderStrongDefinitionCard(st.strongCode, defCardOpts);
+                const codeOccs = bStore ? (bStore.byCodeIndex.get(st.strongCode) || []) : [];
 
                 bodyHtml += `
-                    <div class="ebi-inl-subcard">
-                        <div class="ebi-inl-subhead">
-                            <strong>🏛️ ${escHtml(vObj.bookDisplay)} ${vObj.chapter}:${vObj.verse} (${escHtml(activeTaggedEntry ? activeTaggedEntry.shortTitle : st.taggedBibleId)})</strong>
-                            ${st.strongCode ? `<button type="button" class="st-link-btn" onclick="EBIConcordance.openStrongCode('${escHtml(st.strongCode)}')" title="Abrir vista completa de este código Strong">↗ Completo</button>` : ''}
-                        </div>
-                        <div class="ebi-str-verse-box">${vTaggedHtml}</div>
-                        ${morphCardHtml}
-                        ${defHtml}
-                        ${codeOccs.length ? `
-                            <details class="ebi-inl-details" style="margin-top:6px;">
-                                <summary>📜 Ver ${codeOccs.length} apariciones de <strong>${escHtml(st.strongCode)}</strong> en ${escHtml(activeTaggedEntry ? activeTaggedEntry.shortTitle : st.taggedBibleId)}</summary>
+                    <details class="ebi-sub-acc lex-acc" data-acc-key="sub_lex" ${isAccOpen('sub_lex', true)} ontoggle="EBIConcordance.onAccToggle(this,'sub_lex')">
+                        <summary class="ebi-sub-summary">
+                            <span class="ebi-sub-sum-trunc">📖 <strong>${escHtml(st.strongCode)}</strong>${d && d.lemma ? ` · ${escHtml(d.lemma)}` : ''} <small style="opacity:0.75;">(${escHtml(lexShort)})</small></span>
+                            <button type="button" class="st-link-btn" onclick="event.preventDefault();event.stopPropagation();EBIConcordance.openStrongCode('${escHtml(st.strongCode)}')" title="Abrir vista completa">↗</button>
+                        </summary>
+                        <div class="ebi-sub-body">${defHtml}</div>
+                    </details>
+                `;
+
+                // Sub-acordeón 4D: Apariciones del código Strong en la Biblia etiquetada
+                if (codeOccs.length) {
+                    bodyHtml += `
+                        <details class="ebi-sub-acc" data-acc-key="sub_occ" ${isAccOpen('sub_occ', false)} ontoggle="EBIConcordance.onAccToggle(this,'sub_occ')">
+                            <summary class="ebi-sub-summary">
+                                <span>🔎 Apariciones de <strong>${escHtml(st.strongCode)}</strong></span>
+                                <span class="ebi-acc-badge accent">${codeOccs.length} vers.</span>
+                            </summary>
+                            <div class="ebi-sub-body">
                                 <div class="ebi-inl-occ-list">
                                     ${codeOccs.slice(0, st.visibleStrongOcc).map(vo => `
                                         <div class="ebi-inl-occ-item">
@@ -1230,50 +1554,13 @@
                                     `).join('')}
                                     ${codeOccs.length > st.visibleStrongOcc ? `<button type="button" class="st-link-btn" style="margin-top:4px;" onclick="EBIConcordance.moreInlineStrongResults('${studioId}')">Ver más (${codeOccs.length - st.visibleStrongOcc} restantes)…</button>` : ''}
                                 </div>
-                            </details>
-                        ` : ''}
-                    </div>
-                `;
-            } else if (st.strongCode || (st.topWordCodes && st.topWordCodes.length)) {
-                const pillsHtml = (st.topWordCodes && st.topWordCodes.length) ? `
-                    <div class="ebi-inl-scope-row" style="margin-bottom:6px;">
-                        ${st.topWordCodes.map(([c, cnt]) => {
-                            const { entry: d } = getLexiconEntryWithFallback(st.lexId, c);
-                            return `<button type="button" class="ebi-inl-pill ${c === st.strongCode ? 'active' : ''}" onclick="EBIConcordance.selectInlineStrong('${studioId}','${c}')">${c}${d && d.lemma ? ` (${escHtml(d.lemma)})` : ''} · ${cnt}×</button>`;
-                        }).join('')}
-                    </div>
-                ` : '';
-                const morphCardHtml = st.morphCode ? renderInlineMorphCard(st.morphCode, {
-                    onClose: `EBIConcordance.selectInlineMorph('${studioId}','')`
-                }) : '';
-                const defHtml = st.strongCode ? renderStrongDefinitionCard(st.strongCode, defCardOpts) : '';
-                const codeOccs = (st.strongCode && bStore) ? (bStore.byCodeIndex.get(st.strongCode) || []) : [];
-
-                bodyHtml += `
-                    <div class="ebi-inl-subcard">
-                        <div class="ebi-inl-subhead">
-                            <strong>🏛️ Léxico Strong ${st.strongCode ? escHtml(st.strongCode) : ''}</strong>
-                            ${st.strongCode ? `<button type="button" class="st-link-btn" onclick="EBIConcordance.openStrongCode('${escHtml(st.strongCode)}')" title="Abrir vista completa en Búsqueda Gramatical">↗ Vista completa</button>` : ''}
-                        </div>
-                        ${pillsHtml}
-                        ${morphCardHtml}
-                        ${defHtml}
-                        ${codeOccs.length ? `
-                            <div class="ebi-inl-occ-list" style="margin-top:6px;">
-                                ${codeOccs.slice(0, st.visibleStrongOcc).map(vo => `
-                                    <div class="ebi-inl-occ-item">
-                                        <strong>${escHtml(vo.bookDisplay)} ${vo.chapter}:${vo.verse}:</strong>
-                                        <span>${renderTaggedVerseHtml(vo, st.strongCode, st.morphCode, verseRenderOpts)}</span>
-                                    </div>
-                                `).join('')}
-                                ${codeOccs.length > st.visibleStrongOcc ? `<button type="button" class="st-link-btn" style="margin-top:4px;" onclick="EBIConcordance.moreInlineStrongResults('${studioId}')">Ver más (${codeOccs.length - st.visibleStrongOcc} restantes)…</button>` : ''}
                             </div>
-                        ` : ''}
-                    </div>
-                `;
+                        </details>
+                    `;
+                }
             }
 
-            // Bloque B: Concordancia Bíblica Local en Español (dinámica)
+            // Sub-acordeón 4E: Concordancia Bíblica Local en Español
             if (st.concData) {
                 if (!st.concData.ok) {
                     bodyHtml += `<div style="font-size:0.77rem;color:#d97706;margin-top:6px;">⚠️ ${escHtml(st.concData.error)}</div>`;
@@ -1282,70 +1569,75 @@
                     const slice = res.slice(0, st.visibleOcc);
                     const versions = getPlainVersionsList();
                     bodyHtml += `
-                        <div class="ebi-inl-subcard" style="margin-top:8px;">
-                            <div class="ebi-inl-subhead">
-                                <strong>📖 «${escHtml(st.concData.query)}»</strong>
-                                <div style="display:inline-flex;align-items:center;gap:5px;">
-                                    <select style="font-size:0.72rem;padding:1px 4px;border-radius:5px;border:1px solid #cbd5e1;" onchange="EBIConcordance.changeInlineVersion('${studioId}', this.value)">
+                        <details class="ebi-sub-acc" data-acc-key="sub_conc" ${isAccOpen('sub_conc', true)} ontoggle="EBIConcordance.onAccToggle(this,'sub_conc')">
+                            <summary class="ebi-sub-summary">
+                                <span class="ebi-sub-sum-trunc">📑 Concordancia: «<strong>${escHtml(st.concData.query)}</strong>» (${escHtml(st.bibleVer)})</span>
+                                <span class="ebi-acc-badge accent">${st.concData.totalOccurrences}×</span>
+                            </summary>
+                            <div class="ebi-sub-body">
+                                <div class="ebi-inl-subhead" style="margin-bottom:5px;">
+                                    <select style="font-size:0.72rem;padding:2px 5px;border-radius:5px;border:1px solid #cbd5e1;" onchange="EBIConcordance.changeInlineVersion('${studioId}', this.value)">
                                         ${versions.map(v => `<option value="${escHtml(v)}" ${st.bibleVer === v ? 'selected' : ''}>${escHtml(v)}</option>`).join('')}
                                     </select>
-                                    <span class="ebi-conc-badge accent">${st.concData.totalOccurrences}× (${res.length} v.)</span>
-                                    <button type="button" class="st-link-btn" onclick="EBIConcordance.searchWord('${escHtml(st.concData.query)}', '${escHtml(st.bibleVer)}')" title="Abrir concordancia completa en pantalla grande">↗</button>
+                                    <button type="button" class="st-link-btn" onclick="EBIConcordance.searchWord('${escHtml(st.concData.query)}', '${escHtml(st.bibleVer)}')" title="Abrir concordancia completa en pantalla grande">↗ Pantalla completa</button>
                                 </div>
+                                <div class="ebi-inl-scope-row">
+                                    ${[
+                                        { id: 'BOOK', lbl: st.bookName ? `Libro (${st.bookName})` : 'Libro' },
+                                        { id: 'NT', lbl: 'NT' },
+                                        { id: 'AT', lbl: 'AT' },
+                                        { id: 'ALL', lbl: 'Toda la Biblia' }
+                                    ].map(sc => `<button type="button" class="ebi-inl-pill ${st.scope === sc.id ? 'active' : ''}" onclick="EBIConcordance.changeInlineScope('${studioId}', '${sc.id}')">${escHtml(sc.lbl)}</button>`).join('')}
+                                </div>
+                                ${slice.length === 0
+                                    ? `<div style="font-size:0.77rem;opacity:0.78;padding:6px 0;">Sin apariciones en este alcance. Prueba <strong>Toda la Biblia</strong>.</div>`
+                                    : `<div class="ebi-inl-occ-list">
+                                        ${slice.map(item => `
+                                            <div class="ebi-inl-occ-item">
+                                                <strong>${escHtml(item.entry.bookDisplay)} ${item.entry.chapter}:${item.entry.verse}:</strong>
+                                                <span>${highlightNormalized(item.entry.text, st.concData.query, true)}</span>
+                                            </div>
+                                        `).join('')}
+                                        ${res.length > slice.length ? `<button type="button" class="st-link-btn" style="margin-top:4px;" onclick="EBIConcordance.moreInlineResults('${studioId}')">Ver más (${res.length - slice.length} restantes)…</button>` : ''}
+                                    </div>`
+                                }
                             </div>
-                            <div class="ebi-inl-scope-row">
-                                ${[
-                                    { id: 'BOOK', lbl: st.bookName ? `Libro (${st.bookName})` : 'Libro' },
-                                    { id: 'NT', lbl: 'NT' },
-                                    { id: 'AT', lbl: 'AT' },
-                                    { id: 'ALL', lbl: 'Toda la Biblia' }
-                                ].map(sc => `<button type="button" class="ebi-inl-pill ${st.scope === sc.id ? 'active' : ''}" onclick="EBIConcordance.changeInlineScope('${studioId}', '${sc.id}')">${escHtml(sc.lbl)}</button>`).join('')}
-                            </div>
-                            ${slice.length === 0
-                                ? `<div style="font-size:0.77rem;opacity:0.78;padding:6px 0;">Sin apariciones en este alcance. Prueba <strong>Toda la Biblia</strong>.</div>`
-                                : `<div class="ebi-inl-occ-list">
-                                    ${slice.map(item => `
-                                        <div class="ebi-inl-occ-item">
-                                            <strong>${escHtml(item.entry.bookDisplay)} ${item.entry.chapter}:${item.entry.verse}:</strong>
-                                            <span>${highlightNormalized(item.entry.text, st.concData.query, true)}</span>
-                                        </div>
-                                    `).join('')}
-                                    ${res.length > slice.length ? `<button type="button" class="st-link-btn" style="margin-top:4px;" onclick="EBIConcordance.moreInlineResults('${studioId}')">Ver más (${res.length - slice.length} restantes)…</button>` : ''}
-                                </div>`
-                            }
-                        </div>
+                        </details>
                     `;
                 }
             }
         }
 
+        const headerBadge = st.strongCode
+            ? `<span class="ebi-acc-badge accent">${escHtml(st.strongCode)}</span>`
+            : (st.word ? `<span class="ebi-acc-badge">${escHtml(st.word)}</span>` : '');
+
         container.innerHTML = `
-            <div class="st-side-box highlight ebi-inline-conc-box">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-                    <strong style="font-size:0.83rem;">📖 Concordancia, Strong &amp; Morfología</strong>
-                    <div style="display:inline-flex;gap:6px;align-items:center;">
-                        ${st.word ? `<a class="st-link-btn" href="${lkStrongUrl}" target="_blank" rel="noopener noreferrer" title="Abrir también en LogosKlogos externo">🔗 LogosKlogos</a>` : ''}
-                        ${lkInterUrl ? `<a class="st-link-btn" href="${lkInterUrl}" target="_blank" rel="noopener noreferrer" title="Ver capítulo en Interlineal externo">📖 Interlineal</a>` : ''}
+            <details class="ebi-acc-panel highlight" data-acc-key="concordance" ${isAccOpen('concordance', true)} ontoggle="EBIConcordance.onAccToggle(this,'concordance')">
+                <summary class="ebi-acc-summary">
+                    <span class="ebi-acc-title">🏛️ 4. Concordancia, Strong y Morfología</span>
+                    ${headerBadge}
+                </summary>
+                <div class="ebi-acc-body">
+                    <div class="ebi-inl-selectors-row">
+                        <select class="ebi-inl-mini-sel" title="Biblia con Strong / Interlineal" onchange="EBIConcordance.changeInlineTaggedBible('${studioId}', this.value)">
+                            ${taggedList.map(b => `<option value="${escHtml(b.id)}" ${st.taggedBibleId === b.id ? 'selected' : ''}>${escHtml(b.shortTitle)}</option>`).join('')}
+                        </select>
+                        <select class="ebi-inl-mini-sel" title="Diccionario Léxico" onchange="EBIConcordance.changeInlineLexicon('${studioId}', this.value)">
+                            ${lexList.map(l => `<option value="${escHtml(l.id)}" ${st.lexId === l.id ? 'selected' : ''}>${escHtml(l.shortTitle)}</option>`).join('')}
+                        </select>
+                        ${hasMorph ? `<label class="ebi-inl-morph-chk" title="Mostrar u ocultar etiquetas morfológicas"><input type="checkbox" ${st.showMorph ? 'checked' : ''} onchange="EBIConcordance.toggleInlineMorph('${studioId}', this.checked)" /><span>Morf.</span></label>` : ''}
                     </div>
+                    <div style="display:flex;gap:5px;align-items:center;margin-bottom:6px;">
+                        <input type="text" id="ebi-inl-inp-${studioId}" class="st-input" style="font-size:0.8rem;padding:5px 8px;flex:1;"
+                            value="${escHtml(st.mode === 'strong' ? st.strongCode : (st.word || st.strongCode))}"
+                            placeholder="Palabra en español o Strong (G4655, H5315)…"
+                            onkeydown="if(event.key==='Enter'){ event.preventDefault(); EBIConcordance.searchFromInlineInput('${studioId}'); }" />
+                        <button type="button" class="st-btn primary st-xs" onclick="EBIConcordance.searchFromInlineInput('${studioId}')">Buscar</button>
+                    </div>
+                    ${bodyHtml || `<div style="font-size:0.76rem;opacity:0.78;">Haz <strong>clic derecho</strong> sobre cualquier palabra del pasaje → <em>Concordancia &amp; Strong aquí</em>, o escribe arriba una palabra o código Strong (<code>G3056</code>, <code>H7225</code>).</div>`}
                 </div>
-                <div class="ebi-inl-selectors-row">
-                    <select class="ebi-inl-mini-sel" title="Biblia con Strong / Interlineal" onchange="EBIConcordance.changeInlineTaggedBible('${studioId}', this.value)">
-                        ${taggedList.map(b => `<option value="${escHtml(b.id)}" ${st.taggedBibleId === b.id ? 'selected' : ''}>${escHtml(b.shortTitle)}</option>`).join('')}
-                    </select>
-                    <select class="ebi-inl-mini-sel" title="Diccionario Léxico" onchange="EBIConcordance.changeInlineLexicon('${studioId}', this.value)">
-                        ${lexList.map(l => `<option value="${escHtml(l.id)}" ${st.lexId === l.id ? 'selected' : ''}>${escHtml(l.shortTitle)}</option>`).join('')}
-                    </select>
-                    ${hasMorph ? `<label class="ebi-inl-morph-chk" title="Mostrar u ocultar etiquetas morfológicas"><input type="checkbox" ${st.showMorph ? 'checked' : ''} onchange="EBIConcordance.toggleInlineMorph('${studioId}', this.checked)" /><span>Morf.</span></label>` : ''}
-                </div>
-                <div style="display:flex;gap:5px;align-items:center;">
-                    <input type="text" id="ebi-inl-inp-${studioId}" class="st-input" style="font-size:0.8rem;padding:5px 8px;flex:1;"
-                        value="${escHtml(st.mode === 'strong' ? st.strongCode : (st.word || st.strongCode))}"
-                        placeholder="Palabra en español o Strong (G4655, H5315)…"
-                        onkeydown="if(event.key==='Enter'){ event.preventDefault(); EBIConcordance.searchFromInlineInput('${studioId}'); }" />
-                    <button type="button" class="st-btn primary st-xs" onclick="EBIConcordance.searchFromInlineInput('${studioId}')">Buscar</button>
-                </div>
-                ${bodyHtml || `<div style="font-size:0.76rem;opacity:0.78;margin-top:6px;">Haz <strong>clic derecho</strong> sobre cualquier palabra del pasaje → <em>Concordancia &amp; Strong aquí</em>, o escribe arriba una palabra o código Strong (<code>G4655</code>, <code>H5315</code>).</div>`}
-            </div>
+            </details>
         `;
     }
 
@@ -1356,6 +1648,9 @@
         st.verseStrongData = null;
         st.topWordCodes = [];
         st.strongError = '';
+        setAccOpen('concordance', true);
+        setAccOpen('sub_verse', true);
+        setAccOpen('sub_lex', true);
         runInlineStudioLookup(studioId, Object.assign({ mode: 'verse-word' }, opts));
     }
 
@@ -1368,6 +1663,8 @@
         const st = getStudioState(studioId);
         st.strongError = '';
         st.morphCode = '';
+        setAccOpen('concordance', true);
+        setAccOpen('sub_lex', true);
         if (code) {
             st.strongCode = code;
             st.word = '';
@@ -1387,12 +1684,14 @@
         const st = getStudioState(studioId);
         st.strongCode = normalizeStrongCode(code);
         st.visibleStrongOcc = 15;
+        setAccOpen('sub_lex', true);
         paintInlineStudioWidget(studioId);
     }
 
     function selectInlineMorph(studioId, morphCode) {
         const st = getStudioState(studioId);
         st.morphCode = String(morphCode || '').trim();
+        if (st.morphCode) setAccOpen('sub_morph', true);
         ensureMorphDictLoaded().then(() => paintInlineStudioWidget(studioId));
     }
 
@@ -2765,15 +3064,25 @@
 
     window.addEventListener('ebi:catalog-updated', () => {
         populateDynamicResourceSelects();
-        Object.keys(studioInlineState).forEach(sid => {
-            const el = document.getElementById(`ebi-inline-conc-${sid}`);
-            if (el) paintInlineStudioWidget(sid);
+        ['morph', 'markup', 'phrasing', 'arcing', 'diagram'].forEach(sid => {
+            if (document.getElementById(`ebi-inline-conc-${sid}`)) paintInlineStudioWidget(sid);
+            else if (document.getElementById(`ebi-inline-compare-${sid}`)) paintCompareWidget(sid);
         });
     });
 
     window.EBIConcordance = {
         ensureAllMounted,
         populateDynamicResourceSelects,
+        isAccOpen,
+        onAccToggle,
+        setAllAccordions,
+        renderSideToolbar,
+        renderComparePlaceholder,
+        paintCompareWidget,
+        toggleCompareVersion,
+        setComparePreset,
+        renderQuickGrammarAccordion,
+        onQuickGrammarInput,
         renderInlinePlaceholder(studioId) {
             return `<div id="ebi-inline-conc-${escHtml(studioId)}"></div>`;
         },

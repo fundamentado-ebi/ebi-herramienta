@@ -3473,94 +3473,99 @@ window.PhrasingStudio = (function () {
         : { greekPreps: [], discourseRels: [], expressions: [], morphology: [] };
 
       const selVerse = selLn ? selLn.verse : (state.activeVerse !== 'all' ? state.activeVerse : (state.verses[0] ? state.verses[0].verse : '1'));
-      loadParallelLocalVersionsForVerse(selVerse);
-
       const quickHits = (inlineGrammarQuery.trim() && window.ExegesisGrammarDB)
         ? window.ExegesisGrammarDB.search(inlineGrammarQuery).slice(0, 5)
         : [];
+      const accOpen = (k, def) => (window.EBIConcordance && window.EBIConcordance.isAccOpen) ? window.EBIConcordance.isAccOpen(k, def) : (def ? 'open' : '');
+      const xrayCount = (selLn && (gramAnalysis.greekPreps.length + gramAnalysis.discourseRels.length + gramAnalysis.expressions.length)) || 0;
+      const words = selLn ? selLn.text.split(/\s+/).map(w => w.replace(/^[,.;:!?«"“‘'(\[]+|[,.;:!?»"”’')\]]+$/g, '')).filter(w => w && w !== '…') : [];
 
-      body += `${window.EBIConcordance ? window.EBIConcordance.renderInlinePlaceholder('phrasing') : ''}`;
-      if (selLn) {
-        const words = selLn.text.split(/\s+/).map(w => w.replace(/^[,.;:!?«"“‘'(\[]+|[,.;:!?»"”’')\]]+$/g, '')).filter(w => w && w !== '…');
-        body += `
-          <div class="st-side-box highlight">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-              <strong style="font-size:0.83rem;">🏛️ Léxico Strong e Interlineal (LogosKlogos · v.${esc(selLn.verse)})</strong>
+      body += `<div id="ebi-side-acc-root-phrasing" class="ebi-side-acc-root">`;
+      body += window.EBIConcordance && window.EBIConcordance.renderSideToolbar ? window.EBIConcordance.renderSideToolbar('phrasing') : '';
+
+      // 1. Búsqueda Gramatical (+ Rayos X Gramatical de la frase)
+      body += `
+        <details class="ebi-acc-panel" data-acc-key="grammar" ${accOpen('grammar', false)} ontoggle="window.EBIConcordance && EBIConcordance.onAccToggle(this,'grammar')">
+          <summary class="ebi-acc-summary">
+            <span class="ebi-acc-title">🔎 1. Búsqueda Gramatical${xrayCount ? ' &amp; Rayos X' : ''}</span>
+            ${(quickHits.length || xrayCount) ? `<span class="ebi-acc-badge accent">${quickHits.length || xrayCount}</span>` : ''}
+          </summary>
+          <div class="ebi-acc-body">
+            <div style="display:flex;justify-content:flex-end;margin-bottom:5px;">
+              <button type="button" class="st-link-btn" onclick="window.openGrammarSearchWithQuery('${esc(inlineGrammarQuery)}')">↗ Catálogo completo</button>
+            </div>
+            <input type="text" id="st-inline-gram-inp" class="st-input" style="font-size:0.81rem;padding:6px 8px;"
+              value="${esc(inlineGrammarQuery)}"
+              placeholder="Ej: porque, para que, διά, según, plenario..."
+              oninput="PhrasingStudio.onInlineGrammarSearch(this.value)" />
+            ${quickHits.length ? `
+              <div style="margin-top:8px;max-height:190px;overflow-y:auto;">
+                ${quickHits.map(h => `
+                  <div class="st-gram-hit">
+                    <strong>${esc(h.title)}</strong>
+                    <div>${esc(h.description || h.basicMeaning || '')}</div>
+                    ${h.connectors || h.indicators ? `<small style="opacity:0.82;">${esc(h.connectors || h.indicators)}</small>` : ''}
+                  </div>
+                `).join('')}
+              </div>
+            ` : (inlineGrammarQuery.trim() ? `<div style="font-size:0.78rem;opacity:0.75;margin-top:6px;">Sin resultados para «${esc(inlineGrammarQuery)}».</div>` : '')}
+            ${(selLn && xrayCount) ? `
+              <div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--fs-border, #cbd5e1);">
+                <strong style="font-size:0.8rem;display:block;margin-bottom:5px;">🧬 Rayos X Gramatical en esta frase</strong>
+                ${gramAnalysis.greekPreps.map(gp => `
+                  <div class="st-gram-hit">
+                    <strong>🏛️ ${esc(gp.title)}:</strong> ${esc(gp.basicMeaning)} (${esc(gp.function)})
+                    ${gp.withGenitive && !/no se usa/i.test(gp.withGenitive) ? `<br><small>+ Gen.: ${esc(gp.withGenitive)}</small>` : ''}
+                    ${gp.withDative && !/no se usa/i.test(gp.withDative) ? `<br><small>+ Dat.: ${esc(gp.withDative)}</small>` : ''}
+                    ${gp.withAccusative && !/no se usa/i.test(gp.withAccusative) ? `<br><small>+ Acus.: ${esc(gp.withAccusative)}</small>` : ''}
+                  </div>
+                `).join('')}
+                ${gramAnalysis.discourseRels.map(dr => `
+                  <div class="st-gram-hit">
+                    <strong>🔗 Discurso (Paso 3): ${esc(dr.title)}</strong> — ${esc(dr.description)}
+                    ${dr.greekConnectors ? `<br><small>🏛️ Griego: <code>${esc(dr.greekConnectors)}</code></small>` : ''}
+                  </div>
+                `).join('')}
+                ${gramAnalysis.expressions.map(ex => `
+                  <div class="st-gram-hit">
+                    <strong>📌 Locución «${esc(ex.title)}»:</strong> ${esc(ex.morphology)} ${esc(ex.function)}
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+        </details>
+      `;
+
+      // 2. Comparación dinámica de Biblias
+      body += window.EBIConcordance && window.EBIConcordance.renderComparePlaceholder
+        ? window.EBIConcordance.renderComparePlaceholder('phrasing', state.bibleMeta ? state.bibleMeta.bookName : '', state.bibleMeta ? state.bibleMeta.chapter : '', selVerse)
+        : '';
+
+      // 3. Strong e Interlineal (LogosKlogos)
+      body += `
+        <details class="ebi-acc-panel" data-acc-key="logos" ${accOpen('logos', false)} ontoggle="window.EBIConcordance && EBIConcordance.onAccToggle(this,'logos')">
+          <summary class="ebi-acc-summary">
+            <span class="ebi-acc-title">🌐 3. Strong e Interlineal (LogosKlogos · v.${esc(selVerse)})</span>
+            ${words.length ? `<span class="ebi-acc-badge">${words.length}</span>` : ''}
+          </summary>
+          <div class="ebi-acc-body">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+              <span style="font-size:0.75rem;opacity:0.8;">Strong externo (${state.bibleMeta && state.bibleMeta.testament === 'AT' ? 'Hebreo' : 'Griego'}):</span>
               <button type="button" class="st-link-btn" onclick="PhrasingStudio.openChapterInterlinear()">📖 Interlineal Cap.</button>
             </div>
-            <div style="font-size:0.76rem;opacity:0.8;margin:4px 0 6px;">Clic para buscar en Strong externo (${state.bibleMeta && state.bibleMeta.testament === 'AT' ? 'Hebreo' : 'Griego'}):</div>
-            <div style="display:flex;flex-wrap:wrap;gap:4px;">
-              ${words.map(w => `<button type="button" class="st-chip-link" onclick="PhrasingStudio.openWordStrong('${esc(w)}')">🔍 ${esc(w)}</button>`).join('')}
-            </div>
+            ${words.length ? `
+              <div style="display:flex;flex-wrap:wrap;gap:4px;">
+                ${words.map(w => `<button type="button" class="st-chip-link" onclick="PhrasingStudio.openWordStrong('${esc(w)}')">🔍 ${esc(w)}</button>`).join('')}
+              </div>
+            ` : `<div style="font-size:0.77rem;opacity:0.75;">Selecciona una línea del pasaje para ver sus palabras.</div>`}
           </div>
-        `;
-
-        if (gramAnalysis.greekPreps.length || gramAnalysis.discourseRels.length || gramAnalysis.expressions.length) {
-          body += `
-            <div class="st-side-box">
-              <strong style="font-size:0.84rem; display:block; margin-bottom:6px;">🧬 Rayos X Gramatical en esta frase</strong>
-              ${gramAnalysis.greekPreps.map(gp => `
-                <div class="st-gram-hit">
-                  <strong>🏛️ ${esc(gp.title)}:</strong> ${esc(gp.basicMeaning)} (${esc(gp.function)})
-                  ${gp.withGenitive && !/no se usa/i.test(gp.withGenitive) ? `<br><small>+ Gen.: ${esc(gp.withGenitive)}</small>` : ''}
-                  ${gp.withDative && !/no se usa/i.test(gp.withDative) ? `<br><small>+ Dat.: ${esc(gp.withDative)}</small>` : ''}
-                  ${gp.withAccusative && !/no se usa/i.test(gp.withAccusative) ? `<br><small>+ Acus.: ${esc(gp.withAccusative)}</small>` : ''}
-                </div>
-              `).join('')}
-              ${gramAnalysis.discourseRels.map(dr => `
-                <div class="st-gram-hit">
-                  <strong>🔗 Discurso (Paso 3): ${esc(dr.title)}</strong> — ${esc(dr.description)}
-                  ${dr.greekConnectors ? `<br><small>🏛️ Griego: <code>${esc(dr.greekConnectors)}</code></small>` : ''}
-                </div>
-              `).join('')}
-              ${gramAnalysis.expressions.map(ex => `
-                <div class="st-gram-hit">
-                  <strong>📌 Locución «${esc(ex.title)}»:</strong> ${esc(ex.morphology)} ${esc(ex.function)}
-                </div>
-              `).join('')}
-            </div>
-          `;
-        }
-      }
-
-      body += `
-        <div class="st-side-box">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-            <strong style="font-size:0.84rem;">🔎 Consulta en Búsqueda Gramatical</strong>
-            <button type="button" class="st-link-btn" onclick="window.openGrammarSearchWithQuery('${esc(inlineGrammarQuery)}')">↗ Catálogo completo</button>
-          </div>
-          <input type="text" id="st-inline-gram-inp" class="st-input" style="font-size:0.81rem;padding:6px 8px;"
-            value="${esc(inlineGrammarQuery)}"
-            placeholder="Ej: porque, para que, διά, según, plenario..."
-            oninput="PhrasingStudio.onInlineGrammarSearch(this.value)" />
-          ${quickHits.length ? `
-            <div style="margin-top:8px;max-height:190px;overflow-y:auto;">
-              ${quickHits.map(h => `
-                <div class="st-gram-hit">
-                  <strong>${esc(h.title)}</strong>
-                  <div>${esc(h.description || h.basicMeaning || '')}</div>
-                  ${h.connectors || h.indicators ? `<small style="opacity:0.82;">${esc(h.connectors || h.indicators)}</small>` : ''}
-                </div>
-              `).join('')}
-            </div>
-          ` : (inlineGrammarQuery.trim() ? `<div style="font-size:0.78rem;opacity:0.75;margin-top:6px;">Sin resultados para «${esc(inlineGrammarQuery)}».</div>` : '')}
-        </div>
+        </details>
       `;
 
-      body += `
-        <div class="st-side-box">
-          <strong style="font-size:0.84rem;display:block;margin-bottom:4px;">📚 Comparar v.${esc(selVerse)} en Biblias Locales (L3.4)</strong>
-          ${bibleCompareCache.rows.length ? `
-            <div style="max-height:190px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;margin-top:6px;">
-              ${bibleCompareCache.rows.map(r => `
-                <div class="st-gram-hit">
-                  <strong style="color:#2563eb;">${esc(r.ver)}:</strong> ${esc(r.text)}
-                </div>
-              `).join('')}
-            </div>
-          ` : `<div style="font-size:0.78rem;opacity:0.78;">${bibleCompareCache.loading ? '⏳ Consultando ./biblias/…' : 'Carga un pasaje desde las Biblias locales para comparar LBLA, RVR1960, NBLA, NVI y NTV.'}</div>`}
-        </div>
-      `;
+      // 4. Concordancia, Strong y Morfología local
+      body += `${window.EBIConcordance ? window.EBIConcordance.renderInlinePlaceholder('phrasing') : ''}`;
+      body += `</div>`;
     } else {
       body += `<div class="st-side-box">`;
       if (state.feedback) {

@@ -1592,16 +1592,30 @@ window.DiagrammingStudio = (function () {
       `;
     } else if (state.rightTab === 'lexicon') {
       const tokens = Engine.tokenizeSentence(state.rawText);
+      const accOpen = (k, def) => (window.EBIConcordance && window.EBIConcordance.isAccOpen) ? window.EBIConcordance.isAccOpen(k, def) : (def ? 'open' : '');
+      const diagVerse = (state.bibleMeta && (state.bibleMeta.vStart || state.bibleMeta.verse)) || 1;
       body = `
-        ${window.EBIConcordance ? window.EBIConcordance.renderInlinePlaceholder('diagram') : ''}
-        <div class="st-side-box highlight">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <strong style="font-size:0.83rem;">🏛️ Strong e Interlineal (LogosKlogos)</strong>
-            <button type="button" class="st-link-btn" onclick="DiagrammingStudio.openInterlinear()">📖 Interlineal Cap.</button>
-          </div>
-          <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;">
-            ${tokens.slice(0, 24).map(t => `<button type="button" class="st-chip-link" onclick="DiagrammingStudio.openStrongSearch('${esc(t.clean)}')" title="Clic: Strong externo en LogosKlogos">🔍 ${esc(t.clean)}</button>`).join('')}
-          </div>
+        <div id="ebi-side-acc-root-diagram" class="ebi-side-acc-root">
+          ${window.EBIConcordance && window.EBIConcordance.renderSideToolbar ? window.EBIConcordance.renderSideToolbar('diagram') : ''}
+          ${window.EBIConcordance && window.EBIConcordance.renderQuickGrammarAccordion ? window.EBIConcordance.renderQuickGrammarAccordion('diagram') : ''}
+          ${window.EBIConcordance && window.EBIConcordance.renderComparePlaceholder
+            ? window.EBIConcordance.renderComparePlaceholder('diagram', state.bibleMeta ? state.bibleMeta.bookName : '', state.bibleMeta ? state.bibleMeta.chapter : '', diagVerse)
+            : ''}
+          <details class="ebi-acc-panel" data-acc-key="logos" ${accOpen('logos', false)} ontoggle="window.EBIConcordance && EBIConcordance.onAccToggle(this,'logos')">
+            <summary class="ebi-acc-summary">
+              <span class="ebi-acc-title">🌐 3. Strong e Interlineal (LogosKlogos)</span>
+              <span class="ebi-acc-badge">${Math.min(tokens.length, 24)}</span>
+            </summary>
+            <div class="ebi-acc-body">
+              <div style="display:flex;justify-content:flex-end;margin-bottom:6px;">
+                <button type="button" class="st-link-btn" onclick="DiagrammingStudio.openInterlinear()">📖 Interlineal Cap.</button>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:4px;">
+                ${tokens.slice(0, 24).map(t => `<button type="button" class="st-chip-link" onclick="DiagrammingStudio.openStrongSearch('${esc(t.clean)}')" title="Clic: Strong externo en LogosKlogos">🔍 ${esc(t.clean)}</button>`).join('')}
+              </div>
+            </div>
+          </details>
+          ${window.EBIConcordance ? window.EBIConcordance.renderInlinePlaceholder('diagram') : ''}
         </div>
       `;
     } else {

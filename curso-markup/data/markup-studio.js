@@ -2492,41 +2492,49 @@ window.MarkupStudio = (function () {
     } else if (state.rightTab === 'lexicon') {
       const selVerse = state.selectedToken ? state.selectedToken.verse : (state.verses[0] ? state.verses[0].verse : '1');
       const vObj = state.verses.find(x => x.verse === selVerse) || state.verses[0];
-      loadParallelVersions(selVerse);
       const words = vObj ? String(vObj.text || '').split(/\s+/).map(Engine.cleanWord).filter(Boolean) : [];
       const quickHits = (inlineGrammarQuery.trim() && window.ExegesisGrammarDB)
         ? window.ExegesisGrammarDB.search(inlineGrammarQuery).slice(0, 5)
         : [];
+      const accOpen = (k, def) => (window.EBIConcordance && window.EBIConcordance.isAccOpen) ? window.EBIConcordance.isAccOpen(k, def) : (def ? 'open' : '');
 
       body += `
-        ${window.EBIConcordance ? window.EBIConcordance.renderInlinePlaceholder('markup') : ''}
-        <div class="st-side-box highlight">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <strong style="font-size:0.83rem;">🏛️ Strong e Interlineal (LogosKlogos · v.${esc(selVerse)})</strong>
-            <button type="button" class="st-link-btn" onclick="MarkupStudio.openChapterInterlinear()">📖 Interlineal Cap.</button>
-          </div>
-          <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;">
-            ${words.slice(0, 24).map(w => `<button type="button" class="st-chip-link" onclick="MarkupStudio.openWordStrong('${esc(w)}')" title="Clic: Strong externo en LogosKlogos">🔍 ${esc(w)}</button>`).join('')}
-          </div>
-        </div>
-        <div class="st-side-box">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-            <strong style="font-size:0.83rem;">🔎 Búsqueda Gramatical</strong>
-            <button type="button" class="st-link-btn" onclick="MarkupStudio.analyzeWordInGrammarTab('${esc(inlineGrammarQuery)}')">↗ Catálogo</button>
-          </div>
-          <input type="text" id="mk-inline-gram-inp" class="st-input" style="font-size:0.8rem;padding:6px 8px;" value="${esc(inlineGrammarQuery)}"
-            placeholder="Ej: pero, porque, para que, διά, imperativo…" oninput="MarkupStudio.onInlineGrammarSearch(this.value)" />
-          ${quickHits.length ? `<div style="margin-top:8px;max-height:170px;overflow-y:auto;">
-            ${quickHits.map(h => `<div class="st-gram-hit"><strong>${esc(h.title)}</strong><div>${esc(h.description || h.basicMeaning || '')}</div></div>`).join('')}
-          </div>` : ''}
-        </div>
-        <div class="st-side-box">
-          <strong style="font-size:0.83rem;display:block;margin-bottom:4px;">📚 Comparar v.${esc(selVerse)} en Biblias Locales</strong>
-          ${bibleCompareCache.rows.length ? `
-            <div style="max-height:190px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;margin-top:6px;">
-              ${bibleCompareCache.rows.map(r => `<div class="st-gram-hit"><strong style="color:#2563eb;">${esc(r.ver)}:</strong> ${esc(r.text)}</div>`).join('')}
+        <div id="ebi-side-acc-root-markup" class="ebi-side-acc-root">
+          ${window.EBIConcordance && window.EBIConcordance.renderSideToolbar ? window.EBIConcordance.renderSideToolbar('markup') : ''}
+          <details class="ebi-acc-panel" data-acc-key="grammar" ${accOpen('grammar', false)} ontoggle="window.EBIConcordance && EBIConcordance.onAccToggle(this,'grammar')">
+            <summary class="ebi-acc-summary">
+              <span class="ebi-acc-title">🔎 1. Búsqueda Gramatical</span>
+              ${quickHits.length ? `<span class="ebi-acc-badge accent">${quickHits.length}</span>` : ''}
+            </summary>
+            <div class="ebi-acc-body">
+              <div style="display:flex;justify-content:flex-end;margin-bottom:5px;">
+                <button type="button" class="st-link-btn" onclick="MarkupStudio.analyzeWordInGrammarTab('${esc(inlineGrammarQuery)}')">↗ Catálogo</button>
+              </div>
+              <input type="text" id="mk-inline-gram-inp" class="st-input" style="font-size:0.8rem;padding:6px 8px;" value="${esc(inlineGrammarQuery)}"
+                placeholder="Ej: pero, porque, para que, διά, imperativo…" oninput="MarkupStudio.onInlineGrammarSearch(this.value)" />
+              ${quickHits.length ? `<div style="margin-top:8px;max-height:170px;overflow-y:auto;">
+                ${quickHits.map(h => `<div class="st-gram-hit"><strong>${esc(h.title)}</strong><div>${esc(h.description || h.basicMeaning || '')}</div></div>`).join('')}
+              </div>` : ''}
             </div>
-          ` : `<div style="font-size:0.78rem;opacity:0.76;">${bibleCompareCache.loading ? '⏳ Consultando ./biblias/js/…' : 'Haz clic en una palabra o carga un pasaje de tus 9 Biblias locales.'}</div>`}
+          </details>
+          ${window.EBIConcordance && window.EBIConcordance.renderComparePlaceholder
+            ? window.EBIConcordance.renderComparePlaceholder('markup', state.bibleMeta ? state.bibleMeta.bookName : '', state.bibleMeta ? state.bibleMeta.chapter : '', selVerse)
+            : ''}
+          <details class="ebi-acc-panel" data-acc-key="logos" ${accOpen('logos', false)} ontoggle="window.EBIConcordance && EBIConcordance.onAccToggle(this,'logos')">
+            <summary class="ebi-acc-summary">
+              <span class="ebi-acc-title">🌐 3. Strong e Interlineal (LogosKlogos · v.${esc(selVerse)})</span>
+              <span class="ebi-acc-badge">${Math.min(words.length, 24)}</span>
+            </summary>
+            <div class="ebi-acc-body">
+              <div style="display:flex;justify-content:flex-end;margin-bottom:6px;">
+                <button type="button" class="st-link-btn" onclick="MarkupStudio.openChapterInterlinear()">📖 Interlineal Cap.</button>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:4px;">
+                ${words.slice(0, 24).map(w => `<button type="button" class="st-chip-link" onclick="MarkupStudio.openWordStrong('${esc(w)}')" title="Clic: Strong externo en LogosKlogos">🔍 ${esc(w)}</button>`).join('')}
+              </div>
+            </div>
+          </details>
+          ${window.EBIConcordance ? window.EBIConcordance.renderInlinePlaceholder('markup') : ''}
         </div>
       `;
     } else {
