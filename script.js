@@ -151,8 +151,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (tabId === 'mesa-markup' && window.MarkupStudio && typeof window.MarkupStudio.render === 'function') {
             setTimeout(() => window.MarkupStudio.render(), 40);
         }
-        if (tabId === 'mesa-herramientas' && window.PhrasingStudio && typeof window.PhrasingStudio.redrawArrows === 'function') {
-            setTimeout(() => window.PhrasingStudio.redrawArrows(), 60);
+        if (tabId === 'mesa-herramientas' && window.PhrasingStudio) {
+            setTimeout(() => {
+                if (typeof window.PhrasingStudio.syncFromMorphology === 'function') window.PhrasingStudio.syncFromMorphology(true);
+                if (typeof window.PhrasingStudio.redrawArrows === 'function') window.PhrasingStudio.redrawArrows();
+            }, 50);
         }
         if (tabId === 'mesa-arcing' && window.ArcingStudio) {
             setTimeout(() => {
