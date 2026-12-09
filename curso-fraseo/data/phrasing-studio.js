@@ -1263,6 +1263,41 @@ window.PhrasingStudio = (function () {
     if (viewer) viewer.style.display = 'none';
   }
 
+  function collectWordNotesForSavor() {
+    const out = [];
+    (state.lines || []).forEach(ln => {
+      const wm = ln.wordMarks || {};
+      const words = String(ln.text || '').trim().split(/\s+/);
+      Object.entries(wm).forEach(([wIdx, meta]) => {
+        const note = meta && String(meta.note || '').trim();
+        if (!note) return;
+        const w = String(words[Number(wIdx)] || '').replace(/^[,.;:!?«»"“”‘’'(\[]+|[,.;:!?«»"“”‘’')\]}]+$/g, '').trim();
+        out.push(`• [v.${ln.verse || '?'}] «${w || ln.text.slice(0, 24)}»: ${note}`);
+      });
+    });
+    return out;
+  }
+
+  function sendWordNotesToSavor(targetField) {
+    const field = targetField || 'head';
+    const notes = collectWordNotesForSavor();
+    if (!notes.length) {
+      alert('Aún no tienes notas escritas sobre palabras del pasaje (clic derecho sobre cualquier palabra → Nota).');
+      return;
+    }
+    const current = String((state.savor && state.savor[field]) || '');
+    const toAdd = notes.filter(line => !current.includes(line));
+    if (!toAdd.length) {
+      alert('Todas las notas de palabras ya estaban incluidas en este cuadro.');
+      return;
+    }
+    pushUndo();
+    if (!state.savor) state.savor = { mainIdea: '', head: '', heart: '', hands: '' };
+    state.savor[field] = current.trim() ? `${current.trim()}\n${toAdd.join('\n')}` : toAdd.join('\n');
+    saveStorage();
+    render();
+  }
+
   function analyzeWordInGrammarTab(word) {
     ctxState = null;
     inlineGrammarQuery = word || '';
@@ -3205,7 +3240,10 @@ window.PhrasingStudio = (function () {
           }).join('')}
         </div>
 
-        <label class="st-lbl">🎯 Idea Exegética Central del Pasaje (${mainLines.length} proposición${mainLines.length === 1 ? '' : 'es'} principal${mainLines.length === 1 ? '' : 'es'} en margen izquierdo)</label>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+          <label class="st-lbl" style="margin:0;">🎯 Idea Exegética Central del Pasaje (${mainLines.length} proposición${mainLines.length === 1 ? '' : 'es'} principal${mainLines.length === 1 ? '' : 'es'} en margen izquierdo)</label>
+          ${collectWordNotesForSavor().length ? `<button type="button" class="st-btn secondary st-xs" onclick="PhrasingStudio.sendWordNotesToSavor('mainIdea')" title="Insertar tus notas de palabras sin duplicar">📥 Insertar notas (${collectWordNotesForSavor().length})</button>` : ''}
+        </div>
         <textarea class="st-input" rows="2" placeholder="Resume en una sola oración el argumento central del autor..."
           onchange="PhrasingStudio.setSavorField('mainIdea', this.value)">${esc(state.savor.mainIdea || '')}</textarea>
       </div>
@@ -3213,7 +3251,8 @@ window.PhrasingStudio = (function () {
       <div class="st-card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
           <h4 style="margin:0;">🍽️ Saborear la Palabra: Cabeza, Corazón y Manos (Sincronizado con Paso 5.2)</h4>
-          <div style="display:flex; gap:6px;">
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            ${collectWordNotesForSavor().length ? `<button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.sendWordNotesToSavor('head')" title="Insertar notas de palabras en Cabeza (La Mente) sin duplicar">📥 Insertar notas en Cabeza (${collectWordNotesForSavor().length})</button>` : ''}
             <button type="button" class="st-btn secondary st-sm" onclick="PhrasingStudio.runOfflineReview()">✅ Revisar Aplicación</button>
             ${hasAiReady() ? `<button type="button" class="st-btn primary st-sm" onclick="PhrasingStudio.askAiCoach('review')" ${aiBusy ? 'disabled' : ''}>🧑‍🏫 Retroalimentación Pastoral IA</button>` : ''}
           </div>
@@ -3941,6 +3980,7 @@ window.PhrasingStudio = (function () {
     hideHoverNote,
     analyzeWordInGrammarTab,
     setSavorField: (k, v) => { state.savor[k] = v; saveStorage(); },
+    sendWordNotesToSavor,
     runOfflineReview,
     completeCurrentPassOffline,
     clearReviewHighlights,

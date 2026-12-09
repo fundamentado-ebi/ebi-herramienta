@@ -80,7 +80,18 @@ window.MarkupStudio = (function () {
     return 'tema';
   }
 
-  function getVisibleArrowsForCurrentStep() {
+  function getMkArrowTagId(a, lensId) {
+    if (!a) return '';
+    if (a.tagId) return a.tagId;
+    const findTagAt = (key) => {
+      const arr = (state.marks && state.marks[key]) || [];
+      const hit = lensId ? arr.find(m => m.lensId === lensId) : arr[0];
+      return hit ? hit.tagId : '';
+    };
+    return findTagAt(a.fromKey) || findTagAt(a.toKey) || '';
+  }
+
+  function getAllArrowsForCurrentLens() {
     const list = Array.isArray(state.arrows) ? state.arrows : [];
     if (state.currentStep === 8) {
       return list.filter(a => !a.lensId || a.lensId === 'integral' || state.activeLensToggles[a.lensId] !== false);
@@ -88,6 +99,23 @@ window.MarkupStudio = (function () {
     const lens = MK.getLensByNum(state.currentStep);
     if (!lens) return list;
     return list.filter(a => !a.lensId || a.lensId === 'integral' || a.lensId === lens.id);
+  }
+
+  function getVisibleArrowsForCurrentStep() {
+    const base = getAllArrowsForCurrentLens();
+    if (state.currentStep === 8) return base;
+    const lens = MK.getLensByNum(state.currentStep);
+    if (!lens) return base;
+    const filterTagId = getActiveBrushFilterTag(lens);
+    if (!filterTagId) return base;
+    return base.filter(a => getMkArrowTagId(a, lens.id) === filterTagId);
+  }
+
+  function formatMkArrowForNotebook(a) {
+    const rel = getMkArrowRelMeta(a.relId);
+    const sym = a.bidir ? '⟷' : '⟶';
+    const noteTxt = String(a.note || '').trim();
+    return `• v.${a.fromVerse} «${a.fromWord}» ${sym} v.${a.toVerse} «${a.toWord}» (${rel.label})${noteTxt ? ': ' + noteTxt : ''}`;
   }
 
   let arrowMode = false;
@@ -833,6 +861,111 @@ window.MarkupStudio = (function () {
     render();
   }
 
+  function formatFindingForNotebook(f) {
+    const tm = MK.getTagMeta(f.tagId);
+    const lbl = (f.category && f.category.trim()) || (tm ? tm.label : f.tagId);
+    const pairPart = f.pairText ? ` ↔ «${f.pairText}»` : '';
+    const notePart = String(f.note || '').trim();
+    return `• [v.${f.verse || '?'} · ${lbl}] «${f.text || ''}»${pairPart}${notePart ? ': ' + notePart : ''}`;
+  }
+
+  function sendFindingToNotebook(findingId) {
+    const f = (state.findings || []).find(x => x.id === findingId);
+    if (!f) return;
+    const lid = resolveTargetLensForNotebook(f.lensId);
+    const line = formatFindingForNotebook(f);
+    const current = String(state.lensNotes[lid] || '');
+    if (current.includes(line)) {
+      f.inNotebook = true;
+      saveStorage();
+      render();
+      return;
+    }
+    pushUndo();
+    state.lensNotes[lid] = current.trim() ? `${current.trim()}\n${line}` : line;
+    f.inNotebook = true;
+    saveStorage();
+    render();
+  }
+
+  function sendAllFindingsToNotebook(lensId) {
+    const curLens = MK.LENSES.find(l => l.id === lensId) || MK.getLensByNum(state.currentStep);
+    if (!curLens) return;
+    const lid = curLens.id;
+    const allLensItems = (state.findings || []).filter(f => f.lensId === lid);
+    const filterTagId = getActiveBrushFilterTag(curLens);
+    const visItems = filterTagId ? allLensItems.filter(f => f.tagId === filterTagId) : allLensItems;
+    if (!visItems.length) return;
+    const withNotes = visItems.filter(f => String(f.note || '').trim());
+    const sourceList = withNotes.length ? withNotes : visItems;
+    const current = String(state.lensNotes[lid] || '');
+    const toAdd = [];
+    sourceList.forEach(f => {
+      const line = formatFindingForNotebook(f);
+      if (!current.includes(line) && !toAdd.includes(line)) toAdd.push(line);
+      f.inNotebook = true;
+    });
+    if (!toAdd.length) {
+      lastScanNotice = { tone: 'info', text: 'Todos los hallazgos visibles ya estaban incluidos en el Cuaderno de este Lente.' };
+      saveStorage();
+      render();
+      return;
+    }
+    pushUndo();
+    state.lensNotes[lid] = current.trim() ? `${current.trim()}\n${toAdd.join('\n')}` : toAdd.join('\n');
+    lastScanNotice = { tone: 'ok', text: `📥 Se insertaron ${toAdd.length} hallazgo(s) en el Cuaderno (sin duplicados).` };
+    saveStorage();
+    render();
+  }
+
+  function formatQuestionForNotebook(q) {
+    const ans = String(q.answer || '').trim();
+    return `• [v.${q.verse || '?'} · ${q.qType || 'Pregunta'}] ${q.text || ''}${ans ? ' → ' + ans : ''}`;
+  }
+
+  function sendQuestionToNotebook(qId) {
+    const q = (state.questions || []).find(x => x.id === qId);
+    if (!q) return;
+    const line = formatQuestionForNotebook(q);
+    const current = String(state.lensNotes.questions || '');
+    if (current.includes(line)) {
+      q.inNotebook = true;
+      saveStorage();
+      render();
+      return;
+    }
+    pushUndo();
+    state.lensNotes.questions = current.trim() ? `${current.trim()}\n${line}` : line;
+    q.inNotebook = true;
+    saveStorage();
+    render();
+  }
+
+  function sendAllQuestionsToNotebook() {
+    const curLens = MK.LENSES.find(l => l.id === 'questions');
+    const filterTagId = curLens ? getActiveBrushFilterTag(curLens) : null;
+    const visQs = filterTagId ? (state.questions || []).filter(q => getQuestionTagId(q) === filterTagId) : (state.questions || []);
+    if (!visQs.length) return;
+    const current = String(state.lensNotes.questions || '');
+    const toAdd = [];
+    visQs.forEach(q => {
+      const line = formatQuestionForNotebook(q);
+      if (!current.includes(line) && !toAdd.includes(line)) toAdd.push(line);
+      q.inNotebook = true;
+    });
+    if (!toAdd.length) {
+      lastScanNotice = { tone: 'info', text: 'Todas las preguntas visibles ya estaban incluidas en el Cuaderno del Lente 2.' };
+      saveStorage();
+      render();
+      return;
+    }
+    pushUndo();
+    state.lensNotes.questions = current.trim() ? `${current.trim()}\n${toAdd.join('\n')}` : toAdd.join('\n');
+    lastScanNotice = { tone: 'ok', text: `📥 Se insertaron ${toAdd.length} pregunta(s) en el Cuaderno del Lente 2 (sin duplicados).` };
+    saveStorage();
+    render();
+  }
+
   function deleteFinding(findingId) {
     const f = (state.findings || []).find(x => x.id === findingId);
     if (!f) return;
@@ -1072,7 +1205,6 @@ window.MarkupStudio = (function () {
     arrowMode = !arrowMode;
     arrowSource = null;
     if (arrowMode) {
-      activeTagId = null;
       showArrows = true;
     }
     render();
@@ -1090,7 +1222,6 @@ window.MarkupStudio = (function () {
 
   function startArrowFromContext(vIdx, wIdx, verse, word) {
     ctxState = null;
-    activeTagId = null;
     arrowMode = true;
     showArrows = true;
     arrowSource = { key: `${vIdx}:${wIdx}`, vIdx, wIdx, verse: String(verse), word: Engine.cleanWord(word) };
@@ -1108,6 +1239,7 @@ window.MarkupStudio = (function () {
     const a = state.arrows.find(x => x.id === id);
     if (!a) return;
     a[field] = String(val || '');
+    if (field === 'note' || field === 'relId') a.inNotebook = false;
     saveStorage();
     if (field === 'relId') render();
   }
@@ -1120,6 +1252,80 @@ window.MarkupStudio = (function () {
     const tmpKey = a.fromKey, tmpWord = a.fromWord, tmpVerse = a.fromVerse;
     a.fromKey = a.toKey; a.fromWord = a.toWord; a.fromVerse = a.toVerse;
     a.toKey = tmpKey; a.toWord = tmpWord; a.toVerse = tmpVerse;
+    saveStorage();
+    render();
+  }
+
+  function toggleArrowBidir(id) {
+    if (!Array.isArray(state.arrows)) return;
+    const a = state.arrows.find(x => x.id === id);
+    if (!a) return;
+    pushUndo();
+    a.bidir = !a.bidir;
+    saveStorage();
+    render();
+  }
+
+  function flipArrowCurve(id) {
+    if (!Array.isArray(state.arrows)) return;
+    const a = state.arrows.find(x => x.id === id);
+    if (!a) return;
+    pushUndo();
+    a.curveDir = (a.curveDir === -1) ? 1 : -1;
+    saveStorage();
+    render();
+  }
+
+  function resolveTargetLensForNotebook(preferredLensId) {
+    if (preferredLensId && preferredLensId !== 'integral' && Object.prototype.hasOwnProperty.call(state.lensNotes, preferredLensId)) {
+      return preferredLensId;
+    }
+    const curLens = state.currentStep >= 1 && state.currentStep <= 7 ? MK.getLensByNum(state.currentStep) : null;
+    return curLens ? curLens.id : 'attention';
+  }
+
+  function sendArrowToNotebook(id) {
+    if (!Array.isArray(state.arrows)) return;
+    const a = state.arrows.find(x => x.id === id);
+    if (!a) return;
+    const targetLid = resolveTargetLensForNotebook(a.lensId);
+    const line = formatMkArrowForNotebook(a);
+    const current = String(state.lensNotes[targetLid] || '');
+    if (current.includes(line)) {
+      a.inNotebook = true;
+      saveStorage();
+      render();
+      return;
+    }
+    pushUndo();
+    state.lensNotes[targetLid] = current.trim() ? `${current.trim()}\n${line}` : line;
+    a.inNotebook = true;
+    saveStorage();
+    render();
+  }
+
+  function sendAllArrowsToNotebook(preferredLensId) {
+    const list = getVisibleArrowsForCurrentStep();
+    if (!list.length) return;
+    const targetLid = resolveTargetLensForNotebook(preferredLensId);
+    const current = String(state.lensNotes[targetLid] || '');
+    const toAdd = [];
+    list.forEach(a => {
+      const line = formatMkArrowForNotebook(a);
+      if (!current.includes(line) && !toAdd.includes(line)) {
+        toAdd.push(line);
+      }
+      a.inNotebook = true;
+    });
+    if (!toAdd.length) {
+      lastScanNotice = { tone: 'info', text: 'Todas las flechas visibles ya estaban incluidas en el cuaderno de este Lente.' };
+      saveStorage();
+      render();
+      return;
+    }
+    pushUndo();
+    state.lensNotes[targetLid] = current.trim() ? `${current.trim()}\n${toAdd.join('\n')}` : toAdd.join('\n');
+    lastScanNotice = { tone: 'ok', text: `📥 Se insertaron ${toAdd.length} anotación(es) de flechas en el Cuaderno (sin duplicados).` };
     saveStorage();
     render();
   }
@@ -1152,9 +1358,19 @@ window.MarkupStudio = (function () {
       if (!Array.isArray(state.arrows)) state.arrows = [];
       pushUndo();
       const curLens = state.currentStep >= 1 && state.currentStep <= 7 ? MK.getLensByNum(state.currentStep) : null;
+      const lensId = curLens ? curLens.id : 'integral';
+      let inheritedTagId = (activeTagId && activeTagId !== 'eraser') ? activeTagId : '';
+      if (!inheritedTagId && state.marks) {
+        const srcArr = state.marks[arrowSource.key] || [];
+        const dstArr = state.marks[key] || [];
+        const m1 = curLens ? srcArr.find(m => m.lensId === curLens.id) : srcArr[0];
+        const m2 = curLens ? dstArr.find(m => m.lensId === curLens.id) : dstArr[0];
+        inheritedTagId = (m1 && m1.tagId) || (m2 && m2.tagId) || '';
+      }
       const newArrow = {
         id: uid('mka_'),
-        lensId: curLens ? curLens.id : 'integral',
+        lensId,
+        tagId: inheritedTagId,
         fromKey: arrowSource.key,
         toKey: key,
         fromWord: arrowSource.word,
@@ -1162,6 +1378,9 @@ window.MarkupStudio = (function () {
         fromVerse: arrowSource.verse,
         toVerse: String(verse),
         relId: defaultMkArrowRelForStep(),
+        bidir: false,
+        curveDir: 1,
+        inNotebook: false,
         note: ''
       };
       state.arrows.push(newArrow);
@@ -2294,6 +2513,7 @@ window.MarkupStudio = (function () {
           </div>
           ${tagSelectHtml}
           ${middleInputsHtml}
+          <button type="button" class="st-btn ${f.inNotebook ? 'success' : 'secondary'} st-xs" onclick="MarkupStudio.sendFindingToNotebook('${esc(f.id)}')" title="${f.inNotebook ? 'Ya agregada al cuaderno' : 'Agregar este hallazgo al Cuaderno Libre de Síntesis'}">${f.inNotebook ? '✓' : '↳ Cuaderno'}</button>
           <button type="button" class="st-btn secondary st-xs mk-fd-del" onclick="MarkupStudio.deleteFinding('${esc(f.id)}')" title="Eliminar esta fila${f.spanCoords ? ' y su marca en el texto' : ''}">✕</button>
         </div>
       `;
@@ -2321,6 +2541,7 @@ window.MarkupStudio = (function () {
               <button type="button" class="st-btn secondary st-xs" style="border-color:#f43f5e88;color:#f43f5e;" onclick="MarkupStudio.addManualFinding('attention', 'att_contrast')">+ ↔ Contraste</button>
               <button type="button" class="st-btn secondary st-xs" style="border-color:#06b6d488;color:#06b6d4;" onclick="MarkupStudio.addManualFinding('attention', 'att_simile')">+ ≈ Símil</button>
             ` : ''}
+            ${items.length ? `<button type="button" class="st-btn secondary st-xs" onclick="MarkupStudio.sendAllFindingsToNotebook('${curLens.id}')" title="Insertar hallazgos visibles en el Cuaderno Libre de Síntesis sin duplicar">📥 Al cuaderno</button>` : ''}
             <button type="button" class="st-btn primary st-xs" onclick="MarkupStudio.addManualFinding('${curLens.id}', '${activeTagId && activeTagId !== 'eraser' ? activeTagId : curLens.tags[0].id}')">+ Añadir manual</button>
           </div>
         </div>
@@ -2408,7 +2629,8 @@ window.MarkupStudio = (function () {
       </div>
     ` : '';
 
-    // Registro Vivo + Cuaderno del Lente activo (o resumen en Vista Integral)
+    // Registro Vivo (arriba) + Cuaderno Libre de Síntesis (siempre de ÚLTIMO, debajo de Conexiones y Flechas)
+    let registryHtml = '';
     let notebookHtml = '';
     if (curLens && curLens.id === 'questions') {
       const qTypes = ['¿Qué significa?', '¿Por qué / Cómo?', '¿Quién / Cuándo / Dónde?', '¿Qué revela de Dios?'];
@@ -2416,8 +2638,8 @@ window.MarkupStudio = (function () {
       const visibleQs = activeFilterTagId
         ? (state.questions || []).filter(q => getQuestionTagId(q) === activeFilterTagId)
         : (state.questions || []);
-      notebookHtml = `
-        <div class="st-card mk-notebook">
+      registryHtml = `
+        <div class="st-card mk-registry-card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
             <div>
               <h4 style="margin:0;color:${curLens.color};">❓ Registro Vivo de Preguntas de Observación (Lente 2) <span class="st-meta-chip">${visibleQs.length}${activeFilterTagId && state.questions.length !== visibleQs.length ? ` / ${state.questions.length}` : ''}</span>${qFilterMeta ? ` <span class="st-meta-chip" style="margin-left:4px;border-color:${qFilterMeta.color}88;color:${qFilterMeta.color};">${qFilterMeta.icon} ${esc(qFilterMeta.label)}</span>` : ''}</h4>
@@ -2453,6 +2675,7 @@ window.MarkupStudio = (function () {
                     <span style="font-weight:800;font-size:0.78rem;color:${curLens.color};">P${idx + 1}</span>
                     <input type="text" class="st-input" style="flex:1;min-width:210px;font-weight:600;font-size:0.84rem;" value="${esc(q.text)}"
                       onchange="MarkupStudio.updateQuestionField('${esc(q.id)}', 'text', this.value)" />
+                    <button type="button" class="st-btn ${q.inNotebook ? 'success' : 'secondary'} st-xs" onclick="MarkupStudio.sendQuestionToNotebook('${esc(q.id)}')" title="${q.inNotebook ? 'Ya agregada al cuaderno' : 'Agregar pregunta al Cuaderno'}">${q.inNotebook ? '✓' : '↳ Cuaderno'}</button>
                     <button type="button" class="st-btn secondary st-xs" onclick="MarkupStudio.deleteQuestion('${esc(q.id)}')" title="Eliminar pregunta">✕</button>
                   </div>
                   <input type="text" class="st-input" style="margin-top:6px;font-size:0.81rem;" value="${esc(q.answer || '')}"
@@ -2462,11 +2685,19 @@ window.MarkupStudio = (function () {
               `).join('')}
             </div>
           ` : (qFilterMeta && state.questions.length ? `<div class="mk-empty-registry" style="margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;"><span>No hay preguntas con <strong style="color:${qFilterMeta.color};">${qFilterMeta.icon} ${esc(qFilterMeta.label)}</strong> todavía (tienes <strong>${state.questions.length}</strong> en otros pinceles).</span><button type="button" class="st-btn secondary st-xs" onclick="MarkupStudio.showAllBrushes()">👁️ Ver todos (${state.questions.length})</button></div>` : `<div class="mk-empty-registry" style="margin-top:8px;">Haz clic en cualquier palabra arriba con un pincel de pregunta, pulsa <strong>🪄 Pre-marcar este Lente</strong>, o escribe una pregunta manual arriba.</div>`)}
-          <div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--fs-border);">
-            <label class="st-lbl" style="font-size:0.78rem;">📝 Notas libres adicionales del Lente 2 (opcional)</label>
-            <textarea class="st-input" rows="2" placeholder="Apuntes libres sobre tus preguntas de observación…"
-              onchange="MarkupStudio.setLensNote('questions', this.value)">${esc(state.lensNotes.questions || '')}</textarea>
+        </div>
+      `;
+      notebookHtml = `
+        <div class="st-card mk-notebook">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+            <h4 style="margin:0;color:${curLens.color};">📝 Cuaderno Libre de Síntesis · 2. Preguntas</h4>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              ${visibleQs.length ? `<button type="button" class="st-btn secondary st-xs" onclick="MarkupStudio.sendAllQuestionsToNotebook()">📥 Insertar preguntas (${visibleQs.length})</button>` : ''}
+              ${getVisibleArrowsForCurrentStep().length ? `<button type="button" class="st-btn secondary st-xs" onclick="MarkupStudio.sendAllArrowsToNotebook('questions')">📥 Insertar flechas (${getVisibleArrowsForCurrentStep().length})</button>` : ''}
+            </div>
           </div>
+          <textarea class="st-input" rows="3" placeholder="Apuntes libres o síntesis sobre tus preguntas de observación…"
+            onchange="MarkupStudio.setLensNote('questions', this.value)">${esc(state.lensNotes.questions || '')}</textarea>
         </div>
       `;
     } else if (curLens) {
@@ -2478,12 +2709,17 @@ window.MarkupStudio = (function () {
         transitions: 'Bosquejo o división del pasaje en movimientos según las transiciones marcadas arriba:',
         theology: 'Síntesis teológica y aplicación devocional: ¿cómo revela este pasaje la gloria de Dios en Cristo y cómo responde tu corazón?'
       };
+      const lensFindingsCount = (state.findings || []).filter(f => f.lensId === curLens.id && (!activeFilterTagId || f.tagId === activeFilterTagId)).length;
+      registryHtml = renderFindingsRegistry(curLens);
       notebookHtml = `
-        ${renderFindingsRegistry(curLens)}
         <div class="st-card mk-notebook">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
             <h4 style="margin:0;color:${curLens.color};">📝 Cuaderno Libre de Síntesis · ${esc(curLens.shortTitle)}</h4>
-            <button type="button" class="st-link-btn" onclick="MarkupStudio.jumpToCourseStep(${curLens.lessonId}, '${curLens.stepNum}')">📖 Ver Lección L${curLens.lessonId} →</button>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              ${lensFindingsCount ? `<button type="button" class="st-btn secondary st-xs" onclick="MarkupStudio.sendAllFindingsToNotebook('${curLens.id}')" title="Añadir al cuaderno los hallazgos visibles sin duplicar">📥 Insertar hallazgos (${lensFindingsCount})</button>` : ''}
+              ${getVisibleArrowsForCurrentStep().length ? `<button type="button" class="st-btn secondary st-xs" onclick="MarkupStudio.sendAllArrowsToNotebook('${curLens.id}')" title="Añadir al cuaderno las anotaciones de tus flechas visibles sin duplicar">📥 Insertar flechas (${getVisibleArrowsForCurrentStep().length})</button>` : ''}
+              <button type="button" class="st-link-btn" onclick="MarkupStudio.jumpToCourseStep(${curLens.lessonId}, '${curLens.stepNum}')">📖 Ver Lección L${curLens.lessonId} →</button>
+            </div>
           </div>
           <textarea class="st-input" rows="3" placeholder="${esc(prompts[curLens.id] || '')}"
             onchange="MarkupStudio.setLensNote('${curLens.id}', this.value)">${esc(state.lensNotes[curLens.id] || '')}</textarea>
@@ -2546,11 +2782,14 @@ window.MarkupStudio = (function () {
       ` : ''}
       ${noticeHtml}
       ${(() => {
+        const allLensArrows = getAllArrowsForCurrentLens();
         const visArrows = getVisibleArrowsForCurrentStep();
+        const activeFilterTag = curLens ? getActiveBrushFilterTag(curLens) : null;
+        const activeFilterMeta = activeFilterTag ? MK.getTagMeta(activeFilterTag) : null;
         const mkArrowTipHtml = arrowMode
           ? (arrowSource
-              ? `↗ <strong>Modo Flecha:</strong> Origen <strong>«${esc(arrowSource.word)}»</strong> (v.${esc(arrowSource.verse)}) → haz clic en la palabra <strong>DESTINO</strong> <button type="button" class="st-btn secondary st-xs" style="margin-left:6px;" onclick="MarkupStudio.cancelArrowSource()">Cancelar</button>`
-              : `↗ <strong>Modo Flecha activo:</strong> haz clic en la palabra <strong>ORIGEN</strong> y luego en la palabra <strong>DESTINO</strong> para conectarlas con una flecha curva. <button type="button" class="st-btn secondary st-xs" style="margin-left:6px;" onclick="MarkupStudio.toggleArrowMode()">Salir</button>`)
+              ? `↗ <strong>Modo Flecha${activeFilterMeta ? ` (${activeFilterMeta.icon} ${esc(activeFilterMeta.label)})` : ''}:</strong> Origen <strong>«${esc(arrowSource.word)}»</strong> (v.${esc(arrowSource.verse)}) → haz clic en la palabra <strong>DESTINO</strong> <button type="button" class="st-btn secondary st-xs" style="margin-left:6px;" onclick="MarkupStudio.cancelArrowSource()">Cancelar</button>`
+              : `↗ <strong>Modo Flecha activo${activeFilterMeta ? ` (${activeFilterMeta.icon} ${esc(activeFilterMeta.label)})` : ''}:</strong> haz clic en la palabra <strong>ORIGEN</strong> y luego en la palabra <strong>DESTINO</strong> para conectarlas con una flecha curva. <button type="button" class="st-btn secondary st-xs" style="margin-left:6px;" onclick="MarkupStudio.toggleArrowMode()">Salir</button>`)
           : (curLens
               ? `<strong>${curLens.icon} ${esc(curLens.name)}:</strong> <strong>Clic</strong> = palabra · <strong>Shift+Clic</strong> = frase completa · <strong>↗ Flecha</strong> = conectar palabras · <strong>Clic derecho</strong> → Strong/Nota.`
               : '⚡ <strong>Vista Integral:</strong> Enciende/apaga lentes arriba · <strong>Clic</strong> o <strong>Shift+Clic</strong> con un pincel rápido · <strong>↗ Flecha</strong> para conectar palabras.');
@@ -2559,10 +2798,11 @@ window.MarkupStudio = (function () {
           <div class="st-card mk-registry-card" style="margin-top:10px;">
             <div class="mk-registry-head" style="margin-bottom:6px;">
               <div>
-                <h4 style="margin:0;">🔗 Conexiones y Flechas ${curLens ? `(${esc(curLens.shortTitle)})` : '(Vista Integral)'} <span class="st-meta-chip">${visArrows.length}</span></h4>
-                <div style="font-size:0.75rem;opacity:0.78;margin-top:2px;">Une contrastes, repeticiones, mandatos con su ancla o transiciones y registra tu observación aquí.</div>
+                <h4 style="margin:0;">🔗 Conexiones y Flechas ${curLens ? `(${esc(curLens.shortTitle)})` : '(Vista Integral)'} <span class="st-meta-chip">${visArrows.length}${activeFilterTag && allLensArrows.length !== visArrows.length ? ` / ${allLensArrows.length}` : ''}</span>${activeFilterMeta ? ` <span class="st-meta-chip" style="border-color:${activeFilterMeta.color}88;color:${activeFilterMeta.color};">${activeFilterMeta.icon} ${esc(activeFilterMeta.label)}</span>` : ''}</h4>
+                <div style="font-size:0.75rem;opacity:0.78;margin-top:2px;">Usa <strong>⇄</strong> (sentido), <strong>↔</strong> (doble punta), <strong>⤿</strong> (lado del arco) o <strong>↳ Cuaderno</strong> para pasar tu nota al cuaderno sin duplicar.</div>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                ${(visArrows.length && curLens) ? `<button type="button" class="st-btn secondary st-xs" onclick="MarkupStudio.sendAllArrowsToNotebook('${curLens.id}')" title="Insertar las anotaciones de estas flechas en el cuaderno sin duplicar">📥 Al cuaderno</button>` : ''}
                 ${visArrows.length ? `<button type="button" class="st-btn secondary st-xs" onclick="MarkupStudio.toggleShowArrows()">${showArrows ? '🙈 Ocultar flechas' : '👁️ Ver flechas'}</button>` : ''}
                 <button type="button" class="st-btn ${arrowMode ? 'primary' : 'secondary'} st-xs" onclick="MarkupStudio.toggleArrowMode()">${arrowMode ? '✓ Modo Flecha Activo' : '↗ Nueva flecha'}</button>
               </div>
@@ -2572,24 +2812,28 @@ window.MarkupStudio = (function () {
                 ${visArrows.map(a => {
                   const rel = getMkArrowRelMeta(a.relId);
                   const isActA = selectedArrowId === a.id;
+                  const sym = a.bidir ? '⟷' : '⟶';
                   return `
                     <div class="mk-finding-row mp-arrow-row ${isActA ? 'active' : ''}" style="border-left:4px solid ${rel.color};">
                       <button type="button" class="mp-arrow-pair-btn" onclick="MarkupStudio.selectArrow('${esc(a.id)}')" title="Resaltar esta flecha en el texto">
                         <span class="mp-arrow-v">v.${esc(a.fromVerse)}</span> «${esc(a.fromWord)}»
-                        <span class="mp-arrow-sym" style="color:${rel.color};">⟶</span>
+                        <span class="mp-arrow-sym" style="color:${rel.color};">${sym}</span>
                         <span class="mp-arrow-v">v.${esc(a.toVerse)}</span> «${esc(a.toWord)}»
                       </button>
                       <select class="st-sel mk-fd-tag-sel" style="border-color:${rel.color};color:${rel.color};font-weight:700;" onchange="MarkupStudio.updateArrow('${esc(a.id)}', 'relId', this.value)">
                         ${MK_ARROW_RELATIONS.map(r => `<option value="${r.id}" ${a.relId === r.id ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}
                       </select>
                       <input type="text" id="mk-arrow-note-${esc(a.id)}" class="st-input mk-fd-note" value="${esc(a.note)}" placeholder="Anotación sobre esta conexión…" onchange="MarkupStudio.updateArrow('${esc(a.id)}', 'note', this.value)" />
-                      <button type="button" class="st-btn secondary st-xs" onclick="MarkupStudio.flipArrow('${esc(a.id)}')" title="Invertir dirección de la flecha">⇄</button>
+                      <button type="button" class="st-btn secondary st-xs" onclick="MarkupStudio.flipArrow('${esc(a.id)}')" title="Invertir origen y destino (A ⟶ B ↔ B ⟶ A)">⇄</button>
+                      <button type="button" class="st-btn ${a.bidir ? 'primary' : 'secondary'} st-xs" onclick="MarkupStudio.toggleArrowBidir('${esc(a.id)}')" title="Alternar flecha simple (⟶) / doble punta (⟷)">↔</button>
+                      <button type="button" class="st-btn secondary st-xs" onclick="MarkupStudio.flipArrowCurve('${esc(a.id)}')" title="Cambiar lado de la curva (arriba/abajo o izq./der.)">⤿</button>
+                      ${curLens ? `<button type="button" class="st-btn ${a.inNotebook ? 'success' : 'secondary'} st-xs" onclick="MarkupStudio.sendArrowToNotebook('${esc(a.id)}')" title="${a.inNotebook ? 'Ya agregada al cuaderno (clic para verificar)' : 'Agregar esta anotación al Cuaderno del Lente'}">${a.inNotebook ? '✓' : '↳ Cuaderno'}</button>` : ''}
                       <button type="button" class="st-btn secondary st-xs" onclick="MarkupStudio.deleteArrow('${esc(a.id)}')" title="Eliminar flecha">✕</button>
                     </div>
                   `;
                 }).join('')}
               </div>
-            ` : `<div style="font-size:0.78rem;opacity:0.74;padding:4px 2px;">Aún no hay flechas en ${curLens ? esc(curLens.shortTitle) : 'esta vista'}. Pulsa <strong>↗ Flecha</strong> arriba (o clic derecho sobre una palabra → <em>Conectar con otra palabra</em>).</div>`}
+            ` : `<div style="font-size:0.78rem;opacity:0.74;padding:4px 2px;">${activeFilterTag && allLensArrows.length > 0 ? `No hay flechas para <strong>${esc(activeFilterMeta ? activeFilterMeta.label : activeFilterTag)}</strong> (tienes ${allLensArrows.length} en otros pinceles de este Lente). Pulsa <strong>👁️ Ver todos</strong> para verlas.` : `Aún no hay flechas en ${curLens ? esc(curLens.shortTitle) : 'esta vista'}. Pulsa <strong>↗ Flecha</strong> arriba (o clic derecho sobre una palabra → <em>Conectar con otra palabra</em>).`}</div>`}
           </div>
         `;
 
@@ -2622,8 +2866,9 @@ window.MarkupStudio = (function () {
             onchange="MarkupStudio.setContextSummary('after', this.value)">${esc(state.contextAfter || '')}</textarea>
         </div>
       ` : ''}
-      ${notebookHtml}
+      ${registryHtml}
       ${mkArrowsPanelHtml}
+      ${notebookHtml}
         `;
       })()}
     `;
@@ -3039,6 +3284,7 @@ window.MarkupStudio = (function () {
       const r2 = elTo.getBoundingClientRect();
       const rel = getMkArrowRelMeta(a.relId);
       const isSel = selectedArrowId === a.id;
+      const cDir = (a.curveDir === -1) ? -1 : 1;
 
       const x1 = (r1.left - wRect.left) + wrap.scrollLeft + r1.width / 2;
       const x2 = (r2.left - wRect.left) + wrap.scrollLeft + r2.width / 2;
@@ -3053,23 +3299,33 @@ window.MarkupStudio = (function () {
       if (sameLine) {
         const dist = Math.abs(x2 - x1);
         const arcH = Math.min(58, Math.max(20, dist * 0.22)) + tierLift;
-        const sy = y1Top - 2;
-        const ey = y2Top - 2;
-        const cx = (x1 + x2) / 2;
-        const cy = Math.max(4, Math.min(sy, ey) - arcH);
-        d = `M ${x1.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${ey.toFixed(1)}`;
+        if (cDir === -1) {
+          const sy = y1Bot + 2;
+          const ey = y2Bot + 2;
+          const cx = (x1 + x2) / 2;
+          const cy = Math.max(sy, ey) + arcH;
+          d = `M ${x1.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${ey.toFixed(1)}`;
+        } else {
+          const sy = y1Top - 2;
+          const ey = y2Top - 2;
+          const cx = (x1 + x2) / 2;
+          const cy = Math.max(4, Math.min(sy, ey) - arcH);
+          d = `M ${x1.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${ey.toFixed(1)}`;
+        }
       } else {
         const goingDown = y2Top > y1Top;
         const sy = goingDown ? (y1Bot + 1) : (y1Top - 2);
         const ey = goingDown ? (y2Top - 3) : (y2Bot + 2);
         const dx = x2 - x1;
-        const bow = (dx >= 0 ? 1 : -1) * Math.min(46, Math.max(18, Math.abs(dx) * 0.25)) + (tierLift * (goingDown ? 1 : -1));
+        const baseBow = (dx >= 0 ? 1 : -1) * Math.min(46, Math.max(18, Math.abs(dx) * 0.25)) + (tierLift * (goingDown ? 1 : -1));
+        const bow = baseBow * cDir;
         const cx = (x1 + x2) / 2 + bow;
         const cy = (sy + ey) / 2;
         d = `M ${x1.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${ey.toFixed(1)}`;
       }
 
-      const tipTxt = `${a.fromWord} → ${a.toWord} (${rel.label})${a.note ? ': ' + a.note : ''}`;
+      const tipTxt = `${a.fromWord} ${a.bidir ? '↔' : '→'} ${a.toWord} (${rel.label})${a.note ? ': ' + a.note : ''}`;
+      const startMarker = a.bidir ? `marker-start="url(#mk-ah-${rel.id})"` : '';
       paths.push(`
         <g class="mp-arrow-grp ${isSel ? 'selected' : ''}">
           <path d="${d}" fill="none" stroke="transparent" stroke-width="13" class="mp-arrow-hit"
@@ -3078,7 +3334,7 @@ window.MarkupStudio = (function () {
           </path>
           <path d="${d}" fill="none" stroke="${rel.color}" stroke-width="${isSel ? '2.8' : '2'}"
             stroke-linecap="round" opacity="${isSel ? '1' : '0.86'}"
-            marker-end="url(#mk-ah-${rel.id})" style="pointer-events:none;" />
+            ${startMarker} marker-end="url(#mk-ah-${rel.id})" style="pointer-events:none;" />
         </g>
       `);
     });
@@ -3194,6 +3450,10 @@ window.MarkupStudio = (function () {
     startOrCompletePairing,
     cancelPairing: () => { pairingSourceId = null; render(); },
     splitFindingPair,
+    sendFindingToNotebook,
+    sendAllFindingsToNotebook,
+    sendQuestionToNotebook,
+    sendAllQuestionsToNotebook,
     deleteFinding,
     toggleArrowMode,
     cancelArrowSource,
@@ -3202,6 +3462,10 @@ window.MarkupStudio = (function () {
     selectArrow,
     updateArrow,
     flipArrow,
+    toggleArrowBidir,
+    flipArrowCurve,
+    sendArrowToNotebook,
+    sendAllArrowsToNotebook,
     deleteArrow,
     drawMarkupArrowsOverlay,
     setCoreIssue: val => { state.coreIssue = String(val || ''); saveStorage(); },

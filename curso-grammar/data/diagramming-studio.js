@@ -1482,8 +1482,15 @@ window.DiagrammingStudio = (function () {
         `).join('')}
       </div>
 
-      <div class="st-card" style="margin-bottom:14px;">
-        <h4 style="margin:0 0 8px;">📝 Síntesis Gramatical / Hallazgo Exegético</h4>
+      <div class="dg-canvas-shell" style="min-height:260px;margin-bottom:14px;">
+        ${buildFullSvgString(false)}
+      </div>
+
+      <div class="st-card mk-notebook">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <h4 style="margin:0;">📝 Cuaderno de Síntesis Gramatical / Hallazgo Exegético</h4>
+          ${(state.nodes || []).some(n => String(n.note || '').trim()) ? `<button type="button" class="st-btn secondary st-xs" onclick="DiagrammingStudio.sendAllNodeNotesToSummary()" title="Insertar notas de piezas del diagrama sin duplicar">📥 Insertar notas de piezas (${(state.nodes || []).filter(n => String(n.note || '').trim()).length})</button>` : ''}
+        </div>
         <textarea class="st-input" rows="3" placeholder="¿Qué aclaró este diagrama sobre el sujeto principal, el verbo o un modificador clave del versículo?"
           onchange="DiagrammingStudio.setSummaryNote(this.value)">${esc(state.summaryNote || '')}</textarea>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
@@ -1493,10 +1500,6 @@ window.DiagrammingStudio = (function () {
           <button type="button" class="st-btn success st-sm" onclick="DiagrammingStudio.saveCurrentStudy()">💾 Guardar Diagrama</button>
           <button type="button" class="st-btn secondary st-sm" onclick="DiagrammingStudio.sendToAiAssistant()">🧠 Enviar al Asistente IA 5 Etapas</button>
         </div>
-      </div>
-
-      <div class="dg-canvas-shell" style="min-height:260px;">
-        ${buildFullSvgString(false)}
       </div>
     `;
   }
@@ -1552,7 +1555,10 @@ window.DiagrammingStudio = (function () {
               <button type="button" class="st-btn secondary st-xs" onclick="DiagrammingStudio.duplicateSelected()">📋 Duplicar</button>
             </div>
 
-            <label class="st-lbl">📝 Nota sintáctica / exegética</label>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px;">
+              <label class="st-lbl" style="margin:0;">📝 Nota sintáctica / exegética</label>
+              <button type="button" class="st-btn ${sel.inNotebook ? 'success' : 'secondary'} st-xs" onclick="DiagrammingStudio.sendNodeNoteToSummary('${esc(sel.id)}')" title="Agregar esta nota al Cuaderno de Síntesis">${sel.inNotebook ? '✓ En síntesis' : '↳ Síntesis'}</button>
+            </div>
             <textarea class="st-input" rows="2" placeholder="Ej. Genitivo subjetivo / Participio causal…"
               oninput="DiagrammingStudio.updateSelectedNote(this.value)">${esc(sel.note || '')}</textarea>
 
@@ -1810,6 +1816,57 @@ window.DiagrammingStudio = (function () {
   function setRightTab(tab) { state.rightTab = tab; render(); }
   function setSlotFocus(idx) { state.selectedSlotIdx = Number(idx) || 0; }
   function setSummaryNote(v) { state.summaryNote = v; saveStorage(); }
+
+  function formatNodeNoteForSummary(node) {
+    const piece = GK.getPiece ? GK.getPiece(node.type) : null;
+    const words = (node.slots || []).map(s => String(s || '').trim()).filter(Boolean).join(' / ');
+    const note = String(node.note || '').trim();
+    const lbl = piece ? piece.code : (node.type || 'Pieza');
+    return `• [${lbl}${words ? ' · «' + words + '»' : ''}]${note ? ': ' + note : ''}`;
+  }
+
+  function sendNodeNoteToSummary(nodeId) {
+    const node = (state.nodes || []).find(n => n.id === nodeId);
+    if (!node) return;
+    const line = formatNodeNoteForSummary(node);
+    const current = String(state.summaryNote || '');
+    if (current.includes(line)) {
+      node.inNotebook = true;
+      saveStorage();
+      render();
+      return;
+    }
+    pushUndo();
+    state.summaryNote = current.trim() ? `${current.trim()}\n${line}` : line;
+    node.inNotebook = true;
+    saveStorage();
+    render();
+  }
+
+  function sendAllNodeNotesToSummary() {
+    const withNotes = (state.nodes || []).filter(n => String(n.note || '').trim());
+    if (!withNotes.length) {
+      alert('Aún no tienes notas escritas en las piezas del diagrama.');
+      return;
+    }
+    const current = String(state.summaryNote || '');
+    const toAdd = [];
+    withNotes.forEach(n => {
+      const line = formatNodeNoteForSummary(n);
+      if (!current.includes(line) && !toAdd.includes(line)) toAdd.push(line);
+      n.inNotebook = true;
+    });
+    if (!toAdd.length) {
+      alert('Todas las notas de piezas ya estaban incluidas en tu Síntesis Gramatical.');
+      saveStorage();
+      render();
+      return;
+    }
+    pushUndo();
+    state.summaryNote = current.trim() ? `${current.trim()}\n${toAdd.join('\n')}` : toAdd.join('\n');
+    saveStorage();
+    render();
+  }
   function toggleOpt(key) { state[key] = !state[key]; saveStorage(); render(); }
   function setZoom(delta) {
     state.zoom = Math.max(0.65, Math.min(1.6, Math.round(((state.zoom || 1) + delta) * 100) / 100));
@@ -1857,6 +1914,8 @@ window.DiagrammingStudio = (function () {
     selectSlot,
     setSlotFocus,
     setSummaryNote,
+    sendNodeNoteToSummary,
+    sendAllNodeNotesToSummary,
     addPiece,
     updateSelectedSlot,
     updateSelectedTag,

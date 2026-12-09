@@ -601,6 +601,56 @@ window.ArcingStudio = (function () {
     render();
   }
 
+  function formatArcNoteForSummary(arc) {
+    const rel = AK.getRel ? AK.getRel(arc.relId) : null;
+    const relCode = rel ? `${rel.code} (${rel.es})` : (arc.relId || 'Arco');
+    const aLbl = state.propositions[arc.startIdx]?.label || `${arc.startIdx + 1}`;
+    const bLbl = state.propositions[arc.endIdx]?.label || `${arc.endIdx + 1}`;
+    const note = String(arc.note || '').trim();
+    return `• [${aLbl}–${bLbl} · ${relCode}]${note ? ': ' + note : ''}`;
+  }
+
+  function sendArcNoteToSummary(arcId) {
+    const arc = (state.arcs || []).find(a => a.id === arcId);
+    if (!arc) return;
+    const line = formatArcNoteForSummary(arc);
+    const current = String(state.mainSummary || '');
+    if (current.includes(line)) {
+      arc.inNotebook = true;
+      saveStorage();
+      render();
+      return;
+    }
+    pushUndo();
+    state.mainSummary = current.trim() ? `${current.trim()}\n${line}` : line;
+    arc.inNotebook = true;
+    saveStorage();
+    render();
+  }
+
+  function sendAllArcNotesToSummary() {
+    const arcsWithNotes = (state.arcs || []).filter(a => String(a.note || '').trim());
+    const source = arcsWithNotes.length ? arcsWithNotes : (state.arcs || []);
+    if (!source.length) return;
+    const current = String(state.mainSummary || '');
+    const toAdd = [];
+    source.forEach(a => {
+      const line = formatArcNoteForSummary(a);
+      if (!current.includes(line) && !toAdd.includes(line)) toAdd.push(line);
+      a.inNotebook = true;
+    });
+    if (!toAdd.length) {
+      alert('Todas las notas de arcos ya estaban incluidas en el Resumen del Punto Principal.');
+      saveStorage();
+      render();
+      return;
+    }
+    pushUndo();
+    state.mainSummary = current.trim() ? `${current.trim()}\n${toAdd.join('\n')}` : toAdd.join('\n');
+    saveStorage();
+    render();
+  }
+
   function deleteArc(arcId) {
     pushUndo();
     state.arcs = state.arcs.filter(x => x.id !== arcId);
@@ -1508,7 +1558,10 @@ window.ArcingStudio = (function () {
 
     const step3SummaryCard = isStep3 ? `
       <div class="st-card" style="margin-top:14px;">
-        <h4 style="margin:0 0 8px;">🎯 Resumen del Punto Principal (Main Point Summary — Lección 6)</h4>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <h4 style="margin:0;">🎯 Resumen del Punto Principal (Main Point Summary — Lección 6)</h4>
+          ${(state.arcs && state.arcs.length) ? `<button type="button" class="st-btn secondary st-xs" onclick="ArcingStudio.sendAllArcNotesToSummary()" title="Insertar las notas de tus arcos sin duplicar">📥 Insertar notas de arcos (${state.arcs.filter(a => String(a.note || '').trim()).length || state.arcs.length})</button>` : ''}
+        </div>
         <div style="font-size:0.82rem;margin-bottom:8px;opacity:0.88;">
           Proposición(es) principal(es) trazada(s) automáticamente desde el arco exterior:
           <strong>${Array.from(winnersSet).map(i => `${state.propositions[i]?.label} («${(state.propositions[i]?.text || '').slice(0, 50)}»)`).join(' · ') || 'Traza tus arcos en el Paso 2'}</strong>
@@ -1615,7 +1668,10 @@ window.ArcingStudio = (function () {
             ` : ''}
 
             <div>
-              <label class="st-lbl" style="margin-bottom:3px;">Nota lógica sobre este arco:</label>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px;">
+                <label class="st-lbl" style="margin:0;">Nota lógica sobre este arco:</label>
+                <button type="button" class="st-btn ${selArc.inNotebook ? 'success' : 'secondary'} st-xs" onclick="ArcingStudio.sendArcNoteToSummary('${esc(selArc.id)}')" title="Agregar esta nota al Resumen del Punto Principal">${selArc.inNotebook ? '✓ En resumen' : '↳ Resumen'}</button>
+              </div>
               <textarea class="st-input" rows="2" style="font-size:0.8rem;" placeholder="¿Por qué elegiste esta relación y dirección?"
                 onchange="ArcingStudio.updateArcField('${esc(selArc.id)}', 'note', this.value)">${esc(selArc.note || '')}</textarea>
             </div>
@@ -2016,6 +2072,8 @@ window.ArcingStudio = (function () {
     },
     updateArcField,
     flipArcWinner,
+    sendArcNoteToSummary,
+    sendAllArcNotesToSummary,
     deleteArc,
     runOfflineAutoArc,
     completeCurrentStepOffline,
