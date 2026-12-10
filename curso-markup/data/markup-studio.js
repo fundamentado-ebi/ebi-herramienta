@@ -199,6 +199,7 @@ window.MarkupStudio = (function () {
           }
           upgradeLegacyMarkColors();
           syncFindingsFromMarks();
+          backfillWordNotesIntoRegistries();
         }
       }
     } catch (e) {}
@@ -534,6 +535,11 @@ window.MarkupStudio = (function () {
         existing.qType = existing.userEdited ? existing.qType : qType;
         if (!existing.userEdited) existing.text = defaultQ;
       } else {
+        let inheritedAns = '';
+        for (let wi = sp.startW; wi <= sp.endW; wi++) {
+          const wn = String(state.wordNotes[`${sp.vIdx}:${wi}`] || '').trim();
+          if (wn) { inheritedAns = wn; break; }
+        }
         state.questions.push({
           id: uid('q_'),
           spanKey: sp.spanKey,
@@ -544,7 +550,7 @@ window.MarkupStudio = (function () {
           word: sp.text,
           qType,
           text: defaultQ,
-          answer: ''
+          answer: inheritedAns
         });
       }
     });
@@ -727,7 +733,16 @@ window.MarkupStudio = (function () {
             pairedSpanKey: null,
             pairedSpanCoords: null,
             category: defCat,
-            note: ''
+            note: (() => {
+              const keys = Array.isArray(sp.repTokenKeys) && sp.repTokenKeys.length
+                ? sp.repTokenKeys
+                : (sp.spanCoords ? Array.from({ length: sp.spanCoords.endW - sp.spanCoords.startW + 1 }, (_, k) => `${sp.spanCoords.vIdx}:${sp.spanCoords.startW + k}`) : []);
+              for (let ki = 0; ki < keys.length; ki++) {
+                const wn = String(state.wordNotes[keys[ki]] || '').trim();
+                if (wn) return wn;
+              }
+              return '';
+            })()
           });
         }
       });
@@ -812,6 +827,11 @@ window.MarkupStudio = (function () {
       f.userEditedCategory = true;
     } else if (field === 'note') {
       f.note = String(value || '');
+      if (f.spanCoords) {
+        const anchorKey = `${f.spanCoords.vIdx}:${f.spanCoords.startW}`;
+        if (f.note.trim()) state.wordNotes[anchorKey] = f.note.trim();
+        else delete state.wordNotes[anchorKey];
+      }
     } else if (field === 'verse') {
       f.verse = String(value || '');
     } else if (field === 'tagId') {
@@ -1609,6 +1629,11 @@ window.MarkupStudio = (function () {
       q.userEdited = true;
     } else if (field === 'answer') {
       q.answer = String(val || '');
+      if (q.spanCoords) {
+        const anchorKey = `${q.spanCoords.vIdx}:${q.spanCoords.startW}`;
+        if (q.answer.trim()) state.wordNotes[anchorKey] = q.answer.trim();
+        else delete state.wordNotes[anchorKey];
+      }
     }
     saveStorage();
   }
@@ -1633,9 +1658,77 @@ window.MarkupStudio = (function () {
     render();
   }
 
+  function syncWordNoteToRegistries(vIdx, wIdx, verse, word, txt) {
+    const key = `${vIdx}:${wIdx}`;
+    const cleanTxt = String(txt || '').trim();
+    const curLens = (state.currentStep >= 1 && state.currentStep <= 7) ? MK.getLensByNum(state.currentStep) : null;
+    const wCleanLow = Engine.cleanWord(word || '').toLowerCase();
+
+    // 1. Sincronizar con Registro Vivo de Preguntas (Lente 2 -> Respuesta tentativa anclada al texto)
+    const matchingQs = (state.questions || []).filter(q => {
+      if (q.spanCoords && q.spanCoords.vIdx === vIdx && wIdx >= q.spanCoords.startW && wIdx <= q.spanCoords.endW) return true;
+      if (String(q.verse || '') === String(verse || '') && wCleanLow && Engine.cleanWord(q.word || '').toLowerCase() === wCleanLow) return true;
+      return false;
+    });
+    matchingQs.forEach(q => {
+      q.answer = cleanTxt;
+    });
+
+    // 2. Sincronizar con Registro Vivo de Hallazgos (Lentes 1, 3, 4, 5, 6, 7 -> Observación descriptiva)
+    const matchingFindings = (state.findings || []).filter(f => {
+      const inCoords = f.spanCoords && f.spanCoords.vIdx === vIdx && wIdx >= f.spanCoords.startW && wIdx <= f.spanCoords.endW;
+      const inRep = Array.isArray(f.repTokenKeys) && f.repTokenKeys.includes(key);
+      if (!inCoords && !inRep) return false;
+      if (curLens && curLens.id !== 'questions') return f.lensId === curLens.id;
+      return true;
+    });
+    matchingFindings.forEach(f => {
+      f.note = cleanTxt;
+    });
+  }
+
+  function backfillWordNotesIntoRegistries() {
+    Object.entries(state.wordNotes || {}).forEach(([key, val]) => {
+      const cleanTxt = String(val || '').trim();
+      if (!cleanTxt) return;
+      const [vi, wi] = key.split(':').map(Number);
+      const vObj = (state.verses || [])[vi];
+      if (!vObj) return;
+      const rawW = String(vObj.text || '').trim().split(/\s+/)[wi] || '';
+      const wCleanLow = Engine.cleanWord(rawW).toLowerCase();
+
+      (state.questions || []).forEach(q => {
+        if (q.answer && q.answer.trim()) return;
+        const hitCoord = q.spanCoords && q.spanCoords.vIdx === vi && wi >= q.spanCoords.startW && wi <= q.spanCoords.endW;
+        const hitWord = String(q.verse || '') === String(vObj.verse || '') && wCleanLow && Engine.cleanWord(q.word || '').toLowerCase() === wCleanLow;
+        if (hitCoord || hitWord) q.answer = cleanTxt;
+      });
+      (state.findings || []).forEach(f => {
+        if (f.note && f.note.trim()) return;
+        const hitCoord = f.spanCoords && f.spanCoords.vIdx === vi && wi >= f.spanCoords.startW && wi <= f.spanCoords.endW;
+        const hitRep = Array.isArray(f.repTokenKeys) && f.repTokenKeys.includes(key);
+        if (hitCoord || hitRep) f.note = cleanTxt;
+      });
+    });
+  }
+
   function openWordNoteModal(vIdx, wIdx, verse, word) {
     const key = `${vIdx}:${wIdx}`;
-    noteModalState = { vIdx, wIdx, verse, word, text: state.wordNotes[key] || '' };
+    let existingTxt = state.wordNotes[key] || '';
+    if (!existingTxt) {
+      const qHit = (state.questions || []).find(q => q.spanCoords && q.spanCoords.vIdx === vIdx && wIdx >= q.spanCoords.startW && wIdx <= q.spanCoords.endW && q.answer);
+      if (qHit) existingTxt = qHit.answer;
+      else {
+        const curLens = (state.currentStep >= 1 && state.currentStep <= 7) ? MK.getLensByNum(state.currentStep) : null;
+        const fHit = (state.findings || []).find(f =>
+          (!curLens || f.lensId === curLens.id) &&
+          f.note &&
+          ((f.spanCoords && f.spanCoords.vIdx === vIdx && wIdx >= f.spanCoords.startW && wIdx <= f.spanCoords.endW) || (Array.isArray(f.repTokenKeys) && f.repTokenKeys.includes(key)))
+        );
+        if (fHit) existingTxt = fHit.note;
+      }
+    }
+    noteModalState = { vIdx, wIdx, verse, word, text: existingTxt };
     ctxState = null;
     render();
     setTimeout(() => document.getElementById('mk-word-note-inp')?.focus(), 20);
@@ -1643,16 +1736,69 @@ window.MarkupStudio = (function () {
 
   function saveWordNote(remove) {
     if (!noteModalState) return;
-    const key = `${noteModalState.vIdx}:${noteModalState.wIdx}`;
+    const { vIdx, wIdx, verse, word } = noteModalState;
+    const key = `${vIdx}:${wIdx}`;
     pushUndo();
+    let finalTxt = '';
     if (remove) {
       delete state.wordNotes[key];
     } else {
-      const txt = (document.getElementById('mk-word-note-inp')?.value || '').trim();
-      if (txt) state.wordNotes[key] = txt;
+      finalTxt = (document.getElementById('mk-word-note-inp')?.value || '').trim();
+      if (finalTxt) state.wordNotes[key] = finalTxt;
       else delete state.wordNotes[key];
     }
+    syncWordNoteToRegistries(vIdx, wIdx, verse, word, finalTxt);
     noteModalState = null;
+    saveStorage();
+    render();
+  }
+
+  function getActiveWordTarget() {
+    const src = ctxState || state.selectedToken;
+    if (!src || src.vIdx == null || src.wIdx == null) return null;
+    return { vIdx: src.vIdx, wIdx: src.wIdx, verse: String(src.verse || ''), word: String(src.word || ''), key: `${src.vIdx}:${src.wIdx}` };
+  }
+
+  function findWordTarget(verseHint, wordHint) {
+    const wLow = Engine.cleanWord(wordHint || '').toLowerCase();
+    if (!wLow || !Array.isArray(state.verses)) return null;
+    for (let vi = 0; vi < state.verses.length; vi++) {
+      const v = state.verses[vi];
+      if (verseHint && String(v.verse) !== String(verseHint)) continue;
+      const words = String(v.text || '').trim().split(/\s+/).filter(Boolean);
+      for (let wi = 0; wi < words.length; wi++) {
+        if (Engine.cleanWord(words[wi]).toLowerCase() === wLow) {
+          return { studioId: 'markup', vIdx: vi, wIdx: wi, verse: String(v.verse), word: Engine.cleanWord(words[wi]), key: `${vi}:${wi}` };
+        }
+      }
+    }
+    return null;
+  }
+
+  function appendNoteToWord(vIdx, wIdx, verse, word, snippetText) {
+    const addTxt = String(snippetText || '').trim();
+    if (!addTxt) return;
+    const key = `${vIdx}:${wIdx}`;
+    pushUndo();
+    const prev = String(state.wordNotes[key] || '').trim();
+    const next = prev
+      ? (prev.includes(addTxt) ? prev : `${prev} | ${addTxt}`)
+      : addTxt;
+    state.wordNotes[key] = next;
+    syncWordNoteToRegistries(vIdx, wIdx, verse, word, next);
+    saveStorage();
+    render();
+  }
+
+  function appendLineToNotebook(line) {
+    const cleanLine = String(line || '').trim();
+    if (!cleanLine) return;
+    const targetLid = resolveTargetLensForNotebook();
+    const cur = String(state.lensNotes[targetLid] || '').trim();
+    if (cur.includes(cleanLine)) return;
+    pushUndo();
+    state.lensNotes[targetLid] = cur ? `${cur}
+${cleanLine}` : cleanLine;
     saveStorage();
     render();
   }
@@ -1936,6 +2082,8 @@ window.MarkupStudio = (function () {
       const bm = state.bibleMeta || {};
       window.EBIConcordance.lookupInStudio('markup', {
         word: clean,
+        vIdx: state.selectedToken ? state.selectedToken.vIdx : null,
+        wIdx: state.selectedToken ? state.selectedToken.wIdx : null,
         bookName: bm.bookName || '',
         chapter: bm.chapter || 1,
         verse: verse || (state.selectedToken ? state.selectedToken.verse : '1'),
@@ -2730,6 +2878,24 @@ window.MarkupStudio = (function () {
       return activeFilterTagId ? inLens.filter(m => m.tagId === activeFilterTagId) : inLens;
     };
 
+    const visArrowListAll = showArrows ? getVisibleArrowsForCurrentStep() : [];
+    const arrowEndpointMap = new Map();
+    visArrowListAll.forEach(a => {
+      const rel = getMkArrowRelMeta(a.relId);
+      const col = rel ? rel.color : '#9333ea';
+      if (a.fromKey) {
+        const cur = arrowEndpointMap.get(a.fromKey) || { color: col, isFrom: false, isTo: false };
+        cur.isFrom = true; cur.color = col;
+        arrowEndpointMap.set(a.fromKey, cur);
+      }
+      if (a.toKey) {
+        const cur = arrowEndpointMap.get(a.toKey) || { color: col, isFrom: false, isTo: false };
+        cur.isTo = true; cur.color = col;
+        arrowEndpointMap.set(a.toKey, cur);
+      }
+    });
+    const selArrowObjAll = selectedArrowId ? visArrowListAll.find(a => a.id === selectedArrowId) : null;
+
     let versesHtml = state.verses.map((v, vIdx) => {
       const words = String(v.text || '').trim().split(/\s+/).filter(Boolean);
       let phraseRunId = 0;
@@ -2776,12 +2942,13 @@ window.MarkupStudio = (function () {
         ].filter(Boolean).join(' | ');
 
         const isArrowSrc = !!(arrowSource && arrowSource.key === key);
-        const visArrowList = showArrows ? getVisibleArrowsForCurrentStep() : [];
-        const selArrowObj = selectedArrowId ? visArrowList.find(a => a.id === selectedArrowId) : null;
-        const isArrowHl = !!(selArrowObj && (selArrowObj.fromKey === key || selArrowObj.toKey === key));
-        return `<span class="mk-word ${primary ? 'marked' : ''} ${warnMsg ? 'ebi-review-warn' : ''} ${strokeCls} ${spanCls} ${isSel ? 'sel' : ''} ${(activeTagId || arrowMode) ? 'brush-on' : ''} ${note ? 'has-note' : ''} ${isArrowSrc ? 'mp-arrow-src' : ''} ${isArrowHl ? 'mp-arrow-hl' : ''}"
+        const isArrowHl = !!(selArrowObjAll && (selArrowObjAll.fromKey === key || selArrowObjAll.toKey === key));
+        const epInfo = arrowEndpointMap.get(key) || null;
+        const epCls = epInfo ? `mp-arrow-linked ${epInfo.isFrom ? 'mp-arrow-end-from' : ''} ${epInfo.isTo ? 'mp-arrow-end-to' : ''}` : '';
+        const finalStyleStr = epInfo ? `${styleStr}--mp-ac:${epInfo.color};` : styleStr;
+        return `<span class="mk-word ${primary ? 'marked' : ''} ${warnMsg ? 'ebi-review-warn' : ''} ${strokeCls} ${spanCls} ${isSel ? 'sel' : ''} ${(activeTagId || arrowMode) ? 'brush-on' : ''} ${note ? 'has-note' : ''} ${epCls} ${isArrowSrc ? 'mp-arrow-src' : ''} ${isArrowHl ? 'mp-arrow-hl' : ''}"
           data-mk-key="${esc(key)}" ${phraseGrpAttr}
-          style="${styleStr}" title="${esc((titleTip ? (titleTip + (phraseGrpAttr ? ' · Clic: frase completa | Alt+Clic: 1 palabra' : '')) : '') || (arrowMode ? 'Modo Flecha: clic para elegir origen/destino' : 'Clic para marcar · Shift+Clic frase completa · Alt+Clic 1 palabra · Clic derecho Strong/Notas'))}"
+          style="${finalStyleStr}" title="${esc((titleTip ? (titleTip + (phraseGrpAttr ? ' · Clic: frase completa | Alt+Clic: 1 palabra' : '')) : '') || (arrowMode ? 'Modo Flecha: clic para elegir origen/destino' : 'Clic para marcar · Shift+Clic frase completa · Alt+Clic 1 palabra · Clic derecho Strong/Notas'))}"
           onclick="MarkupStudio.onWordClick(event, ${vIdx}, ${wIdx}, '${esc(v.verse)}', '${esc(cleanW)}')"
           oncontextmenu="MarkupStudio.onWordContextMenu(event, ${vIdx}, ${wIdx}, '${esc(v.verse)}', '${esc(rawW)}')">${leadBadge}${esc(rawW)}${warnMsg ? `<sup class="ebi-warn-dot" title="${esc(warnMsg)}">!</sup>` : ''}${multiDots}${note ? '<sup class="st-note-dot">✦</sup>' : ''}</span>`;
       }).join(' ');
@@ -3496,8 +3663,8 @@ window.MarkupStudio = (function () {
         d = `M ${x1.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${ey.toFixed(1)}`;
       } else {
         const goingDown = y2Top > y1Top;
-        sy = goingDown ? (y1Bot + 1) : (y1Top - 2);
-        ey = goingDown ? (y2Top - 3) : (y2Bot + 2);
+        sy = goingDown ? (y1Bot + 2) : (y1Top - 2);
+        ey = goingDown ? (y2Top - 2) : (y2Bot + 2);
         const dx = x2 - x1;
         const baseBow = (dx >= 0 ? 1 : -1) * Math.min(46, Math.max(18, Math.abs(dx) * 0.25)) + (tierLift * (goingDown ? 1 : -1));
         const bow = baseBow * cDir;
@@ -3517,6 +3684,8 @@ window.MarkupStudio = (function () {
       paths.push(`
         <g class="mp-arrow-grp ${isSel ? 'selected' : ''}">
           <path d="${d}" fill="none" stroke="transparent" stroke-width="15" class="mp-arrow-hit"
+            onmouseenter="MarkupStudio.hoverArrowEndpoints('${esc(a.fromKey)}', '${esc(a.toKey)}', true)"
+            onmouseleave="MarkupStudio.hoverArrowEndpoints('${esc(a.fromKey)}', '${esc(a.toKey)}', false)"
             onclick="event.stopPropagation(); MarkupStudio.selectArrow('${esc(a.id)}')">
             <title>${esc(tipTxt)} · Clic para editar o borrar (Supr)</title>
           </path>
@@ -3735,6 +3904,18 @@ window.MarkupStudio = (function () {
     deleteArrow,
     deleteSelectedArrow,
     drawMarkupArrowsOverlay,
+    hoverArrowEndpoints: (fromKey, toKey, on) => {
+      const wrap = document.getElementById('mk-canvas-wrap');
+      if (!wrap) return;
+      [fromKey, toKey].forEach(k => {
+        const el = k ? wrap.querySelector(`[data-mk-key="${k}"]`) : null;
+        if (el) el.classList.toggle('mp-arrow-hover-hl', Boolean(on));
+      });
+    },
+    getActiveWordTarget,
+    findWordTarget,
+    appendNoteToWord,
+    appendLineToNotebook,
     setCoreIssue: val => { state.coreIssue = String(val || ''); saveStorage(); },
     setContextSummary: (which, val) => {
       if (which === 'before') state.contextBefore = String(val || '');

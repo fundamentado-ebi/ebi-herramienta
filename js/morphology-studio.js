@@ -199,6 +199,7 @@ window.MorphologyStudio = (function () {
           if (!Array.isArray(state.verses) || (!state.verses.length && state.rawText)) {
             state.verses = state.rawText ? parseVerses(state.rawText) : [];
           }
+          backfillWordNotesIntoManualNotes();
         }
       }
     } catch (e) {}
@@ -753,8 +754,13 @@ window.MorphologyStudio = (function () {
     if (!it) return;
     it[field] = String(val || '');
     it.inNotebook = false;
+    if (field === 'note' && it.wordKey) {
+      const cleanTxt = it.note.trim();
+      if (cleanTxt) state.wordNotes[it.wordKey] = cleanTxt;
+      else delete state.wordNotes[it.wordKey];
+    }
     saveStorage();
-    if (field === 'catId') render();
+    if (field === 'catId' || (field === 'note' && it.wordKey)) render();
   }
 
   function formatManualEntryForNotebook(m) {
@@ -794,7 +800,9 @@ window.MorphologyStudio = (function () {
       if (!current.includes(line) && !toAdd.includes(line)) toAdd.push(line);
       m.inNotebook = true;
     });
+    const linkedKeys = new Set((state.manualNotes || []).map(m => m.wordKey).filter(Boolean));
     Object.entries(state.wordNotes || {}).forEach(([key, noteTxt]) => {
+      if (linkedKeys.has(key)) return;
       const cleanNote = String(noteTxt || '').trim();
       if (!cleanNote) return;
       const mkObj = state.wordColors && state.wordColors[key];
@@ -820,8 +828,71 @@ window.MorphologyStudio = (function () {
     render();
   }
 
+  function syncWordNoteToManualNotes(vIdx, wIdx, verse, word, txt) {
+    const key = `${vIdx}:${wIdx}`;
+    const cleanTxt = String(txt || '').trim();
+    const mkObj = state.wordColors && state.wordColors[key];
+    const catId = (mkObj && mkObj.catId) || (activeBrushId && activeBrushId !== 'eraser' ? activeBrushId : 'sustantivo');
+    const wClean = cleanWord(word || '');
+    const existing = (state.manualNotes || []).find(m =>
+      m.wordKey === key ||
+      (!m.wordKey && String(m.verse || '') === String(verse || '') && cleanWord(m.word || '').toLowerCase() === wClean.toLowerCase())
+    );
+
+    if (cleanTxt) {
+      if (existing) {
+        existing.wordKey = key;
+        existing.note = cleanTxt;
+        if (mkObj && mkObj.catId) existing.catId = mkObj.catId;
+        existing.inNotebook = false;
+      } else {
+        state.manualNotes.push({
+          id: uid('mn_'),
+          wordKey: key,
+          verse: String(verse || ''),
+          word: wClean,
+          catId,
+          note: cleanTxt,
+          inNotebook: false
+        });
+      }
+    } else if (existing && existing.wordKey === key) {
+      state.manualNotes = state.manualNotes.filter(m => m.id !== existing.id);
+    }
+  }
+
+  function backfillWordNotesIntoManualNotes() {
+    Object.entries(state.wordNotes || {}).forEach(([key, val]) => {
+      const cleanTxt = String(val || '').trim();
+      if (!cleanTxt) return;
+      const [vi, wi] = key.split(':').map(Number);
+      const vObj = (state.verses || [])[vi];
+      if (!vObj) return;
+      const rawW = String(vObj.text || '').trim().split(/\s+/)[wi] || '';
+      const wClean = cleanWord(rawW);
+      const already = (state.manualNotes || []).some(m =>
+        m.wordKey === key ||
+        (String(m.verse || '') === String(vObj.verse || '') && cleanWord(m.word || '').toLowerCase() === wClean.toLowerCase())
+      );
+      if (!already) {
+        const mkObj = state.wordColors && state.wordColors[key];
+        state.manualNotes.push({
+          id: uid('mn_'),
+          wordKey: key,
+          verse: String(vObj.verse || ''),
+          word: wClean,
+          catId: (mkObj && mkObj.catId) || 'sustantivo',
+          note: cleanTxt,
+          inNotebook: false
+        });
+      }
+    });
+  }
+
   function deleteManualEntry(id) {
+    const it = (state.manualNotes || []).find(x => x.id === id);
     pushUndo();
+    if (it && it.wordKey) delete state.wordNotes[it.wordKey];
     state.manualNotes = state.manualNotes.filter(x => x.id !== id);
     saveStorage();
     render();
@@ -829,7 +900,12 @@ window.MorphologyStudio = (function () {
 
   function openWordNoteModal(vIdx, wIdx, verse, word) {
     const key = `${vIdx}:${wIdx}`;
-    noteModalState = { vIdx, wIdx, verse, word, text: state.wordNotes[key] || '' };
+    let existingTxt = state.wordNotes[key] || '';
+    if (!existingTxt) {
+      const linked = (state.manualNotes || []).find(m => m.wordKey === key && m.note);
+      if (linked) existingTxt = linked.note;
+    }
+    noteModalState = { vIdx, wIdx, verse, word, text: existingTxt };
     ctxState = null;
     render();
     setTimeout(() => document.getElementById('mp-word-note-inp')?.focus(), 20);
@@ -837,15 +913,68 @@ window.MorphologyStudio = (function () {
 
   function saveWordNote(remove) {
     if (!noteModalState) return;
-    const key = `${noteModalState.vIdx}:${noteModalState.wIdx}`;
+    const { vIdx, wIdx, verse, word } = noteModalState;
+    const key = `${vIdx}:${wIdx}`;
     pushUndo();
-    if (remove) delete state.wordNotes[key];
-    else {
-      const txt = (document.getElementById('mp-word-note-inp')?.value || '').trim();
-      if (txt) state.wordNotes[key] = txt;
+    let finalTxt = '';
+    if (remove) {
+      delete state.wordNotes[key];
+    } else {
+      finalTxt = (document.getElementById('mp-word-note-inp')?.value || '').trim();
+      if (finalTxt) state.wordNotes[key] = finalTxt;
       else delete state.wordNotes[key];
     }
+    syncWordNoteToManualNotes(vIdx, wIdx, verse, word, finalTxt);
     noteModalState = null;
+    saveStorage();
+    render();
+  }
+
+  function getActiveWordTarget() {
+    const src = ctxState || state.selectedToken;
+    if (!src || src.vIdx == null || src.wIdx == null) return null;
+    return { vIdx: src.vIdx, wIdx: src.wIdx, verse: String(src.verse || ''), word: String(src.word || ''), key: `${src.vIdx}:${src.wIdx}` };
+  }
+
+  function findWordTarget(verseHint, wordHint) {
+    const wLow = cleanWord(wordHint || '').toLowerCase();
+    if (!wLow || !Array.isArray(state.verses)) return null;
+    for (let vi = 0; vi < state.verses.length; vi++) {
+      const v = state.verses[vi];
+      if (verseHint && String(v.verse) !== String(verseHint)) continue;
+      const words = String(v.text || '').trim().split(/\s+/).filter(Boolean);
+      for (let wi = 0; wi < words.length; wi++) {
+        if (cleanWord(words[wi]).toLowerCase() === wLow) {
+          return { studioId: 'morph', vIdx: vi, wIdx: wi, verse: String(v.verse), word: cleanWord(words[wi]), key: `${vi}:${wi}` };
+        }
+      }
+    }
+    return null;
+  }
+
+  function appendNoteToWord(vIdx, wIdx, verse, word, snippetText) {
+    const addTxt = String(snippetText || '').trim();
+    if (!addTxt) return;
+    const key = `${vIdx}:${wIdx}`;
+    pushUndo();
+    const prev = String(state.wordNotes[key] || '').trim();
+    const next = prev
+      ? (prev.includes(addTxt) ? prev : `${prev} | ${addTxt}`)
+      : addTxt;
+    state.wordNotes[key] = next;
+    syncWordNoteToManualNotes(vIdx, wIdx, verse, word, next);
+    saveStorage();
+    render();
+  }
+
+  function appendLineToNotebook(line) {
+    const cleanLine = String(line || '').trim();
+    if (!cleanLine) return;
+    const cur = String(state.summaryNote || '').trim();
+    if (cur.includes(cleanLine)) return;
+    pushUndo();
+    state.summaryNote = cur ? `${cur}
+${cleanLine}` : cleanLine;
     saveStorage();
     render();
   }
@@ -863,6 +992,8 @@ window.MorphologyStudio = (function () {
       const bm = state.bibleMeta || {};
       window.EBIConcordance.lookupInStudio('morph', {
         word: clean,
+        vIdx: state.selectedToken ? state.selectedToken.vIdx : null,
+        wIdx: state.selectedToken ? state.selectedToken.wIdx : null,
         bookName: bm.bookName || '',
         chapter: bm.chapter || 1,
         verse: verse || (state.selectedToken ? state.selectedToken.verse : '1'),
@@ -1225,6 +1356,24 @@ window.MorphologyStudio = (function () {
     const host = document.createElement('div');
     host.style.cssText = 'position:fixed;left:-9999px;top:0;width:960px;background:#ffffff;color:#0f172a;padding:28px 34px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;';
 
+    const visArrowListAll = showArrows ? getVisibleMorphArrows() : [];
+    const arrowEndpointMap = new Map();
+    visArrowListAll.forEach(a => {
+      const rel = getArrowRelMeta(a.relId);
+      const col = rel ? rel.color : '#9333ea';
+      if (a.fromKey) {
+        const cur = arrowEndpointMap.get(a.fromKey) || { color: col, isFrom: false, isTo: false };
+        cur.isFrom = true; cur.color = col;
+        arrowEndpointMap.set(a.fromKey, cur);
+      }
+      if (a.toKey) {
+        const cur = arrowEndpointMap.get(a.toKey) || { color: col, isFrom: false, isTo: false };
+        cur.isTo = true; cur.color = col;
+        arrowEndpointMap.set(a.toKey, cur);
+      }
+    });
+    const selArrowObjAll = selectedArrowId ? visArrowListAll.find(a => a.id === selectedArrowId) : null;
+
     const versesHtml = state.verses.map((v, vIdx) => {
       const words = String(v.text || '').trim().split(/\s+/).filter(Boolean);
       const wHtml = words.map((rw, wIdx) => {
@@ -1450,12 +1599,13 @@ window.MorphologyStudio = (function () {
         ].filter(Boolean).join(' | ');
 
         const isArrowSrc = !!(arrowSource && arrowSource.key === key);
-        const visArrowList = showArrows ? getVisibleMorphArrows() : [];
-        const selArrowObj = selectedArrowId ? visArrowList.find(a => a.id === selectedArrowId) : null;
-        const isArrowHl = !!(selArrowObj && (selArrowObj.fromKey === key || selArrowObj.toKey === key));
-        return `<span class="mk-word ${visibleCat ? 'marked' : ''} ${revErr ? 'ebi-review-warn' : ''} ${isSel ? 'sel' : ''} ${(activeBrushId || arrowMode) ? 'brush-on' : ''} ${note ? 'has-note' : ''} ${isArrowSrc ? 'mp-arrow-src' : ''} ${isArrowHl ? 'mp-arrow-hl' : ''}"
+        const isArrowHl = !!(selArrowObjAll && (selArrowObjAll.fromKey === key || selArrowObjAll.toKey === key));
+        const epInfo = arrowEndpointMap.get(key) || null;
+        const epCls = epInfo ? `mp-arrow-linked ${epInfo.isFrom ? 'mp-arrow-end-from' : ''} ${epInfo.isTo ? 'mp-arrow-end-to' : ''}` : '';
+        const finalStyleStr = epInfo ? `${styleStr}--mp-ac:${epInfo.color};` : styleStr;
+        return `<span class="mk-word ${visibleCat ? 'marked' : ''} ${revErr ? 'ebi-review-warn' : ''} ${isSel ? 'sel' : ''} ${(activeBrushId || arrowMode) ? 'brush-on' : ''} ${note ? 'has-note' : ''} ${epCls} ${isArrowSrc ? 'mp-arrow-src' : ''} ${isArrowHl ? 'mp-arrow-hl' : ''}"
           data-mp-key="${esc(key)}" ${phraseGrpAttr}
-          style="${styleStr}" title="${esc((tip ? (tip + (phraseGrpAttr ? ' · Clic: frase completa | Alt+Clic: 1 palabra' : '')) : '') || (arrowMode ? 'Modo Flecha: clic para elegir origen/destino' : 'Clic para colorear · Shift+Clic frase completa · Alt+Clic 1 palabra · Clic derecho Strong/Nota'))}"
+          style="${finalStyleStr}" title="${esc((tip ? (tip + (phraseGrpAttr ? ' · Clic: frase completa | Alt+Clic: 1 palabra' : '')) : '') || (arrowMode ? 'Modo Flecha: clic para elegir origen/destino' : 'Clic para colorear · Shift+Clic frase completa · Alt+Clic 1 palabra · Clic derecho Strong/Nota'))}"
           onclick="MorphologyStudio.onWordClick(event, ${vIdx}, ${wIdx}, '${esc(v.verse)}', '${esc(cw)}')"
           oncontextmenu="MorphologyStudio.onWordContextMenu(event, ${vIdx}, ${wIdx}, '${esc(v.verse)}', '${esc(rawW)}')">${esc(rawW)}${revErr ? `<sup class="ebi-warn-dot" title="${esc('Sugerido: ' + revErr.expectedLabel)}">!</sup>` : ''}${note ? '<sup class="st-note-dot">✦</sup>' : ''}</span>`;
       }).join(' ');
@@ -1993,8 +2143,8 @@ window.MorphologyStudio = (function () {
         d = `M ${x1.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${ey.toFixed(1)}`;
       } else {
         const goingDown = y2Top > y1Top;
-        sy = goingDown ? (y1Bot + 1) : (y1Top - 2);
-        ey = goingDown ? (y2Top - 3) : (y2Bot + 2);
+        sy = goingDown ? (y1Bot + 2) : (y1Top - 2);
+        ey = goingDown ? (y2Top - 2) : (y2Bot + 2);
         const dx = x2 - x1;
         const baseBow = (dx >= 0 ? 1 : -1) * Math.min(46, Math.max(18, Math.abs(dx) * 0.25)) + (tierLift * (goingDown ? 1 : -1));
         const bow = baseBow * cDir;
@@ -2014,6 +2164,8 @@ window.MorphologyStudio = (function () {
       paths.push(`
         <g class="mp-arrow-grp ${isSel ? 'selected' : ''}">
           <path d="${d}" fill="none" stroke="transparent" stroke-width="15" class="mp-arrow-hit"
+            onmouseenter="MorphologyStudio.hoverArrowEndpoints('${esc(a.fromKey)}', '${esc(a.toKey)}', true)"
+            onmouseleave="MorphologyStudio.hoverArrowEndpoints('${esc(a.fromKey)}', '${esc(a.toKey)}', false)"
             onclick="event.stopPropagation(); MorphologyStudio.selectArrow('${esc(a.id)}')">
             <title>${esc(tipTxt)} · Clic para editar o borrar (Supr)</title>
           </path>
@@ -2192,6 +2344,18 @@ window.MorphologyStudio = (function () {
     deleteArrow,
     deleteSelectedArrow,
     drawMorphArrowsOverlay,
+    hoverArrowEndpoints: (fromKey, toKey, on) => {
+      const wrap = document.getElementById('mp-canvas-wrap');
+      if (!wrap) return;
+      [fromKey, toKey].forEach(k => {
+        const el = k ? wrap.querySelector(`[data-mp-key="${k}"]`) : null;
+        if (el) el.classList.toggle('mp-arrow-hover-hl', Boolean(on));
+      });
+    },
+    getActiveWordTarget,
+    findWordTarget,
+    appendNoteToWord,
+    appendLineToNotebook,
     setSummaryNote: val => { state.summaryNote = String(val || ''); saveStorage(); },
     openWordNoteModal,
     closeNoteModal: () => { noteModalState = null; render(); },

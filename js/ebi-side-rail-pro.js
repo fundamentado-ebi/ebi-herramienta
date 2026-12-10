@@ -888,7 +888,8 @@ window.EBISideRailPro = (function () {
       loading: true,
       versionsRows: [],
       interData: null,
-      anchorRect
+      anchorRect,
+      dragPos: null
     };
 
     renderPopover();
@@ -999,29 +1000,151 @@ window.EBISideRailPro = (function () {
     loadPopoverData();
   }
 
-  function sendPopoverToNotes() {
-    if (!popState) return;
+  function buildPopoverMeaningSnippet(forWordNote) {
+    if (!popState) return '';
     const p = popState;
     const ref = `${p.bookName} ${p.chapter}:${p.verse}`;
-    let snippet = '';
 
-    if (p.tab === 'lexicon' && p.strongCode) {
+    if ((p.tab === 'lexicon' || (p.tab === 'interlinear' && p.strongCode)) && p.strongCode) {
+      if (window.EBIConcordance && typeof window.EBIConcordance.formatStrongMeaningSnippet === 'function') {
+        const s = window.EBIConcordance.formatStrongMeaningSnippet(p.strongCode, '', p.subDict);
+        return forWordNote ? s : `• [${ref}] ${s}`;
+      }
       const prev = window.EBIConcordance && window.EBIConcordance.getHoverPreview
         ? window.EBIConcordance.getHoverPreview('strong', p.strongCode) : null;
-      snippet = `• [${ref} · ${p.strongCode}${prev && prev.lemma ? ' ' + prev.lemma : ''}]: ${prev ? prev.snippet : ''}`;
-    } else if (p.tab === 'morph' && p.morphCode) {
-      const prev = window.EBIConcordance && window.EBIConcordance.getHoverPreview
-        ? window.EBIConcordance.getHoverPreview('morph', p.morphCode) : null;
-      snippet = `• [${ref} · ${p.morphCode}]: ${prev ? prev.summary : ''}`;
-    } else {
-      const firstRow = p.versionsRows && p.versionsRows[0];
-      snippet = firstRow
-        ? `• ${ref} (${firstRow.ver}): «${firstRow.text}»`
-        : `• ${ref}${p.word ? ` («${p.word}»)` : ''}`;
+      const core = `${p.strongCode}${prev && prev.lemma ? ' ' + prev.lemma : ''}: ${prev ? prev.snippet : ''}`;
+      return forWordNote ? core : `• [${ref}] ${core}`;
     }
 
+    if (p.tab === 'morph' && p.morphCode) {
+      if (window.EBIConcordance && typeof window.EBIConcordance.formatMorphMeaningSnippet === 'function') {
+        const m = window.EBIConcordance.formatMorphMeaningSnippet(p.morphCode);
+        return forWordNote ? m : `• [${ref}] ${m}`;
+      }
+      const prev = window.EBIConcordance && window.EBIConcordance.getHoverPreview
+        ? window.EBIConcordance.getHoverPreview('morph', p.morphCode) : null;
+      const core = `${p.morphCode}: ${prev ? prev.summary : ''}`;
+      return forWordNote ? core : `• [${ref}] ${core}`;
+    }
+
+    if (p.tab === 'interlinear' && p.interData && p.interData.vObj && p.interData.vObj.tokens) {
+      const wNorm = p.word ? p.word.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() : '';
+      const hitTok = p.interData.vObj.tokens.find(tok => {
+        const tNorm = String((tok.text || '') + ' ' + (tok.orig || '')).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        return wNorm && tNorm.includes(wNorm);
+      });
+      if (hitTok) {
+        const parts = [];
+        if (hitTok.orig) parts.push(hitTok.orig);
+        if (hitTok.text) parts.push(`«${hitTok.text}»`);
+        if (hitTok.strongs && hitTok.strongs.length) parts.push(hitTok.strongs.join(', '));
+        if (hitTok.morphs && hitTok.morphs.length) parts.push(hitTok.morphs.join(', '));
+        const core = parts.join(' · ');
+        return forWordNote ? core : `• [${ref}] ${core}`;
+      }
+    }
+
+    const firstRow = p.versionsRows && p.versionsRows[0];
+    if (forWordNote) {
+      return firstRow ? `${ref} (${firstRow.ver}): «${firstRow.text}»` : `${ref}${p.word ? ` («${p.word}»)` : ''}`;
+    }
+    return firstRow
+      ? `• ${ref} (${firstRow.ver}): «${firstRow.text}»`
+      : `• ${ref}${p.word ? ` («${p.word}»)` : ''}`;
+  }
+
+  function sendPopoverToNotes() {
+    if (!popState) return;
+    const snippet = buildPopoverMeaningSnippet(false);
+    if (!snippet) return;
     appendLineToActiveNotes(snippet);
-    toast('📝 Enviado a tu Cuaderno / Notas sin duplicar');
+    toast('↳ Enviado a tu Cuaderno / Notas sin duplicar');
+  }
+
+  function sendPopoverToWordNote() {
+    if (!popState) return;
+    const snippet = buildPopoverMeaningSnippet(true);
+    if (!snippet) return;
+    if (window.EBIConcordance && typeof window.EBIConcordance.sendMeaningToWordNote === 'function') {
+      window.EBIConcordance.sendMeaningToWordNote(snippet, popState.word || '', String(popState.verse || ''));
+    } else {
+      appendLineToActiveNotes(`• ${snippet}`);
+      toast('📝 Agregado a tus Notas');
+    }
+  }
+
+  function clampPopoverToViewport(pop) {
+    if (!pop || !popState) return;
+    const pad = 10;
+    const w = pop.offsetWidth || Math.min(480, window.innerWidth - pad * 2);
+    const h = pop.offsetHeight || 340;
+    let left, top;
+
+    if (popState.dragPos) {
+      left = popState.dragPos.left;
+      top = popState.dragPos.top;
+    } else {
+      const refPanel = document.getElementById('ebiRefPanel');
+      left = window.innerWidth - w - 20;
+      if (refPanel && refPanel.style.display !== 'none') {
+        const rr = refPanel.getBoundingClientRect();
+        if (rr.left > w + 24) left = rr.left - w - 12;
+        else left = Math.max(pad, window.innerWidth - w - 16);
+      }
+      top = popState.anchorRect ? (popState.anchorRect.top - 24) : 68;
+    }
+
+    const maxL = Math.max(pad, window.innerWidth - w - pad);
+    const maxT = Math.max(pad, window.innerHeight - h - pad);
+    left = Math.max(pad, Math.min(maxL, left));
+    top = Math.max(pad, Math.min(maxT, top));
+
+    pop.style.left = `${Math.round(left)}px`;
+    pop.style.top = `${Math.round(top)}px`;
+  }
+
+  function bindPopoverDrag(pop) {
+    const head = pop.querySelector('.ebi-qs-head');
+    if (!head) return;
+
+    head.addEventListener('dblclick', (ev) => {
+      if (ev.target.closest('button')) return;
+      if (!popState) return;
+      popState.dragPos = null;
+      clampPopoverToViewport(pop);
+    });
+
+    head.addEventListener('pointerdown', (ev) => {
+      if (ev.button !== 0 || ev.target.closest('button')) return;
+      ev.preventDefault();
+      const rect = pop.getBoundingClientRect();
+      const offX = ev.clientX - rect.left;
+      const offY = ev.clientY - rect.top;
+      pop.classList.add('is-dragging');
+
+      const onMove = (mEv) => {
+        if (!popState) return;
+        const pad = 8;
+        const w = pop.offsetWidth || rect.width;
+        const h = pop.offsetHeight || rect.height;
+        const nextL = Math.max(pad, Math.min(window.innerWidth - w - pad, mEv.clientX - offX));
+        const nextT = Math.max(pad, Math.min(window.innerHeight - h - pad, mEv.clientY - offY));
+        popState.dragPos = { left: nextL, top: nextT };
+        pop.style.left = `${Math.round(nextL)}px`;
+        pop.style.top = `${Math.round(nextT)}px`;
+      };
+
+      const onUp = () => {
+        pop.classList.remove('is-dragging');
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+      };
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    });
   }
 
   function renderPopover() {
@@ -1110,9 +1233,14 @@ window.EBISideRailPro = (function () {
       }
     }
 
+    const wordTarget = (window.EBIConcordance && typeof window.EBIConcordance.getActiveWordNoteTarget === 'function')
+      ? window.EBIConcordance.getActiveWordNoteTarget() : null;
+    const noteTargetLbl = (wordTarget && wordTarget.word) ? ` «${esc(wordTarget.word)}»` : (p.word ? ` «${esc(p.word)}»` : ' palabra');
+
     pop.innerHTML = `
-      <div class="ebi-qs-head">
+      <div class="ebi-qs-head" title="Arrastra desde aquí para mover esta ventana · Doble clic para centrar">
         <div class="ebi-qs-title">
+          <span class="ebi-qs-grip" aria-hidden="true">⋮⋮</span>
           <span class="ebi-qs-ref">${esc(p.bookName)} ${p.chapter}:${p.verse}</span>
           ${p.word ? `<span class="ebi-qs-wbadge">«${esc(p.word)}»</span>` : ''}
         </div>
@@ -1126,30 +1254,19 @@ window.EBISideRailPro = (function () {
       </div>
       <div class="ebi-qs-body">${bodyHtml}</div>
       <div class="ebi-qs-foot">
-        <button type="button" class="ebi-qs-foot-btn primary" onclick="EBISideRailPro.sendPopoverToNotes()">↳ Enviar a Notas</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <button type="button" class="ebi-qs-foot-btn" onclick="EBISideRailPro.sendPopoverToWordNote()" title="Agregar significado o glosa a la nota de la palabra activa en la Mesa">📝 A nota de${noteTargetLbl}</button>
+          <button type="button" class="ebi-qs-foot-btn primary" onclick="EBISideRailPro.sendPopoverToNotes()" title="Agregar al Cuaderno / Notas activas sin duplicar">↳ Al Cuaderno</button>
+        </div>
         ${p.strongCode ? `<button type="button" class="ebi-qs-foot-btn" onclick="EBISideRailPro.closePopover(); EBIConcordance.openStrongCode('${esc(p.strongCode)}')">↗ Strong completo</button>` : ''}
       </div>
     `;
 
-    // Position cleanly to the left of the reference panel so it never covers the clicked verse
-    const refPanel = document.getElementById('ebiRefPanel');
-    const popW = Math.min(470, window.innerWidth - 24);
+    const popW = Math.min(480, window.innerWidth - 20);
     pop.style.width = `${popW}px`;
-    let left = window.innerWidth - popW - 20;
-    let top = 74;
-    if (refPanel && refPanel.style.display !== 'none') {
-      const rr = refPanel.getBoundingClientRect();
-      if (rr.left > popW + 24) {
-        left = rr.left - popW - 12;
-      } else {
-        left = Math.max(12, window.innerWidth - popW - 16);
-      }
-    }
-    if (p.anchorRect) {
-      top = Math.max(62, Math.min(window.innerHeight - 430, p.anchorRect.top - 24));
-    }
-    pop.style.left = `${Math.round(left)}px`;
-    pop.style.top = `${Math.round(top)}px`;
+    bindPopoverDrag(pop);
+    clampPopoverToViewport(pop);
+    requestAnimationFrame(() => clampPopoverToViewport(pop));
   }
 
   // ==========================================================================
@@ -2208,6 +2325,11 @@ window.EBISideRailPro = (function () {
     }
 
     // Re-poblar cuando se carguen catálogos dinámicos (nuevas Biblias / iNA27+ / iBY+)
+    window.addEventListener('resize', () => {
+      const pop = document.getElementById('ebiQuickStudyPopover');
+      if (pop && popState) clampPopoverToViewport(pop);
+    });
+
     window.addEventListener('ebi:catalog-updated', () => {
       if (st.openTab) renderPanelContent();
     });
@@ -2247,6 +2369,8 @@ window.EBISideRailPro = (function () {
     setPopoverSubDict,
     togglePopoverCompareVer,
     sendPopoverToNotes,
+    sendPopoverToWordNote,
+    appendLineToActiveNotes,
     selectNoteTab,
     setLiveNoteSub,
     setAllNotesFilter,

@@ -901,6 +901,167 @@
         return { entry: null, lexStore: primary };
     }
 
+    let lastWordNoteCtx = null; // { studioId, vIdx, wIdx, verse, word }
+
+    function setLastWordNoteContext(ctx) {
+        if (!ctx) return;
+        lastWordNoteCtx = Object.assign({}, ctx);
+    }
+
+    function getActiveWordNoteTarget() {
+        const activeTab = (window.EBIBiblearcDesk && typeof window.EBIBiblearcDesk.getActiveTabId === 'function')
+            ? window.EBIBiblearcDesk.getActiveTabId()
+            : '';
+
+        const tryStudio = (tabId) => {
+            if (tabId === 'mesa-morfologia' && window.MorphologyStudio && typeof window.MorphologyStudio.getActiveWordTarget === 'function') {
+                const t = window.MorphologyStudio.getActiveWordTarget();
+                if (t) return Object.assign({ studioId: 'morph' }, t);
+            }
+            if (tabId === 'mesa-markup' && window.MarkupStudio && typeof window.MarkupStudio.getActiveWordTarget === 'function') {
+                const t = window.MarkupStudio.getActiveWordTarget();
+                if (t) return Object.assign({ studioId: 'markup' }, t);
+            }
+            return null;
+        };
+
+        const primary = tryStudio(activeTab);
+        if (primary) return primary;
+        if (lastWordNoteCtx && lastWordNoteCtx.vIdx != null && lastWordNoteCtx.wIdx != null) {
+            return lastWordNoteCtx;
+        }
+        return tryStudio('mesa-markup') || tryStudio('mesa-morfologia') || null;
+    }
+
+    function formatStrongMeaningSnippet(code, lexId, subDict) {
+        const normCode = normalizeStrongCode(code);
+        if (!normCode) return '';
+        const { entry: def, lexStore } = getLexiconEntryWithFallback(lexId || getDefaultLexiconId(), normCode);
+        if (!def) return normCode;
+
+        let rawTxt = '';
+        let dictTag = (lexStore && lexStore.shortTitle) || 'Strong';
+        const shortLabels = { strong: 'Strong', chavez: 'Chávez', tuggy: 'Tuggy', vine: 'Vine', swanson: 'Swanson' };
+
+        if (def.dicts && typeof def.dicts === 'object') {
+            const order = ['strong', 'tuggy', 'chavez', 'vine', 'swanson'];
+            const pick = (subDict && subDict !== 'ALL' && def.dicts[subDict])
+                ? subDict
+                : (order.find(k => def.dicts[k] && String(def.dicts[k]).trim()) || Object.keys(def.dicts)[0]);
+            if (pick && def.dicts[pick]) {
+                rawTxt = String(def.dicts[pick]);
+                dictTag = shortLabels[pick] || pick;
+            }
+        } else if (def.entry) {
+            rawTxt = String(def.entry);
+        }
+
+        const cleanBody = rawTxt.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        const shortBody = cleanBody.length > 260 ? cleanBody.slice(0, 257).trim() + '…' : cleanBody;
+        const headParts = [normCode];
+        if (def.lemma) headParts.push(def.lemma);
+        if (def.translit) headParts.push(`(${def.translit})`);
+        return `${headParts.join(' ')}: ${shortBody || 'Sin glosa'}${dictTag ? ` [${dictTag}]` : ''}`;
+    }
+
+    function formatMorphMeaningSnippet(morphCode, morphDictId) {
+        const c = String(morphCode || '').trim();
+        if (!c) return '';
+        const res = decodeMorphCode(c, morphDictId);
+        if (!res || !res.valid) return c;
+        return `${res.code}: ${res.summary}${res.lang ? ` (${res.lang})` : ''}`;
+    }
+
+    function notifyConcToast(msg) {
+        if (window.EBIWorkspaceBridge && typeof window.EBIWorkspaceBridge.showToast === 'function') {
+            window.EBIWorkspaceBridge.showToast(msg);
+        }
+    }
+
+    function sendMeaningToWordNote(snippet, fallbackWordHint, fallbackVerseHint) {
+        if (!snippet) return false;
+        let target = getActiveWordNoteTarget();
+
+        // Si no hay palabra seleccionada, intentar localizar fallbackWordHint en el taller activo
+        if (!target && fallbackWordHint) {
+            const activeTab = (window.EBIBiblearcDesk && typeof window.EBIBiblearcDesk.getActiveTabId === 'function')
+                ? window.EBIBiblearcDesk.getActiveTabId() : '';
+            if (activeTab === 'mesa-morfologia' && window.MorphologyStudio && typeof window.MorphologyStudio.findWordTarget === 'function') {
+                target = window.MorphologyStudio.findWordTarget(fallbackVerseHint, fallbackWordHint);
+            } else if (activeTab === 'mesa-markup' && window.MarkupStudio && typeof window.MarkupStudio.findWordTarget === 'function') {
+                target = window.MarkupStudio.findWordTarget(fallbackVerseHint, fallbackWordHint);
+            }
+            if (!target && window.MarkupStudio && typeof window.MarkupStudio.findWordTarget === 'function') {
+                target = window.MarkupStudio.findWordTarget(fallbackVerseHint, fallbackWordHint);
+            }
+            if (!target && window.MorphologyStudio && typeof window.MorphologyStudio.findWordTarget === 'function') {
+                target = window.MorphologyStudio.findWordTarget(fallbackVerseHint, fallbackWordHint);
+            }
+        }
+
+        if (target && target.studioId === 'morph' && window.MorphologyStudio && typeof window.MorphologyStudio.appendNoteToWord === 'function') {
+            window.MorphologyStudio.appendNoteToWord(target.vIdx, target.wIdx, target.verse, target.word, snippet);
+            notifyConcToast(`📝 Agregado a la nota de «${target.word}» (v.${target.verse} · Morfología)`);
+            return true;
+        }
+        if (target && target.studioId === 'markup' && window.MarkupStudio && typeof window.MarkupStudio.appendNoteToWord === 'function') {
+            window.MarkupStudio.appendNoteToWord(target.vIdx, target.wIdx, target.verse, target.word, snippet);
+            notifyConcToast(`📝 Agregado a la nota de «${target.word}» (v.${target.verse} · Markup)`);
+            return true;
+        }
+
+        // Respaldo amigable: si no hay palabra activa en Morfología/Markup, avisar e invitar a enviarlo al Cuaderno
+        notifyConcToast('ℹ️ Haz clic derecho o selecciona primero una palabra en Morfología/Markup, o usa «↳ Al Cuaderno».');
+        return false;
+    }
+
+    function sendMeaningToNotebook(line) {
+        if (!line) return false;
+        const formatted = line.startsWith('• ') ? line : `• ${line}`;
+        if (window.EBISideRailPro && typeof window.EBISideRailPro.appendLineToActiveNotes === 'function') {
+            window.EBISideRailPro.appendLineToActiveNotes(formatted);
+            notifyConcToast('↳ Significado agregado a tu Cuaderno / Notas (sin duplicados)');
+            return true;
+        }
+        const activeTab = (window.EBIBiblearcDesk && typeof window.EBIBiblearcDesk.getActiveTabId === 'function')
+            ? window.EBIBiblearcDesk.getActiveTabId() : '';
+        if (activeTab === 'mesa-morfologia' && window.MorphologyStudio && typeof window.MorphologyStudio.appendLineToNotebook === 'function') {
+            window.MorphologyStudio.appendLineToNotebook(formatted);
+            notifyConcToast('↳ Significado agregado al Cuaderno de Morfología');
+            return true;
+        }
+        if (activeTab === 'mesa-markup' && window.MarkupStudio && typeof window.MarkupStudio.appendLineToNotebook === 'function') {
+            window.MarkupStudio.appendLineToNotebook(formatted);
+            notifyConcToast('↳ Significado agregado al Cuaderno de Markup');
+            return true;
+        }
+        return false;
+    }
+
+    function sendStrongToWordNote(code, lexId, subDict, wordHint, verseHint) {
+        const snippet = formatStrongMeaningSnippet(code, lexId, subDict);
+        return sendMeaningToWordNote(snippet, wordHint, verseHint);
+    }
+
+    function sendStrongToNotebook(code, lexId, subDict, refHint) {
+        const snippet = formatStrongMeaningSnippet(code, lexId, subDict);
+        if (!snippet) return false;
+        const line = refHint ? `• [${refHint}] ${snippet}` : `• ${snippet}`;
+        return sendMeaningToNotebook(line);
+    }
+
+    function sendMorphToWordNote(morphCode, morphDictId, wordHint, verseHint) {
+        const snippet = formatMorphMeaningSnippet(morphCode, morphDictId);
+        return sendMeaningToWordNote(snippet, wordHint, verseHint);
+    }
+
+    function sendMorphToNotebook(morphCode, morphDictId, refHint) {
+        const snippet = formatMorphMeaningSnippet(morphCode, morphDictId);
+        if (!snippet) return false;
+        const line = refHint ? `• [${refHint}] ${snippet}` : `• ${snippet}`;
+        return sendMeaningToNotebook(line);
+    }
+
     function renderStrongDefinitionCard(code, opts) {
         const normCode = normalizeStrongCode(code);
         if (!normCode) return '';
@@ -967,6 +1128,18 @@
                         <span class="ebi-conc-badge accent">${occList.length.toLocaleString()} vers. en ${escHtml(bLabel)}</span>
                     </div>
                 </div>
+                <div class="ebi-str-note-actions">
+                    ${(() => {
+                        const tgt = getActiveWordNoteTarget();
+                        const wLbl = tgt && tgt.word ? ` «${escHtml(tgt.word)}»` : ' palabra';
+                        const safeLex = escHtml(lexId || '');
+                        const safeSub = escHtml(subDict || 'ALL');
+                        return `
+                            <button type="button" class="ebi-str-act-btn" onclick="EBIConcordance.sendStrongToWordNote('${escHtml(normCode)}', '${safeLex}', '${safeSub}')" title="Agregar lema, transliteración y significado a la nota de la palabra seleccionada">📝 A nota de${wLbl}</button>
+                            <button type="button" class="ebi-str-act-btn accent" onclick="EBIConcordance.sendStrongToNotebook('${escHtml(normCode)}', '${safeLex}', '${safeSub}')" title="Agregar significado Strong/Multiléxico al Cuaderno activo sin duplicar">↳ Al Cuaderno</button>
+                        `;
+                    })()}
+                </div>
                 ${subTabsHtml}
                 ${bodyContent}
             </div>
@@ -991,7 +1164,9 @@
                         <strong>${escHtml(res.summary)}</strong>
                         <span class="ebi-conc-badge muted">${escHtml(res.lang)}</span>
                     </div>
-                    <div style="display:inline-flex;gap:6px;align-items:center;">
+                    <div style="display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap;">
+                        <button type="button" class="ebi-str-act-btn" onclick="EBIConcordance.sendMorphToWordNote('${escHtml(res.code)}', '${escHtml(o.morphDictId || '')}')" title="Agregar decodificación morfológica a la nota de la palabra activa">📝 A nota</button>
+                        <button type="button" class="ebi-str-act-btn accent" onclick="EBIConcordance.sendMorphToNotebook('${escHtml(res.code)}', '${escHtml(o.morphDictId || '')}')" title="Agregar decodificación morfológica al Cuaderno activo">↳ Cuaderno</button>
                         <button type="button" class="st-link-btn" onclick="EBIConcordance.decodeCode('${escHtml(res.code)}')" title="Ver tabla detallada en Nomenclatura">↗ Nomenclatura</button>
                         ${closeBtn}
                     </div>
@@ -1670,6 +1845,15 @@
     }
 
     function lookupInStudio(studioId, opts) {
+        if (opts && opts.word && opts.vIdx != null && opts.wIdx != null) {
+            setLastWordNoteContext({
+                studioId,
+                vIdx: Number(opts.vIdx),
+                wIdx: Number(opts.wIdx),
+                verse: String(opts.verse || ''),
+                word: String(opts.word || '')
+            });
+        }
         const st = getStudioState(studioId);
         st.strongCode = '';
         st.morphCode = '';
@@ -3236,6 +3420,16 @@
         getVerseInterlinearData,
         renderStrongCardHtml,
         renderMorphCardHtml,
+        setLastWordNoteContext,
+        getActiveWordNoteTarget,
+        formatStrongMeaningSnippet,
+        formatMorphMeaningSnippet,
+        sendStrongToWordNote,
+        sendStrongToNotebook,
+        sendMorphToWordNote,
+        sendMorphToNotebook,
+        sendMeaningToWordNote,
+        sendMeaningToNotebook,
         decodeMorphCode,
         queryQuickLexicon,
         populateDynamicResourceSelects,
