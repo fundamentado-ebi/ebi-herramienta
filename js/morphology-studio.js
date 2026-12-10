@@ -57,10 +57,12 @@ window.MorphologyStudio = (function () {
   let undoStack = [];
   let activeBrushId = 'verbo'; // catId | 'eraser' | null
   let brushFilterMode = 'only'; // 'only' | 'all'
+  let pinShowAll = false;       // true = mantiene "Ver todos" fijo aunque cambies de pincel
+  let hideAllColors = false;    // true = oculta SOLO los colores en el texto (sin borrar ni ocultar flechas/notas)
   let filterCatId = 'all';
 
   function getActiveFilterCat() {
-    if (brushFilterMode === 'only' && activeBrushId && activeBrushId !== 'eraser') {
+    if (!pinShowAll && brushFilterMode === 'only' && activeBrushId && activeBrushId !== 'eraser') {
       return activeBrushId;
     }
     return filterCatId || 'all';
@@ -368,7 +370,10 @@ window.MorphologyStudio = (function () {
       render();
       return 0;
     }
-    if (!silent) pushUndo();
+    if (!silent) {
+      hideAllColors = false;
+      pushUndo();
+    }
     const prepInfo = await prepareHybridInterlinearIfReady();
     const validIds = new Set(DEFAULT_CATEGORIES.map(c => c.id));
     let count = 0;
@@ -702,7 +707,7 @@ window.MorphologyStudio = (function () {
       return;
     }
     selectedArrowId = null;
-    if (activeBrushId) {
+    if (activeBrushId && !hideAllColors) {
       if (ev.shiftKey && prev && prev.vIdx === vIdx && prev.wIdx !== wIdx) {
         applyRangeWordColor(vIdx, prev.wIdx, wIdx, activeBrushId);
         return;
@@ -1147,7 +1152,7 @@ ${cleanLine}` : cleanLine;
   }
 
   function runOfflineReviewCore(silentToast) {
-    const scopeCatId = (activeBrushId && activeBrushId !== 'eraser' && brushFilterMode !== 'all') ? activeBrushId : 'all';
+    const scopeCatId = (!pinShowAll && activeBrushId && activeBrushId !== 'eraser' && brushFilterMode !== 'all') ? activeBrushId : 'all';
     const scopeMeta = scopeCatId !== 'all' ? getCatMeta(scopeCatId) : null;
     const totalColored = Object.keys(state.wordColors).length;
     const audit = computeMorphologyAudit(scopeCatId);
@@ -1232,6 +1237,7 @@ ${cleanLine}` : cleanLine;
     const scopeMeta = scopeCatId !== 'all' ? getCatMeta(scopeCatId) : null;
     const preAudit = computeMorphologyAudit(scopeCatId);
 
+    hideAllColors = false;
     pushUndo();
     let added = 0;
     preAudit.missing.forEach(m => {
@@ -1574,7 +1580,7 @@ ${cleanLine}` : cleanLine;
         const key = `${vIdx}:${wIdx}`;
         const mk = state.wordColors[key] || null;
         const cat = mk ? byId[mk.catId] : null;
-        const visibleCat = (cat && (effFilter === 'all' || cat.id === effFilter)) ? cat : null;
+        const visibleCat = (!hideAllColors && cat && (effFilter === 'all' || cat.id === effFilter)) ? cat : null;
         const note = state.wordNotes[key] || '';
         const isSel = state.selectedToken && state.selectedToken.vIdx === vIdx && state.selectedToken.wIdx === wIdx;
 
@@ -1687,7 +1693,9 @@ ${cleanLine}` : cleanLine;
       ? (arrowSource
           ? `↗ <strong>Modo Flecha${effFilterMeta ? ` (${effFilterMeta.icon} ${esc(effFilterMeta.short)})` : ''}:</strong> Origen <strong>«${esc(arrowSource.word)}»</strong> (v.${esc(arrowSource.verse)}) → haz clic en la palabra <strong>DESTINO</strong> <button type="button" class="st-btn secondary st-xs" style="margin-left:6px;" onclick="MorphologyStudio.cancelArrowSource()">Cancelar</button>`
           : `↗ <strong>Modo Flecha activo${effFilterMeta ? ` (${effFilterMeta.icon} ${esc(effFilterMeta.short)})` : ''}:</strong> haz clic en la palabra <strong>ORIGEN</strong> y luego en la palabra <strong>DESTINO</strong> para conectarlas con una flecha curva. <button type="button" class="st-btn secondary st-xs" style="margin-left:6px;" onclick="MorphologyStudio.toggleArrowMode()">Salir</button>`)
-      : `🎨 <strong>Paso 1 · Gramática Inicial (9 Colores):</strong> <strong>Clic</strong> = colorear palabra · <strong>Shift+Clic</strong> = rango · <strong>↗ Flecha</strong> = conectar palabras · <strong>Clic derecho</strong> → Strong/Nota.${effFilterMeta ? ` <span class="st-meta-chip" style="margin-left:4px;border-color:${effFilterMeta.hex}88;color:${effFilterMeta.hex};">🎯 Solo ${effFilterMeta.icon} ${esc(effFilterMeta.short)}</span> <button type="button" class="st-btn secondary st-xs" style="margin-left:4px;" onclick="MorphologyStudio.showAllBrushes()">👁️ Ver todos</button>` : ''}`;
+      : (hideAllColors
+        ? `🙈 <strong>Solo texto (colores ocultos):</strong> tus <strong>${totalMarkedWords}</strong> marcas, flechas y notas siguen intactas. <button type="button" class="st-btn secondary st-xs" style="margin-left:6px;" onclick="MorphologyStudio.toggleHideAllColors()">🎨 Mostrar colores</button>`
+        : `🎨 <strong>Paso 1 · Gramática Inicial (9 Colores):</strong> <strong>Clic</strong> = colorear palabra · <strong>Shift+Clic</strong> = rango · <strong>↗ Flecha</strong> = conectar palabras · <strong>Clic derecho</strong> → Strong/Nota.${pinShowAll ? ` <span class="st-meta-chip" style="margin-left:4px;border-color:#2563eb88;color:#3b82f6;">📌 Ver todos fijo</span>` : (effFilterMeta ? ` <span class="st-meta-chip" style="margin-left:4px;border-color:${effFilterMeta.hex}88;color:${effFilterMeta.hex};">🎯 Solo ${effFilterMeta.icon} ${esc(effFilterMeta.short)}</span> <button type="button" class="st-btn secondary st-xs" style="margin-left:4px;" onclick="MorphologyStudio.showAllBrushes()">👁️ Ver todos</button>` : '')}`);
 
     const arrowsPanelHtml = `
       <div class="mp-arrows-findings-wrap">
@@ -1991,9 +1999,15 @@ ${cleanLine}` : cleanLine;
           <button type="button" class="st-brush-pill ${arrowMode ? 'active mp-arrow-btn-on' : ''}" onclick="MorphologyStudio.toggleArrowMode()" title="Conectar dos palabras con una flecha curva (estilo Biblearc)">↗ Flecha${getVisibleMorphArrows().length ? ` (${getVisibleMorphArrows().length})` : ''}</button>
           ${getVisibleMorphArrows().length ? `<button type="button" class="st-brush-pill ${showArrows ? '' : 'eraser'}" onclick="MorphologyStudio.toggleShowArrows()" title="Mostrar u ocultar las flechas dibujadas sobre el texto">${showArrows ? '👁️ Flechas' : '🙈 Flechas'}</button>` : ''}
           ${(activeBrushId || arrowMode) ? `<button type="button" class="st-brush-pill" onclick="MorphologyStudio.selectBrush(null)" title="Soltar pincel/flecha">✋</button>` : ''}
-          <button type="button" class="st-brush-pill ${mpShowingAll ? 'active' : ''}"
-            style="${mpShowingAll ? 'background:var(--fs-primary);color:#fff;border-color:var(--fs-primary);' : ''}"
-            onclick="MorphologyStudio.showAllBrushes()" title="Ver los 9 colores y todo el Registro Vivo juntos">👁️ Ver todos${mpTotalCount > 0 ? ` (${mpTotalCount})` : ''}</button>
+          <span class="mp-viewall-group ${pinShowAll ? 'is-pinned' : ''}">
+            <button type="button" class="st-brush-pill mp-viewall-btn ${mpShowingAll && !hideAllColors ? 'active' : ''}"
+              style="${mpShowingAll && !hideAllColors ? 'background:var(--fs-primary);color:#fff;border-color:var(--fs-primary);' : ''}"
+              onclick="MorphologyStudio.showAllBrushes()" title="Ver los 9 colores y todo el Registro Vivo juntos">👁️ Ver todos${mpTotalCount > 0 ? ` (${mpTotalCount})` : ''}</button>
+            <button type="button" class="st-brush-pill mp-pin-btn ${pinShowAll ? 'active' : ''}"
+              onclick="MorphologyStudio.togglePinShowAll()" title="${pinShowAll ? 'Ver todos FIJO: puedes cambiar de pincel viendo los 9 colores (clic para desfijar)' : 'Fijar «Ver todos» para cambiar de pincel manteniendo visibles los 9 colores'}">📌</button>
+          </span>
+          <button type="button" class="st-brush-pill ${hideAllColors ? 'active mp-hide-colors-on' : ''}"
+            onclick="MorphologyStudio.toggleHideAllColors()" title="${hideAllColors ? 'Mostrar nuevamente los colores en el texto' : 'Ocultar solo los colores del texto para leer el pasaje limpio (sin borrar marcas ni ocultar flechas o notas)'}">${hideAllColors ? '🎨 Mostrar colores' : '🙈 Solo texto'}</button>
         </div>
         <div class="st-ribbon-auto-group">
           <button type="button" class="st-brush-pill st-complete-step" onclick="MorphologyStudio.completeCurrentBrushOffline()" title="Completar solo las palabras faltantes del pincel actual respetando tus marcas y resaltando posibles errores para tu revisión manual">🧩 Completar ${activeBrushId && activeBrushId !== 'eraser' ? esc(getCatMeta(activeBrushId)?.short || 'pincel') : 'faltantes'}</button>
@@ -2271,8 +2285,13 @@ ${cleanLine}` : cleanLine;
       arrowSource = null;
       selectedArrowId = null;
       state.selectedToken = null;
+      if (id) hideAllColors = false;
       if (id && id !== 'eraser') {
-        if (activeBrushId === id && brushFilterMode === 'all') {
+        if (pinShowAll) {
+          activeBrushId = (activeBrushId === id) ? null : id;
+          brushFilterMode = 'all';
+          filterCatId = 'all';
+        } else if (activeBrushId === id && brushFilterMode === 'all') {
           brushFilterMode = 'only';
           filterCatId = 'all';
         } else if (activeBrushId === id && brushFilterMode === 'only') {
@@ -2285,18 +2304,46 @@ ${cleanLine}` : cleanLine;
         }
       } else {
         activeBrushId = (activeBrushId === id) ? null : id;
+        if (pinShowAll) brushFilterMode = 'all';
         filterCatId = 'all';
       }
       render();
     },
-    showAllBrushes: () => { selectedArrowId = null; state.selectedToken = null; brushFilterMode = 'all'; filterCatId = 'all'; render(); },
+    showAllBrushes: () => {
+      hideAllColors = false;
+      selectedArrowId = null;
+      state.selectedToken = null;
+      brushFilterMode = 'all';
+      filterCatId = 'all';
+      render();
+    },
+    togglePinShowAll: () => {
+      pinShowAll = !pinShowAll;
+      selectedArrowId = null;
+      state.selectedToken = null;
+      if (pinShowAll) {
+        hideAllColors = false;
+        brushFilterMode = 'all';
+        filterCatId = 'all';
+      } else if (activeBrushId && activeBrushId !== 'eraser') {
+        brushFilterMode = 'only';
+        filterCatId = 'all';
+      }
+      render();
+    },
+    toggleHideAllColors: () => {
+      hideAllColors = !hideAllColors;
+      render();
+    },
     setFilterCat: id => {
+      hideAllColors = false;
       selectedArrowId = null;
       state.selectedToken = null;
       if (!id || id === 'all') {
         brushFilterMode = 'all';
         filterCatId = 'all';
       } else {
+        pinShowAll = false;
         activeBrushId = id;
         brushFilterMode = 'only';
         filterCatId = 'all';

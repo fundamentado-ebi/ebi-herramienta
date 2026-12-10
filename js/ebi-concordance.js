@@ -876,7 +876,14 @@
         ['bienaventurado', 'dichoso', 'feliz'],
         ['varon', 'hombre'],
         ['malos', 'impios', 'malvados', 'perversos'],
-        ['escarnecedores', 'burladores', 'cinicos']
+        ['escarnecedores', 'burladores', 'cinicos'],
+        ['escondido', 'esconder', 'escondi', 'encubri', 'encubrir', 'encubierto', 'ocultado', 'ocultar', 'oculte', 'oculto', 'cubrir', 'cubierto'],
+        ['proclamado', 'proclamar', 'proclame', 'publicado', 'publicar', 'publique', 'anunciado', 'anunciar', 'dicho', 'decir', 'hablado'],
+        ['fidelidad', 'verdad', 'lealtad', 'firmeza'],
+        ['compasion', 'misericordia', 'piedad', 'clemencia'],
+        ['congregacion', 'asamblea', 'reunion', 'multitud'],
+        ['retengas', 'retener', 'detengas', 'detener', 'impedir'],
+        ['guarden', 'guardar', 'protejan', 'proteger', 'preservar', 'conservar']
     ];
 
     const BIBLE_ES_STRONG_HINTS = {
@@ -987,7 +994,67 @@
         return best;
     }
 
-    function matchInterlinearTokens(vObj, targetWord, relPos, isAT) {
+    function extractShortSpanishGlossFromLexicon(strongCode, lexId) {
+        const normCode = normalizeStrongCode(strongCode);
+        if (!normCode) return '';
+        if (normCode === 'H853') return '(obj. dir.)';
+        const meta = getStrongMeta(normCode, lexId);
+        if (!meta || !meta.gloss) return '';
+        const raw = String(meta.gloss).replace(/\s+/g, ' ').trim();
+        const dashIdx = raw.indexOf(':-');
+        if (dashIdx >= 0) {
+            const after = raw.slice(dashIdx + 2).replace(/\([^)]*\)/g, '').trim();
+            const parts = after.split(/[,;.]/).map(s => s.replace(/^[-–\s]+|[-–\s]+$/g, '').trim()).filter(s => s && s.length > 1 && !s.startsWith('-'));
+            if (parts.length) return parts.slice(0, 2).join(' / ').slice(0, 34);
+        }
+        const semi = raw.split(';').map(s => s.trim()).filter(Boolean);
+        const pick = semi.find(s => !/^(o |de |forma |ra[ií]z |plural |femenino |contracci[oó]n |lo mismo |abreviaci[oó]n )/i.test(s)) || semi[semi.length - 1] || '';
+        const clean = pick.replace(/\([^)]*\)/g, '').replace(/[HG]\d+/g, '').split(/[,.:]/)[0].trim();
+        return clean.slice(0, 32);
+    }
+
+    function buildHebrewVerseSpanishGlosses(vObj, rvVerseObj, lexId) {
+        if (!vObj || !Array.isArray(vObj.tokens)) return [];
+        const queueMap = new Map();
+        const allMap = new Map();
+        if (rvVerseObj && Array.isArray(rvVerseObj.tokens)) {
+            rvVerseObj.tokens.forEach(rt => {
+                const txt = String(rt.text || '').replace(/^[,.;:!?«»"“”‘’]+|[,.;:!?«»"“”‘’]+$/g, '').trim();
+                if (!txt || !Array.isArray(rt.strongs)) return;
+                rt.strongs.forEach(sc => {
+                    if (!queueMap.has(sc)) queueMap.set(sc, []);
+                    if (!allMap.has(sc)) allMap.set(sc, []);
+                    queueMap.get(sc).push(txt);
+                    allMap.get(sc).push(txt);
+                });
+            });
+        }
+        return vObj.tokens.map(tok => {
+            const codes = Array.isArray(tok.strongs) ? tok.strongs : [];
+            for (let i = 0; i < codes.length; i++) {
+                const q = queueMap.get(codes[i]);
+                if (q && q.length) return q.shift();
+            }
+            for (let i = 0; i < codes.length; i++) {
+                const a = allMap.get(codes[i]);
+                if (a && a.length) return a[0];
+            }
+            for (let i = 0; i < codes.length; i++) {
+                const lg = extractShortSpanishGlossFromLexicon(codes[i], lexId);
+                if (lg) return lg;
+            }
+            return '';
+        });
+    }
+
+    function computeSpanishStem(wNorm) {
+        if (!wNorm || wNorm.length < 4) return wNorm;
+        const stripped = wNorm.replace(/(ando|iendo|ados|idos|adas|idas|ado|ido|ada|ida|aron|ieron|aban|ian)$/i, '');
+        if (stripped.length >= 4) return stripped;
+        return wNorm.length >= 5 ? wNorm.slice(0, wNorm.length - 1) : wNorm;
+    }
+
+    function matchInterlinearTokens(vObj, targetWord, relPos, isAT, spanishGlosses) {
         const result = {
             matchedTokenIndices: [],
             primaryTokenIndex: -1,
@@ -1002,9 +1069,10 @@
         const totalToks = Math.max(1, vObj.tokens.length - 1);
         const isLatinQuery = /^[a-z0-9]+$/i.test(wNorm);
         const isHebrewOnlyVerse = Boolean(vObj.isRtl);
+        const glossList = Array.isArray(spanishGlosses) ? spanishGlosses : [];
 
         if (wNorm && wNorm.length >= 2) {
-            const stem = wNorm.length >= 5 ? wNorm.slice(0, wNorm.length - 1) : wNorm;
+            const stem = computeSpanishStem(wNorm);
             const eqWords = getSpanishEquivalents(wNorm).filter(x => x !== wNorm);
             const strongHintsObj = BIBLE_ES_STRONG_HINTS[wNorm];
             const strongHints = strongHintsObj ? (isAT ? strongHintsObj.AT : strongHintsObj.NT) : [];
@@ -1012,7 +1080,8 @@
             const scored = [];
             vObj.tokens.forEach((tok, idx) => {
                 if (!tok.strongs.length && !tok.morphs.length) return;
-                const segNorm = normSearch((tok.text || '') + ' ' + (tok.orig || ''));
+                const extraEs = glossList[idx] || '';
+                const segNorm = normSearch((tok.text || '') + ' ' + (tok.orig || '') + (extraEs ? ' ' + extraEs : ''));
                 const segWords = segNorm.split(/[^a-z0-9\u0370-\u03ff\u0590-\u05ff]+/i).filter(Boolean);
 
                 let baseScore = 0;
@@ -1024,20 +1093,20 @@
                     baseScore = 88;
                     kind = 'strong_hint';
                 } else if (eqWords.length && segWords.some(sw => eqWords.includes(sw))) {
-                    baseScore = 78;
+                    baseScore = 80;
                     kind = 'synonym';
+                } else if (stem.length >= 4 && segWords.some(sw => sw.length >= 4 && (sw.startsWith(stem) || wNorm.startsWith(computeSpanishStem(sw))))) {
+                    baseScore = 64;
+                    kind = 'stem';
+                } else if (eqWords.length && segWords.some(sw => sw.length >= 4 && eqWords.some(ew => ew.length >= 4 && (sw.startsWith(computeSpanishStem(ew)) || ew.startsWith(computeSpanishStem(sw)))))) {
+                    baseScore = 54;
+                    kind = 'synonym_stem';
                 } else if (isHebrewOnlyVerse && isLatinQuery && !ES_STOPWORDS_MATCH.has(wNorm)) {
                     const lexHit = scoreSpanishWordAgainstStrongLexicon(tok.strongs, wNorm, eqWords, stem);
                     if (lexHit) {
                         baseScore = lexHit.baseScore;
                         kind = lexHit.kind;
                     }
-                } else if (stem.length >= 4 && segWords.some(sw => sw.length >= 4 && (sw.startsWith(stem) || wNorm.startsWith(sw.slice(0, Math.max(4, sw.length - 1)))))) {
-                    baseScore = 58;
-                    kind = 'stem';
-                } else if (eqWords.length && segWords.some(sw => sw.length >= 4 && eqWords.some(ew => ew.length >= 4 && (sw.startsWith(ew.slice(0, ew.length - 1)) || ew.startsWith(sw.slice(0, sw.length - 1)))))) {
-                    baseScore = 48;
-                    kind = 'synonym_stem';
                 }
 
                 if (baseScore > 0) {
@@ -1103,13 +1172,26 @@
             return { ok: true, foundVerse: false, vObj: null, matchedCodes: [], matchedMorphs: [], matchedTokenIndices: [], primaryTokenIndex: -1, suggestedCodes: [], bibleStore: bStore, lexStore: res.lexStore };
         }
 
+        let hebrewGlosses = [];
+        if (bStore.r2l || vObj.isRtl) {
+            let rvVerseObj = null;
+            try {
+                const rvRes = await ensureTaggedBibleLoaded('RV1960_SM');
+                if (rvRes && rvRes.ok && rvRes.store) {
+                    rvVerseObj = rvRes.store.verseByRef.get(`${bookId}|${Number(chapter)}|${Number(verse)}`) || null;
+                }
+            } catch (e) {}
+            hebrewGlosses = buildHebrewVerseSpanishGlosses(vObj, rvVerseObj, lexId);
+        }
+
         const relPos = (extraOpts && typeof extraOpts.relPos === 'number') ? extraOpts.relPos : null;
-        const match = matchInterlinearTokens(vObj, targetWord, relPos, isAT);
+        const match = matchInterlinearTokens(vObj, targetWord, relPos, isAT, hebrewGlosses);
         const fallbackCodes = match.matchedCodes.length > 0 ? match.matchedCodes : vObj.codes.slice(0, 8);
         return {
             ok: true,
             foundVerse: true,
             vObj,
+            hebrewGlosses,
             matchedCodes: match.matchedCodes,
             matchedMorphs: match.matchedMorphs,
             matchedTokenIndices: match.matchedTokenIndices,

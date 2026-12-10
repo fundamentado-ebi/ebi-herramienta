@@ -9769,3 +9769,92 @@ body.dark-mode .ebi-heref-badge {
     color: #fef3c7;
     border-color: rgba(254, 243, 199, 0.38);
 }
+
+
+/* ============================================================================
+   EBI v21.4 — PIN EN «VER TODOS» + «SOLO TEXTO» + GLOSA ESPAÑOLA EN HEBREO
+   ============================================================================ */
+.mp-viewall-group {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+}
+.mp-viewall-group .mp-viewall-btn {
+    border-top-right-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+    margin-right: 0 !important;
+}
+.mp-viewall-group .mp-pin-btn {
+    border-top-left-radius: 0 !important;
+    border-bottom-left-radius: 0 !important;
+    border-left: none !important;
+    padding-left: 7px !important;
+    padding-right: 8px !important;
+    min-width: 28px;
+}
+.mp-viewall-group.is-pinned .mp-pin-btn.active {
+    background: #d97706 !important;
+    border-color: #d97706 !important;
+    color: #ffffff !important;
+}
+body.dark-mode .mp-viewall-group.is-pinned .mp-pin-btn.active {
+    background: #f59e0b !important;
+    border-color: #f59e0b !important;
+    color: #0f172a !important;
+}
+.st-brush-pill.mp-hide-colors-on {
+    background: #475569 !important;
+    border-color: #64748b !important;
+    color: #ffffff !important;
+}
+body.dark-mode .st-brush-pill.mp-hide-colors-on {
+    background: #334155 !important;
+    border-color: #94a3b8 !important;
+    color: #f8fafc !important;
+}
+
+/* Glosa en español dentro de tarjetas hebreas (WLC+ / BHS+) */
+.ebi-qs-es-gloss {
+    font-size: 0.77rem;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.25;
+    max-width: 112px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+body.dark-mode .ebi-qs-es-gloss {
+    color: #f1f5f9;
+}
+.ebi-qs-wbadge.ebi-qs-es-origin {
+    background: rgba(255, 255, 255, 0.24);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    color: #ffffff;
+}
+.ebi-qs-wbadge.ebi-qs-he-pair {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(15, 23, 42, 0.34);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    font-weight: 600;
+}
+.ebi-qs-he-gloss-sep {
+    opacity: 0.7;
+}
+
+/* Resaltado nítido de la palabra exacta seleccionada en el lector bíblico */
+.ebi-br-word.is-active-word {
+    background: rgba(37, 99, 235, 0.22);
+    color: #1e3a8a;
+    font-weight: 700;
+    border-radius: 4px;
+    padding: 0 3px;
+    box-shadow: 0 0 0 1.5px rgba(37, 99, 235, 0.55);
+}
+body.dark-mode .ebi-br-word.is-active-word {
+    background: rgba(96, 165, 250, 0.34);
+    color: #ffffff;
+    box-shadow: 0 0 0 1.5px rgba(147, 197, 253, 0.75);
+}

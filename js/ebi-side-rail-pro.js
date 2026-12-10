@@ -710,7 +710,8 @@ window.EBISideRailPro = (function () {
         const words = String(v.text || '').trim().split(/\s+/).filter(Boolean);
         const wordsHtml = words.map((rawW, wIdx) => {
           const cw = cleanWord(rawW);
-          return `<span class="ebi-br-word" onclick="EBISideRailPro.openWordPopover(event, ${v.verse}, '${esc(cw)}', ${wIdx}, ${words.length})">${esc(rawW)}</span>`;
+          const isActW = Boolean(popState && Number(popState.verse) === Number(v.verse) && popState.originWordIdx === wIdx && popState.bookName === bt.bookName && Number(popState.chapter) === Number(bt.chapter));
+          return `<span class="ebi-br-word ${isActW ? 'is-active-word' : ''}" data-br-v="${v.verse}" data-br-widx="${wIdx}" onclick="EBISideRailPro.openWordPopover(event, ${v.verse}, '${esc(cw)}', ${wIdx}, ${words.length})">${esc(rawW)}</span>`;
         }).join(' ');
         return `
           <span class="ebi-br-verse ${isHl ? 'is-hl' : ''}" data-br-verse="${v.verse}">
@@ -898,6 +899,10 @@ window.EBISideRailPro = (function () {
       verse: Number(verseNum) || 1,
       word: cw,
       originWord: cw,
+      originWordIdx: typeof wordIdx === 'number' ? wordIdx : -1,
+      selectedTokenWord: '',
+      selectedTokenGloss: '',
+      hebrewGlosses: [],
       relPos,
       tab: startTab,
       taggedId: defaultTagged,
@@ -913,6 +918,7 @@ window.EBISideRailPro = (function () {
       dragPos: null
     };
 
+    syncActiveBibleWordHighlight();
     renderPopover();
     await loadPopoverData();
   }
@@ -952,8 +958,11 @@ window.EBISideRailPro = (function () {
               ? res.primaryTokenIndex
               : (p.matchedTokenIndices.length ? p.matchedTokenIndices[0] : -1);
 
+            p.hebrewGlosses = Array.isArray(res && res.hebrewGlosses) ? res.hebrewGlosses.slice() : [];
             const selTok = (p.selectedTokenIdx >= 0 && tokens[p.selectedTokenIdx]) ? tokens[p.selectedTokenIdx] : null;
             if (selTok) {
+              p.selectedTokenWord = cleanWord(selTok.text || selTok.orig || '');
+              p.selectedTokenGloss = (p.hebrewGlosses[p.selectedTokenIdx] || '').trim();
               if (!p.strongCode && selTok.strongs && selTok.strongs.length) p.strongCode = selTok.strongs[0];
               if (!p.morphCode && selTok.morphs && selTok.morphs.length) p.morphCode = selTok.morphs[0];
             }
@@ -979,8 +988,18 @@ window.EBISideRailPro = (function () {
     }
   }
 
+  function syncActiveBibleWordHighlight() {
+    const panel = document.getElementById('ebiRefPanel');
+    if (!panel) return;
+    panel.querySelectorAll('.ebi-br-word.is-active-word').forEach(el => el.classList.remove('is-active-word'));
+    if (!popState || popState.originWordIdx < 0) return;
+    const target = panel.querySelector(`.ebi-br-word[data-br-v="${popState.verse}"][data-br-widx="${popState.originWordIdx}"]`);
+    if (target) target.classList.add('is-active-word');
+  }
+
   function closePopover() {
     popState = null;
+    syncActiveBibleWordHighlight();
     const el = document.getElementById('ebiQuickStudyPopover');
     if (el && el.parentNode) el.parentNode.removeChild(el);
   }
@@ -1003,15 +1022,23 @@ window.EBISideRailPro = (function () {
 
   function applyTokenSelectionToPopState(tokIdx) {
     if (!popState) return;
-    const tokens = (popState.interData && popState.interData.vObj && Array.isArray(popState.interData.vObj.tokens))
-      ? popState.interData.vObj.tokens : [];
+    const vObj = popState.interData && popState.interData.vObj;
+    const tokens = (vObj && Array.isArray(vObj.tokens)) ? vObj.tokens : [];
     const idx = Number(tokIdx);
     if (Number.isNaN(idx) || idx < 0 || !tokens[idx]) return;
     const tok = tokens[idx];
+    const isRtl = Boolean((vObj && vObj.isRtl) || (popState.interData && popState.interData.bibleStore && popState.interData.bibleStore.r2l));
     popState.selectedTokenIdx = idx;
     popState.matchedTokenIndices = [idx];
     const cleanTokText = cleanWord(tok.text || tok.orig || '');
-    if (cleanTokText) popState.word = cleanTokText;
+    const heGloss = (popState.hebrewGlosses && popState.hebrewGlosses[idx]) ? String(popState.hebrewGlosses[idx]).trim() : '';
+    popState.selectedTokenWord = cleanTokText;
+    popState.selectedTokenGloss = heGloss;
+    if (isRtl) {
+      popState.word = heGloss || popState.originWord || cleanTokText;
+    } else if (cleanTokText) {
+      popState.word = cleanTokText;
+    }
     popState.strongCode = (tok.strongs && tok.strongs[0]) ? tok.strongs[0] : '';
     popState.morphCode = (tok.morphs && tok.morphs[0]) ? tok.morphs[0] : '';
     popState.subDict = 'ALL';
@@ -1052,10 +1079,12 @@ window.EBISideRailPro = (function () {
 
     const vObj = popState.interData && popState.interData.vObj;
     if (vObj && window.EBIConcordance && typeof window.EBIConcordance.matchInterlinearTokens === 'function') {
-      const m = window.EBIConcordance.matchInterlinearTokens(vObj, cw, popState.relPos, popState.testament === 'AT');
+      const m = window.EBIConcordance.matchInterlinearTokens(vObj, cw, popState.relPos, popState.testament === 'AT', popState.hebrewGlosses);
       popState.matchedTokenIndices = m.matchedTokenIndices || [];
       popState.selectedTokenIdx = m.primaryTokenIndex;
       const selTok = (m.primaryTokenIndex >= 0 && vObj.tokens[m.primaryTokenIndex]) ? vObj.tokens[m.primaryTokenIndex] : null;
+      popState.selectedTokenWord = selTok ? cleanWord(selTok.text || selTok.orig || '') : '';
+      popState.selectedTokenGloss = (m.primaryTokenIndex >= 0 && popState.hebrewGlosses && popState.hebrewGlosses[m.primaryTokenIndex]) ? popState.hebrewGlosses[m.primaryTokenIndex] : '';
       popState.strongCode = (selTok && selTok.strongs && selTok.strongs[0]) || (m.matchedCodes && m.matchedCodes[0]) || '';
       popState.morphCode = (selTok && selTok.morphs && selTok.morphs[0]) || (m.matchedMorphs && m.matchedMorphs[0]) || '';
     }
@@ -1323,12 +1352,17 @@ window.EBISideRailPro = (function () {
               const heMeta = (isRtlEdition && firstStrong && window.EBIConcordance && typeof window.EBIConcordance.getStrongMeta === 'function')
                 ? window.EBIConcordance.getStrongMeta(firstStrong)
                 : null;
+              const heGloss = isRtlEdition && p.hebrewGlosses && p.hebrewGlosses[idx] ? String(p.hebrewGlosses[idx]).trim() : '';
+              const cardTitle = isRtlEdition
+                ? `Clic para seleccionar${heGloss ? ` «${heGloss}»` : ''}${heMeta && heMeta.translit ? ` (${heMeta.translit})` : ''} y actualizar Léxico y destino de Nota`
+                : `Clic para seleccionar «${tok.text || tok.orig || ''}» y actualizar Léxico, Morf. y destino de Nota`;
               return `
                 <div class="ebi-qs-word-card ${isRtlEdition ? 'is-hebrew' : ''} ${isMatch ? 'is-hit' : ''} ${isSelected ? 'is-selected' : ''}"
                      onclick="EBISideRailPro.selectPopoverToken(${idx})"
-                     title="Clic para seleccionar «${esc(tok.text || tok.orig || '')}» y actualizar Léxico, Morf. y destino de Nota">
+                     title="${esc(cardTitle)}">
                   ${isRtlEdition
                     ? `<div class="ebi-qs-orig ebi-heb-word" dir="rtl" lang="he">${esc(tok.text || tok.orig || '—')}</div>
+                       ${heGloss ? `<div class="ebi-qs-es-gloss" dir="ltr">${esc(heGloss)}</div>` : ''}
                        ${heMeta && heMeta.translit ? `<div class="ebi-qs-translit" dir="ltr">${esc(heMeta.translit)}</div>` : ''}`
                     : `${tok.orig ? `<div class="ebi-qs-orig">${esc(tok.orig)}</div>` : ''}
                        <div class="ebi-qs-gloss">${esc(tok.text || '—')}</div>`
@@ -1394,13 +1428,29 @@ window.EBISideRailPro = (function () {
     }
 
     const popHeRef = (p.interData && p.interData.vObj && p.interData.vObj.heRef) ? p.interData.vObj.heRef : '';
+    const isRtlPop = Boolean((p.interData && p.interData.vObj && p.interData.vObj.isRtl) || (p.interData && p.interData.bibleStore && p.interData.bibleStore.r2l));
+    let headerWordHtml = '';
+    if (isRtlPop) {
+      const esOrigin = p.originWord || '';
+      const heWord = p.selectedTokenWord || '';
+      const heGloss = p.selectedTokenGloss || '';
+      if (esOrigin) {
+        headerWordHtml += `<span class="ebi-qs-wbadge ebi-qs-es-origin" title="Palabra en español seleccionada en la Biblia (${esc(p.readingVersion || '')})">«${esc(esOrigin)}»</span>`;
+      }
+      if (heWord) {
+        const glossPart = (heGloss && heGloss.toLowerCase() !== esOrigin.toLowerCase()) ? ` <span class="ebi-qs-he-gloss-sep">·</span> <span dir="ltr">${esc(heGloss)}</span>` : '';
+        headerWordHtml += `<span class="ebi-qs-wbadge ebi-qs-he-pair" title="Palabra hebrea seleccionada en el interlineal"><span dir="rtl" lang="he">${esc(heWord)}</span>${glossPart}</span>`;
+      }
+    } else if (p.word) {
+      headerWordHtml = `<span class="ebi-qs-wbadge">«${esc(p.word)}»</span>`;
+    }
     pop.innerHTML = `
       <div class="ebi-qs-head" title="Arrastra desde aquí para mover esta ventana · Doble clic para centrar">
         <div class="ebi-qs-title">
           <span class="ebi-qs-grip" aria-hidden="true">⋮⋮</span>
           <span class="ebi-qs-ref">${esc(p.bookName)} ${p.chapter}:${p.verse}</span>
           ${popHeRef ? `<span class="ebi-heref-badge on-dark" title="Versificación del Texto Masorético hebreo (difiere de la numeración española)">Heb. ${esc(popHeRef)}</span>` : ''}
-          ${p.word ? `<span class="ebi-qs-wbadge">«${esc(p.word)}»</span>` : ''}
+          ${headerWordHtml}
         </div>
         <button type="button" class="ebi-qs-close" onclick="EBISideRailPro.closePopover()" aria-label="Cerrar">✕</button>
       </div>
