@@ -5880,3 +5880,2910 @@ body.dark-mode .mp-arrow-pair-btn {
     font-weight: 900;
     font-size: 0.92rem;
 }
+
+
+/* ============================================================================
+   EBI INTERFAZ PRO — FASE 1 + FASE 2 (DESPEJE VERTICAL + THEWORD/BIBLEWORKS)
+   ============================================================================ */
+
+/* 1. Barra superior compacta de la Mesa de Trabajo */
+.mesa-topbar-pro {
+    padding: 6px 10px !important;
+    gap: 8px !important;
+    min-height: 42px;
+    align-items: center !important;
+    flex-wrap: wrap;
+}
+.mesa-topbar-pro h2 {
+    font-size: 1.02rem !important;
+}
+.mesa-pro-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.mesa-passage-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--ui-border, #cbd5e1);
+    background: var(--ui-surface, #ffffff);
+    color: var(--ui-text, #1e293b);
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.mesa-passage-pill:hover,
+.mesa-passage-pill.is-open {
+    border-color: var(--ui-primary, #1e3a8a);
+    background: #eff6ff;
+    color: #1e3a8a;
+}
+.mesa-passage-pill.is-open .mesa-pill-caret {
+    transform: rotate(180deg);
+}
+.mesa-pill-caret {
+    font-size: 0.72rem;
+    transition: transform 0.15s ease;
+}
+body.dark-mode .mesa-passage-pill {
+    background: #1e293b;
+    color: #e2e8f0;
+    border-color: #334155;
+}
+body.dark-mode .mesa-passage-pill:hover,
+body.dark-mode .mesa-passage-pill.is-open {
+    background: #1e3a8a;
+    color: #ffffff;
+    border-color: #3b82f6;
+}
+
+/* Menús desplegables Proyecto ▾ y Mesa ▾ */
+.mesa-drop-wrap {
+    position: relative;
+    display: inline-flex;
+}
+.mesa-drop-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 5px);
+    left: 0;
+    min-width: 240px;
+    background: var(--ui-surface, #ffffff);
+    border: 1px solid var(--ui-border, #cbd5e1);
+    border-radius: 10px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+    padding: 6px;
+    z-index: 1200;
+}
+.mesa-drop-menu.mesa-drop-right {
+    left: auto;
+    right: 0;
+}
+.mesa-drop-wrap.open > .mesa-drop-menu {
+    display: block;
+}
+body.dark-mode .mesa-drop-menu {
+    background: #0f172a;
+    border-color: #334155;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+}
+.mesa-drop-section {
+    padding: 3px 0;
+}
+.mesa-drop-section + .mesa-drop-section {
+    border-top: 1px solid var(--ui-border, #e2e8f0);
+    margin-top: 4px;
+    padding-top: 6px;
+}
+body.dark-mode .mesa-drop-section + .mesa-drop-section {
+    border-top-color: #1e293b;
+}
+.mesa-drop-sec-lbl {
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ui-text-secondary, #64748b);
+    padding: 2px 8px 4px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+.mesa-drop-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: 100%;
+    text-align: left;
+    padding: 7px 9px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--ui-text, #0f172a);
+    font-size: 0.81rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.12s ease;
+}
+.mesa-drop-item:hover {
+    background: var(--ui-surface-muted, #f1f5f9);
+}
+.mesa-drop-item.danger {
+    color: #dc2626;
+}
+.mesa-drop-item.danger:hover {
+    background: #fef2f2;
+}
+body.dark-mode .mesa-drop-item {
+    color: #e2e8f0;
+}
+body.dark-mode .mesa-drop-item:hover {
+    background: #1e293b;
+}
+body.dark-mode .mesa-drop-item.danger {
+    color: #f87171;
+}
+body.dark-mode .mesa-drop-item.danger:hover {
+    background: rgba(220, 38, 38, 0.16);
+}
+.mesa-drop-sep {
+    height: 1px;
+    background: var(--ui-border, #e2e8f0);
+    margin: 5px 0;
+}
+body.dark-mode .mesa-drop-sep { background: #1e293b; }
+.mesa-shortcuts-btn {
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+}
+
+/* 2. Barra de Pasaje colapsable + Comando Rápido estilo BibleWorks */
+#passageSelectorBar.ebi-pbar-collapsed {
+    display: none !important;
+}
+.passage-quick-input {
+    width: 158px;
+    max-width: 185px;
+    padding: 5px 9px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    border-radius: 7px;
+    border: 1px solid #93c5fd;
+    background: #eff6ff;
+    color: #0f172a;
+    outline: none;
+    transition: all 0.15s ease;
+}
+.passage-quick-input:focus {
+    width: 195px;
+    border-color: #2563eb;
+    background: #ffffff;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18);
+}
+body.dark-mode .passage-quick-input {
+    background: #1e293b;
+    color: #f8fafc;
+    border-color: #3b82f6;
+}
+body.dark-mode .passage-quick-input:focus {
+    background: #0f172a;
+}
+
+/* 3. Compactar encabezados de módulos (.st-exec-header) y .st-canvas-toolbar */
+#mesaInteractiva .sub-tabs-container {
+    margin-bottom: 6px !important;
+    padding-bottom: 4px !important;
+}
+#mesaInteractiva .st-exec-header {
+    padding-top: 4px !important;
+    padding-bottom: 6px !important;
+    margin-bottom: 6px !important;
+    gap: 8px !important;
+}
+#mesaInteractiva .st-exec-header .st-kicker {
+    display: none !important;
+}
+#mesaInteractiva .st-exec-header .st-main-title {
+    font-size: 1.02rem !important;
+    margin: 0 !important;
+}
+#mesaInteractiva .st-canvas-toolbar {
+    padding: 5px 9px !important;
+    margin-bottom: 7px !important;
+    min-height: 34px;
+}
+.ebi-tip-compact {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.79rem;
+}
+.ebi-tip-short-lbl {
+    font-weight: 700;
+    color: var(--ui-text, #1e293b);
+}
+body.dark-mode .ebi-tip-short-lbl { color: #e2e8f0; }
+.ebi-tip-help-btn {
+    padding: 2px 8px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    border-radius: 999px;
+    border: 1px solid var(--ui-border, #cbd5e1);
+    background: var(--ui-surface, #ffffff);
+    color: var(--ui-primary, #1e3a8a);
+    cursor: pointer;
+}
+.ebi-tip-help-btn:hover {
+    background: #eff6ff;
+    border-color: #3b82f6;
+}
+body.dark-mode .ebi-tip-help-btn {
+    background: #1e293b;
+    color: #93c5fd;
+    border-color: #334155;
+}
+.ebi-help-popover {
+    position: fixed;
+    width: 325px;
+    max-width: calc(100vw - 24px);
+    background: var(--ui-surface, #ffffff);
+    border: 1px solid var(--ui-border, #cbd5e1);
+    border-radius: 10px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.2);
+    z-index: 2500;
+    overflow: hidden;
+}
+body.dark-mode .ebi-help-popover {
+    background: #0f172a;
+    border-color: #334155;
+    color: #e2e8f0;
+}
+.ebi-help-pop-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 10px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    background: var(--ui-surface-subtle, #f8fafc);
+    border-bottom: 1px solid var(--ui-border, #e2e8f0);
+}
+body.dark-mode .ebi-help-pop-head {
+    background: #1e293b;
+    border-bottom-color: #334155;
+}
+.ebi-help-pop-close {
+    border: none;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+.ebi-help-pop-body {
+    padding: 9px 11px;
+    font-size: 0.8rem;
+    line-height: 1.48;
+}
+
+/* 4. Panel Lateral Derecho más limpio (fusionar barras + reducir bordes anidados a 2 niveles) */
+.st-side-col:has(> .ebi-side-pinbar) .ebi-side-acc-toolbar {
+    display: none !important;
+}
+.ebi-side-acc-root {
+    gap: 6px !important;
+}
+.ebi-side-acc-root .ebi-sub-acc {
+    border-left-width: 2px;
+    border-right: none;
+    border-top: none;
+    border-bottom: 1px solid var(--ui-border, #e2e8f0);
+    border-radius: 0;
+    margin-top: 5px;
+    background: transparent;
+}
+.ebi-side-acc-root .ebi-sub-body {
+    border-top: none;
+    padding: 5px 6px 7px;
+    background: transparent;
+}
+.ebi-side-acc-root .ebi-str-def-card.compact {
+    border: none !important;
+    padding: 4px 2px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+.ebi-side-acc-root .ebi-morph-inline-card {
+    margin: 3px 0 !important;
+    border-radius: 6px;
+}
+
+/* 5. Tooltip flotante estilo theWord (Strong & Morfología) */
+.ebi-hover-tip {
+    position: fixed;
+    z-index: 3200;
+    width: 310px;
+    max-width: calc(100vw - 20px);
+    padding: 9px 11px;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #0f172a;
+    border: 1px solid #cbd5e1;
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.22);
+    pointer-events: none;
+    font-size: 0.79rem;
+    line-height: 1.45;
+}
+body.dark-mode .ebi-hover-tip {
+    background: #0f172a;
+    color: #f1f5f9;
+    border-color: #475569;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65);
+}
+.ebi-ht-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 5px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid #e2e8f0;
+}
+body.dark-mode .ebi-ht-head { border-bottom-color: #334155; }
+.ebi-ht-pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 5px;
+    color: #ffffff;
+}
+.ebi-ht-pill.strong { background: #1e40af; }
+.ebi-ht-pill.morph { background: #7e22ce; }
+.ebi-ht-lemma {
+    font-family: var(--ui-font-serif, 'Lora', serif);
+    font-size: 0.96rem;
+    font-weight: 800;
+    color: #1d4ed8;
+}
+body.dark-mode .ebi-ht-lemma { color: #93c5fd; }
+.ebi-ht-translit {
+    font-size: 0.76rem;
+    opacity: 0.85;
+}
+.ebi-ht-src {
+    margin-left: auto;
+    font-size: 0.68rem;
+    font-weight: 700;
+    opacity: 0.72;
+}
+.ebi-ht-body {
+    font-size: 0.78rem;
+    color: inherit;
+}
+.ebi-ht-color {
+    margin-top: 4px;
+    font-size: 0.74rem;
+    opacity: 0.85;
+}
+
+/* 6. Modal de Atajos de Teclado */
+.ebi-shortcuts-modal {
+    max-width: 470px !important;
+}
+.ebi-sc-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.ebi-sc-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82rem;
+    padding: 5px 7px;
+    border-radius: 7px;
+    background: var(--ui-surface-subtle, #f8fafc);
+}
+body.dark-mode .ebi-sc-row {
+    background: #1e293b;
+}
+.ebi-sc-row kbd {
+    display: inline-block;
+    padding: 2px 6px;
+    font-size: 0.74rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-weight: 800;
+    border-radius: 5px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    box-shadow: 0 1px 0 #cbd5e1;
+}
+body.dark-mode .ebi-sc-row kbd {
+    background: #0f172a;
+    color: #f8fafc;
+    border-color: #475569;
+    box-shadow: 0 1px 0 #475569;
+}
+
+
+/* ============================================================================
+   ZONAS DE TRABAJO CON TONOS SUAVES PROFESIONALES + TARJETAS INDEPENDIENTES (v11)
+   ============================================================================ */
+
+/* 1. Zona Administrativa / Navegación superior (Gris pizarra frío muy suave) */
+#mesaInteractiva .mesa-topbar-pro {
+    background: #f1f5f9 !important;
+    border: 1px solid #d8e1ec !important;
+    border-radius: 11px !important;
+}
+#mesaInteractiva .sub-tabs-container {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 4px 6px !important;
+}
+#mesaInteractiva #passageSelectorBar {
+    background: #f1f5f9 !important;
+    border: 1px solid #d8e1ec !important;
+    border-radius: 10px !important;
+}
+body.dark-mode #mesaInteractiva .mesa-topbar-pro,
+body.dark-mode #mesaInteractiva #passageSelectorBar {
+    background: #0b1220 !important;
+    border-color: #1e293b !important;
+}
+body.dark-mode #mesaInteractiva .sub-tabs-container {
+    background: #0f172a;
+    border-color: #1e293b;
+}
+
+/* 2. Lienzo del Texto Bíblico: SIEMPRE papel limpio para máximo contraste de marcas y flechas */
+#mesaInteractiva .st-canvas-box,
+#mesaInteractiva .mk-canvas,
+#mesaInteractiva .arc-canvas-wrap,
+#mesaInteractiva .dg-canvas-shell {
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05) !important;
+}
+body.dark-mode #mesaInteractiva .st-canvas-box,
+body.dark-mode #mesaInteractiva .mk-canvas,
+body.dark-mode #mesaInteractiva .arc-canvas-wrap,
+body.dark-mode #mesaInteractiva .dg-canvas-shell {
+    background: #0f172a !important;
+    border-color: #334155 !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* 3. Panel Lateral Derecho: Zona de Consulta (Azul hielo muy tenue + acento por bloque) */
+#mesaInteractiva .st-side-col {
+    background: #f4f7fb;
+    border: 1px solid #dbe4f0;
+    border-radius: 12px;
+    padding: 8px;
+}
+body.dark-mode #mesaInteractiva .st-side-col {
+    background: #111a2c;
+    border-color: #243247;
+}
+#mesaInteractiva .st-side-col .ebi-acc-panel[data-acc-key="grammar"] {
+    border-left: 3px solid #4f46e5;
+}
+#mesaInteractiva .st-side-col .ebi-acc-panel[data-acc-key="grammar"] > .ebi-acc-summary {
+    background: #eef2ff;
+}
+#mesaInteractiva .st-side-col .ebi-acc-panel[data-acc-key="compare"] {
+    border-left: 3px solid #0284c7;
+}
+#mesaInteractiva .st-side-col .ebi-acc-panel[data-acc-key="compare"] > .ebi-acc-summary {
+    background: #f0f9ff;
+}
+#mesaInteractiva .st-side-col .ebi-acc-panel[data-acc-key="logos"] {
+    border-left: 3px solid #0f766e;
+}
+#mesaInteractiva .st-side-col .ebi-acc-panel[data-acc-key="logos"] > .ebi-acc-summary {
+    background: #f0fdfa;
+}
+#mesaInteractiva .st-side-col .ebi-acc-panel[data-acc-key="concordance"] {
+    border-left: 3px solid #1d4ed8;
+}
+#mesaInteractiva .st-side-col .ebi-acc-panel[data-acc-key="concordance"] > .ebi-acc-summary {
+    background: #eff6ff;
+}
+body.dark-mode #mesaInteractiva .st-side-col .ebi-acc-panel[data-acc-key="grammar"] > .ebi-acc-summary { background: #1e1b4b; }
+body.dark-mode #mesaInteractiva .st-side-col .ebi-acc-panel[data-acc-key="compare"] > .ebi-acc-summary { background: #0c2438; }
+body.dark-mode #mesaInteractiva .st-side-col .ebi-acc-panel[data-acc-key="logos"] > .ebi-acc-summary { background: #0d2626; }
+body.dark-mode #mesaInteractiva .st-side-col .ebi-acc-panel[data-acc-key="concordance"] > .ebi-acc-summary { background: #13203d; }
+
+/* 4. Tarjetas Inferiores Independientes — Paleta Suave por Zona Semántica */
+#mesaInteractiva .ebi-btm-card {
+    border-radius: 11px !important;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+#mesaInteractiva .ebi-btm-card > .ebi-btm-bar {
+    padding: 5px 10px;
+    margin: -10px -12px 10px -12px;
+    border-radius: 8px 8px 0 0;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+}
+#mesaInteractiva .ebi-btm-card.is-collapsed > .ebi-btm-bar {
+    margin: -4px -8px !important;
+    border-radius: 8px !important;
+    border-bottom: none !important;
+    padding: 6px 10px !important;
+}
+
+/* 4A. Zona REGISTRO VIVO (Azul observación suave) */
+#mesaInteractiva .ebi-btm-card[data-ebi-zone="registry"] {
+    background: #fafcff !important;
+    border-color: #cbdcf5 !important;
+    border-left: 4px solid #3b82f6 !important;
+}
+#mesaInteractiva .ebi-btm-card[data-ebi-zone="registry"] > .ebi-btm-bar {
+    background: #eef4ff;
+}
+body.dark-mode #mesaInteractiva .ebi-btm-card[data-ebi-zone="registry"] {
+    background: #0f172a !important;
+    border-color: #243754 !important;
+    border-left-color: #60a5fa !important;
+}
+body.dark-mode #mesaInteractiva .ebi-btm-card[data-ebi-zone="registry"] > .ebi-btm-bar {
+    background: #14213d;
+}
+
+/* 4B. Zona CONEXIONES Y FLECHAS (Lavanda suave) */
+#mesaInteractiva .ebi-btm-card[data-ebi-zone="arrows"] {
+    background: #fcfaff !important;
+    border-color: #ddd0f7 !important;
+    border-left: 4px solid #9333ea !important;
+}
+#mesaInteractiva .ebi-btm-card[data-ebi-zone="arrows"] > .ebi-btm-bar {
+    background: #f6f0ff;
+}
+body.dark-mode #mesaInteractiva .ebi-btm-card[data-ebi-zone="arrows"] {
+    background: #131022 !important;
+    border-color: #362552 !important;
+    border-left-color: #a855f7 !important;
+}
+body.dark-mode #mesaInteractiva .ebi-btm-card[data-ebi-zone="arrows"] > .ebi-btm-bar {
+    background: #1f1535;
+}
+/* Sub-zona de flechas embebida dentro de Paso 1 (Morfología) */
+#mesaInteractiva .mp-arrows-findings-wrap {
+    background: #faf6ff;
+    border: 1px solid #e4d4fc;
+    border-left: 4px solid #9333ea;
+    border-radius: 9px;
+    padding: 10px 12px !important;
+}
+body.dark-mode #mesaInteractiva .mp-arrows-findings-wrap {
+    background: #18122b;
+    border-color: #362552;
+    border-left-color: #a855f7;
+}
+
+/* 4C. Zona CUADERNO DE SÍNTESIS / SABOREAR (Crema papel cálido) */
+#mesaInteractiva .ebi-btm-card[data-ebi-zone="notebook"],
+#mesaInteractiva .ebi-btm-card[data-ebi-zone="summary"] {
+    background: #fffdf7 !important;
+    border-color: #f0dfa8 !important;
+    border-left: 4px solid #d97706 !important;
+}
+#mesaInteractiva .ebi-btm-card[data-ebi-zone="notebook"] > .ebi-btm-bar,
+#mesaInteractiva .ebi-btm-card[data-ebi-zone="summary"] > .ebi-btm-bar {
+    background: #fffbeb;
+}
+body.dark-mode #mesaInteractiva .ebi-btm-card[data-ebi-zone="notebook"],
+body.dark-mode #mesaInteractiva .ebi-btm-card[data-ebi-zone="summary"] {
+    background: #17140d !important;
+    border-color: #45371a !important;
+    border-left-color: #f59e0b !important;
+}
+body.dark-mode #mesaInteractiva .ebi-btm-card[data-ebi-zone="notebook"] > .ebi-btm-bar,
+body.dark-mode #mesaInteractiva .ebi-btm-card[data-ebi-zone="summary"] > .ebi-btm-bar {
+    background: #241e12;
+}
+
+/* 4D. Zona CONTEXTO PRECEDENTE / POSTERIOR (Menta-turquesa muy suave) */
+#mesaInteractiva .ebi-btm-card[data-ebi-zone="context"] {
+    background: #f7fefd !important;
+    border-color: #bfe8e2 !important;
+    border-left: 4px solid #0d9488 !important;
+}
+#mesaInteractiva .ebi-btm-card[data-ebi-zone="context"] > .ebi-btm-bar {
+    background: #f0fdfa;
+}
+body.dark-mode #mesaInteractiva .ebi-btm-card[data-ebi-zone="context"] {
+    background: #0d1c1b !important;
+    border-color: #1e423f !important;
+    border-left-color: #2dd4bf !important;
+}
+body.dark-mode #mesaInteractiva .ebi-btm-card[data-ebi-zone="context"] > .ebi-btm-bar {
+    background: #102423;
+}
+
+
+/* ============================================================================
+   EBI FASE A — ESCRITORIO MULTIPANEL ESTILO BIBLEARC + MESA PRINCIPAL VS CURSOS
+   ============================================================================ */
+
+/* 1. Selector de 2 Vistas en la Topbar (Mesa de Trabajo | Cursos y Método) */
+.ebi-view-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 9px;
+    background: #eef2f7;
+    border: 1px solid #d8e1ec;
+    flex-shrink: 0;
+}
+.ebi-vs-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: #475569;
+    font-size: 0.77rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+.ebi-vs-btn:hover {
+    color: #0f172a;
+    background: rgba(255, 255, 255, 0.7);
+}
+.ebi-vs-btn.active {
+    background: #ffffff;
+    color: #1e3a8a;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+}
+body.dark-mode .ebi-view-switch {
+    background: #0f172a;
+    border-color: #334155;
+}
+body.dark-mode .ebi-vs-btn {
+    color: #94a3b8;
+}
+body.dark-mode .ebi-vs-btn:hover {
+    color: #f8fafc;
+    background: rgba(30, 41, 59, 0.7);
+}
+body.dark-mode .ebi-vs-btn.active {
+    background: #1e3a8a;
+    color: #ffffff;
+}
+
+/* Barra discreta para volver a la Mesa cuando se visita la vista de Cursos */
+.ebi-courses-return-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 7px 12px;
+    margin-bottom: 12px;
+    border-radius: 10px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+}
+.ebi-courses-return-hint {
+    font-size: 0.8rem;
+    color: #1e40af;
+}
+body.dark-mode .ebi-courses-return-bar {
+    background: #13203d;
+    border-color: #1e3a8a;
+}
+body.dark-mode .ebi-courses-return-hint {
+    color: #bfdbfe;
+}
+
+/* 2. Ventana Principal = Mesa de Trabajo al 100% de ancho (Sidebar oculto por defecto) */
+@media (min-width: 821px) {
+    body.refined-layout.ebi-desk-mesa-mode .app-sidebar {
+        transform: translateX(-105%) !important;
+        box-shadow: none;
+        width: 270px !important;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    body.refined-layout.ebi-desk-mesa-mode.ebi-mesa-sidebar-open .app-sidebar {
+        transform: translateX(0) !important;
+        box-shadow: 12px 0 38px rgba(15, 23, 42, 0.24) !important;
+    }
+    body.refined-layout.ebi-desk-mesa-mode .container {
+        margin-left: 10px !important;
+        margin-right: 10px !important;
+        margin-top: calc(var(--topbar-h) + 8px) !important;
+        padding: 10px 12px 20px !important;
+    }
+    body.refined-layout.ebi-desk-mesa-mode .sidebar-hover-trigger {
+        display: none !important;
+    }
+}
+body.refined-layout.ebi-desk-mesa-mode #topbarBreadcrumb {
+    display: none !important;
+}
+
+/* Ocultar pestañas horizontales clásicas en Mesa (reemplazadas por el Dock Central) */
+#mesaInteractiva.ebi-hide-classic-tabs > .sub-tabs-container {
+    display: none !important;
+}
+
+/* 3. Escenario Multipanel (#ebiDeskStage) */
+.ebi-pane-parking {
+    display: none !important;
+}
+.ebi-desk-stage {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    width: 100%;
+    min-height: calc(100vh - 148px);
+    margin-top: 6px;
+}
+.ebi-desk-stage.layout-single #ebiPaneRight,
+.ebi-desk-stage.layout-single #ebiSplitterLeft,
+.ebi-desk-stage.layout-single #ebiSplitterRight {
+    display: none !important;
+}
+.ebi-desk-stage.layout-single #ebiCenterDock {
+    margin-left: 8px;
+}
+
+.ebi-desk-pane {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1 1 auto;
+    background: #ffffff;
+    border: 1px solid #d8e1ec;
+    border-radius: 12px;
+    overflow: hidden;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.ebi-desk-pane.is-focused {
+    border-color: #93c5fd;
+    box-shadow: 0 2px 12px rgba(30, 58, 138, 0.07);
+}
+body.dark-mode .ebi-desk-pane {
+    background: #0f172a;
+    border-color: #243247;
+}
+body.dark-mode .ebi-desk-pane.is-focused {
+    border-color: #3b82f6;
+    box-shadow: 0 2px 14px rgba(0, 0, 0, 0.4);
+}
+
+.ebi-pane-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 10px;
+    min-height: 32px;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    user-select: none;
+}
+.ebi-desk-pane.is-focused > .ebi-pane-head {
+    background: #eff6ff;
+    border-bottom-color: #bfdbfe;
+}
+body.dark-mode .ebi-pane-head {
+    background: #141c2f;
+    border-bottom-color: #243247;
+}
+body.dark-mode .ebi-desk-pane.is-focused > .ebi-pane-head {
+    background: #172544;
+    border-bottom-color: #1e40af;
+}
+.ebi-pane-head-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+.ebi-pane-focus-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #cbd5e1;
+    flex-shrink: 0;
+}
+.ebi-desk-pane.is-focused .ebi-pane-focus-dot {
+    background: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+}
+.ebi-pane-slot-badge {
+    font-size: 0.66rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: #e2e8f0;
+    color: #475569;
+}
+.ebi-desk-pane.is-focused .ebi-pane-slot-badge {
+    background: #dbeafe;
+    color: #1e40af;
+}
+body.dark-mode .ebi-pane-slot-badge {
+    background: #1e293b;
+    color: #94a3b8;
+}
+body.dark-mode .ebi-desk-pane.is-focused .ebi-pane-slot-badge {
+    background: #1e3a8a;
+    color: #bfdbfe;
+}
+.ebi-pane-mod-title {
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: #0f172a;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+body.dark-mode .ebi-pane-mod-title {
+    color: #f8fafc;
+}
+.ebi-pane-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+.ebi-pane-mini-btn {
+    padding: 2px 8px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.12s ease;
+}
+.ebi-pane-mini-btn:hover {
+    border-color: #2563eb;
+    color: #1e40af;
+    background: #eff6ff;
+}
+body.dark-mode .ebi-pane-mini-btn {
+    background: #1e293b;
+    color: #cbd5e1;
+    border-color: #334155;
+}
+body.dark-mode .ebi-pane-mini-btn:hover {
+    background: #1e3a8a;
+    color: #ffffff;
+    border-color: #3b82f6;
+}
+
+.ebi-pane-body {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 8px 10px 12px;
+    overflow-x: auto;
+}
+/* Garantizar que ambos paneles montados en split sean visibles simultáneamente */
+.ebi-pane-body > .mesa-tab-content.ebi-pane-visible {
+    display: block !important;
+    animation: none !important;
+}
+
+/* 4. Modo Dividido (2 Paneles en Paralelo): dar máximo aire al texto */
+.ebi-desk-stage.layout-split .ebi-desk-pane .st-workspace {
+    gap: 10px !important;
+}
+.ebi-desk-stage.layout-split .ebi-desk-pane .st-workspace.ebi-side-pinned > .st-side-col {
+    flex: 0 0 235px !important;
+    width: 235px !important;
+    min-width: 215px !important;
+}
+.ebi-desk-stage.layout-split .ebi-desk-pane .st-exec-header {
+    padding: 2px 0 5px !important;
+}
+.ebi-desk-stage.layout-split .ebi-desk-pane .st-sub-meta {
+    display: none !important;
+}
+
+/* 5. Dock Central Vertical de Cuadros (Firma visual estilo Biblearc) */
+.ebi-center-dock {
+    flex: 0 0 68px;
+    width: 68px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 4px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    align-self: flex-start;
+    position: sticky;
+    top: calc(var(--topbar-h) + 10px);
+    z-index: 40;
+}
+body.dark-mode .ebi-center-dock {
+    background: #0b1220;
+    border-color: #1e293b;
+}
+.ebi-dock-top-ctrls,
+.ebi-dock-btm-ctrls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: 100%;
+    padding-bottom: 4px;
+    border-bottom: 1px solid #e2e8f0;
+}
+.ebi-dock-btm-ctrls {
+    padding-bottom: 0;
+    padding-top: 4px;
+    border-bottom: none;
+    border-top: 1px solid #e2e8f0;
+}
+body.dark-mode .ebi-dock-top-ctrls,
+body.dark-mode .ebi-dock-btm-ctrls {
+    border-color: #1e293b;
+}
+.ebi-dock-mode-btn {
+    width: 27px;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #475569;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+.ebi-dock-mode-btn:hover {
+    border-color: #3b82f6;
+    color: #1e40af;
+}
+.ebi-dock-mode-btn.active {
+    background: #1e3a8a;
+    color: #ffffff;
+    border-color: #1e3a8a;
+}
+body.dark-mode .ebi-dock-mode-btn {
+    background: #1e293b;
+    color: #cbd5e1;
+    border-color: #334155;
+}
+body.dark-mode .ebi-dock-mode-btn.active {
+    background: #2563eb;
+    color: #ffffff;
+    border-color: #3b82f6;
+}
+
+.ebi-dock-list {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    width: 100%;
+}
+.ebi-dock-tile {
+    position: relative;
+    width: 54px;
+    height: 46px;
+    border-radius: 8px;
+    background: var(--tile-bg, #f1f5f9);
+    border: 1.5px solid transparent;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.ebi-dock-tile:hover {
+    border-color: var(--tile-bd, #3b82f6);
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.12);
+}
+.ebi-dock-tile.in-left,
+.ebi-dock-tile.in-right {
+    border-color: var(--tile-bd, #2563eb);
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+}
+.ebi-dock-tile.is-active-tile {
+    border-width: 2px;
+    border-color: #1e293b;
+}
+body.dark-mode .ebi-dock-tile {
+    background: var(--tile-bg-dk, #1e293b);
+}
+body.dark-mode .ebi-dock-tile:hover,
+body.dark-mode .ebi-dock-tile.in-left,
+body.dark-mode .ebi-dock-tile.in-right {
+    border-color: var(--tile-bd-dk, #60a5fa);
+}
+body.dark-mode .ebi-dock-tile.is-active-tile {
+    border-color: #f8fafc;
+}
+
+.ebi-dock-core {
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    cursor: pointer;
+    padding: 2px;
+    color: #1e293b;
+}
+body.dark-mode .ebi-dock-core {
+    color: #f1f5f9;
+}
+.ebi-dock-num {
+    font-size: 0.63rem;
+    font-weight: 800;
+    opacity: 0.72;
+    line-height: 1;
+}
+.ebi-dock-short {
+    font-size: 0.7rem;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+}
+
+/* Flechas circulares ← y → en los bordes de cada cuadro del Dock (estilo Biblearc) */
+.ebi-dock-arr {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 1px solid #0f172a;
+    background: #1e293b;
+    color: #ffffff;
+    font-size: 0.66rem;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.14s ease, transform 0.14s ease, background 0.14s ease;
+    z-index: 5;
+    padding: 0;
+    line-height: 1;
+}
+.ebi-dock-arr.left { left: -9px; }
+.ebi-dock-arr.right { right: -9px; }
+.ebi-dock-tile:hover .ebi-dock-arr,
+.ebi-dock-arr.on {
+    opacity: 1;
+    pointer-events: auto;
+}
+.ebi-dock-arr:hover {
+    background: #2563eb;
+    border-color: #2563eb;
+    transform: translateY(-50%) scale(1.1);
+}
+.ebi-dock-arr.on {
+    background: #0f172a;
+}
+body.dark-mode .ebi-dock-arr {
+    background: #3b82f6;
+    border-color: #93c5fd;
+}
+
+/* 6. Divisores Arrastrables (Resizers) */
+.ebi-desk-splitter {
+    flex: 0 0 7px;
+    width: 7px;
+    cursor: col-resize;
+    position: relative;
+    transition: background 0.15s ease;
+}
+.ebi-desk-splitter::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 3px;
+    height: 36px;
+    border-radius: 99px;
+    background: #cbd5e1;
+    transition: background 0.15s ease, height 0.15s ease;
+}
+.ebi-desk-splitter:hover::after,
+body.ebi-desk-resizing .ebi-desk-splitter::after {
+    background: #2563eb;
+    height: 64px;
+}
+body.dark-mode .ebi-desk-splitter::after {
+    background: #334155;
+}
+body.ebi-desk-resizing {
+    cursor: col-resize !important;
+    user-select: none !important;
+}
+
+/* Responsivo: en pantallas pequeñas (< 960px), apilar verticalmente si estaba en split */
+@media (max-width: 960px) {
+    .ebi-desk-stage.layout-split {
+        flex-direction: column;
+        gap: 8px;
+    }
+    .ebi-desk-stage.layout-split #ebiPaneLeft,
+    .ebi-desk-stage.layout-split #ebiPaneRight {
+        flex: 1 1 auto !important;
+    }
+    .ebi-desk-stage.layout-split #ebiSplitterLeft,
+    .ebi-desk-stage.layout-split #ebiSplitterRight {
+        display: none !important;
+    }
+    .ebi-center-dock {
+        width: 100%;
+        flex: 0 0 auto;
+        flex-direction: row;
+        position: static;
+        overflow-x: auto;
+        justify-content: flex-start;
+    }
+    .ebi-dock-list {
+        flex-direction: row;
+        width: auto;
+    }
+    .ebi-dock-top-ctrls,
+    .ebi-dock-btm-ctrls {
+        width: auto;
+        border: none;
+        padding: 0;
+    }
+}
+
+
+/* ============================================================================
+   EBI FASE B — ATELIER DE REFERENCIA (CARRIL DERECHO + BIBLIA + NOTAS + LÉXICO
+   + TARJETA FLOTANTE DE ESTUDIO RÁPIDO CON IDENTIDAD EDITORIAL PROPIA)
+   ============================================================================ */
+
+/* 1. Carril Vertical Derecho (#ebiRightRail) */
+.ebi-right-rail {
+    flex: 0 0 42px;
+    width: 42px;
+    margin-left: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 4px;
+    background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+    border: 1px solid #d8e1ec;
+    border-radius: 12px;
+    align-self: flex-start;
+    position: sticky;
+    top: calc(var(--topbar-h) + 10px);
+    z-index: 42;
+}
+body.dark-mode .ebi-right-rail {
+    background: linear-gradient(180deg, #0d1526 0%, #0b1220 100%);
+    border-color: #1e293b;
+}
+.ebi-rail-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+}
+.ebi-rail-tab {
+    width: 34px;
+    padding: 8px 3px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    background: #ffffff;
+    color: #334155;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    transition: all 0.15s ease;
+}
+.ebi-rail-ico {
+    font-size: 0.9rem;
+    line-height: 1;
+}
+.ebi-rail-lbl {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: 0.69rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+}
+.ebi-rail-tab:hover {
+    transform: translateX(-1px);
+    border-color: #cbd5e1;
+}
+.ebi-rail-tab.rail-biblia.active {
+    background: #1e3a8a;
+    color: #ffffff;
+    border-color: #1e3a8a;
+}
+.ebi-rail-tab.rail-notas.active {
+    background: #b45309;
+    color: #ffffff;
+    border-color: #b45309;
+}
+.ebi-rail-tab.rail-lexico.active {
+    background: #0f766e;
+    color: #ffffff;
+    border-color: #0f766e;
+}
+body.dark-mode .ebi-rail-tab {
+    background: #162033;
+    color: #cbd5e1;
+    border-color: #243247;
+}
+body.dark-mode .ebi-rail-tab.rail-biblia.active { background: #2563eb; border-color: #3b82f6; color: #fff; }
+body.dark-mode .ebi-rail-tab.rail-notas.active  { background: #d97706; border-color: #f59e0b; color: #fff; }
+body.dark-mode .ebi-rail-tab.rail-lexico.active { background: #0d9488; border-color: #14b8a6; color: #fff; }
+
+.ebi-rail-sep {
+    width: 22px;
+    height: 1px;
+    background: #cbd5e1;
+}
+body.dark-mode .ebi-rail-sep { background: #334155; }
+
+.ebi-rail-bookmarks {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+}
+.ebi-rail-bmk {
+    width: 32px;
+    padding: 7px 2px;
+    border-radius: 7px;
+    border: 1px solid #d6cbb3;
+    background: #fbf7ec;
+    color: #5c4b28;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.14s ease;
+}
+.ebi-rail-bmk span {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: 0.65rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+}
+.ebi-rail-bmk:hover,
+.ebi-rail-bmk.active {
+    background: #1e3a8a;
+    color: #ffffff;
+    border-color: #1e3a8a;
+}
+body.dark-mode .ebi-rail-bmk {
+    background: #1f1b13;
+    border-color: #45371a;
+    color: #fde68a;
+}
+body.dark-mode .ebi-rail-bmk.active {
+    background: #2563eb;
+    color: #ffffff;
+    border-color: #3b82f6;
+}
+.ebi-rail-add {
+    width: 28px;
+    height: 24px;
+    border-radius: 7px;
+    border: 1px dashed #94a3b8;
+    background: transparent;
+    color: #64748b;
+    font-size: 0.85rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+.ebi-rail-add:hover {
+    border-color: #1e3a8a;
+    color: #1e3a8a;
+    background: #eff6ff;
+}
+
+/* 2. Panel de Referencia Redimensionable (#ebiRefPanel) */
+.ebi-ref-panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 270px;
+    max-width: 680px;
+    max-height: calc(100vh - 118px);
+    position: sticky;
+    top: calc(var(--topbar-h) + 10px);
+    background: #ffffff;
+    border: 1px solid #d8e1ec;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.07);
+}
+body.dark-mode .ebi-ref-panel {
+    background: #0f172a;
+    border-color: #243247;
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
+}
+.ebi-ref-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 8px;
+    background: #f8fafc;
+    border-bottom: 2px solid var(--ref-accent, #1e40af);
+}
+body.dark-mode .ebi-ref-head {
+    background: #131d33;
+}
+.ebi-ref-head-tabs {
+    display: inline-flex;
+    gap: 3px;
+}
+.ebi-ref-htab {
+    padding: 4px 9px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #475569;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+.ebi-ref-htab:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+.ebi-ref-htab.active {
+    background: var(--ref-accent, #1e40af);
+    color: #ffffff;
+}
+body.dark-mode .ebi-ref-htab { color: #94a3b8; }
+body.dark-mode .ebi-ref-htab:hover { background: #1e293b; color: #f8fafc; }
+body.dark-mode .ebi-ref-htab.active { color: #ffffff; }
+
+.ebi-ref-close-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #475569;
+    font-size: 0.8rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+.ebi-ref-close-btn:hover { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
+body.dark-mode .ebi-ref-close-btn { background: #1e293b; color: #cbd5e1; border-color: #334155; }
+
+.ebi-ref-body {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+.ebi-ref-empty {
+    padding: 18px 14px;
+    font-size: 0.82rem;
+    color: #64748b;
+    line-height: 1.5;
+    text-align: center;
+}
+body.dark-mode .ebi-ref-empty { color: #94a3b8; }
+
+/* 3. Lector Bíblico Editorial (Identidad Atelier EBI: papel marfil suave) */
+.ebi-br-tabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 8px 0;
+    background: #f1f5f9;
+    border-bottom: 1px solid #e2e8f0;
+    overflow-x: auto;
+}
+body.dark-mode .ebi-br-tabs {
+    background: #0b1220;
+    border-bottom-color: #1e293b;
+}
+.ebi-br-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 8px 8px 0 0;
+    border: 1px solid transparent;
+    border-bottom: none;
+    background: transparent;
+    color: #475569;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.ebi-br-tab.active {
+    background: #fdfcf9;
+    color: #1e3a8a;
+    border-color: #cbd5e1;
+}
+.ebi-br-tabs.notes-tabs .ebi-br-tab.active {
+    background: #fffdf7;
+    color: #b45309;
+    border-color: #ecd9a4;
+}
+.ebi-br-tab.live.active {
+    color: #0f766e;
+}
+body.dark-mode .ebi-br-tab { color: #94a3b8; }
+body.dark-mode .ebi-br-tab.active {
+    background: #111827;
+    color: #93c5fd;
+    border-color: #334155;
+}
+.ebi-br-tab-x {
+    border: none;
+    background: transparent;
+    color: inherit;
+    opacity: 0.65;
+    font-size: 0.82rem;
+    cursor: pointer;
+    padding: 0 2px;
+}
+.ebi-br-tab-x:hover { opacity: 1; color: #dc2626; }
+.ebi-br-tab-add {
+    width: 24px;
+    height: 24px;
+    margin-bottom: 3px;
+    border-radius: 6px;
+    border: 1px dashed #94a3b8;
+    background: transparent;
+    color: #64748b;
+    font-weight: 800;
+    cursor: pointer;
+}
+.ebi-br-tab-add:hover { border-color: #1e3a8a; color: #1e3a8a; }
+
+.ebi-br-controls {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 8px 5px;
+    background: #fdfcf9;
+    border-bottom: 1px solid #ebe6d8;
+    flex-wrap: wrap;
+}
+body.dark-mode .ebi-br-controls {
+    background: #111827;
+    border-bottom-color: #1e293b;
+}
+.ebi-br-sel {
+    padding: 4px 6px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 0.77rem;
+    font-weight: 700;
+}
+.ebi-br-sel.ver { max-width: 86px; }
+.ebi-br-sel.book { flex: 1; min-width: 112px; }
+body.dark-mode .ebi-br-sel {
+    background: #1e293b;
+    color: #f1f5f9;
+    border-color: #334155;
+}
+.ebi-br-chap-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+.ebi-br-chap-inp {
+    width: 44px;
+    padding: 3px 4px;
+    text-align: center;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    font-size: 0.77rem;
+    font-weight: 700;
+    background: #ffffff;
+    color: #0f172a;
+}
+body.dark-mode .ebi-br-chap-inp {
+    background: #1e293b;
+    color: #f1f5f9;
+    border-color: #334155;
+}
+.ebi-br-mini {
+    padding: 3px 7px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    font-size: 0.73rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.ebi-br-mini:hover { border-color: #1e40af; color: #1e40af; background: #eff6ff; }
+body.dark-mode .ebi-br-mini { background: #1e293b; color: #cbd5e1; border-color: #334155; }
+
+.ebi-br-subbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 5px 8px;
+    background: #f8f5ec;
+    border-bottom: 1px solid #ebe6d8;
+}
+body.dark-mode .ebi-br-subbar {
+    background: #0d1424;
+    border-bottom-color: #1e293b;
+}
+.ebi-br-chip {
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #1e3a8a;
+    font-size: 0.71rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.ebi-br-chip:hover { background: #eff6ff; border-color: #3b82f6; }
+body.dark-mode .ebi-br-chip { background: #1e293b; color: #93c5fd; border-color: #334155; }
+.ebi-br-font-btns { display: inline-flex; gap: 3px; }
+
+.ebi-br-scroll {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 10px 12px 18px;
+    background: #fdfcf9;
+}
+body.dark-mode .ebi-br-scroll {
+    background: #0f172a;
+}
+.ebi-br-paper {
+    font-family: var(--ui-font-serif, 'Lora', Georgia, serif);
+    line-height: 1.78;
+    color: #1e293b;
+}
+body.dark-mode .ebi-br-paper { color: #e2e8f0; }
+.ebi-br-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #e6dec8;
+}
+body.dark-mode .ebi-br-heading { border-bottom-color: #243247; }
+.ebi-br-book-h {
+    font-size: 1.18em;
+    font-weight: 800;
+    color: #1e3a8a;
+    letter-spacing: 0.01em;
+}
+body.dark-mode .ebi-br-book-h { color: #93c5fd; }
+.ebi-br-ver-tag {
+    font-family: system-ui, sans-serif;
+    font-size: 0.68rem;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 99px;
+    background: #e0e7ff;
+    color: #1e3a8a;
+}
+body.dark-mode .ebi-br-ver-tag { background: #1e3a8a; color: #dbeafe; }
+
+.ebi-br-hint {
+    font-family: system-ui, sans-serif;
+    font-size: 0.72rem;
+    color: #64748b;
+    background: #f5f1e6;
+    border-radius: 7px;
+    padding: 5px 8px;
+    margin-bottom: 10px;
+}
+body.dark-mode .ebi-br-hint { background: #162033; color: #94a3b8; }
+
+.ebi-br-verse.is-hl {
+    background: rgba(251, 191, 36, 0.24);
+    border-radius: 5px;
+    padding: 1px 3px;
+}
+.ebi-br-vnum {
+    font-family: system-ui, sans-serif;
+    font-size: 0.68em;
+    font-weight: 800;
+    vertical-align: super;
+    margin-right: 3px;
+    padding: 1px 4px;
+    border: none;
+    border-radius: 4px;
+    background: #e0e7ff;
+    color: #1e40af;
+    cursor: pointer;
+}
+.ebi-br-vnum:hover { background: #1e40af; color: #ffffff; }
+body.dark-mode .ebi-br-vnum { background: #1e3a8a; color: #bfdbfe; }
+
+.ebi-br-word {
+    cursor: pointer;
+    border-radius: 3px;
+    padding: 0 1px;
+    transition: background 0.12s ease, color 0.12s ease;
+}
+.ebi-br-word:hover {
+    background: rgba(30, 64, 175, 0.13);
+    color: #1e3a8a;
+}
+body.dark-mode .ebi-br-word:hover {
+    background: rgba(96, 165, 250, 0.22);
+    color: #ffffff;
+}
+
+/* 4. Tarjeta Flotante de Estudio Rápido EBI (Identidad Propia: Marfil + Azul Marino) */
+.ebi-qstudy-pop {
+    position: fixed;
+    z-index: 2600;
+    max-height: 76vh;
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+    border: 1px solid #bfdbfe;
+    border-radius: 14px;
+    box-shadow: 0 20px 48px rgba(15, 23, 42, 0.24), 0 0 0 1px rgba(30, 58, 138, 0.08);
+    overflow: hidden;
+    animation: fadeIn 0.14s ease;
+}
+body.dark-mode .ebi-qstudy-pop {
+    background: #0f172a;
+    border-color: #3b82f6;
+    box-shadow: 0 22px 52px rgba(0, 0, 0, 0.72);
+}
+.ebi-qs-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 12px;
+    background: linear-gradient(135deg, #1e3a8a 0%, #0f766e 100%);
+    color: #ffffff;
+}
+.ebi-qs-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+}
+.ebi-qs-ref {
+    font-size: 0.86rem;
+    font-weight: 800;
+}
+.ebi-qs-wbadge {
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 1px 8px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.2);
+}
+.ebi-qs-close {
+    width: 24px;
+    height: 24px;
+    border: none;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+    font-weight: 800;
+    cursor: pointer;
+}
+.ebi-qs-close:hover { background: rgba(255, 255, 255, 0.3); }
+
+.ebi-qs-tabs {
+    display: flex;
+    gap: 3px;
+    padding: 6px 8px;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    flex-wrap: wrap;
+}
+body.dark-mode .ebi-qs-tabs { background: #131d33; border-bottom-color: #243247; }
+.ebi-qs-tab {
+    padding: 4px 9px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #475569;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.ebi-qs-tab:hover { background: #e2e8f0; color: #0f172a; }
+.ebi-qs-tab.active { background: #1e3a8a; color: #ffffff; }
+body.dark-mode .ebi-qs-tab { color: #94a3b8; }
+body.dark-mode .ebi-qs-tab.active { background: #2563eb; color: #ffffff; }
+
+.ebi-qs-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 10px 12px;
+    max-height: 52vh;
+}
+.ebi-qs-loading {
+    padding: 18px;
+    text-align: center;
+    font-size: 0.82rem;
+    color: #475569;
+}
+.ebi-qs-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 8px;
+}
+.ebi-qs-vlist {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.ebi-qs-vrow {
+    padding: 7px 9px;
+    border-radius: 8px;
+    background: #f8fafc;
+    border-left: 3px solid #2563eb;
+    font-size: 0.82rem;
+    line-height: 1.5;
+}
+body.dark-mode .ebi-qs-vrow { background: #162033; color: #e2e8f0; }
+.ebi-qs-vtag {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 800;
+    color: #1e40af;
+    margin-right: 6px;
+}
+body.dark-mode .ebi-qs-vtag { color: #93c5fd; }
+
+.ebi-qs-ed-bar {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+.ebi-qs-ed-lbl {
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #64748b;
+}
+.ebi-qs-inter-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.ebi-qs-word-card {
+    flex: 0 1 auto;
+    min-width: 92px;
+    padding: 6px 8px;
+    border-radius: 9px;
+    background: #fdfcf9;
+    border: 1px solid #e2e8f0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+.ebi-qs-word-card.is-hit {
+    background: #eff6ff;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.16);
+}
+body.dark-mode .ebi-qs-word-card { background: #162033; border-color: #263449; }
+body.dark-mode .ebi-qs-word-card.is-hit { background: #172554; border-color: #60a5fa; }
+.ebi-qs-orig {
+    font-family: var(--ui-font-serif, 'Lora', serif);
+    font-size: 0.94rem;
+    font-weight: 800;
+    color: #0f766e;
+}
+body.dark-mode .ebi-qs-orig { color: #5eead4; }
+.ebi-qs-gloss {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #0f172a;
+}
+body.dark-mode .ebi-qs-gloss { color: #f1f5f9; }
+.ebi-qs-codes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    margin-top: 2px;
+}
+
+.ebi-qs-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px;
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+}
+body.dark-mode .ebi-qs-foot { background: #131d33; border-top-color: #243247; }
+.ebi-qs-foot-btn {
+    padding: 4px 10px;
+    border-radius: 7px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.ebi-qs-foot-btn.primary {
+    background: #b45309;
+    border-color: #b45309;
+    color: #ffffff;
+}
+.ebi-qs-foot-btn.primary:hover { background: #92400e; }
+body.dark-mode .ebi-qs-foot-btn { background: #1e293b; color: #e2e8f0; border-color: #334155; }
+body.dark-mode .ebi-qs-foot-btn.primary { background: #d97706; border-color: #d97706; color: #ffffff; }
+
+/* 5. Pestaña Notas & Cuaderno en Vivo */
+.ebi-notes-box {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    padding: 8px 10px 10px;
+    background: #fffdf7;
+    min-height: 0;
+}
+body.dark-mode .ebi-notes-box { background: #14120c; }
+.ebi-notes-meta-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+}
+.ebi-notes-live-lbl {
+    font-size: 0.78rem;
+    color: #0f766e;
+}
+body.dark-mode .ebi-notes-live-lbl { color: #5eead4; }
+.ebi-notes-ref {
+    font-size: 0.71rem;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 99px;
+    background: #fef3c7;
+    color: #92400e;
+}
+body.dark-mode .ebi-notes-ref { background: #362910; color: #fde68a; }
+.ebi-notes-subpills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 6px;
+}
+.ebi-notes-title-row {
+    margin-bottom: 6px;
+}
+.ebi-notes-title-inp {
+    width: 100%;
+    padding: 5px 8px;
+    border-radius: 7px;
+    border: 1px solid #e5d5a7;
+    background: #ffffff;
+    font-size: 0.84rem;
+    font-weight: 800;
+    color: #1e293b;
+}
+body.dark-mode .ebi-notes-title-inp {
+    background: #1e1a12;
+    border-color: #45371a;
+    color: #f8fafc;
+}
+.ebi-notes-fmt-bar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+}
+.ebi-notes-wc {
+    margin-left: auto;
+    font-size: 0.71rem;
+    font-weight: 700;
+    color: #94a3b8;
+}
+.ebi-notes-textarea {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 260px;
+    resize: none;
+    padding: 10px 11px;
+    border-radius: 9px;
+    border: 1px solid #e6dab7;
+    background: #ffffff;
+    color: #1e293b;
+    font-size: 0.85rem;
+    line-height: 1.62;
+    font-family: system-ui, -apple-system, sans-serif;
+}
+.ebi-notes-textarea:focus {
+    outline: none;
+    border-color: #d97706;
+    box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.16);
+}
+body.dark-mode .ebi-notes-textarea {
+    background: #0f172a;
+    border-color: #45371a;
+    color: #f1f5f9;
+}
+
+/* 6. Pestaña Estudio Léxico Rápido */
+.ebi-lex-top {
+    padding: 8px 10px;
+    background: #f0fdfa;
+    border-bottom: 1px solid #ccfbf1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+body.dark-mode .ebi-lex-top { background: #0c1f20; border-bottom-color: #164e63; }
+.ebi-lex-search-row,
+.ebi-lex-cfg-row {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+}
+.ebi-lex-cfg-row .ebi-br-sel { flex: 1; min-width: 0; }
+.ebi-lex-occs-title {
+    margin: 10px 0 6px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: #0f766e;
+}
+body.dark-mode .ebi-lex-occs-title { color: #5eead4; }
+.ebi-lex-occs {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+.ebi-lex-occ-btn {
+    width: 100%;
+    text-align: left;
+    padding: 7px 9px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: #1e293b;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    transition: border-color 0.14s ease;
+}
+.ebi-lex-occ-btn:hover { border-color: #0f766e; background: #f0fdfa; }
+.ebi-lex-occ-btn strong { font-size: 0.76rem; color: #1e40af; }
+.ebi-lex-occ-btn span { font-size: 0.76rem; opacity: 0.86; line-height: 1.4; }
+body.dark-mode .ebi-lex-occ-btn { background: #162033; border-color: #243247; color: #e2e8f0; }
+body.dark-mode .ebi-lex-occ-btn strong { color: #93c5fd; }
+
+@media (max-width: 960px) {
+    .ebi-ref-panel {
+        position: fixed;
+        right: 46px;
+        top: calc(var(--topbar-h) + 6px);
+        bottom: 8px;
+        max-height: none;
+        width: min(92vw, 390px) !important;
+        z-index: 1500;
+    }
+    .ebi-ref-splitter { display: none !important; }
+}
+
+
+/* ============================================================================
+   EBI FASE 3 (FASE C) + CORRECCIONES FASE 2 (BIBLIA TAB & NOTAS FULL-HEIGHT)
+   ============================================================================ */
+
+/* --- FIX 1: Biblia (Col 1) sin recorte vertical + Panel de Referencia altura completa --- */
+.ebi-ref-panel {
+    height: calc(100vh - 110px) !important;
+    max-height: calc(100vh - 110px) !important;
+}
+.ebi-ref-head,
+.ebi-br-tabs,
+.ebi-br-controls,
+.ebi-br-subbar,
+.ebi-lex-top,
+.ebi-notes-meta-bar,
+.ebi-notes-subpills,
+.ebi-notes-title-row,
+.ebi-notes-fmt-bar {
+    flex-shrink: 0 !important;
+}
+.ebi-br-tabs {
+    min-height: 36px !important;
+    padding: 6px 8px 0 !important;
+    align-items: flex-end !important;
+    overflow-y: hidden !important;
+    box-sizing: border-box !important;
+}
+.ebi-br-tab {
+    min-height: 29px !important;
+    padding: 5px 10px !important;
+    line-height: 1.25 !important;
+    flex-shrink: 0 !important;
+    box-sizing: border-box !important;
+}
+.ebi-br-tab-add {
+    flex-shrink: 0 !important;
+    margin-bottom: 4px !important;
+}
+.ebi-br-chap-nav {
+    flex-shrink: 0 !important;
+}
+.ebi-br-sel.book {
+    min-width: 96px !important;
+}
+
+/* --- FIX 2: Notas a altura completa (integrado con EBIRichNotes sin recorte) --- */
+.ebi-notes-box {
+    flex: 1 1 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    overflow: hidden !important;
+}
+.ebi-notes-box .ebi-rn-wrap {
+    flex: 1 1 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    overflow: hidden !important;
+    border-color: #e6dab7 !important;
+}
+body.dark-mode .ebi-notes-box .ebi-rn-wrap {
+    border-color: #45371a !important;
+}
+.ebi-notes-box .ebi-rn-bar {
+    flex-shrink: 0 !important;
+    padding: 5px 7px !important;
+}
+.ebi-notes-box .ebi-rn-wrap > textarea,
+.ebi-notes-box #ebiRefNotesTextarea {
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 360px !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+    resize: none !important;
+    font-size: var(--ebi-ref-notes-fs, 15px) !important;
+    line-height: 1.66 !important;
+    padding: 12px 14px !important;
+    box-sizing: border-box !important;
+}
+.ebi-notes-box .ebi-rn-preview {
+    flex: 1 1 auto !important;
+    min-height: 360px !important;
+    overflow-y: auto !important;
+    font-size: var(--ebi-ref-notes-fs, 15px) !important;
+    line-height: 1.66 !important;
+}
+
+/* --- FASE 3A: Botón de Título + Switch Edición/Lectura en Cabecera de Panel --- */
+.ebi-pane-title-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 7px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    cursor: pointer;
+    min-width: 0;
+    transition: all 0.14s ease;
+}
+.ebi-pane-title-btn:hover,
+.ebi-pane-title-btn.is-open {
+    background: rgba(30, 64, 175, 0.09);
+    border-color: rgba(59, 130, 246, 0.35);
+}
+body.dark-mode .ebi-pane-title-btn:hover,
+body.dark-mode .ebi-pane-title-btn.is-open {
+    background: rgba(59, 130, 246, 0.22);
+    border-color: rgba(96, 165, 250, 0.45);
+}
+.ebi-pane-caret {
+    font-size: 0.72rem;
+    opacity: 0.72;
+    transition: transform 0.15s ease;
+    color: #1e40af;
+}
+.ebi-pane-title-btn.is-open .ebi-pane-caret {
+    transform: rotate(180deg);
+}
+body.dark-mode .ebi-pane-caret { color: #93c5fd; }
+
+.ebi-pane-edit-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 8px 2px 4px;
+    border-radius: 999px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #475569;
+    font-size: 0.71rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.ebi-pane-edit-switch:hover {
+    border-color: #3b82f6;
+}
+.ebi-sw-track {
+    width: 24px;
+    height: 13px;
+    border-radius: 99px;
+    background: #cbd5e1;
+    position: relative;
+    transition: background 0.16s ease;
+    display: inline-block;
+}
+.ebi-sw-knob {
+    position: absolute;
+    top: 1.5px;
+    left: 2px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    transition: transform 0.16s ease;
+}
+.ebi-pane-edit-switch.is-editing {
+    border-color: #93c5fd;
+    background: #eff6ff;
+    color: #1e40af;
+}
+.ebi-pane-edit-switch.is-editing .ebi-sw-track {
+    background: #1e40af;
+}
+.ebi-pane-edit-switch.is-editing .ebi-sw-knob {
+    transform: translateX(10px);
+}
+body.dark-mode .ebi-pane-edit-switch {
+    background: #1e293b;
+    border-color: #334155;
+    color: #94a3b8;
+}
+body.dark-mode .ebi-pane-edit-switch.is-editing {
+    background: #172554;
+    border-color: #3b82f6;
+    color: #bfdbfe;
+}
+body.dark-mode .ebi-pane-edit-switch.is-editing .ebi-sw-track {
+    background: #3b82f6;
+}
+
+/* Modos visuales independientes por panel */
+.ebi-desk-pane.ebi-pane-reading-mode .st-ribbon,
+.ebi-desk-pane.ebi-pane-reading-mode .st-canvas-toolbar,
+.ebi-desk-pane.ebi-pane-reading-mode .st-exec-header .st-seg,
+.ebi-desk-pane.ebi-pane-reading-mode .st-action-banner {
+    display: none !important;
+}
+.ebi-desk-pane.ebi-pane-hide-vnums .mk-v-num,
+.ebi-desk-pane.ebi-pane-hide-vnums .st-v-tag {
+    display: none !important;
+}
+.ebi-desk-pane.ebi-pane-hide-arrows .mp-arrows-svg {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+.ebi-desk-pane.ebi-pane-hide-marks .mk-word.marked {
+    background: transparent !important;
+    color: inherit !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+.ebi-desk-pane.ebi-pane-hide-marks .mk-tag-mini,
+.ebi-desk-pane.ebi-pane-hide-marks .mk-multi-dots {
+    display: none !important;
+}
+.ebi-desk-pane.ebi-pane-hide-btm .ebi-btm-card {
+    display: none !important;
+}
+.ebi-desk-pane.ebi-pane-custom-font .mk-verse-text,
+.ebi-desk-pane.ebi-pane-custom-font .st-phrase-text,
+.ebi-desk-pane.ebi-pane-custom-font .arc-prop-text {
+    font-size: var(--ebi-pane-font) !important;
+}
+
+/* --- FASE 3B: Popover de Ajustes del Panel (Atelier EBI) --- */
+.ebi-pane-pop {
+    position: fixed;
+    z-index: 2700;
+    background: #ffffff;
+    border: 1px solid #bfdbfe;
+    border-radius: 13px;
+    box-shadow: 0 18px 44px rgba(15, 23, 42, 0.22);
+    overflow: hidden;
+    animation: fadeIn 0.13s ease;
+}
+body.dark-mode .ebi-pane-pop {
+    background: #0f172a;
+    border-color: #3b82f6;
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.7);
+    color: #e2e8f0;
+}
+.ebi-pp-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    background: linear-gradient(135deg, #1e3a8a 0%, #312e81 100%);
+    color: #ffffff;
+}
+.ebi-pp-kicker {
+    font-size: 0.67rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    opacity: 0.82;
+    font-weight: 700;
+}
+.ebi-pp-title {
+    font-size: 0.86rem;
+    font-weight: 800;
+}
+.ebi-pp-close {
+    width: 24px;
+    height: 24px;
+    border: none;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+    font-weight: 800;
+    cursor: pointer;
+}
+.ebi-pp-close:hover { background: rgba(255, 255, 255, 0.28); }
+.ebi-pp-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 0.95fr;
+    gap: 0;
+}
+.ebi-pp-col {
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+.ebi-pp-actions-col {
+    background: #f8fafc;
+    border-left: 1px solid #e2e8f0;
+}
+body.dark-mode .ebi-pp-actions-col {
+    background: #131d33;
+    border-left-color: #243247;
+}
+.ebi-pp-sec-lbl {
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #64748b;
+    margin-bottom: 2px;
+}
+body.dark-mode .ebi-pp-sec-lbl { color: #94a3b8; }
+.ebi-pp-slider-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-bottom: 6px;
+    border-bottom: 1px dashed #e2e8f0;
+}
+body.dark-mode .ebi-pp-slider-row { border-bottom-color: #243247; }
+.ebi-pp-slider-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.77rem;
+}
+.ebi-pp-range {
+    flex: 1;
+    accent-color: #1e40af;
+    cursor: pointer;
+}
+.ebi-pp-chk {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    color: inherit;
+}
+.ebi-pp-chk input {
+    accent-color: #1e40af;
+    cursor: pointer;
+}
+.ebi-pp-act-btn {
+    width: 100%;
+    text-align: left;
+    padding: 6px 9px;
+    border-radius: 7px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: #1e293b;
+    font-size: 0.77rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.12s ease;
+}
+.ebi-pp-act-btn:hover {
+    border-color: #3b82f6;
+    background: #eff6ff;
+    color: #1e3a8a;
+}
+.ebi-pp-act-btn.subtle {
+    background: transparent;
+    border-style: dashed;
+    color: #64748b;
+}
+body.dark-mode .ebi-pp-act-btn {
+    background: #1e293b;
+    border-color: #334155;
+    color: #e2e8f0;
+}
+body.dark-mode .ebi-pp-act-btn:hover {
+    background: #1e3a8a;
+    border-color: #60a5fa;
+    color: #ffffff;
+}
+.ebi-pp-sep {
+    height: 1px;
+    background: #e2e8f0;
+    margin: 2px 0;
+}
+body.dark-mode .ebi-pp-sep { background: #243247; }
+
+/* --- FASE 3C: Menú Contextual Flotante Unificado (Estilo Atelier EBI Oscuro Nítido) --- */
+#mesaInteractiva .st-ctx-menu {
+    background: rgba(15, 23, 42, 0.96) !important;
+    color: #f1f5f9 !important;
+    border: 1px solid rgba(148, 163, 184, 0.28) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 18px 42px rgba(2, 6, 23, 0.48), 0 0 0 1px rgba(59, 130, 246, 0.18) !important;
+    backdrop-filter: blur(8px);
+    padding: 7px !important;
+    min-width: 238px !important;
+}
+#mesaInteractiva .st-ctx-head {
+    color: #93c5fd !important;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.22) !important;
+    padding: 4px 8px 6px !important;
+    margin-bottom: 5px !important;
+    font-size: 0.8rem !important;
+    font-weight: 800 !important;
+}
+#mesaInteractiva .st-ctx-colors {
+    padding: 4px 6px 6px !important;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    margin-bottom: 4px;
+}
+#mesaInteractiva .st-ctx-dot {
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.25);
+    transition: transform 0.12s ease;
+}
+#mesaInteractiva .st-ctx-dot:hover {
+    transform: scale(1.18);
+    box-shadow: 0 0 0 2px #ffffff;
+}
+#mesaInteractiva .st-ctx-item {
+    color: #e2e8f0 !important;
+    border-radius: 7px !important;
+    padding: 7px 9px !important;
+    font-size: 0.79rem !important;
+    font-weight: 600 !important;
+    transition: background 0.12s ease, color 0.12s ease;
+}
+#mesaInteractiva .st-ctx-item:hover {
+    background: rgba(59, 130, 246, 0.24) !important;
+    color: #ffffff !important;
+}
+#mesaInteractiva .st-ctx-sep {
+    background: rgba(148, 163, 184, 0.2) !important;
+    margin: 4px 2px !important;
+}
+
+/* --- FASE 3D: Franja Ejecutiva de Progreso y Anclas en Compendio --- */
+.ebi-comp-exec-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 8px 12px;
+    margin-bottom: 10px;
+    border-radius: 10px;
+    background: linear-gradient(90deg, #f8fafc 0%, #eff6ff 100%);
+    border: 1px solid #cbdcf5;
+}
+body.dark-mode .ebi-comp-exec-strip {
+    background: linear-gradient(90deg, #0f172a 0%, #13203d 100%);
+    border-color: #243754;
+}
+.ebi-comp-status-row,
+.ebi-comp-anchors {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.ebi-comp-prog-lbl,
+.ebi-comp-anc-lbl {
+    font-size: 0.73rem;
+    font-weight: 800;
+    color: #475569;
+}
+body.dark-mode .ebi-comp-prog-lbl,
+body.dark-mode .ebi-comp-anc-lbl { color: #94a3b8; }
+.ebi-comp-chips {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+.ebi-comp-chip {
+    padding: 3px 8px;
+    border-radius: 99px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #64748b;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+.ebi-comp-chip.done {
+    background: #ecfdf5;
+    border-color: #6ee7b7;
+    color: #065f46;
+}
+.ebi-comp-chip:hover {
+    border-color: #2563eb;
+    color: #1e40af;
+}
+body.dark-mode .ebi-comp-chip { background: #1e293b; border-color: #334155; color: #94a3b8; }
+body.dark-mode .ebi-comp-chip.done { background: #064e3b; border-color: #10b981; color: #a7f3d0; }
+
+.ebi-comp-anc-btn {
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1px solid #bfdbfe;
+    background: #ffffff;
+    color: #1e40af;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.ebi-comp-anc-btn:hover { background: #1e40af; color: #ffffff; }
+body.dark-mode .ebi-comp-anc-btn { background: #172554; border-color: #2563eb; color: #bfdbfe; }
+
+/* --- FASE 3E: Tarjeta de Flechas vacía más discreta y compacta --- */
+#mesaInteractiva .ebi-btm-card[data-ebi-zone="arrows"].is-empty-arrows:not(.is-collapsed) {
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
+    opacity: 0.92;
+}
+#mesaInteractiva .ebi-btm-card[data-ebi-zone="arrows"].is-empty-arrows .mk-registry-head {
+    margin-bottom: 2px !important;
+}
+
+
+/* ============================================================================
+   EBI v15 — PANEL UNIFICADO DE 5 PESTAÑAS + DOCK ADAPTATIVO (CERO DUPLICADOS)
+   ============================================================================ */
+
+/* 1. DOCK ADAPTATIVO POR FLEXBOX ORDER
+   - 1 Panel (layout-single): [Panel Izq] | [Panel Unificado + Carril] | [Dock Módulos]
+   - 2 Paneles (layout-split): [Panel Izq] | [Dock Módulos ←→] | [Panel Der] | [Panel Unificado + Carril] */
+#ebiDeskStage.layout-single > #ebiPaneLeft    { order: 1; }
+#ebiDeskStage.layout-single > #ebiRefSplitter { order: 2; }
+#ebiDeskStage.layout-single > #ebiRefPanel    { order: 3; }
+#ebiDeskStage.layout-single > #ebiRightRail   { order: 4; margin-left: 6px; }
+#ebiDeskStage.layout-single > #ebiCenterDock  { order: 5; margin-left: 6px; }
+
+#ebiDeskStage.layout-split > #ebiPaneLeft     { order: 1; }
+#ebiDeskStage.layout-split > #ebiSplitterLeft { order: 2; }
+#ebiDeskStage.layout-split > #ebiCenterDock   { order: 3; margin-left: 0; }
+#ebiDeskStage.layout-split > #ebiSplitterRight{ order: 4; }
+#ebiDeskStage.layout-split > #ebiPaneRight    { order: 5; }
+#ebiDeskStage.layout-split > #ebiRefSplitter  { order: 6; }
+#ebiDeskStage.layout-split > #ebiRefPanel     { order: 7; }
+#ebiDeskStage.layout-split > #ebiRightRail    { order: 8; margin-left: 6px; }
+
+/* 2. ELIMINAR DUPLICACIÓN: Ocultar panel lateral interno dentro de los 5 talleres
+      para que el lienzo de cada módulo aproveche el 100% de su ancho */
+body.ebi-unified-side-active #ebiDeskStage .st-workspace > .st-side-col,
+body.ebi-unified-side-active #ebiDeskStage .st-workspace > .ebi-side-rail {
+    display: none !important;
+}
+body.ebi-unified-side-active #ebiDeskStage .st-workspace > .st-main-col {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+}
+body.ebi-unified-side-active #ebiDeskStage .ebi-top-side-btn {
+    display: none !important;
+}
+
+/* 3. ESTILO LIMPIO DEL CONTENIDO PORTALEADO DENTRO DE #ebiRefPortalHost */
+.ebi-portal-subbar {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 10px;
+    background: #f4f7fb;
+    border-bottom: 1px solid #dbe4f0;
+    flex-wrap: wrap;
+}
+body.dark-mode .ebi-portal-subbar {
+    background: #111a2c;
+    border-bottom-color: #243247;
+}
+.ebi-portal-mod-badge {
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: #1e3a8a;
+    background: #e0e7ff;
+    padding: 2px 8px;
+    border-radius: 99px;
+}
+body.dark-mode .ebi-portal-mod-badge {
+    background: #1e3a8a;
+    color: #dbeafe;
+}
+.ebi-portal-sub-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.ebi-ref-portal-host {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 10px 18px;
+    background: #f8fafc;
+}
+body.dark-mode .ebi-ref-portal-host {
+    background: #0d1526;
+}
+.ebi-ref-portal-host > .st-side-col.ebi-portaled-side {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    flex: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+.ebi-portaled-side > .ebi-side-pinbar,
+.ebi-portaled-side > .st-side-tabs {
+    display: none !important;
+}
+.ebi-portaled-side .ebi-side-acc-toolbar {
+    display: none !important;
+}
+
+/* 4. CARRIL VERTICAL DERECHO DE 5 PESTAÑAS (COMPACTO Y ELEGANTE) */
+.ebi-right-rail {
+    gap: 6px !important;
+    padding: 6px 4px !important;
+}
+.ebi-rail-group {
+    gap: 5px !important;
+}
+.ebi-rail-tab {
+    padding: 6px 3px !important;
+    gap: 3px !important;
+}
+.ebi-rail-ico {
+    font-size: 0.84rem !important;
+}
+.ebi-rail-lbl {
+    font-size: 0.66rem !important;
+}
+.ebi-rail-tab.rail-inspector.active {
+    background: #4f46e5;
+    color: #ffffff;
+    border-color: #4f46e5;
+}
+.ebi-rail-tab.rail-tutor.active {
+    background: #0284c7;
+    color: #ffffff;
+    border-color: #0284c7;
+}
+body.dark-mode .ebi-rail-tab.rail-inspector.active { background: #6366f1; border-color: #818cf8; color: #fff; }
+body.dark-mode .ebi-rail-tab.rail-tutor.active     { background: #0284c7; border-color: #38bdf8; color: #fff; }
+
+/* Cabecera del Panel Unificado con 5 pestañas limpias */
+.ebi-ref-head-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.ebi-ref-head-tabs::-webkit-scrollbar { display: none; }
+.ebi-ref-htab {
+    padding: 4px 7px !important;
+    font-size: 0.72rem !important;
+    white-space: nowrap;
+}
+
+/* 5. FIX DEFINITIVO DE PESTAÑA DE BIBLIA (Col 1) — SIN BARRA VERTICAL NI RECORTE */
+.ebi-br-tabs {
+    display: flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    min-height: 38px !important;
+    height: auto !important;
+    padding: 5px 8px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scrollbar-width: none !important;
+}
+.ebi-br-tabs::-webkit-scrollbar {
+    height: 0 !important;
+    display: none !important;
+}
+.ebi-br-tab {
+    display: inline-flex !important;
+    align-items: center !important;
+    min-height: 26px !important;
+    height: auto !important;
+    padding: 4px 10px !important;
+    border-radius: 999px !important;
+    border: 1px solid transparent !important;
+    line-height: 1.25 !important;
+    flex-shrink: 0 !important;
+}
+.ebi-br-tab.active {
+    background: #ffffff !important;
+    border-color: #93c5fd !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08) !important;
+}
+body.dark-mode .ebi-br-tab.active {
+    background: #1e293b !important;
+    border-color: #3b82f6 !important;
+}
+.ebi-br-tab-add {
+    margin-bottom: 0 !important;
+}
+
+
+/* ============================================================================
+   EBI v16 — CABECERA CONTEXTUAL ÚNICA (CERO MENÚS DUPLICADOS) + NOTAS UNIFICADAS
+   ============================================================================ */
+
+/* 1. Cabecera contextual de 1 sola línea dentro de #ebiRefPanel */
+.ebi-ref-head {
+    min-height: 40px;
+    padding: 5px 8px !important;
+    gap: 6px !important;
+}
+.ebi-ref-head-ctx {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+.ebi-ref-ctx-ico {
+    font-size: 0.92rem;
+    line-height: 1;
+    flex-shrink: 0;
+}
+.ebi-ref-ctx-title-grp {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+.ebi-ref-ctx-title {
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: #0f172a;
+    white-space: nowrap;
+}
+body.dark-mode .ebi-ref-ctx-title { color: #f8fafc; }
+
+.ebi-ref-head-strip {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    padding: 1px 0;
+}
+.ebi-ref-head-strip::-webkit-scrollbar { display: none; }
+
+/* Pestañas de Notas con título completo limpio (sin cortar "Notas del Estudi") */
+.ebi-ref-head-strip.notes-strip .ebi-br-tab.free-tab .ebi-ntab-lbl {
+    max-width: 155px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: inline-block;
+}
+.ebi-ref-head-strip.notes-strip .ebi-br-tab.all-tab.active {
+    background: #fef3c7 !important;
+    border-color: #d97706 !important;
+    color: #92400e !important;
+}
+body.dark-mode .ebi-ref-head-strip.notes-strip .ebi-br-tab.all-tab.active {
+    background: #362910 !important;
+    border-color: #f59e0b !important;
+    color: #fde68a !important;
+}
+
+/* 2. Hojas libres: fila de título + vínculo de módulo + barra Importar / Compendio */
+.ebi-notes-title-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 6px;
+}
+.ebi-notes-title-row .ebi-notes-title-inp {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.ebi-notes-link-sel {
+    max-width: 132px;
+    font-size: 0.72rem !important;
+    padding: 5px 6px !important;
+}
+.ebi-notes-import-bar {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+}
+.ebi-notes-imp-sel,
+.ebi-notes-comp-sel {
+    flex: 1 1 140px;
+    font-size: 0.73rem !important;
+    padding: 4px 7px !important;
+    border-color: #e6dab7 !important;
+    background: #ffffff !important;
+}
+body.dark-mode .ebi-notes-imp-sel,
+body.dark-mode .ebi-notes-comp-sel {
+    border-color: #45371a !important;
+    background: #1c1810 !important;
+    color: #fde68a !important;
+}
+
+/* 3. Vista Consolidada «📚 Todo el Estudio» */
+.ebi-allnotes-box {
+    padding: 8px 10px !important;
+    gap: 8px;
+}
+.ebi-allnotes-top {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-bottom: 6px;
+    border-bottom: 1px dashed #e6dab7;
+}
+body.dark-mode .ebi-allnotes-top { border-bottom-color: #45371a; }
+
+.ebi-allnotes-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 2px;
+}
+.ebi-an-card {
+    background: #ffffff;
+    border: 1px solid #e6dec8;
+    border-left: 4px solid #3b82f6;
+    border-radius: 9px;
+    padding: 8px 10px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+body.dark-mode .ebi-an-card {
+    background: #141a29;
+    border-color: #243247;
+}
+.ebi-an-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 5px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+}
+.ebi-an-titles {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.ebi-an-mod {
+    font-size: 0.67rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.ebi-an-sub {
+    font-size: 0.79rem;
+    color: #0f172a;
+}
+body.dark-mode .ebi-an-sub { color: #f8fafc; }
+.ebi-an-acts {
+    display: inline-flex;
+    gap: 4px;
+    flex-shrink: 0;
+}
+.ebi-an-body {
+    font-size: var(--ebi-ref-notes-fs, 14px);
+    line-height: 1.56;
+    color: #1e293b;
+    word-break: break-word;
+}
+body.dark-mode .ebi-an-body { color: #e2e8f0; }

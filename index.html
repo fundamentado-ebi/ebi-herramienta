@@ -36,6 +36,14 @@
                 <span class="topbar-brand-mark"><i data-ebi-icon="book-open" data-size="16"></i></span>
                 <span>Exégesis &amp; Biblearc</span>
             </div>
+            <div id="ebiMainViewSwitch" class="ebi-view-switch" role="tablist" aria-label="Cambiar entre Mesa de Trabajo y Cursos">
+                <button type="button" id="ebiBtnViewMesa" class="ebi-vs-btn active" role="tab" aria-selected="true" onclick="window.EBIBiblearcDesk && EBIBiblearcDesk.openMesaView()" title="Abrir ventana principal: Mesa de Trabajo multipanel">
+                    <i data-ebi-icon="workspace" data-size="13"></i> <span>Mesa de Trabajo</span>
+                </button>
+                <button type="button" id="ebiBtnViewCursos" class="ebi-vs-btn" role="tab" aria-selected="false" onclick="window.EBIBiblearcDesk && EBIBiblearcDesk.openCoursesView()" title="Abrir segunda vista: Cursos, Guías y Método EBI">
+                    <i data-ebi-icon="book-open" data-size="13"></i> <span>Cursos y Método</span>
+                </button>
+            </div>
             <div id="topbarBreadcrumb" class="topbar-breadcrumb" aria-live="polite">
                 <span>Ruta:</span> <strong>Paso 1: Fundamentos, Morfología y 9 Colores</strong> <span>› 1. Fundamentos, Mapa EBI y Observación</span>
             </div>
@@ -281,32 +289,59 @@
         </div>
 
         <section id="mesaInteractiva" class="section" style="display: none;">
-            <div class="mesa-topbar-row">
+            <div class="mesa-topbar-row mesa-topbar-pro">
                 <div class="mesa-topbar-title-row">
-                    <h2 style="margin:0;"><i data-ebi-icon="workspace" data-size="18"></i> Mesa de Trabajo</h2>
-                    <button type="button" id="ebiStudiesModeBadge" class="mesa-cloud-badge" style="cursor:pointer;" onclick="goToShortcut('configGeneral', 'config-session')" title="Configurar repositorio y token de GitHub"><i data-ebi-icon="github" data-size="13"></i> fundamentado-ebi/ebi-herramienta/estudios</button>
+                    <h2 style="margin:0;"><i data-ebi-icon="workspace" data-size="17"></i> Mesa de Trabajo</h2>
+                    <button type="button" id="ebiStudiesModeBadge" class="mesa-cloud-badge" style="cursor:pointer;" onclick="goToShortcut('configGeneral', 'config-session')" title="Configurar repositorio y token de GitHub"><i data-ebi-icon="github" data-size="12"></i> fundamentado-ebi/ebi-herramienta/estudios</button>
+                    <button type="button" id="ebiPassageTogglePill" class="mesa-passage-pill" onclick="window.EBIUIPro && EBIUIPro.togglePassageBar()" title="Mostrar u ocultar la barra de selección de pasaje (Alt+P)">
+                        <span>📖</span>
+                        <span id="ebiPassagePillText">Selector de pasaje</span>
+                        <span class="mesa-pill-caret">▾</span>
+                    </button>
                 </div>
-                <div class="mesa-topbar-actions">
-                    <div id="mesaGithubActionGroup" class="mesa-action-group" role="group" aria-label="Guardar y cargar en GitHub">
-                        <span class="mesa-group-lbl"><i data-ebi-icon="github" data-size="12"></i> GitHub</span>
-                        <button type="button" class="st-btn primary st-sm" onclick="EBIStudiesStore.openModal('all')" title="Abrir o gestionar estudios guardados en GitHub (carpeta estudios/)"><i data-ebi-icon="folder-open" data-size="14"></i> Cargar (GitHub)</button>
-                        <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.saveStudy('packs')" title="Guardar todo el estudio actual en GitHub (Pizarra + Markup + Fraseo + Arcing + Diagramming)"><i data-ebi-icon="save" data-size="14"></i> Guardar (GitHub)</button>
+                <div class="mesa-topbar-actions mesa-pro-actions">
+                    <div class="mesa-drop-wrap" data-mesa-drop="proyecto">
+                        <button type="button" class="st-btn primary st-sm mesa-drop-trigger" onclick="window.EBIUIPro && EBIUIPro.toggleMesaDrop('proyecto', event)" aria-haspopup="true" aria-expanded="false">
+                            <i data-ebi-icon="folder-open" data-size="13"></i> Proyecto ▾
+                        </button>
+                        <div class="mesa-drop-menu" role="menu">
+                            <div id="mesaGithubActionGroup" class="mesa-drop-section">
+                                <div class="mesa-drop-sec-lbl"><i data-ebi-icon="github" data-size="11"></i> GitHub</div>
+                                <button type="button" class="mesa-drop-item" onclick="EBIUIPro.closeMesaDrops(); EBIStudiesStore.openModal('all')"><i data-ebi-icon="folder-open" data-size="13"></i> Cargar estudio (GitHub)</button>
+                                <button type="button" class="mesa-drop-item" onclick="EBIUIPro.closeMesaDrops(); EBIStudiesStore.saveStudy('packs')"><i data-ebi-icon="save" data-size="13"></i> Guardar todo en GitHub</button>
+                            </div>
+                            <div class="mesa-drop-section">
+                                <div class="mesa-drop-sec-lbl"><i data-ebi-icon="database" data-size="11"></i> Avance en Navegador</div>
+                                <button type="button" class="mesa-drop-item" onclick="EBIUIPro.closeMesaDrops(); EBIStudiesStore.saveProvisionalSnapshot(false)">📌 Guardar avance provisional</button>
+                                <button type="button" id="ebiProvisionalCountBtn" class="mesa-drop-item" onclick="EBIUIPro.closeMesaDrops(); EBIStudiesStore.openProvisionalModal()">🕒 Recuperar avance<span class="ebi-prov-cnt"></span></button>
+                            </div>
+                            <div class="mesa-drop-section">
+                                <div class="mesa-drop-sec-lbl"><i data-ebi-icon="hard-drive" data-size="11"></i> Disco Local (.json)</div>
+                                <button type="button" class="mesa-drop-item" onclick="EBIUIPro.closeMesaDrops(); EBIStudiesStore.exportPackToDisk('packs')"><i data-ebi-icon="download" data-size="13"></i> Guardar en PC (.json)</button>
+                                <button type="button" class="mesa-drop-item" onclick="EBIUIPro.closeMesaDrops(); EBIStudiesStore.importJsonFromDisk()"><i data-ebi-icon="folder-open" data-size="13"></i> Cargar desde PC (.json)</button>
+                            </div>
+                        </div>
                     </div>
-                    <div class="mesa-action-group" role="group" aria-label="Guardado provisional y recuperación en este navegador">
-                        <span class="mesa-group-lbl"><i data-ebi-icon="database" data-size="12"></i> Avance</span>
-                        <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.saveProvisionalSnapshot(false)" title="Guardar un punto provisional del progreso actual en este navegador antes de exportar o borrar">📌 Guardar avance</button>
-                        <button type="button" id="ebiProvisionalCountBtn" class="st-btn secondary st-sm" onclick="EBIStudiesStore.openProvisionalModal()" title="Ver y restaurar avances provisionales o respaldos automáticos creados antes de borrar">🕒 Recuperar<span class="ebi-prov-cnt"></span></button>
-                        <button type="button" class="st-btn secondary st-sm" onclick="if(window.EBICrossContext) EBICrossContext.syncAllModulesFromStep1(false)" title="Propagar cambios recientes de 1. Morfología (9 Colores y notas) hacia DIALS, Arcing, Diagramming y Compendio sin perder el trabajo de ningún módulo">🔄 Sincronizar</button>
+
+                    <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.triggerActiveModuleExport(event)" title="Exportar el módulo activo (PNG, PDF, SVG, Texto o JSON)">
+                        <i data-ebi-icon="upload" data-size="13"></i> Exportar
+                    </button>
+
+                    <div class="mesa-drop-wrap" data-mesa-drop="mesa">
+                        <button type="button" class="st-btn secondary st-sm mesa-drop-trigger" onclick="window.EBIUIPro && EBIUIPro.toggleMesaDrop('mesa', event)" aria-haspopup="true" aria-expanded="false">
+                            ⚙️ Mesa ▾
+                        </button>
+                        <div class="mesa-drop-menu mesa-drop-right" role="menu">
+                            <button type="button" class="mesa-drop-item" onclick="EBIUIPro.closeMesaDrops(); if(window.EBICrossContext) EBICrossContext.syncAllModulesFromStep1(false)">🔄 Sincronizar desde Paso 1 (9 Colores)</button>
+                            <button type="button" class="mesa-drop-item" onclick="EBIUIPro.closeMesaDrops(); window.EBIBiblearcDesk && EBIBiblearcDesk.toggleLayoutMode()">◫ Alternar 1 Panel / 2 Paneles en paralelo</button>
+                            <button type="button" class="mesa-drop-item" onclick="EBIUIPro.closeMesaDrops(); window.EBIBiblearcDesk && EBIBiblearcDesk.toggleClassicTabs()">📑 Mostrar/ocultar pestañas horizontales</button>
+                            <button type="button" class="mesa-drop-item" onclick="EBIUIPro.closeMesaDrops(); window.EBIUIPro && EBIUIPro.openShortcutsModal()">⌨️ Atajos de teclado de estudio</button>
+                            <div class="mesa-drop-sep"></div>
+                            <button type="button" class="mesa-drop-item danger" onclick="EBIUIPro.closeMesaDrops(); EBIStudiesStore.clearEntireMesa()"><i data-ebi-icon="trash" data-size="13"></i> Borrar toda la Mesa</button>
+                        </div>
                     </div>
-                    <div class="mesa-action-group" role="group" aria-label="Guardar, cargar en disco local y exportar">
-                        <span class="mesa-group-lbl"><i data-ebi-icon="hard-drive" data-size="12"></i> Disco Local</span>
-                        <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.exportPackToDisk('packs')" title="Descargar todo el estudio actual como archivo .json en tu computadora"><i data-ebi-icon="download" data-size="14"></i> Guardar en PC (.json)</button>
-                        <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.importJsonFromDisk()" title="Cargar un archivo .json desde tu computadora (paquete completo o cualquier módulo individual)"><i data-ebi-icon="folder-open" data-size="14"></i> Cargar desde PC (.json)</button>
-                        <button type="button" class="st-btn secondary st-sm" onclick="EBIStudiesStore.triggerActiveModuleExport(event)" title="Exportar el módulo activo (PNG, PDF, SVG, Texto o JSON)"><i data-ebi-icon="upload" data-size="14"></i> Exportar</button>
-                    </div>
-                    <div class="mesa-action-group mesa-group-danger" role="group" aria-label="Limpieza de Mesa de Trabajo">
-                        <button type="button" class="st-btn secondary st-sm mesa-danger-btn" onclick="EBIStudiesStore.clearEntireMesa()" title="Borrar el trabajo activo de TODOS los 6 módulos de la Mesa (no borra tus estudios guardados en GitHub ni en tu PC)"><i data-ebi-icon="trash" data-size="14"></i> Borrar toda la Mesa</button>
-                    </div>
+
+                    <button type="button" class="st-btn secondary st-sm mesa-shortcuts-btn" onclick="window.EBIUIPro && EBIUIPro.openShortcutsModal()" title="Atajos de teclado rápidos (pulsa ?)">⌨️</button>
                 </div>
             </div>
 
@@ -332,6 +367,7 @@
             <!-- BARRA UNIVERSAL DE PASAJE BÍBLICO Y CONTINUIDAD (COMPARTIDA PARA LOS 6 MÓDULOS) -->
             <div id="passageSelectorBar" class="passage-selector-bar">
                 <span class="passage-selector-title"><i data-ebi-icon="book-open" data-size="14"></i> PASAJE</span>
+                <input type="text" id="ebiQuickRefInput" class="passage-quick-input" placeholder="⚡ Col 1:13-23 o G3056" title="Comando rápido estilo BibleWorks: escribe una referencia (ej. Col 1:13-23, Sal 19:7-11, Jn 1:1) o un código Strong (G3056, H7225) y pulsa Enter" aria-label="Salto rápido a pasaje o Strong" />
 
                 <select id="phrasingBibleVersion" class="passage-select-ctrl" style="max-width: 112px; font-weight: 700;" aria-label="Versión Bíblica" title="Versión desde biblias/ (sincronizada con la versión predeterminada de Pizarra)">
                     <option value="LBLA" selected>LBLA</option>
@@ -458,6 +494,51 @@
                 </div>
             </div>
 
+            <!-- ESCRITORIO MULTIPANEL ESTILO BIBLEARC (FASE A: PANEL A + DOCK CENTRAL + PANEL B REDIMENSIONABLES) -->
+            <div id="ebiDeskStage" class="ebi-desk-stage layout-single" data-active-slot="left">
+                <section id="ebiPaneLeft" class="ebi-desk-pane is-focused" data-slot="left" aria-label="Panel izquierdo de estudio">
+                    <div class="ebi-pane-head" id="ebiPaneHeadLeft">
+                        <div class="ebi-pane-head-left">
+                            <span class="ebi-pane-focus-dot" title="Panel activo para carga de pasaje y atajos"></span>
+                            <span class="ebi-pane-slot-badge">Izquierda</span>
+                            <strong class="ebi-pane-mod-title" id="ebiPaneTitleLeft">1. Morfología (9 Colores)</strong>
+                        </div>
+                        <div class="ebi-pane-head-actions">
+                            <button type="button" class="ebi-pane-mini-btn" onclick="window.EBIBiblearcDesk && EBIBiblearcDesk.toggleLayoutMode()" title="Abrir o cerrar segundo panel en paralelo (◫)">◫ Dividir</button>
+                        </div>
+                    </div>
+                    <div class="ebi-pane-body" id="ebiPaneBodyLeft"></div>
+                </section>
+
+                <div id="ebiSplitterLeft" class="ebi-desk-splitter" role="separator" aria-orientation="vertical" title="Arrastra para redimensionar los paneles · Doble clic para 50/50"></div>
+
+                <nav id="ebiCenterDock" class="ebi-center-dock" aria-label="Selector central de módulos de la Mesa de Trabajo"></nav>
+
+                <div id="ebiSplitterRight" class="ebi-desk-splitter" role="separator" aria-orientation="vertical" title="Arrastra para redimensionar los paneles · Doble clic para 50/50"></div>
+
+                <section id="ebiPaneRight" class="ebi-desk-pane" data-slot="right" aria-label="Panel derecho de estudio">
+                    <div class="ebi-pane-head" id="ebiPaneHeadRight">
+                        <div class="ebi-pane-head-left">
+                            <span class="ebi-pane-focus-dot" title="Panel activo para carga de pasaje y atajos"></span>
+                            <span class="ebi-pane-slot-badge">Derecha</span>
+                            <strong class="ebi-pane-mod-title" id="ebiPaneTitleRight">2. Estudio Markup (7 Lentes)</strong>
+                        </div>
+                        <div class="ebi-pane-head-actions">
+                            <button type="button" class="ebi-pane-mini-btn" onclick="window.EBIBiblearcDesk && EBIBiblearcDesk.swapPanes()" title="Intercambiar módulo izquierdo y derecho">⇄</button>
+                            <button type="button" class="ebi-pane-mini-btn" onclick="window.EBIBiblearcDesk && EBIBiblearcDesk.setLayoutMode('single')" title="Cerrar panel derecho y volver a vista amplia">✕</button>
+                        </div>
+                    </div>
+                    <div class="ebi-pane-body" id="ebiPaneBodyRight"></div>
+                </section>
+
+                <div id="ebiRefSplitter" class="ebi-desk-splitter ebi-ref-splitter" role="separator" aria-orientation="vertical" title="Arrastra para redimensionar el Panel de Referencia · Doble clic para restablecer" style="display:none;"></div>
+
+                <aside id="ebiRefPanel" class="ebi-ref-panel" aria-label="Panel lateral de referencia (Biblia, Notas y Léxico)" style="display:none;"></aside>
+
+                <nav id="ebiRightRail" class="ebi-right-rail" aria-label="Accesos rápidos de Biblia, Notas y Léxico"></nav>
+            </div>
+
+            <div id="ebiPaneParking" class="ebi-pane-parking">
             <!-- PESTAÑA 1: ESTUDIO MORFOLOGÍA Y 9 COLORES GRAMATICALES (AUTO-COLOREADO OFFLINE + REGISTRO VIVO) -->
             <div id="mesa-morfologia" class="sub-tab-content mesa-tab-content mesaInteractiva-content active">
                 <div id="morphologyGuidedStudioMount"></div>
@@ -664,6 +745,7 @@
                     </div>
                 </div>
             </div>
+            </div><!-- /#ebiPaneParking -->
         </section>
 
         <section id="configGeneral" class="section config-section" style="display: none;">
@@ -4676,6 +4758,9 @@
     <script src="./js/ebi-rich-notes.js"></script>
     <!-- CONCORDANCIA BÍBLICA (9 BIBLIAS), STRONG LOCAL, NOMENCLATURA Y ANATOMÍA -->
     <script src="./js/ebi-concordance.js"></script>
+<script src="./js/ebi-ui-pro.js"></script>
+    <script src="./js/ebi-biblearc-desk.js"></script>
+    <script src="./js/ebi-side-rail-pro.js"></script>
     <!-- CONTROL DE ACCESO PRIVADO CON CONTRASEÑA (SERVIDOR SCRYPT + LOCAL) -->
     <script src="./js/ebi-auth-gate.js"></script>
 
