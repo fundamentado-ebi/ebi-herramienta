@@ -359,40 +359,86 @@
     return { bookName: m[1].trim(), chapter: parseInt(m[2], 10) || 1 };
   }
 
-  function getPreferredTaggedBibleId(bookNameOrTestament) {
+  function getActiveReadingVersion(overrideVer) {
+    if (overrideVer) return String(overrideVer).trim().toUpperCase();
+    try {
+      const barVer = document.getElementById('phrasingBibleVersion');
+      if (barVer && barVer.value) return String(barVer.value).trim().toUpperCase();
+    } catch (e) {}
+    return 'LBLA';
+  }
+
+  function isByzantineReadingVersion(ver) {
+    const v = String(ver || '').trim().toUpperCase();
+    return v === 'RVR1960' || v === 'RVC' || v === 'RV1960' || v === 'RVR1909' || v === 'RV1909';
+  }
+
+  function getPreferredTaggedBibleId(bookNameOrTestament, opts) {
     const list = getAllTaggedBibles();
     if (!list.length) return 'RV1960_SM';
 
+    const o = opts || {};
+    const requireMorph = Boolean(o.requireMorph);
+    const readingVer = getActiveReadingVersion(o.readingVersion);
+
     let test = '';
     const raw = String(bookNameOrTestament || '').trim();
-    if (raw.toUpperCase() === 'NT' || raw.toUpperCase() === 'AT') {
-      test = raw.toUpperCase();
+    if (raw.toUpperCase() === 'NT' || raw.toUpperCase() === 'AT' || raw.toUpperCase() === 'OT') {
+      test = raw.toUpperCase() === 'OT' ? 'AT' : raw.toUpperCase();
     } else if (raw) {
       test = detectTestamentFromBook(raw);
     }
 
     const prefs = store.interlinearPrefs || {};
     const findById = (id) => id ? list.find(x => String(x.id).toUpperCase() === String(id).toUpperCase()) : null;
+    const isScopeCompatible = (b, t) => {
+      const sc = String(b.scope || b.testament || 'FULL').toUpperCase();
+      if (t === 'NT') return sc !== 'OT' && sc !== 'AT';
+      if (t === 'AT') return sc !== 'NT';
+      return true;
+    };
 
     if (test === 'NT') {
       const chosen = findById(prefs.ntBibleId);
-      if (chosen) return chosen.id;
-      // Auto-preferir interlineales griegas del NT con morfología (iNA27+, iBY+, etc.)
-      const autoNt = list.find(b => b.hasMorph && (b.isInterlinear || /na27|na28|iby|byz|sbl|tr|greek|grieg|nt/i.test(`${b.id} ${b.shortTitle} ${b.name}`)));
+      if (chosen && (!requireMorph || chosen.hasMorph)) return chosen.id;
+      // Familia textual NT: RVR1960/RVC -> iBY+ (Bizantino); LBLA/NBLA/NVI/NTV/... -> iNA27+ (Crítico)
+      const preferOrder = isByzantineReadingVersion(readingVer)
+        ? ['IBY', 'INA27', 'RV1960_SM']
+        : ['INA27', 'IBY', 'RV1960_SM'];
+      for (let i = 0; i < preferOrder.length; i++) {
+        const hit = findById(preferOrder[i]);
+        if (hit && (!requireMorph || hit.hasMorph)) return hit.id;
+      }
+      const autoNt = list.find(b => isScopeCompatible(b, 'NT') && (!requireMorph || b.hasMorph) && (b.isInterlinear || /na27|na28|iby|byz|sbl|tr|greek|grieg|nt/i.test(`${b.id} ${b.shortTitle} ${b.name}`)));
       if (autoNt) return autoNt.id;
     } else if (test === 'AT') {
       const chosen = findById(prefs.atBibleId);
-      if (chosen) return chosen.id;
-      // Auto-preferir base AT con morfología (hebreo/AT o completa como RV1960_SM)
-      const autoAt = list.find(b => b.hasMorph && !(/na27|na28|iby|byz|sbl|\bnt\b/i.test(`${b.id} ${b.shortTitle}`)) && String(b.testament || '').toUpperCase() !== 'NT');
-      if (autoAt) return autoAt.id;
+      if (chosen && (!requireMorph || chosen.hasMorph)) return chosen.id;
+      if (requireMorph) {
+        // Para auto-coloreado morfológico y DIALS en AT: priorizar RV1960_SM (Andersen-Forbes) o cualquier AT con morfología
+        const rv = findById('RV1960_SM');
+        if (rv && rv.hasMorph) return rv.id;
+        const autoAtMorph = list.find(b => isScopeCompatible(b, 'AT') && b.hasMorph && !(/na27|na28|iby|byz|sbl|\bnt\b/i.test(`${b.id} ${b.shortTitle}`)));
+        if (autoAtMorph) return autoAtMorph.id;
+      } else {
+        // Para vista Interlineal / Strong del AT: WLC+ (vocalizado + heRef) -> BHS+ -> RV1960+ -> RV1909
+        const preferAt = ['WLC_SM', 'BHS_SM', 'RV1960_SM', 'RV1909'];
+        for (let i = 0; i < preferAt.length; i++) {
+          const hit = findById(preferAt[i]);
+          if (hit) return hit.id;
+        }
+        const autoAtHe = list.find(b => isScopeCompatible(b, 'AT') && (b.r2l || b.lang === 'he' || b.type === 'tagged_he'));
+        if (autoAtHe) return autoAtHe.id;
+      }
     } else {
       const anyChosen = findById(prefs.atBibleId) || findById(prefs.ntBibleId);
-      if (anyChosen) return anyChosen.id;
+      if (anyChosen && (!requireMorph || anyChosen.hasMorph)) return anyChosen.id;
     }
 
-    const withMorph = list.find(b => b.hasMorph);
-    return (withMorph && withMorph.id) || list[0].id;
+    const withMorph = list.find(b => isScopeCompatible(b, test) && b.hasMorph);
+    if (withMorph) return withMorph.id;
+    const anyCompat = list.find(b => isScopeCompatible(b, test));
+    return (anyCompat && anyCompat.id) || list[0].id;
   }
 
   function mapMorphCodeToEbiCat(morphCode) {
@@ -539,7 +585,8 @@
     if (!bookName || !chapter) return { ok: true, used: false, matchedVerses: 0 };
 
     const testament = detectTestamentFromBook(bookName);
-    const taggedBibleId = getPreferredTaggedBibleId(testament || bookName);
+    const readingVersion = (bibleMeta && bibleMeta.version) || getActiveReadingVersion();
+    const taggedBibleId = getPreferredTaggedBibleId(testament || bookName, { requireMorph: true, readingVersion });
 
     // Asegurar diccionario morfológico CAMR_AF cargado
     if (typeof window.EBIConcordance.ensureMorphDictLoaded === 'function') {
@@ -1662,6 +1709,7 @@
       const prefs = store.interlinearPrefs || {};
       const autoNt = getPreferredTaggedBibleId('NT');
       const autoAt = getPreferredTaggedBibleId('AT');
+      const autoAtMorph = getPreferredTaggedBibleId('AT', { requireMorph: true });
 
       panelHtml = `
         <div class="ebi-lh-card">
@@ -1686,7 +1734,7 @@
               </select>
             </div>
           </div>
-          <div class="ebi-lh-hint">Cualquier Biblia interlineal nueva que registres abajo aparecerá automáticamente en estos selectores y también en el panel <strong>Biblia → Interlineal</strong>, <strong>Léxico</strong> y <strong>Strong</strong>.</div>
+          <div class="ebi-lh-hint">En automático: <strong>NT</strong> elige <code>iBY+</code> para RVR1960/RVC y <code>iNA27+</code> para LBLA/NBLA/NVI/NTV; <strong>AT</strong> abre <code>${esc(autoAt)}</code> en Interlineal y usa <code>${esc(autoAtMorph)}</code> (con morfología Andersen-Forbes) para el auto-coloreado gramatical y DIALS.</div>
         </div>
 
         <div class="ebi-lh-card">

@@ -850,17 +850,29 @@ window.EBISideRailPro = (function () {
   // ==========================================================================
   // 4. TARJETA FLOTANTE DE ESTUDIO RÁPIDO EBI (VERSIONES / INTERLINEAL / LÉXICO / MORF.)
   // ==========================================================================
-  function pickDefaultTaggedForBook(bookName) {
-    const catalog = getTaggedCatalog();
-    const nt = isBookNT(bookName);
-    if (nt) {
-      const ina = catalog.find(c => c.id === 'INA27');
-      if (ina) return ina.id;
-      const iby = catalog.find(c => c.id === 'IBY');
-      if (iby) return iby.id;
+  function pickDefaultTaggedForBook(bookName, readingVersion) {
+    if (window.EBIConcordance && typeof window.EBIConcordance.getRecommendedTaggedBibleId === 'function') {
+      const rec = window.EBIConcordance.getRecommendedTaggedBibleId(bookName, readingVersion, { requireMorph: false });
+      if (rec) return rec;
     }
-    const rv = catalog.find(c => c.id === 'RV1960_SM');
-    if (rv) return rv.id;
+    const catalog = getTaggedCatalog();
+    const findId = (id) => catalog.find(c => String(c.id).toUpperCase() === id);
+    const nt = isBookNT(bookName);
+    const ver = String(readingVersion || 'LBLA').toUpperCase();
+    if (nt) {
+      const isByz = ver === 'RVR1960' || ver === 'RVC' || ver === 'RV1960' || ver === 'RV1909';
+      const order = isByz ? ['IBY', 'INA27', 'RV1960_SM'] : ['INA27', 'IBY', 'RV1960_SM'];
+      for (let i = 0; i < order.length; i++) {
+        const hit = findId(order[i]);
+        if (hit) return hit.id;
+      }
+    } else {
+      const order = ['WLC_SM', 'BHS_SM', 'RV1960_SM', 'RV1909'];
+      for (let i = 0; i < order.length; i++) {
+        const hit = findId(order[i]);
+        if (hit) return hit.id;
+      }
+    }
     return catalog[0] ? catalog[0].id : 'RV1960_SM';
   }
 
@@ -871,7 +883,7 @@ window.EBISideRailPro = (function () {
 
     const anchorRect = ev && ev.currentTarget ? ev.currentTarget.getBoundingClientRect() : null;
     const nt = isBookNT(bt.bookName);
-    const defaultTagged = pickDefaultTaggedForBook(bt.bookName);
+    const defaultTagged = pickDefaultTaggedForBook(bt.bookName, bt.version);
     const startTab = wordStr ? 'interlinear' : 'versions';
     const cw = cleanWord(wordStr);
     const relPos = (typeof wordIdx === 'number' && typeof totalWords === 'number' && totalWords > 1)
@@ -881,6 +893,7 @@ window.EBISideRailPro = (function () {
     popState = {
       bookName: bt.bookName,
       testament: nt ? 'NT' : 'AT',
+      readingVersion: bt.version || 'LBLA',
       chapter: bt.chapter,
       verse: Number(verseNum) || 1,
       word: cw,
@@ -1241,7 +1254,22 @@ window.EBISideRailPro = (function () {
 
     const p = popState;
     const taggedCatalog = getTaggedCatalog();
-    const eligibleTagged = taggedCatalog.filter(c => p.testament === 'NT' || c.scope !== 'NT');
+    const eligibleTagged = taggedCatalog.filter(c => {
+      const sc = String(c.scope || 'FULL').toUpperCase();
+      if (p.testament === 'NT') return sc !== 'OT' && sc !== 'AT';
+      return sc !== 'NT';
+    });
+    const isByzVer = ['RVR1960', 'RVC', 'RV1960', 'RV1909'].includes(String(p.readingVersion || '').toUpperCase());
+    const preferredOrder = p.testament === 'NT'
+      ? (isByzVer ? ['IBY', 'INA27', 'RV1960_SM', 'RV1909'] : ['INA27', 'IBY', 'RV1960_SM', 'RV1909'])
+      : ['WLC_SM', 'BHS_SM', 'RV1960_SM', 'RV1909'];
+    eligibleTagged.sort((a, b) => {
+      const ia = preferredOrder.indexOf(String(a.id).toUpperCase());
+      const ib = preferredOrder.indexOf(String(b.id).toUpperCase());
+      const ra = ia === -1 ? 99 : ia;
+      const rb = ib === -1 ? 99 : ib;
+      return ra - rb;
+    });
     const allPlain = getPlainVersions();
     const selPlain = getCompareVersions();
 
@@ -1275,27 +1303,37 @@ window.EBISideRailPro = (function () {
     } else if (p.tab === 'interlinear') {
       const vObj = p.interData && p.interData.vObj;
       const hitSet = new Set(Array.isArray(p.matchedTokenIndices) ? p.matchedTokenIndices : []);
+      const isRtlEdition = Boolean((vObj && vObj.isRtl) || (p.interData && p.interData.bibleStore && p.interData.bibleStore.r2l));
       bodyHtml = `
         <div class="ebi-qs-ed-bar">
           <span class="ebi-qs-ed-lbl">Edición:</span>
           ${eligibleTagged.map(ed => `
             <button type="button" class="ebi-inl-pill ${p.taggedId === ed.id ? 'active' : ''}"
+                    title="${esc(ed.name || ed.shortTitle)}"
                     onclick="EBISideRailPro.setPopoverTagged('${esc(ed.id)}')">${esc(ed.shortTitle.split(' ')[0])}</button>
           `).join('')}
-          <span class="ebi-qs-ed-tip">Clic en cualquier tarjeta para cambiar de palabra</span>
+          <span class="ebi-qs-ed-tip">${isRtlEdition ? 'Lectura hebrea ← (der. a izq.)' : 'Clic en cualquier tarjeta para cambiar de palabra'}</span>
         </div>
         ${vObj && vObj.tokens && vObj.tokens.length ? `
-          <div class="ebi-qs-inter-grid">
+          <div class="ebi-qs-inter-grid ${isRtlEdition ? 'is-rtl' : ''}" ${isRtlEdition ? 'dir="rtl"' : ''}>
             ${vObj.tokens.map((tok, idx) => {
               const isSelected = p.selectedTokenIdx === idx;
               const isMatch = isSelected || hitSet.has(idx);
+              const firstStrong = (tok.strongs && tok.strongs[0]) ? tok.strongs[0] : '';
+              const heMeta = (isRtlEdition && firstStrong && window.EBIConcordance && typeof window.EBIConcordance.getStrongMeta === 'function')
+                ? window.EBIConcordance.getStrongMeta(firstStrong)
+                : null;
               return `
-                <div class="ebi-qs-word-card ${isMatch ? 'is-hit' : ''} ${isSelected ? 'is-selected' : ''}"
+                <div class="ebi-qs-word-card ${isRtlEdition ? 'is-hebrew' : ''} ${isMatch ? 'is-hit' : ''} ${isSelected ? 'is-selected' : ''}"
                      onclick="EBISideRailPro.selectPopoverToken(${idx})"
                      title="Clic para seleccionar «${esc(tok.text || tok.orig || '')}» y actualizar Léxico, Morf. y destino de Nota">
-                  ${tok.orig ? `<div class="ebi-qs-orig">${esc(tok.orig)}</div>` : ''}
-                  <div class="ebi-qs-gloss">${esc(tok.text || '—')}</div>
-                  <div class="ebi-qs-codes">
+                  ${isRtlEdition
+                    ? `<div class="ebi-qs-orig ebi-heb-word" dir="rtl" lang="he">${esc(tok.text || tok.orig || '—')}</div>
+                       ${heMeta && heMeta.translit ? `<div class="ebi-qs-translit" dir="ltr">${esc(heMeta.translit)}</div>` : ''}`
+                    : `${tok.orig ? `<div class="ebi-qs-orig">${esc(tok.orig)}</div>` : ''}
+                       <div class="ebi-qs-gloss">${esc(tok.text || '—')}</div>`
+                  }
+                  <div class="ebi-qs-codes" dir="ltr">
                     ${(tok.strongs || []).map(c => `<button type="button" class="ebi-str-tag ${isSelected && p.strongCode === c ? 'active' : ''}" data-str-code="${esc(c)}" onclick="event.stopPropagation(); EBISideRailPro.selectPopoverStrong('${esc(c)}', ${idx})">${esc(c)}</button>`).join('')}
                     ${(tok.morphs || []).map(m => `<button type="button" class="ebi-morph-tag ${isSelected && p.morphCode === m ? 'active' : ''}" data-morph-code="${esc(m)}" onclick="event.stopPropagation(); EBISideRailPro.selectPopoverMorph('${esc(m)}', ${idx})">${esc(m)}</button>`).join('')}
                   </div>
@@ -1355,11 +1393,13 @@ window.EBISideRailPro = (function () {
       }
     }
 
+    const popHeRef = (p.interData && p.interData.vObj && p.interData.vObj.heRef) ? p.interData.vObj.heRef : '';
     pop.innerHTML = `
       <div class="ebi-qs-head" title="Arrastra desde aquí para mover esta ventana · Doble clic para centrar">
         <div class="ebi-qs-title">
           <span class="ebi-qs-grip" aria-hidden="true">⋮⋮</span>
           <span class="ebi-qs-ref">${esc(p.bookName)} ${p.chapter}:${p.verse}</span>
+          ${popHeRef ? `<span class="ebi-heref-badge on-dark" title="Versificación del Texto Masorético hebreo (difiere de la numeración española)">Heb. ${esc(popHeRef)}</span>` : ''}
           ${p.word ? `<span class="ebi-qs-wbadge">«${esc(p.word)}»</span>` : ''}
         </div>
         <button type="button" class="ebi-qs-close" onclick="EBISideRailPro.closePopover()" aria-label="Cerrar">✕</button>

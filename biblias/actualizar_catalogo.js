@@ -115,21 +115,33 @@ function scan() {
                     jsonPath, jsPath
                 });
             } else if (t.includes('tagged') || t.includes('interlinear') || t.includes('strong')) {
-                catalog.taggedBibles.push({
+                const isHeb = t === 'tagged_he' || String(meta.lang || '').toLowerCase() === 'he' || meta.r2l === true || String(meta.dir || '').toLowerCase() === 'rtl';
+                const entryObj = {
                     id: meta.id || slug.toUpperCase(), slug,
                     shortTitle: meta.shortTitle || meta.name || slug,
                     name: meta.name || meta.shortTitle || slug,
                     type: meta.type,
-                    scope: meta.scope || 'FULL',
-                    hasStrong: meta.hasStrong !== false,
+                    scope: meta.scope || (isHeb ? 'OT' : 'FULL'),
+                    hasStrong: meta.hasStrong !== undefined ? !!meta.hasStrong : (meta.hasStrongs !== undefined ? !!meta.hasStrongs : true),
                     hasMorph: meta.hasMorph !== undefined ? !!meta.hasMorph : Boolean(meta.morphSchemes || t.includes('interlinear') || t.includes('morf') || t === 'tagged_es'),
-                    isInterlinear: t.includes('interlinear'),
+                    isInterlinear: Boolean(meta.isInterlinear || t.includes('interlinear') || isHeb),
                     format: 'tokenized',
                     globalNs: nsInfo ? nsInfo.globalNs : '__EXEGESIS_INTERLINEAR__',
                     globalKey: nsInfo ? nsInfo.globalKey : (meta.id || slug.toUpperCase()),
-                    jsonPath, jsPath,
-                    morphSchemes: meta.morphSchemes || null
-                });
+                    jsonPath, jsPath
+                };
+                if (isHeb) {
+                    entryObj.lang = meta.lang || 'he';
+                    entryObj.dir = meta.dir || 'rtl';
+                    entryObj.r2l = true;
+                    if (meta.hasHebrewRef !== undefined) entryObj.hasHebrewRef = !!meta.hasHebrewRef;
+                } else {
+                    if (meta.lang) entryObj.lang = meta.lang;
+                    if (meta.dir) entryObj.dir = meta.dir;
+                    if (meta.r2l !== undefined) entryObj.r2l = !!meta.r2l;
+                }
+                if (meta.morphSchemes) entryObj.morphSchemes = meta.morphSchemes;
+                catalog.taggedBibles.push(entryObj);
             }
             continue;
         }

@@ -369,13 +369,60 @@
         ];
     }
 
-    function getDefaultTaggedBibleId(bookNameOrTestament) {
+    function getRecommendedTaggedBibleId(bookNameOrTestament, readingVersion, opts) {
+        const o = Object.assign({ requireMorph: false }, opts || {});
+        const barVerEl = (typeof document !== 'undefined') ? document.getElementById('phrasingBibleVersion') : null;
+        const activeVer = String(readingVersion || (barVerEl && barVerEl.value) || 'LBLA').trim().toUpperCase();
+
         if (window.EBILinguisticsHybrid && typeof window.EBILinguisticsHybrid.getPreferredTaggedBibleId === 'function') {
-            const pref = window.EBILinguisticsHybrid.getPreferredTaggedBibleId(bookNameOrTestament);
+            const pref = window.EBILinguisticsHybrid.getPreferredTaggedBibleId(bookNameOrTestament, {
+                requireMorph: o.requireMorph,
+                readingVersion: activeVer
+            });
             if (pref) return pref;
         }
+
         const list = getTaggedBibleCatalog();
+        const findById = (id) => list.find(x => String(x.id).toUpperCase() === String(id).toUpperCase());
+        let test = '';
+        const raw = String(bookNameOrTestament || '').trim();
+        if (raw.toUpperCase() === 'NT' || raw.toUpperCase() === 'AT' || raw.toUpperCase() === 'OT') {
+            test = raw.toUpperCase() === 'OT' ? 'AT' : raw.toUpperCase();
+        } else if (raw && window.ExegesisBibleStore && typeof window.ExegesisBibleStore.resolveBookEntry === 'function') {
+            const be = window.ExegesisBibleStore.resolveBookEntry(raw);
+            if (be && be.testament) test = String(be.testament).toUpperCase();
+        }
+
+        if (test === 'NT') {
+            const isByz = activeVer === 'RVR1960' || activeVer === 'RVC' || activeVer === 'RV1960' || activeVer === 'RV1909';
+            const order = isByz ? ['IBY', 'INA27', 'RV1960_SM'] : ['INA27', 'IBY', 'RV1960_SM'];
+            for (let i = 0; i < order.length; i++) {
+                const hit = findById(order[i]);
+                if (hit && (!o.requireMorph || hit.hasMorph)) return hit.id;
+            }
+        } else if (test === 'AT') {
+            const order = o.requireMorph ? ['RV1960_SM', 'WLC_SM', 'BHS_SM'] : ['WLC_SM', 'BHS_SM', 'RV1960_SM', 'RV1909'];
+            for (let i = 0; i < order.length; i++) {
+                const hit = findById(order[i]);
+                if (hit && (!o.requireMorph || hit.hasMorph)) return hit.id;
+            }
+        }
         return (list[0] && list[0].id) || 'RV1960_SM';
+    }
+
+    function getDefaultTaggedBibleId(bookNameOrTestament, readingVersion) {
+        return getRecommendedTaggedBibleId(bookNameOrTestament, readingVersion, { requireMorph: false });
+    }
+
+    function isTaggedCompatibleWithTestament(taggedId, testament) {
+        if (!testament) return true;
+        const entry = getTaggedBibleCatalog().find(x => String(x.id).toUpperCase() === String(taggedId || '').toUpperCase());
+        if (!entry) return false;
+        const sc = String(entry.scope || 'FULL').toUpperCase();
+        const t = String(testament).toUpperCase();
+        if (t === 'NT') return sc !== 'OT' && sc !== 'AT';
+        if (t === 'AT' || t === 'OT') return sc !== 'NT';
+        return true;
     }
 
     function getDefaultLexiconId() {
@@ -497,13 +544,24 @@
                 const bookById = new Map();
                 bookCatalog.forEach((b, idx) => bookById.set(b.id, { entry: b, num: idx + 1 }));
 
+                const isRtlStore = Boolean(
+                    meta.r2l === true ||
+                    String(meta.dir || '').toLowerCase() === 'rtl' ||
+                    String(meta.lang || '').toLowerCase() === 'he' ||
+                    String(meta.type || '').toLowerCase() === 'tagged_he'
+                );
                 const store = {
                     id: key,
                     meta,
                     shortTitle: meta.shortTitle || meta.name || key,
+                    scope: String(meta.scope || (isRtlStore ? 'OT' : 'FULL')).toUpperCase(),
+                    lang: String(meta.lang || (isRtlStore ? 'he' : '')),
+                    dir: isRtlStore ? 'rtl' : 'ltr',
+                    r2l: isRtlStore,
+                    hasHebrewRef: Boolean(meta.hasHebrewRef),
                     hasStrong: false,
                     hasMorph: false,
-                    isInterlinear: Boolean(meta.isInterlinear || String(meta.type || '').toLowerCase().includes('interlinear')),
+                    isInterlinear: Boolean(meta.isInterlinear || isRtlStore || String(meta.type || '').toLowerCase().includes('interlinear')),
                     versesList: [],
                     verseByRef: new Map(),
                     byCodeIndex: new Map(),
@@ -572,8 +630,11 @@
 
                         const cleanText = String(val.text || tokens.map(x => x.text || x.orig).filter(Boolean).join(' ')).replace(/\s+/g, ' ').trim();
                         const origText = tokens.map(x => x.orig).filter(Boolean).join(' ');
+                        const heRef = val.heRef ? String(val.heRef).trim() : '';
                         pushVerse({
                             bookNum, bookId, bookDisplay, testament, abbrev, chapter, verse,
+                            heRef,
+                            isRtl: store.r2l,
                             cleanText,
                             normClean: normSearch(cleanText + (origText ? ' ' + origText : '')),
                             tokens, codes, morphs
@@ -826,7 +887,31 @@
         cristo: { AT: ['H4899'], NT: ['G5547'] },
         ungido: { AT: ['H4899'], NT: ['G5547'] },
         espiritu: { AT: ['H7307'], NT: ['G4151'] },
-        ley: { AT: ['H8451'], NT: ['G3551'] }
+        ley: { AT: ['H8451'], NT: ['G3551'] },
+        principio: { AT: ['H7225'], NT: ['G746'] },
+        cielos: { AT: ['H8064'], NT: ['G3772'] },
+        cielo: { AT: ['H8064'], NT: ['G3772'] },
+        tierra: { AT: ['H776', 'H127'], NT: ['G1093'] },
+        alma: { AT: ['H5315'], NT: ['G5590'] },
+        corazon: { AT: ['H3820', 'H3824'], NT: ['G2588'] },
+        luz: { AT: ['H216'], NT: ['G5457'] },
+        paz: { AT: ['H7965'], NT: ['G1515'] },
+        pacto: { AT: ['H1285'], NT: ['G1242'] },
+        misericordia: { AT: ['H2617', 'H7356'], NT: ['G1656'] },
+        gracia: { AT: ['H2580', 'H2617'], NT: ['G5485'] },
+        justicia: { AT: ['H6664', 'H6666'], NT: ['G1343'] },
+        verdad: { AT: ['H571'], NT: ['G225'] },
+        camino: { AT: ['H1870', 'H734'], NT: ['G3598'] },
+        palabra: { AT: ['H1697', 'H565'], NT: ['G3056', 'G4487'] },
+        nombre: { AT: ['H8034'], NT: ['G3686'] },
+        gloria: { AT: ['H3519'], NT: ['G1391'] },
+        santo: { AT: ['H6918', 'H6944'], NT: ['G40'] },
+        temor: { AT: ['H3374', 'H3372'], NT: ['G5401'] },
+        preceptos: { AT: ['H6490'], NT: ['G1785'] },
+        mandamiento: { AT: ['H4687'], NT: ['G1785'] },
+        testimonio: { AT: ['H5715'], NT: ['G3142'] },
+        juicios: { AT: ['H4941'], NT: ['G2917'] },
+        pecado: { AT: ['H2403', 'H2398', 'H5771', 'H6588'], NT: ['G266'] }
     };
 
     const ES_STOPWORDS_MATCH = new Set([
@@ -848,6 +933,60 @@
         return Array.from(out);
     }
 
+    function getStrongMeta(code, lexId) {
+        const normCode = normalizeStrongCode(code);
+        if (!normCode) return { code: '', lemma: '', translit: '', pron: '', gloss: '' };
+        const { entry: def } = getLexiconEntryWithFallback(lexId || getDefaultLexiconId(), normCode);
+        if (!def) return { code: normCode, lemma: '', translit: '', pron: '', gloss: '' };
+        let rawBody = '';
+        if (def.dicts && typeof def.dicts === 'object') {
+            rawBody = String(def.dicts.strong || def.dicts.chavez || def.dicts.tuggy || def.dicts.vine || def.dicts.swanson || '');
+        } else {
+            rawBody = String(def.entry || '');
+        }
+        return {
+            code: normCode,
+            lemma: def.lemma || '',
+            translit: def.translit || '',
+            pron: def.pron || '',
+            gloss: rawBody
+        };
+    }
+
+    function scoreSpanishWordAgainstStrongLexicon(tokStrongs, wNorm, eqWords, stem) {
+        if (!Array.isArray(tokStrongs) || !tokStrongs.length) return null;
+        const candidates = [wNorm].concat(eqWords || []).filter(w => w && w.length >= 2);
+        if (!candidates.length) return null;
+
+        let best = null;
+        for (let i = 0; i < tokStrongs.length; i++) {
+            const meta = getStrongMeta(tokStrongs[i]);
+            if (!meta.gloss) continue;
+            const gNorm = normSearch(meta.gloss);
+            if (!gNorm) continue;
+
+            // La parte tras ":-" en Strong en español lista las traducciones directas del término
+            const dashIdx = meta.gloss.indexOf(':-');
+            const transPart = dashIdx >= 0 ? normSearch(meta.gloss.slice(dashIdx + 2, dashIdx + 240)) : '';
+            const transWords = transPart ? transPart.split(/[^a-z0-9]+/).filter(Boolean) : [];
+            const headWords = normSearch(meta.gloss.slice(0, 260)).split(/[^a-z0-9]+/).filter(Boolean);
+
+            if (transWords.includes(wNorm)) {
+                return { baseScore: 84, kind: 'lexicon_gloss' };
+            }
+            if (eqWords.length && transWords.some(tw => eqWords.includes(tw))) {
+                if (!best || best.baseScore < 74) best = { baseScore: 74, kind: 'lexicon_syn_gloss' };
+            } else if (headWords.includes(wNorm)) {
+                if (!best || best.baseScore < 66) best = { baseScore: 66, kind: 'lexicon_def' };
+            } else if (stem.length >= 4 && transWords.some(tw => tw.length >= 4 && (tw.startsWith(stem) || wNorm.startsWith(tw.slice(0, Math.max(4, tw.length - 1)))))) {
+                if (!best || best.baseScore < 56) best = { baseScore: 56, kind: 'lexicon_stem' };
+            } else if (eqWords.length && headWords.some(hw => eqWords.includes(hw))) {
+                if (!best || best.baseScore < 50) best = { baseScore: 50, kind: 'lexicon_syn_def' };
+            }
+        }
+        return best;
+    }
+
     function matchInterlinearTokens(vObj, targetWord, relPos, isAT) {
         const result = {
             matchedTokenIndices: [],
@@ -861,6 +1000,8 @@
         const wNorm = normSearch(cleanTokenWord(targetWord));
         const hasRelPos = typeof relPos === 'number' && !Number.isNaN(relPos) && relPos >= 0 && relPos <= 1;
         const totalToks = Math.max(1, vObj.tokens.length - 1);
+        const isLatinQuery = /^[a-z0-9]+$/i.test(wNorm);
+        const isHebrewOnlyVerse = Boolean(vObj.isRtl);
 
         if (wNorm && wNorm.length >= 2) {
             const stem = wNorm.length >= 5 ? wNorm.slice(0, wNorm.length - 1) : wNorm;
@@ -885,6 +1026,12 @@
                 } else if (eqWords.length && segWords.some(sw => eqWords.includes(sw))) {
                     baseScore = 78;
                     kind = 'synonym';
+                } else if (isHebrewOnlyVerse && isLatinQuery && !ES_STOPWORDS_MATCH.has(wNorm)) {
+                    const lexHit = scoreSpanishWordAgainstStrongLexicon(tok.strongs, wNorm, eqWords, stem);
+                    if (lexHit) {
+                        baseScore = lexHit.baseScore;
+                        kind = lexHit.kind;
+                    }
                 } else if (stem.length >= 4 && segWords.some(sw => sw.length >= 4 && (sw.startsWith(stem) || wNorm.startsWith(sw.slice(0, Math.max(4, sw.length - 1)))))) {
                     baseScore = 58;
                     kind = 'stem';
@@ -1009,11 +1156,14 @@
         if (!vObj || !Array.isArray(vObj.tokens)) return '';
         const o = opts || {};
         const showMorph = o.showMorph !== false;
+        const isRtl = Boolean(vObj.isRtl || o.isRtl);
         const onStrongClick = o.onStrongClick || ((c) => `EBIConcordance.openStrongCode('${escHtml(c)}')`);
         const onMorphClick = o.onMorphClick || ((m) => `EBIConcordance.decodeCode('${escHtml(m)}')`);
 
         return vObj.tokens.map(tok => {
-            const txtHtml = escHtml(tok.text || '');
+            const txtHtml = isRtl
+                ? `<span class="ebi-heb-tok" dir="rtl" lang="he">${escHtml(tok.text || '')}</span>`
+                : escHtml(tok.text || '');
             const origHtml = tok.orig ? `<span class="ebi-str-orig-word">${escHtml(tok.orig)}</span>` : '';
             const strongAttr = tok.strongs.join(',');
             const morphAttr = tok.morphs.join(',');
@@ -1027,7 +1177,10 @@
             }).join('') : '';
 
             if (!strongBadges && !morphBadges && !origHtml) return txtHtml;
-            return `<span class="ebi-str-seg" data-word="${escHtml(tok.text || tok.orig)}" data-strong="${escHtml(strongAttr)}" data-morph="${escHtml(morphAttr)}">${origHtml}${txtHtml}${strongBadges}${morphBadges}</span>`;
+            const badgesWrapped = isRtl
+                ? `<span class="ebi-str-tags-ltr" dir="ltr">${strongBadges}${morphBadges}</span>`
+                : `${strongBadges}${morphBadges}`;
+            return `<span class="ebi-str-seg ${isRtl ? 'is-rtl' : ''}" data-word="${escHtml(tok.text || tok.orig)}" data-strong="${escHtml(strongAttr)}" data-morph="${escHtml(morphAttr)}">${origHtml}${txtHtml}${badgesWrapped}</span>`;
         }).join(' ');
     }
 
@@ -1814,6 +1967,12 @@
             ? window.ExegesisBibleStore.resolveBookEntry(st.bookName)
             : null;
         const bookId = bookEntry ? bookEntry.id : '';
+        const bookTestament = (bookEntry && bookEntry.testament) || st.testament || '';
+        if (st.mode === 'verse-word' && bookTestament && !(opts && opts.taggedBibleId)) {
+            if (!st._userPickedTagged || !isTaggedCompatibleWithTestament(st.taggedBibleId, bookTestament)) {
+                st.taggedBibleId = getRecommendedTaggedBibleId(st.bookName || bookTestament, st.bibleVer, { requireMorph: false });
+            }
+        }
 
         const tasks = [];
 
@@ -1945,14 +2104,17 @@
             if (st.verseStrongData && st.verseStrongData.foundVerse && st.verseStrongData.vObj) {
                 const vObj = st.verseStrongData.vObj;
                 const vTaggedHtml = renderTaggedVerseHtml(vObj, st.strongCode, st.morphCode, verseRenderOpts);
+                const heRefBadge = vObj.heRef
+                    ? ` <span class="ebi-heref-badge" title="Numeración en el Texto Masorético hebreo (difiere de la versificación española)">Heb. ${escHtml(vObj.heRef)}</span>`
+                    : '';
                 bodyHtml += `
                     <details class="ebi-sub-acc" data-acc-key="sub_verse" ${isAccOpen('sub_verse', true)} ontoggle="EBIConcordance.onAccToggle(this,'sub_verse')">
                         <summary class="ebi-sub-summary">
-                            <span>📜 ${escHtml(vObj.bookDisplay)} ${vObj.chapter}:${vObj.verse} <small style="opacity:0.75;">(${escHtml(taggedShort)})</small></span>
+                            <span>📜 ${escHtml(vObj.bookDisplay)} ${vObj.chapter}:${vObj.verse}${heRefBadge} <small style="opacity:0.75;">(${escHtml(taggedShort)})</small></span>
                             ${st.strongCode ? `<button type="button" class="st-link-btn" onclick="event.preventDefault();event.stopPropagation();EBIConcordance.openStrongCode('${escHtml(st.strongCode)}')" title="Abrir vista completa">↗ Completo</button>` : ''}
                         </summary>
                         <div class="ebi-sub-body">
-                            <div class="ebi-str-verse-box">${vTaggedHtml}</div>
+                            <div class="ebi-str-verse-box ${vObj.isRtl ? 'ebi-rtl-verse' : ''}" ${vObj.isRtl ? 'dir="rtl" lang="he"' : ''}>${vTaggedHtml}</div>
                         </div>
                     </details>
                 `;
@@ -2178,6 +2340,7 @@
 
     function changeInlineTaggedBible(studioId, newTaggedId) {
         const st = getStudioState(studioId);
+        st._userPickedTagged = true;
         st.taggedBibleId = newTaggedId;
         st.morphCode = '';
         if (st.mode !== 'idle') {
@@ -2480,6 +2643,17 @@
             return;
         }
 
+        const preCode = normalizeStrongCode(q);
+        if (preCode) {
+            const needTest = preCode.startsWith('H') ? 'AT' : 'NT';
+            if (!isTaggedCompatibleWithTestament(cfg.taggedBibleId, needTest)) {
+                cfg.taggedBibleId = getRecommendedTaggedBibleId(needTest, null, { requireMorph: false });
+                const bSel = document.getElementById('ebiStrBibleSelect');
+                if (bSel && Array.from(bSel.options).some(o => o.value === cfg.taggedBibleId)) {
+                    bSel.value = cfg.taggedBibleId;
+                }
+            }
+        }
         const bibleEntry = getTaggedBibleCatalog().find(x => x.id === cfg.taggedBibleId);
         const lexEntry = getLexiconCatalog().find(x => x.id === cfg.lexId);
         if (statusEl) {
@@ -2591,11 +2765,15 @@
             const refFull = `${v.bookDisplay} ${v.chapter}:${v.verse}`;
             const taggedHtml = renderTaggedVerseHtml(v, cfg.activeCode, cfg.activeMorph, renderOpts);
             const lkUrl = v.abbrev ? `https://logosklogos.com/interlinears/${v.testament}/${encodeURIComponent(v.abbrev)}/${v.chapter}` : '';
+            const heRefHtml = v.heRef
+                ? `<span class="ebi-heref-badge" title="Numeración en el Texto Masorético hebreo (difiere de la versificación española)">Heb. ${escHtml(v.heRef)}</span>`
+                : '';
             return `
                 <div class="ebi-conc-card">
                     <div class="ebi-conc-card-head">
                         <div class="ebi-conc-ref-wrap">
                             <strong class="ebi-conc-ref">${escHtml(refFull)}</strong>
+                            ${heRefHtml}
                             <span class="ebi-conc-badge">${escHtml(bLabel)}</span>
                             <span class="ebi-conc-badge muted">${escHtml(v.testament)}</span>
                         </div>
@@ -2614,7 +2792,7 @@
                             ${lkUrl ? `<a class="ebi-conc-mini-btn" href="${lkUrl}" target="_blank" rel="noopener noreferrer" title="Abrir en LogosKlogos externo">🔗 Interlineal</a>` : ''}
                         </div>
                     </div>
-                    <div class="ebi-conc-verse-text">${taggedHtml}</div>
+                    <div class="ebi-conc-verse-text ${v.isRtl ? 'ebi-rtl-verse' : ''}" ${v.isRtl ? 'dir="rtl" lang="he"' : ''}>${taggedHtml}</div>
                 </div>
             `;
         }).join('');
@@ -3686,6 +3864,8 @@
         ensureResources: ensureStrongResources,
         ensureMorphDictLoaded,
         getBookCatalog,
+        getRecommendedTaggedBibleId,
+        getStrongMeta,
         getVerseInterlinearData,
         renderStrongCardHtml,
         renderMorphCardHtml,

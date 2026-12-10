@@ -116,14 +116,46 @@
         syncPromise: null
     };
 
+    function normalizeCatalogItem(item) {
+        const out = {};
+        Object.keys(item || {}).forEach(k => {
+            if (item[k] !== undefined) out[k] = item[k];
+        });
+        const t = String(out.type || '').toLowerCase();
+        const isHeb = t === 'tagged_he' || String(out.lang || '').toLowerCase() === 'he' || out.r2l === true || String(out.dir || '').toLowerCase() === 'rtl';
+        if (out.hasStrong === undefined && out.hasStrongs !== undefined) {
+            out.hasStrong = !!out.hasStrongs;
+        }
+        if (isHeb) {
+            out.lang = out.lang || 'he';
+            out.dir = 'rtl';
+            out.r2l = true;
+            if (!out.scope) out.scope = 'OT';
+            if (out.isInterlinear === undefined) out.isInterlinear = true;
+        }
+        return out;
+    }
+
     function upsert(list, item) {
         if (!item || !item.id) return false;
-        const idx = list.findIndex(x => String(x.id).toUpperCase() === String(item.id).toUpperCase());
+        const norm = normalizeCatalogItem(item);
+        const idx = list.findIndex(x => String(x.id).toUpperCase() === String(norm.id).toUpperCase());
         if (idx >= 0) {
-            list[idx] = Object.assign({}, list[idx], item);
+            const prev = list[idx];
+            const merged = Object.assign({}, prev, norm);
+            // Preservar banderas RTL/hebreo/heRef si el servidor devuelve un manifiesto resumido
+            if (prev.r2l && norm.r2l === undefined) {
+                merged.r2l = true;
+                merged.dir = prev.dir || 'rtl';
+                merged.lang = prev.lang || 'he';
+            }
+            if (prev.hasHebrewRef && norm.hasHebrewRef === undefined) merged.hasHebrewRef = true;
+            if (prev.isInterlinear && norm.isInterlinear === undefined) merged.isInterlinear = true;
+            if (prev.scope && (!norm.scope || (prev.scope === 'OT' && norm.scope === 'FULL'))) merged.scope = prev.scope;
+            list[idx] = merged;
             return false;
         }
-        list.push(Object.assign({}, item));
+        list.push(norm);
         return true;
     }
 
@@ -178,16 +210,22 @@
                 const meta = (mod && mod.metadata) || {};
                 const id = meta.id || k;
                 const t = String(meta.type || 'tagged_es');
+                const tLow = t.toLowerCase();
+                const isHeb = tLow === 'tagged_he' || String(meta.lang || '').toLowerCase() === 'he' || meta.r2l === true || String(meta.dir || '').toLowerCase() === 'rtl';
                 if (upsert(state.taggedBibles, {
                     id,
                     slug: meta.slug || String(id).toLowerCase(),
                     shortTitle: meta.shortTitle || meta.name || id,
                     name: meta.name || meta.shortTitle || id,
                     type: t,
-                    scope: meta.scope || 'FULL',
-                    hasStrong: meta.hasStrong !== false,
-                    hasMorph: meta.hasMorph !== undefined ? !!meta.hasMorph : Boolean(meta.morphSchemes || t.toLowerCase().includes('morf') || t.toLowerCase().includes('interlinear') || t === 'tagged_es'),
-                    isInterlinear: t.toLowerCase().includes('interlinear'),
+                    scope: meta.scope || (isHeb ? 'OT' : 'FULL'),
+                    lang: meta.lang || (isHeb ? 'he' : undefined),
+                    dir: meta.dir || (isHeb ? 'rtl' : undefined),
+                    r2l: isHeb ? true : (meta.r2l !== undefined ? !!meta.r2l : undefined),
+                    hasStrong: meta.hasStrong !== undefined ? !!meta.hasStrong : (meta.hasStrongs !== undefined ? !!meta.hasStrongs : true),
+                    hasMorph: meta.hasMorph !== undefined ? !!meta.hasMorph : Boolean(meta.morphSchemes || tLow.includes('morf') || tLow.includes('interlinear') || t === 'tagged_es'),
+                    hasHebrewRef: meta.hasHebrewRef !== undefined ? !!meta.hasHebrewRef : undefined,
+                    isInterlinear: Boolean(meta.isInterlinear || tLow.includes('interlinear') || isHeb),
                     format: 'tokenized',
                     globalNs: '__EXEGESIS_INTERLINEAR__',
                     globalKey: k,

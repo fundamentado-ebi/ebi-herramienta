@@ -9666,3 +9666,106 @@ body.dark-mode .ebi-qs-vword:hover {
     background: rgba(96, 165, 250, 0.25);
     color: #93c5fd;
 }
+
+
+/* ============================================================================
+   EBI v21.2 — HEBREO VOCALIZADO RTL (WLC+ / BHS+) E INSIGNIA MASORÉTICA heRef
+   ============================================================================ */
+.ebi-qs-inter-grid.is-rtl {
+    direction: rtl;
+    justify-content: flex-start;
+}
+.ebi-qs-word-card.is-hebrew {
+    min-width: 82px;
+    align-items: center;
+    text-align: center;
+    padding: 7px 9px 6px;
+}
+.ebi-qs-orig.ebi-heb-word,
+.ebi-heb-tok,
+.ebi-str-lemma[dir="rtl"] {
+    font-family: 'Ezra SIL', 'SBL Hebrew', 'Frank Ruhl Libre', 'Noto Serif Hebrew', 'Times New Roman', 'David', serif;
+    direction: rtl;
+    unicode-bidi: isolate;
+}
+.ebi-qs-orig.ebi-heb-word {
+    font-size: 1.34rem;
+    line-height: 1.58;
+    font-weight: 600;
+    padding: 2px 1px;
+    color: #0f766e;
+    letter-spacing: 0;
+}
+body.dark-mode .ebi-qs-orig.ebi-heb-word {
+    color: #5eead4;
+}
+.ebi-qs-translit {
+    font-size: 0.72rem;
+    font-style: italic;
+    color: #475569;
+    line-height: 1.25;
+    margin-top: -1px;
+}
+body.dark-mode .ebi-qs-translit {
+    color: #94a3b8;
+}
+.ebi-qs-word-card.is-hebrew .ebi-qs-codes {
+    justify-content: center;
+}
+
+/* Versículos RTL en Acordeón Léxico y Pestaña Strong */
+.ebi-rtl-verse {
+    direction: rtl;
+    text-align: right;
+    line-height: 2.15 !important;
+}
+.ebi-heb-tok {
+    font-size: 1.26em;
+    line-height: 1.65;
+    font-weight: 500;
+}
+.ebi-str-seg.is-rtl {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 3px;
+    margin: 0 3px;
+}
+.ebi-str-tags-ltr {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    direction: ltr;
+    unicode-bidi: isolate;
+    vertical-align: middle;
+}
+.ebi-str-lemma[dir="rtl"] {
+    font-size: 1.32rem;
+    line-height: 1.5;
+}
+
+/* Insignia sutil de versificación masorética (heRef, ej. Sal 19:7 -> Heb. 19:8) */
+.ebi-heref-badge {
+    display: inline-flex;
+    align-items: center;
+    font-family: var(--ui-font-sans, system-ui, sans-serif);
+    font-size: 0.67rem;
+    font-weight: 700;
+    line-height: 1.2;
+    padding: 1px 6px;
+    border-radius: 99px;
+    background: rgba(217, 119, 6, 0.12);
+    color: #92400e;
+    border: 1px solid rgba(217, 119, 6, 0.3);
+    vertical-align: middle;
+    white-space: nowrap;
+}
+body.dark-mode .ebi-heref-badge {
+    background: rgba(251, 191, 36, 0.15);
+    color: #fde68a;
+    border-color: rgba(251, 191, 36, 0.35);
+}
+.ebi-heref-badge.on-dark {
+    background: rgba(255, 255, 255, 0.17);
+    color: #fef3c7;
+    border-color: rgba(254, 243, 199, 0.38);
+}
