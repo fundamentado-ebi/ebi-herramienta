@@ -860,18 +860,78 @@ window.PhrasingOfflineEngine = (function () {
     return verses.length ? verses : [{ verse: '1', text: norm.replace(/\s+/g, ' ').trim() }];
   }
 
-  function detectPhraseHint(rawLine, prevLine, nextLine, lineObj) {
+  function enrichHintWithInterlinear(baseHint, rawLine, lineObj, ctxOpts) {
+    if (!window.EBILinguisticsHybrid || typeof window.EBILinguisticsHybrid.getDialsClauseInsight !== 'function') {
+      return baseHint;
+    }
+    try {
+      const opts = ctxOpts || (lineObj && lineObj._ctxOpts) || null;
+      const ins = window.EBILinguisticsHybrid.getDialsClauseInsight(rawLine, opts);
+      if (!ins) return baseHint;
+
+      const out = Object.assign({}, baseHint || {});
+      out.interlinearInsight = ins;
+      out.interlinearBible = ins.bibleShort;
+
+      // Combinar verbos finitos del original para diagnóstico más exacto
+      if (ins.finiteVerbs && ins.finiteVerbs.length) {
+        const origV = ins.finiteVerbs.map(v => `${v.word} (${v.code})`);
+        out.finiteVerbs = origV;
+      }
+
+      // Cuando la interlineal da evidencia morfológica clara (Participio, Infinitivo, Relativo vs Conjunción, Genitivo vs Preposición),
+      // priorizarla sobre la heurística en español
+      if (ins.suggestedType) {
+        const curType = out.suggestedType || '';
+        const shouldOverride =
+          (ins.suggestedType === 'Participle' && (curType === 'Unmarked' || curType === 'Appositional' || !curType)) ||
+          (ins.suggestedType === 'Infinitive' && (curType === 'Unmarked' || curType === 'Prepositional' || !curType)) ||
+          (ins.suggestedType === 'Relative' && (curType === 'Conjunction' || curType === 'Substantival' || curType === 'Unmarked' || !curType)) ||
+          (ins.suggestedType === 'Prepositional' && curType === 'Genitive') ||
+          (ins.suggestedType === 'Genitive' && curType === 'Prepositional') ||
+          (ins.suggestedType === 'Conjunction' && curType === 'Relative');
+
+        if (shouldOverride || !curType) {
+          out.suggestedType = ins.suggestedType;
+          if (ins.suggestedRel && !out.suggestedRel) out.suggestedRel = ins.suggestedRel;
+          if (ins.suggestedGen && !out.suggestedGen) out.suggestedGen = ins.suggestedGen;
+          out.reason = `🏛️ [${ins.bibleShort}] ${ins.reason}${out.reason ? ' ' + out.reason : ''}`;
+        }
+      }
+
+      // Actualizar alerta de discrepancia si el usuario eligió un tipo distinto al confirmado por la interlineal
+      if (lineObj && lineObj.type && out.suggestedType && lineObj.type !== out.suggestedType) {
+        const curPt = K.getPhraseType(lineObj.type);
+        const sugPt = K.getPhraseType(out.suggestedType);
+        const allowOverlap = (lineObj.type === 'Conjunction' && out.suggestedType === 'Substantival') ||
+                             (lineObj.type === 'Substantival' && out.suggestedType === 'Conjunction');
+        if (!allowOverlap && ins.suggestedType === out.suggestedType) {
+          out.mismatchAlert = {
+            message: `Marcaste ${curPt ? curPt.es : lineObj.type}, pero la morfología original (${ins.bibleShort}) apunta a ${sugPt ? sugPt.es : out.suggestedType}.`
+          };
+        }
+      }
+
+      return out;
+    } catch (e) {
+      return baseHint;
+    }
+  }
+
+  function detectPhraseHint(rawLine, prevLine, nextLine, lineObj, ctxOpts) {
+    let result = null;
     // Motor morfosintáctico profundo (offline-linguistics.js) cuando está disponible
     if (window.ExegesisLinguistics && typeof window.ExegesisLinguistics.analyzeLineDeepOffline === 'function') {
       try {
         const base = Object.assign({}, lineObj || {}, { text: String(rawLine || '') });
         const d = window.ExegesisLinguistics.analyzeLineDeepOffline(base, prevLine || null, nextLine || null);
         if (d && d.headline) {
-          return Object.assign({}, d, { reason: `${d.headline}. ${d.reason}`, deep: true });
+          result = Object.assign({}, d, { reason: `${d.headline}. ${d.reason}`, deep: true });
         }
       } catch (e) { /* fallback heurístico */ }
     }
-    return detectPhraseHintBasic(rawLine, prevLine);
+    if (!result) result = detectPhraseHintBasic(rawLine, prevLine);
+    return enrichHintWithInterlinear(result, rawLine, lineObj, ctxOpts);
   }
 
   function detectPhraseHintBasic(rawLine, prevLine) {
@@ -1128,7 +1188,7 @@ window.PhrasingOfflineEngine = (function () {
   }
 
   // Revisor socrático 100% offline por pase
-  function reviewCurrentPass(passNum, subStage4, allLines, savor, activeVerse) {
+  function reviewCurrentPass(passNum, subStage4, allLines, savor, activeVerse, bibleMeta) {
     const items = [];
     const lines = activeVerse && activeVerse !== 'all'
       ? allLines.filter(l => l.verse === activeVerse)
@@ -1147,7 +1207,9 @@ window.PhrasingOfflineEngine = (function () {
         const wc = ln.text.split(/\s+/).filter(Boolean).length;
         const prevLn = gi > 0 ? allLines[gi - 1] : null;
         const nextLn = gi + 1 < allLines.length ? allLines[gi + 1] : null;
-        const deep = LX ? (function () { try { return LX.analyzeLineDeepOffline(ln, prevLn, nextLn); } catch (e) { return null; } })() : null;
+        const lineCtx = bibleMeta && bibleMeta.bookName ? { bookName: bibleMeta.bookName, chapter: bibleMeta.chapter || 1, verse: ln.verse } : null;
+        const rawDeep = LX ? (function () { try { return LX.analyzeLineDeepOffline(ln, prevLn, nextLn); } catch (e) { return null; } })() : null;
+        const deep = rawDeep ? enrichHintWithInterlinear(rawDeep, ln.text, ln, lineCtx) : null;
 
         if (deep && deep.goldenRuleAlert) {
           items.push({
@@ -1222,6 +1284,18 @@ window.PhrasingOfflineEngine = (function () {
       }
       lines.forEach(ln => {
         const globalIdx = allLines.indexOf(ln) + 1;
+        const inlCtx2 = bibleMeta && bibleMeta.bookName ? { bookName: bibleMeta.bookName, chapter: bibleMeta.chapter || 1, verse: ln.verse } : null;
+        const inlIns2 = (window.EBILinguisticsHybrid && typeof window.EBILinguisticsHybrid.getDialsClauseInsight === 'function')
+          ? window.EBILinguisticsHybrid.getDialsClauseInsight(ln.text, inlCtx2) : null;
+        if (inlIns2 && (inlIns2.hasParticipleOnly || inlIns2.hasInfinitiveOnly) && (ln.indent || 0) === 0 && globalIdx > 1) {
+          const kindLbl = inlIns2.hasParticipleOnly ? `Participio (${inlIns2.participles[0].code})` : `Infinitivo (${inlIns2.infinitives[0].code})`;
+          items.push({
+            level: 'tip',
+            lineId: ln.id,
+            message: `Línea #${globalIdx} («${ln.text.slice(0, 36)}»): En la interlineal (${inlIns2.bibleShort}) solo contiene ${kindLbl} sin verbo finito principal; evalúa sangrarla (nivel ≥ 1) debajo de su cláusula ancla.`,
+            lessonLink: { lessonId: 8, stepNum: inlIns2.hasParticipleOnly ? '8.2' : '8.3', label: 'Ver L8 (Participios/Infinitivos)' }
+          });
+        }
         if ((ln.type === 'Genitive' || ln.type === 'Relative' || ln.type === 'Appositional') && (ln.indent || 0) === 0) {
           items.push({
             level: 'warn',

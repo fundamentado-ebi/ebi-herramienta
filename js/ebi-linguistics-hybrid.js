@@ -561,6 +561,7 @@
           usedBibleShort = (data.bibleStore && data.bibleStore.shortTitle) || taggedBibleId;
           const aligned = alignVerseWithInterlinear(v.text, data.vObj, usedBibleShort);
           const fp = verseFingerprint(v.text);
+          const verseRawWords = String(v.text || '').trim().split(/\s+/).filter(Boolean);
           const rec = {
             bookName,
             chapter,
@@ -568,6 +569,9 @@
             testament,
             bibleId: taggedBibleId,
             bibleShort: usedBibleShort,
+            rawWords: verseRawWords,
+            normWords: verseRawWords.map(w => normWord(w)),
+            vObj: data.vObj,
             tokensMap: aligned
           };
           if (fp) verseInterlinearCache.set(fp, rec);
@@ -578,6 +582,271 @@
     }
 
     return { ok: true, used: matchedVerses > 0, matchedVerses, bibleId: taggedBibleId, bibleShort: usedBibleShort, testament };
+  }
+
+  function alignSubPhraseFromCache(rawWords, inlRec) {
+    if (!inlRec || !Array.isArray(inlRec.tokensMap) || !rawWords.length) return null;
+    const vNorm = inlRec.normWords || [];
+    const pNorm = rawWords.map(w => normWord(w));
+
+    // Caso rápido: versículo completo con el mismo número de palabras
+    if (vNorm.length === pNorm.length) {
+      return inlRec.tokensMap;
+    }
+
+    // Caso 2: sub-frase contigua dentro del versículo (DIALS / Diagramming)
+    const nonEmptyP = pNorm.filter(Boolean);
+    if (nonEmptyP.length && vNorm.length >= nonEmptyP.length) {
+      let bestStart = -1;
+      let bestHits = 0;
+      for (let start = 0; start <= vNorm.length - nonEmptyP.length; start++) {
+        let hits = 0;
+        for (let k = 0; k < nonEmptyP.length; k++) {
+          if (vNorm[start + k] === nonEmptyP[k]) hits++;
+        }
+        if (hits > bestHits) {
+          bestHits = hits;
+          bestStart = start;
+          if (hits === nonEmptyP.length) break;
+        }
+      }
+      if (bestStart >= 0 && bestHits >= Math.max(1, Math.ceil(nonEmptyP.length * 0.6))) {
+        const mapped = new Array(rawWords.length).fill(null);
+        let cursor = bestStart;
+        for (let i = 0; i < rawWords.length; i++) {
+          if (!pNorm[i]) continue;
+          if (cursor < vNorm.length && vNorm[cursor] === pNorm[i]) {
+            mapped[i] = inlRec.tokensMap[cursor] || null;
+            cursor++;
+          } else {
+            // Buscar hacia adelante en ventana pequeña por si hubo «…» de frase extraída
+            let foundAt = -1;
+            for (let j = cursor; j < Math.min(vNorm.length, cursor + 8); j++) {
+              if (vNorm[j] === pNorm[i]) { foundAt = j; break; }
+            }
+            if (foundAt >= 0) {
+              mapped[i] = inlRec.tokensMap[foundAt] || null;
+              cursor = foundAt + 1;
+            }
+          }
+        }
+        return mapped;
+      }
+    }
+
+    // Caso 3: alineación directa contra vObj si la frase fue editada o extraída
+    if (inlRec.vObj) {
+      return alignVerseWithInterlinear(rawWords.join(' '), inlRec.vObj, inlRec.bibleShort);
+    }
+    return null;
+  }
+
+  function classifyMorphSyntacticRole(hit) {
+    if (!hit) return null;
+    const code = String(hit.code || '').trim();
+    const up = code.toUpperCase();
+    const sum = normPhrase(hit.summary || '');
+
+    // 1. Verboides vs Verbos finitos (clave para DIALS: Principal vs Subordinada)
+    if (sum.includes('participio') || /^V-[A-Z0-9]{1,2}P/.test(up) || /^V[A-Z]{1,2}P/.test(up) || /^HV[A-Za-z][rs]/i.test(code)) {
+      return { role: 'participle', label: 'Participio', icon: '🟣', isVerbal: true };
+    }
+    if (sum.includes('infinitivo') || /^V-[A-Z0-9]{1,2}N/.test(up) || /^V[A-Z]{1,2}N/.test(up) || /^HV[A-Za-z][ca]/i.test(code)) {
+      return { role: 'infinitive', label: 'Infinitivo', icon: '🩷', isVerbal: true };
+    }
+    if (hit.catId === 'verbo' || sum.includes('verbo') || /^V[-A-Z0-9]/.test(up) || /^HV/.test(up)) {
+      const isImp = sum.includes('imperativo') || /^V-[A-Z0-9]{1,2}M/.test(up);
+      const isSubj = sum.includes('subjuntivo') || /^V-[A-Z0-9]{1,2}S/.test(up);
+      return {
+        role: 'finite_verb',
+        label: isImp ? 'Verbo Imperativo' : (isSubj ? 'Verbo Subjuntivo' : 'Verbo Principal'),
+        icon: '🟢',
+        isVerbal: true
+      };
+    }
+
+    // 2. Relativo (R- en RMAC o pronombre relativo en CAMR_AF)
+    if (sum.includes('relativo') || /^R-/.test(up) || /^RP-/.test(up)) {
+      return { role: 'relative', label: 'Relativo', icon: '🟩', isVerbal: false };
+    }
+
+    // 3. Caso Genitivo en sustantivo/adjetivo o estado constructo hebreo
+    if (sum.includes('genitivo') || sum.includes('constructo') || /^[NA]-[A-Z]?G/.test(up)) {
+      return { role: 'genitive_case', label: 'Caso Genitivo', icon: '🟦', isVerbal: false };
+    }
+
+    // 4. Preposición
+    if (hit.catId === 'preposicion' || sum.includes('preposicion') || /^(PREP|HR|P\b)/.test(up)) {
+      return { role: 'preposition', label: 'Preposición', icon: '🟡', isVerbal: false };
+    }
+
+    // 5. Conjunción
+    if (sum.includes('conjuncion') || /^(CONJ|HC|C\b)/.test(up)) {
+      return { role: 'conjunction', label: 'Conjunción', icon: '🔵', isVerbal: false };
+    }
+
+    return null;
+  }
+
+  function getDialsClauseInsight(lineText, opts) {
+    if (!store.interlinearPrefs.useInterlinearFirst) return null;
+    const rawStr = String(lineText || '').trim();
+    if (!rawStr) return null;
+
+    let inlRec = null;
+    if (opts && opts.bookName && opts.chapter && opts.verse) {
+      inlRec = refInterlinearCache.get(`${normWord(opts.bookName)}|${Number(opts.chapter)}|${parseInt(opts.verse, 10)}`) || null;
+    }
+    if (!inlRec) {
+      const fp = verseFingerprint(rawStr);
+      if (fp) inlRec = verseInterlinearCache.get(fp) || null;
+    }
+    if (!inlRec) return null;
+
+    const rawWords = rawStr.split(/\s+/).filter(Boolean);
+    const aligned = alignSubPhraseFromCache(rawWords, inlRec);
+    if (!aligned) return null;
+
+    const finiteVerbs = [];
+    const participles = [];
+    const infinitives = [];
+    const relatives = [];
+    const prepositions = [];
+    const genitiveNouns = [];
+    const conjunctions = [];
+    const badges = [];
+    const splitCuts = [];
+
+    let matchedCount = 0;
+    let firstRole = null;
+
+    rawWords.forEach((rw, idx) => {
+      const hit = aligned[idx];
+      if (!hit) return;
+      matchedCount++;
+      const roleInfo = classifyMorphSyntacticRole(hit);
+      if (!roleInfo) return;
+      const cleanW = rw.replace(/^[,.;:!?«»"“”‘’'(\[]+|[,.;:!?«»"“”‘’')\]}]+$/g, '');
+      const item = {
+        idx,
+        word: cleanW || rw,
+        code: hit.code,
+        strong: hit.strong || '',
+        summary: hit.summary || hit.code,
+        role: roleInfo.role,
+        label: roleInfo.label,
+        icon: roleInfo.icon
+      };
+      if (idx <= 1 && !firstRole) firstRole = item;
+      if (roleInfo.role === 'finite_verb') finiteVerbs.push(item);
+      else if (roleInfo.role === 'participle') participles.push(item);
+      else if (roleInfo.role === 'infinitive') infinitives.push(item);
+      else if (roleInfo.role === 'relative') relatives.push(item);
+      else if (roleInfo.role === 'preposition') prepositions.push(item);
+      else if (roleInfo.role === 'genitive_case') genitiveNouns.push(item);
+      else if (roleInfo.role === 'conjunction') conjunctions.push(item);
+
+      if (roleInfo.role !== 'genitive_case' || idx <= 2) {
+        badges.push(item);
+      }
+
+      // Puntos candidatos de corte de cláusula (respetando Regla de Oro: no cortar tras 1 sola palabra)
+      if (idx >= 2 && idx < rawWords.length - 1) {
+        const wn = normWord(rw);
+        if (roleInfo.role === 'participle' && finiteVerbs.some(fv => fv.idx < idx)) {
+          splitCuts.push(idx);
+        } else if (roleInfo.role === 'relative' && /^(que|quien|quienes|cual|cuyo|cuya|donde)$/.test(wn)) {
+          splitCuts.push(idx);
+        } else if (roleInfo.role === 'conjunction' && /^(porque|pues|para|aunque|cuando|mientras|pero|mas|sino)$/.test(wn)) {
+          splitCuts.push(idx);
+        } else if (roleInfo.role === 'preposition' && /^(en|por|para|con|sin|desde|hacia|hasta|sobre|entre|segun|contra)$/.test(wn) && idx >= 3) {
+          splitCuts.push(idx);
+        }
+      }
+    });
+
+    if (!matchedCount) return null;
+
+    const cleanLead = rawStr.replace(/^[•\-–—….\s]+/, '').trim();
+    const startsWithQue = /^que\b/i.test(cleanLead);
+    const startsWithDe = /^(de|del|of)\b/i.test(cleanLead);
+    const hasFiniteVerb = finiteVerbs.length > 0;
+    const hasParticipleOnly = participles.length > 0 && !hasFiniteVerb;
+    const hasInfinitiveOnly = infinitives.length > 0 && !hasFiniteVerb && !participles.length;
+
+    let suggestedType = '';
+    let suggestedRel = '';
+    let suggestedGen = '';
+    let indentHint = hasFiniteVerb ? 'main' : 'subordinate';
+    let reason = '';
+
+    // Reglas de alta precisión basadas en morfología original (CAMR_AF / RMAC / AF)
+    if (startsWithDe) {
+      if (prepositions.some(p => p.idx === 0)) {
+        suggestedType = 'Prepositional';
+        suggestedRel = 'Source';
+        indentHint = 'subordinate';
+        reason = `En la interlineal (${inlRec.bibleShort}), «de» corresponde a preposición (${prepositions[0].code}: ${prepositions[0].summary}) → Preposicional (Fuente/Separación).`;
+      } else if (genitiveNouns.length > 0) {
+        suggestedType = 'Genitive';
+        indentHint = 'subordinate';
+        reason = `En la interlineal (${inlRec.bibleShort}), el núcleo está en caso genitivo/constructo (${genitiveNouns[0].code}: ${genitiveNouns[0].summary}) → confirma frase Genitiva.`;
+      }
+    } else if (startsWithQue) {
+      if (relatives.some(r => r.idx <= 1)) {
+        suggestedType = 'Relative';
+        indentHint = 'subordinate';
+        reason = `La interlineal (${inlRec.bibleShort}) confirma pronombre relativo (${relatives[0].code}: ${relatives[0].summary}) → Frase Relativa (siempre subordinada).`;
+      } else if (conjunctions.some(c => c.idx <= 1)) {
+        suggestedType = 'Conjunction';
+        indentHint = 'subordinate';
+        reason = `La interlineal (${inlRec.bibleShort}) identifica conjunción (${conjunctions[0].code}: ${conjunctions[0].summary}) en vez de pronombre relativo → evalúa Conjunción o Sustantival (Contenido).`;
+      }
+    } else if (hasParticipleOnly && (participles[0].idx <= 2 || !prepositions.some(p => p.idx === 0))) {
+      suggestedType = 'Participle';
+      suggestedRel = 'Manner';
+      indentHint = 'subordinate';
+      reason = `En el original (${inlRec.bibleShort}) esta frase no tiene verbo finito principal, sino Participio (${participles[0].code}: ${participles[0].summary}) → Frase de Participio subordinada.`;
+    } else if (hasInfinitiveOnly && (infinitives[0].idx <= 2 || /^(para|a|al)\b/i.test(cleanLead))) {
+      suggestedType = 'Infinitive';
+      suggestedRel = /^(para|a)\b/i.test(cleanLead) ? 'Purpose' : 'Content';
+      indentHint = 'subordinate';
+      reason = `En el original (${inlRec.bibleShort}) el núcleo verbal es Infinitivo (${infinitives[0].code}: ${infinitives[0].summary}) → Frase de Infinitivo subordinada.`;
+    } else if (firstRole && firstRole.role === 'relative') {
+      suggestedType = 'Relative';
+      indentHint = 'subordinate';
+      reason = `Inicia con pronombre relativo en el original (${firstRole.code}: ${firstRole.summary}) → Frase Relativa (siempre subordinada).`;
+    } else if (hasFiniteVerb) {
+      reason = `Contiene verbo finito en el original (${finiteVerbs.map(v => `${v.word} [${v.code}]`).join(', ')}) — candidato a cláusula principal si no la introduce una conjunción subordinante o relativo.`;
+    } else if (prepositions.some(p => p.idx === 0)) {
+      suggestedType = 'Prepositional';
+      indentHint = 'subordinate';
+      reason = `Frase sin verbo finito encabezada por preposición en el original (${prepositions[0].code}: ${prepositions[0].summary}) → Frase Preposicional subordinada.`;
+    }
+
+    return {
+      bibleShort: inlRec.bibleShort,
+      bibleId: inlRec.bibleId,
+      testament: inlRec.testament,
+      matchedCount,
+      hasFiniteVerb,
+      hasParticipleOnly,
+      hasInfinitiveOnly,
+      finiteVerbs,
+      participles,
+      infinitives,
+      relatives,
+      prepositions,
+      genitiveNouns,
+      conjunctions,
+      suggestedType,
+      suggestedRel,
+      suggestedGen,
+      indentHint,
+      reason,
+      badges: badges.slice(0, 8),
+      splitCuts: Array.from(new Set(splitCuts)).sort((a, b) => a - b)
+    };
   }
 
   // ==========================================================================
@@ -642,6 +911,9 @@
       }
     }
 
+    // Alinear sub-frases (ej. líneas divididas en DIALS o Diagramming) contra el versículo en caché
+    const alignedHits = inlRec ? alignSubPhraseFromCache(rawWords, inlRec) : null;
+
     return baseToks.map((tok, i) => {
       const out = Object.assign({}, tok);
       // 0. Excepción explícita de Administrador marcada como «Forzar sobre interlineal»
@@ -655,7 +927,7 @@
       }
 
       // 1. NIVEL 1: Base de datos Interlineal + CAMR_AF (máxima precisión bíblica)
-      const inlHit = (inlRec && inlRec.tokensMap && inlRec.tokensMap[i]) ? inlRec.tokensMap[i] : null;
+      const inlHit = (alignedHits && alignedHits[i]) ? alignedHits[i] : null;
       if (inlHit && inlHit.catId) {
         out.catId = inlHit.catId;
         out.detail = inlHit.detail;
@@ -1568,6 +1840,11 @@
     isAdmin,
     preparePassage,
     analyzeTokensOffline: hybridAnalyzeTokensOffline,
+    getDialsClauseInsight,
+    hasVerseCached: (bookName, chapter, verse) => {
+      if (!bookName || !chapter || !verse) return false;
+      return refInterlinearCache.has(`${normWord(bookName)}|${Number(chapter)}|${parseInt(verse, 10)}`);
+    },
     getPreferredTaggedBibleId,
     getExtraTaggedBibles: () => (store.extraTaggedBibles || []).slice(),
     getInterlinearPrefs: () => Object.assign({}, store.interlinearPrefs),

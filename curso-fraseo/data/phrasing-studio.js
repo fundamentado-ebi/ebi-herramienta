@@ -380,6 +380,7 @@ window.PhrasingStudio = (function () {
     bibleCompareCache = { key: '', rows: [], loading: false };
     saveStorage();
     render();
+    warmInterlinearInBackground();
   }
 
   async function loadParallelLocalVersionsForVerse(verseNum) {
@@ -482,6 +483,7 @@ window.PhrasingStudio = (function () {
       bibleCompareCache = { key: '', rows: [], loading: false };
       saveStorage();
       render();
+      warmInterlinearInBackground();
       return;
     }
     const courseItem = K.getCourseAssignments().find(c => c.id === presetId);
@@ -535,6 +537,7 @@ window.PhrasingStudio = (function () {
     state.selectedLineId = state.lines[0] ? state.lines[0].id : null;
     saveStorage();
     render();
+    warmInterlinearInBackground();
   }
 
   // ==========================================================================
@@ -854,12 +857,52 @@ window.PhrasingStudio = (function () {
   // ==========================================================================
   // MOTOR MORFOSINTÁCTICO OFFLINE (MODO A): DIAGNÓSTICO, AUTO-DIVISIÓN Y AUTO-COLOR
   // ==========================================================================
+  function getLineCtxOpts(ln) {
+    const bm = state.bibleMeta || {};
+    let bookName = bm.bookName || '';
+    let chapter = Number(bm.chapter || 0);
+    if ((!bookName || !chapter) && state.passageRef) {
+      const m = String(state.passageRef).match(/^([1-3]?\s*[A-Za-zÁÉÍÓÚáéíóúÑñ\.]+(?:\s+[A-Za-zÁÉÍÓÚáéíóúÑñ\.]+)?)\s+(\d+)/);
+      if (m) {
+        bookName = bookName || m[1].trim();
+        chapter = chapter || (parseInt(m[2], 10) || 1);
+      }
+    }
+    const verse = ln ? ln.verse : (state.verses && state.verses[0] ? state.verses[0].verse : '1');
+    return (bookName && chapter) ? { bookName, chapter, verse } : null;
+  }
+
+  async function prepareHybridInterlinearIfReady() {
+    if (window.EBILinguisticsHybrid && typeof window.EBILinguisticsHybrid.preparePassage === 'function' && state.verses && state.verses.length) {
+      try {
+        return await window.EBILinguisticsHybrid.preparePassage(state.verses, state.bibleMeta, state.passageRef);
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  function warmInterlinearInBackground() {
+    prepareHybridInterlinearIfReady().then(info => {
+      if (info && info.used) render();
+    }).catch(() => {});
+  }
+
   function getDeepDiagnosis(ln) {
-    if (!ln || !window.ExegesisLinguistics) return null;
+    if (!ln) return null;
     const i = state.lines.indexOf(ln);
     const prev = i > 0 ? state.lines[i - 1] : null;
     const next = i >= 0 && i + 1 < state.lines.length ? state.lines[i + 1] : null;
-    try { return window.ExegesisLinguistics.analyzeLineDeepOffline(ln, prev, next); } catch (e) { return null; }
+    const ctxOpts = getLineCtxOpts(ln);
+    let base = null;
+    if (window.ExegesisLinguistics && typeof window.ExegesisLinguistics.analyzeLineDeepOffline === 'function') {
+      try { base = window.ExegesisLinguistics.analyzeLineDeepOffline(ln, prev, next); } catch (e) {}
+    }
+    if (Engine && typeof Engine.detectPhraseHint === 'function') {
+      const enriched = Engine.detectPhraseHint(ln.text, prev, next, ln, ctxOpts);
+      if (base && enriched) return Object.assign({}, base, enriched);
+      return enriched || base;
+    }
+    return base;
   }
 
   function applyOfflineSuggestion(lineId) {
@@ -951,7 +994,7 @@ window.PhrasingStudio = (function () {
     const i = state.lines.indexOf(ln);
     const prev = i > 0 ? state.lines[i - 1] : null;
     const next = i >= 0 && i + 1 < state.lines.length ? state.lines[i + 1] : null;
-    const hint = d || (Engine && typeof Engine.detectPhraseHint === 'function' ? Engine.detectPhraseHint(ln.text, prev, next, ln) : null);
+    const hint = d || (Engine && typeof Engine.detectPhraseHint === 'function' ? Engine.detectPhraseHint(ln.text, prev, next, ln, getLineCtxOpts(ln)) : null);
     const nextType = (hint && hint.suggestedType) || 'Unmarked';
     ln.type = nextType;
     if (nextType === 'Genitive') {
@@ -961,33 +1004,38 @@ window.PhrasingStudio = (function () {
       ln.genRel = '';
       if (nextType === 'Relative') ln.rel = '';
     }
-    return nextType;
+    return { type: nextType, usedInterlinear: Boolean(hint && hint.interlinearInsight) };
   }
 
-  function autoIdentifyPhraseTypes() {
+  async function autoIdentifyPhraseTypes() {
     const targets = getVisibleLines().filter(x => !x.isContext).map(x => x.line);
     if (!targets.length) return 0;
+    const prepInfo = await prepareHybridInterlinearIfReady();
     pushUndo();
     const counts = {};
+    let inlCount = 0;
     targets.forEach(ln => {
-      const t = classifySingleLineType(ln);
-      const pt = K.getPhraseType(t);
-      const label = pt ? (pt.short || pt.es) : t;
+      const res = classifySingleLineType(ln);
+      if (res.usedInterlinear) inlCount++;
+      const pt = K.getPhraseType(res.type);
+      const label = pt ? (pt.short || pt.es) : res.type;
       counts[label] = (counts[label] || 0) + 1;
     });
     const summary = Object.entries(counts).map(([k, v]) => `${k}: ${v}`).join(' · ');
+    const inlTag = inlCount > 0 ? ` · 🏛️ ${inlCount} con Interlineal${prepInfo && prepInfo.bibleShort ? ` (${prepInfo.bibleShort})` : ''}` : '';
     lastAutoNotice = {
       tone: 'ok',
-      text: `🪄 Tipos de Frases identificados en ${targets.length} línea${targets.length === 1 ? '' : 's'} (respetando tus divisiones actuales) — ${summary}.`
+      text: `🪄 Tipos de Frases identificados en ${targets.length} línea${targets.length === 1 ? '' : 's'} (respetando tus divisiones actuales${inlTag}) — ${summary}.`
     };
     saveStorage();
     render();
     return targets.length;
   }
 
-  function autoSplitAndIdentifyAll() {
+  async function autoSplitAndIdentifyAll() {
     const initialTargets = getVisibleLines().filter(x => !x.isContext).map(x => x.line);
     if (!initialTargets.length) return { splitsMade: 0, totalClassified: 0 };
+    const prepInfo = await prepareHybridInterlinearIfReady();
     pushUndo();
     let splitsMade = 0;
     const targetIds = new Set(initialTargets.map(l => l.id));
@@ -996,12 +1044,18 @@ window.PhrasingStudio = (function () {
       const ln = state.lines[idx];
       if (!targetIds.has(ln.id)) continue;
       const d = getDeepDiagnosis(ln);
-      if (!d || !d.splitPlan || !d.splitPlan.cuts || !d.splitPlan.cuts.length) continue;
       const words = (ln.text || '').trim().split(/\s+/).filter(Boolean);
       const leadSkip = words.findIndex(w => !/^[•\-–—…]+$/.test(w));
-      const cuts = d.splitPlan.cuts
-        .map(c => c + Math.max(0, leadSkip))
-        .filter(c => c > 0 && c < words.length)
+
+      let rawCuts = (d && d.splitPlan && Array.isArray(d.splitPlan.cuts) && d.splitPlan.cuts.length)
+        ? d.splitPlan.cuts.map(c => c + Math.max(0, leadSkip))
+        : [];
+      // Si el motor heurístico no dividió pero la interlineal detectó participios/relativos/conjunciones claras
+      if (!rawCuts.length && d && d.interlinearInsight && Array.isArray(d.interlinearInsight.splitCuts) && d.interlinearInsight.splitCuts.length && words.length >= 6) {
+        rawCuts = d.interlinearInsight.splitCuts.slice();
+      }
+      const cuts = Array.from(new Set(rawCuts))
+        .filter(c => c > 1 && c < words.length)
         .sort((a, b) => a - b);
       if (!cuts.length) continue;
 
@@ -1032,16 +1086,21 @@ window.PhrasingStudio = (function () {
     }
 
     const finalTargets = getVisibleLines().filter(x => !x.isContext).map(x => x.line);
-    finalTargets.forEach(ln => classifySingleLineType(ln));
+    let inlCount = 0;
+    finalTargets.forEach(ln => {
+      const res = classifySingleLineType(ln);
+      if (res.usedInterlinear) inlCount++;
+    });
     if (finalTargets[0] && !state.lines.some(l => l.id === state.selectedLineId)) {
       state.selectedLineId = finalTargets[0].id;
     }
 
+    const inlTag = inlCount > 0 ? ` (🏛️ ${inlCount} con Interlineal${prepInfo && prepInfo.bibleShort ? ` ${prepInfo.bibleShort}` : ''})` : '';
     lastAutoNotice = {
       tone: 'ok',
       text: splitsMade > 0
-        ? `✂ Se realizaron ${splitsMade} división(es) sintáctica(s) y se clasificaron ${finalTargets.length} frases según los 9 Tipos DIALS.`
-        : `🪄 Las frases ya estaban divididas en unidades mínimas; se clasificaron las ${finalTargets.length} frases según los 9 Tipos DIALS.`
+        ? `✂ Se realizaron ${splitsMade} división(es) sintáctica(s) y se clasificaron ${finalTargets.length} frases según los 9 Tipos DIALS${inlTag}.`
+        : `🪄 Las frases ya estaban divididas en unidades mínimas; se clasificaron las ${finalTargets.length} frases según los 9 Tipos DIALS${inlTag}.`
     };
     saveStorage();
     render();
@@ -1086,7 +1145,7 @@ window.PhrasingStudio = (function () {
     return res;
   }
 
-  function autoColorLines(scope, overwrite) {
+  async function autoColorLines(scope, overwrite) {
     if (!window.ExegesisLinguistics) {
       alert('El motor morfológico offline no está cargado.');
       return;
@@ -1104,10 +1163,11 @@ window.PhrasingStudio = (function () {
       targets = state.lines.slice();
     }
     if (!targets.length) return;
+    await prepareHybridInterlinearIfReady();
     pushUndo();
     let painted = 0;
     targets.forEach(ln => {
-      const toks = window.ExegesisLinguistics.analyzeTokensOffline(ln.text);
+      const toks = window.ExegesisLinguistics.analyzeTokensOffline(ln.text, getLineCtxOpts(ln));
       const wm = ensureWordMarks(ln);
       toks.forEach((t, i) => {
         if (!t || !t.catId || !byId[t.catId]) return;
@@ -1334,10 +1394,69 @@ window.PhrasingStudio = (function () {
     if (aiInp) aiInp.focus();
   }
 
+  let lastCtxWordTarget = null;
+
+  function getActiveWordTarget() {
+    if (ctxState) {
+      const ln = state.lines.find(l => l.id === ctxState.lineId);
+      return { lineId: ctxState.lineId, wordIdx: ctxState.wordIdx, verse: ln ? String(ln.verse || '') : '', word: ctxState.cleanWord };
+    }
+    return lastCtxWordTarget;
+  }
+
+  function findWordTarget(verseHint, wordHint) {
+    const wLow = String(wordHint || '').replace(/^[,.;:!?«»"“”‘’'(\[]+|[,.;:!?«»"“”‘’')\]}]+$/g, '').toLowerCase().trim();
+    if (!wLow || !Array.isArray(state.lines)) return null;
+    for (let li = 0; li < state.lines.length; li++) {
+      const ln = state.lines[li];
+      if (verseHint && String(ln.verse) !== String(verseHint)) continue;
+      const words = String(ln.text || '').trim().split(/\s+/).filter(Boolean);
+      for (let wi = 0; wi < words.length; wi++) {
+        const cw = words[wi].replace(/^[,.;:!?«»"“”‘’'(\[]+|[,.;:!?«»"“”‘’')\]}]+$/g, '');
+        if (cw.toLowerCase() === wLow) {
+          return { studioId: 'phrasing', lineId: ln.id, wordIdx: wi, verse: String(ln.verse || ''), word: cw };
+        }
+      }
+    }
+    return null;
+  }
+
+  function appendNoteToWord(lineId, wordIdx, snippetText) {
+    const ln = state.lines.find(l => l.id === lineId);
+    const addTxt = String(snippetText || '').trim();
+    if (!ln || !addTxt) return;
+    pushUndo();
+    const wm = ensureWordMarks(ln);
+    const cur = wm[wordIdx] || {};
+    const prev = String(cur.note || '').trim();
+    const next = prev ? (prev.includes(addTxt) ? prev : `${prev} | ${addTxt}`) : addTxt;
+    wm[wordIdx] = Object.assign({}, cur, { note: next });
+    if (state.lenses) state.lenses.notes = true;
+    saveStorage();
+    render();
+  }
+
+  function appendLineToNotebook(line) {
+    const cleanLine = String(line || '').trim();
+    if (!cleanLine) return;
+    if (!state.savor) state.savor = { mainIdea: '', head: '', heart: '', hands: '' };
+    const cur = String(state.savor.head || '').trim();
+    if (cur.includes(cleanLine)) return;
+    pushUndo();
+    state.savor.head = cur ? `${cur}
+${cleanLine}` : cleanLine;
+    saveStorage();
+    render();
+  }
+
   function openConcordanceInLexicon(word, lineId) {
+    const curWordIdx = ctxState ? ctxState.wordIdx : null;
     ctxState = null;
     const clean = String(word || '').replace(/^[,.;:!?«"“‘'(\[]+|[,.;:!?»"”’')\]]+$/g, '').trim();
     const ln = state.lines.find(l => l.id === (lineId || state.selectedLineId)) || state.lines[0];
+    if (ln && curWordIdx != null) {
+      lastCtxWordTarget = { lineId: ln.id, wordIdx: curWordIdx, verse: String(ln.verse || ''), word: clean };
+    }
     state.rightTab = 'grammar';
     saveStorage();
     render();
@@ -1345,6 +1464,8 @@ window.PhrasingStudio = (function () {
       const bm = state.bibleMeta || {};
       window.EBIConcordance.lookupInStudio('phrasing', {
         word: clean,
+        lineId: ln ? ln.id : null,
+        wordIdx: curWordIdx,
         bookName: bm.bookName || '',
         chapter: bm.chapter || 1,
         verse: ln ? ln.verse : '1',
@@ -1904,8 +2025,16 @@ window.PhrasingStudio = (function () {
   }
 
   function runOfflineReview(silentToast) {
+    if (!silentToast && window.EBILinguisticsHybrid && typeof window.EBILinguisticsHybrid.preparePassage === 'function') {
+      prepareHybridInterlinearIfReady().then(() => runOfflineReviewCore(false));
+      return null;
+    }
+    return runOfflineReviewCore(Boolean(silentToast));
+  }
+
+  function runOfflineReviewCore(silentToast) {
     const effPass = state.currentPass === 6 ? 4 : state.currentPass;
-    const res = Engine.reviewCurrentPass(effPass, state.subStage4, state.lines, state.savor, state.activeVerse);
+    const res = Engine.reviewCurrentPass(effPass, state.subStage4, state.lines, state.savor, state.activeVerse, state.bibleMeta);
     reviewWarnLines = {};
     (res.items || []).forEach(it => {
       if (it.level === 'warn' && it.lineId && !reviewWarnLines[it.lineId]) {
@@ -1926,9 +2055,10 @@ window.PhrasingStudio = (function () {
     return { res, warnCount };
   }
 
-  function completeCurrentPassOffline() {
+  async function completeCurrentPassOffline() {
     const targets = getVisibleLines().filter(x => !x.isContext).map(x => x.line);
     if (!targets.length) return 0;
+    const prepInfo = await prepareHybridInterlinearIfReady();
     const pass = state.currentPass;
     pushUndo();
     let changes = 0;
@@ -1947,10 +2077,14 @@ window.PhrasingStudio = (function () {
       targets.forEach((ln, idx) => {
         if (idx === 0 || (ln.indent || 0) > 0) return;
         const d = getDeepDiagnosis(ln);
+        const ins = d && d.interlinearInsight;
         const sugType = ln.type || (d && d.suggestedType) || '';
         const isSubConj = sugType === 'Conjunction' && /^(porque|pues|para que|a fin de que|si |cuando|aunque|de modo que|por tanto|así que|sino)/i.test(String(ln.text || '').trim());
-        if (subTypes.has(sugType) || isSubConj) {
-          ln.indent = sugType === 'Genitive' ? Math.min(4, ((targets[idx - 1]?.indent || 0) + 1)) : 1;
+        const isInterlinearSub = Boolean(ins && (ins.hasParticipleOnly || ins.hasInfinitiveOnly || ins.indentHint === 'subordinate') && !ins.hasFiniteVerb);
+        if (subTypes.has(sugType) || isSubConj || isInterlinearSub) {
+          ln.indent = (sugType === 'Genitive' || sugType === 'Relative' || sugType === 'Appositional')
+            ? Math.min(5, ((targets[idx - 1]?.indent || 0) + 1))
+            : 1;
           changes++;
         }
       });
@@ -1986,7 +2120,7 @@ window.PhrasingStudio = (function () {
         const i = state.lines.indexOf(ln);
         const prev = i > 0 ? state.lines[i - 1] : null;
         const next = i >= 0 && i + 1 < state.lines.length ? state.lines[i + 1] : null;
-        const hint = d || (Engine && typeof Engine.detectPhraseHint === 'function' ? Engine.detectPhraseHint(ln.text, prev, next, ln) : null);
+        const hint = d || (Engine && typeof Engine.detectPhraseHint === 'function' ? Engine.detectPhraseHint(ln.text, prev, next, ln, getLineCtxOpts(ln)) : null);
         if (ln.type === 'Genitive') {
           if (!ln.genRel && hint && hint.suggestedGen) {
             ln.genRel = hint.suggestedGen;
@@ -2003,13 +2137,14 @@ window.PhrasingStudio = (function () {
 
     const { warnCount } = runOfflineReview(true);
     const passName = pass === 6 ? 'Vista Integral' : `Pase ${pass}`;
+    const inlNote = prepInfo && prepInfo.used ? ` · 🏛️ apoyado en Interlineal (${prepInfo.bibleShort})` : '';
     lastAutoNotice = {
       tone: warnCount > 0 ? 'warn' : (changes > 0 ? 'ok' : 'info'),
-      text: `🧩 Completado (${passName}): se completaron ${changes} elemento(s) faltante(s) respetando todo tu trabajo previo.${warnCount > 0 ? ` Hay ${warnCount} frase(s) resaltada(s) para que las revises manualmente.` : ' ¡Sin observaciones pendientes!'} (Puedes avanzar libremente o deshacer con ↶).`
+      text: `🧩 Completado (${passName}${inlNote}): se completaron ${changes} elemento(s) faltante(s) respetando todo tu trabajo previo.${warnCount > 0 ? ` Hay ${warnCount} frase(s) resaltada(s) para que las revises manualmente.` : ' ¡Sin observaciones pendientes!'} (Puedes avanzar libremente o deshacer con ↶).`
     };
     saveStorage();
     render();
-    requestAnimationFrame(redrawArrows);
+    requestAnimationFrame(drawSvgArrows);
     return changes;
   }
 
@@ -3300,6 +3435,9 @@ window.PhrasingStudio = (function () {
           <button type="button" class="st-ctx-item" onclick="PhrasingStudio.analyzeWordInGrammarTab('${esc(ctxState.cleanWord)}')">🔎 Analizar en Búsqueda Gramatical</button>
           <div class="st-ctx-sep"></div>
           <button type="button" class="st-ctx-item" onclick="PhrasingStudio.openNoteEditorFromCtx()">📝 Nota exegética en esta palabra</button>
+          ${(window.EBILinguisticsHybrid && typeof window.EBILinguisticsHybrid.isAdmin === 'function' && window.EBILinguisticsHybrid.isAdmin()) ? `
+            <button type="button" class="st-ctx-item ebi-ctx-admin-item" onclick="PhrasingStudio.closeCtxMenu(); EBILinguisticsHybrid.openQuickTeachModal('${esc(ctxState.cleanWord)}', 'sustantivo', '${esc(state.passageRef || '')} v.${esc(ctxLn ? ctxLn.verse : '')}')">🧠 Enseñar «${esc(ctxState.cleanWord)}» al motor offline…</button>
+          ` : ''}
         </div>
       </div>
     `;
@@ -3399,6 +3537,29 @@ window.PhrasingStudio = (function () {
                     ✓ Aplicar sugerencia offline${sugPt ? ` (${esc(sugPt.es)})` : ''}
                   </button>
                 ` : ''}
+              </div>
+            ` : ''}
+
+            ${deep && deep.interlinearInsight ? `
+              <div class="st-inl-diag-box">
+                <div class="st-inl-diag-head">
+                  <span>🏛️ Evidencia Interlineal (${esc(deep.interlinearInsight.bibleShort)})</span>
+                  <span class="st-inl-verdict ${deep.interlinearInsight.hasFiniteVerb ? 'main' : 'sub'}">
+                    ${deep.interlinearInsight.hasFiniteVerb ? '● Con Verbo Principal' : (deep.interlinearInsight.hasParticipleOnly ? '↳ Solo Participio (Subord.)' : (deep.interlinearInsight.hasInfinitiveOnly ? '↳ Solo Infinitivo (Subord.)' : '↳ Sin Verbo Finito'))}
+                  </span>
+                </div>
+                ${deep.interlinearInsight.badges && deep.interlinearInsight.badges.length ? `
+                  <div class="st-inl-role-list">
+                    ${deep.interlinearInsight.badges.map(b => `
+                      <span class="st-inl-role-chip role-${esc(b.role)}" title="${esc(b.summary)}${b.strong ? ' · ' + b.strong : ''}">
+                        <span>${b.icon}</span>
+                        <strong>${esc(b.word)}</strong>
+                        <code>${esc(b.code)}</code>
+                      </span>
+                    `).join('')}
+                  </div>
+                ` : ''}
+                ${deep.interlinearInsight.reason ? `<div class="st-inl-diag-reason">${esc(deep.interlinearInsight.reason)}</div>` : ''}
               </div>
             ` : ''}
 
@@ -3873,6 +4034,9 @@ window.PhrasingStudio = (function () {
     if (typeof window.syncSavorSummaryBox === 'function') {
       window.syncSavorSummaryBox(state.passageRef, state.savor);
     }
+    if (state.verses && state.verses.length) {
+      setTimeout(() => warmInterlinearInBackground(), 260);
+    }
   });
 
   function resetModule() {
@@ -3993,6 +4157,10 @@ window.PhrasingStudio = (function () {
     openWordStrong,
     openConcordanceInLexicon,
     openChapterInterlinear,
+    getActiveWordTarget,
+    findWordTarget,
+    appendNoteToWord,
+    appendLineToNotebook,
     sendToArcingStudio: () => {
       saveStorage();
       if (window.EBIWorkspaceBridge && typeof window.EBIWorkspaceBridge.sendPassage === 'function') {

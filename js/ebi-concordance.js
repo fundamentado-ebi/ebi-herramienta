@@ -922,15 +922,19 @@
                 const t = window.MarkupStudio.getActiveWordTarget();
                 if (t) return Object.assign({ studioId: 'markup' }, t);
             }
+            if (tabId === 'mesa-herramientas' && window.PhrasingStudio && typeof window.PhrasingStudio.getActiveWordTarget === 'function') {
+                const t = window.PhrasingStudio.getActiveWordTarget();
+                if (t) return Object.assign({ studioId: 'phrasing' }, t);
+            }
             return null;
         };
 
         const primary = tryStudio(activeTab);
         if (primary) return primary;
-        if (lastWordNoteCtx && lastWordNoteCtx.vIdx != null && lastWordNoteCtx.wIdx != null) {
+        if (lastWordNoteCtx && ((lastWordNoteCtx.vIdx != null && lastWordNoteCtx.wIdx != null) || (lastWordNoteCtx.lineId && lastWordNoteCtx.wordIdx != null))) {
             return lastWordNoteCtx;
         }
-        return tryStudio('mesa-markup') || tryStudio('mesa-morfologia') || null;
+        return tryStudio('mesa-markup') || tryStudio('mesa-morfologia') || tryStudio('mesa-herramientas') || null;
     }
 
     function formatStrongMeaningSnippet(code, lexId, subDict) {
@@ -994,8 +998,14 @@
             if (!target && window.MarkupStudio && typeof window.MarkupStudio.findWordTarget === 'function') {
                 target = window.MarkupStudio.findWordTarget(fallbackVerseHint, fallbackWordHint);
             }
+            if (activeTab === 'mesa-herramientas' && window.PhrasingStudio && typeof window.PhrasingStudio.findWordTarget === 'function') {
+                target = window.PhrasingStudio.findWordTarget(fallbackVerseHint, fallbackWordHint);
+            }
             if (!target && window.MorphologyStudio && typeof window.MorphologyStudio.findWordTarget === 'function') {
                 target = window.MorphologyStudio.findWordTarget(fallbackVerseHint, fallbackWordHint);
+            }
+            if (!target && window.PhrasingStudio && typeof window.PhrasingStudio.findWordTarget === 'function') {
+                target = window.PhrasingStudio.findWordTarget(fallbackVerseHint, fallbackWordHint);
             }
         }
 
@@ -1007,6 +1017,11 @@
         if (target && target.studioId === 'markup' && window.MarkupStudio && typeof window.MarkupStudio.appendNoteToWord === 'function') {
             window.MarkupStudio.appendNoteToWord(target.vIdx, target.wIdx, target.verse, target.word, snippet);
             notifyConcToast(`📝 Agregado a la nota de «${target.word}» (v.${target.verse} · Markup)`);
+            return true;
+        }
+        if (target && target.studioId === 'phrasing' && window.PhrasingStudio && typeof window.PhrasingStudio.appendNoteToWord === 'function') {
+            window.PhrasingStudio.appendNoteToWord(target.lineId, target.wordIdx, snippet);
+            notifyConcToast(`📝 Agregado a la nota de «${target.word}» (v.${target.verse} · Fraseo DIALS)`);
             return true;
         }
 
@@ -1850,6 +1865,14 @@
                 studioId,
                 vIdx: Number(opts.vIdx),
                 wIdx: Number(opts.wIdx),
+                verse: String(opts.verse || ''),
+                word: String(opts.word || '')
+            });
+        } else if (opts && opts.word && opts.lineId && opts.wordIdx != null) {
+            setLastWordNoteContext({
+                studioId: 'phrasing',
+                lineId: String(opts.lineId),
+                wordIdx: Number(opts.wordIdx),
                 verse: String(opts.verse || ''),
                 word: String(opts.word || '')
             });
