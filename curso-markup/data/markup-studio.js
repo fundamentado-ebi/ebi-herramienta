@@ -1217,6 +1217,7 @@ window.MarkupStudio = (function () {
 
   function toggleShowArrows() {
     showArrows = !showArrows;
+    if (!showArrows) selectedArrowId = null;
     render();
   }
 
@@ -1392,6 +1393,7 @@ window.MarkupStudio = (function () {
       setTimeout(() => document.getElementById(`mk-arrow-note-${newArrow.id}`)?.focus(), 40);
       return;
     }
+    selectedArrowId = null;
     if (activeTagId) {
       // Shift+Clic marca toda la frase/cláusula desde la última palabra seleccionada en el mismo versículo
       if (ev.shiftKey && prevSel && prevSel.vIdx === vIdx && prevSel.wIdx !== wIdx) {
@@ -2605,7 +2607,8 @@ window.MarkupStudio = (function () {
         ].filter(Boolean).join(' | ');
 
         const isArrowSrc = !!(arrowSource && arrowSource.key === key);
-        const selArrowObj = selectedArrowId ? (state.arrows || []).find(a => a.id === selectedArrowId) : null;
+        const visArrowList = showArrows ? getVisibleArrowsForCurrentStep() : [];
+        const selArrowObj = selectedArrowId ? visArrowList.find(a => a.id === selectedArrowId) : null;
         const isArrowHl = !!(selArrowObj && (selArrowObj.fromKey === key || selArrowObj.toKey === key));
         return `<span class="mk-word ${primary ? 'marked' : ''} ${warnMsg ? 'ebi-review-warn' : ''} ${strokeCls} ${spanCls} ${isSel ? 'sel' : ''} ${(activeTagId || arrowMode) ? 'brush-on' : ''} ${note ? 'has-note' : ''} ${isArrowSrc ? 'mp-arrow-src' : ''} ${isArrowHl ? 'mp-arrow-hl' : ''}"
           data-mk-key="${esc(key)}"
@@ -2855,7 +2858,7 @@ window.MarkupStudio = (function () {
             onchange="MarkupStudio.setContextSummary('before', this.value)">${esc(state.contextBefore || '')}</textarea>
         </div>
       ` : ''}
-      <div id="mk-canvas-wrap" class="st-canvas-box mk-canvas mp-canvas-wrap ${arrowMode ? 'mp-arrow-mode' : ''}">
+      <div id="mk-canvas-wrap" class="st-canvas-box mk-canvas mp-canvas-wrap ${arrowMode ? 'mp-arrow-mode' : ''}" onclick="MarkupStudio.clearCanvasSelection()">
         <svg id="mk-arrows-svg" class="mp-arrows-svg" aria-hidden="true"></svg>
         <div class="mp-verses-layer">${versesHtml}</div>
       </div>
@@ -3352,6 +3355,8 @@ window.MarkupStudio = (function () {
     state.currentStep = Math.max(0, Math.min(8, Number(n) || 0));
     arrowMode = false;
     arrowSource = null;
+    selectedArrowId = null;
+    state.selectedToken = null;
     const lens = MK.getLensByNum(state.currentStep);
     if (lens && lens.tags && lens.tags[0]) {
       activeTagId = lens.tags[0].id;
@@ -3409,6 +3414,8 @@ window.MarkupStudio = (function () {
     selectBrush: id => {
       arrowMode = false;
       arrowSource = null;
+      selectedArrowId = null;
+      state.selectedToken = null;
       if (id && id !== 'eraser') {
         if (activeTagId === id && brushFilterMode === 'all') {
           brushFilterMode = 'only';
@@ -3423,11 +3430,18 @@ window.MarkupStudio = (function () {
       }
       render();
     },
-    showAllBrushes: () => { brushFilterMode = 'all'; render(); },
-    toggleIntegralLens: (lid, checked) => { state.activeLensToggles[lid] = !!checked; saveStorage(); render(); },
+    showAllBrushes: () => { selectedArrowId = null; state.selectedToken = null; brushFilterMode = 'all'; render(); },
+    toggleIntegralLens: (lid, checked) => { selectedArrowId = null; state.activeLensToggles[lid] = !!checked; saveStorage(); render(); },
     toggleExportMenu: () => { exportMenuOpen = !exportMenuOpen; render(); },
     closeExportMenu: () => { if (exportMenuOpen) { exportMenuOpen = false; render(); } },
     dismissScanNotice: () => { lastScanNotice = null; render(); },
+    clearCanvasSelection: () => {
+      if (selectedArrowId || state.selectedToken) {
+        selectedArrowId = null;
+        state.selectedToken = null;
+        render();
+      }
+    },
     loadPreset,
     loadExternalPassage,
     pullFromTopPassageBar,

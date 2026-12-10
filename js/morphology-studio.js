@@ -436,6 +436,7 @@ window.MorphologyStudio = (function () {
 
   function toggleShowArrows() {
     showArrows = !showArrows;
+    if (!showArrows) selectedArrowId = null;
     render();
   }
 
@@ -593,6 +594,7 @@ window.MorphologyStudio = (function () {
       setTimeout(() => document.getElementById(`mp-arrow-note-${newArrow.id}`)?.focus(), 40);
       return;
     }
+    selectedArrowId = null;
     if (activeBrushId) {
       if (ev.shiftKey && prev && prev.vIdx === vIdx && prev.wIdx !== wIdx) {
         applyRangeWordColor(vIdx, prev.wIdx, wIdx, activeBrushId);
@@ -1321,7 +1323,8 @@ window.MorphologyStudio = (function () {
         ].filter(Boolean).join(' | ');
 
         const isArrowSrc = !!(arrowSource && arrowSource.key === key);
-        const selArrowObj = selectedArrowId ? (state.arrows || []).find(a => a.id === selectedArrowId) : null;
+        const visArrowList = showArrows ? getVisibleMorphArrows() : [];
+        const selArrowObj = selectedArrowId ? visArrowList.find(a => a.id === selectedArrowId) : null;
         const isArrowHl = !!(selArrowObj && (selArrowObj.fromKey === key || selArrowObj.toKey === key));
         return `<span class="mk-word ${visibleCat ? 'marked' : ''} ${revErr ? 'ebi-review-warn' : ''} ${isSel ? 'sel' : ''} ${(activeBrushId || arrowMode) ? 'brush-on' : ''} ${note ? 'has-note' : ''} ${isArrowSrc ? 'mp-arrow-src' : ''} ${isArrowHl ? 'mp-arrow-hl' : ''}"
           data-mp-key="${esc(key)}"
@@ -1462,7 +1465,7 @@ window.MorphologyStudio = (function () {
         </div>
       </div>
 
-      <div id="mp-canvas-wrap" class="st-canvas-box mk-canvas mp-canvas-wrap ${arrowMode ? 'mp-arrow-mode' : ''}">
+      <div id="mp-canvas-wrap" class="st-canvas-box mk-canvas mp-canvas-wrap ${arrowMode ? 'mp-arrow-mode' : ''}" onclick="MorphologyStudio.clearCanvasSelection()">
         <svg id="mp-arrows-svg" class="mp-arrows-svg" aria-hidden="true"></svg>
         <div class="mp-verses-layer">${versesHtml}</div>
       </div>
@@ -1899,6 +1902,8 @@ window.MorphologyStudio = (function () {
     selectBrush: id => {
       arrowMode = false;
       arrowSource = null;
+      selectedArrowId = null;
+      state.selectedToken = null;
       if (id && id !== 'eraser') {
         if (activeBrushId === id && brushFilterMode === 'all') {
           brushFilterMode = 'only';
@@ -1917,8 +1922,10 @@ window.MorphologyStudio = (function () {
       }
       render();
     },
-    showAllBrushes: () => { brushFilterMode = 'all'; filterCatId = 'all'; render(); },
+    showAllBrushes: () => { selectedArrowId = null; state.selectedToken = null; brushFilterMode = 'all'; filterCatId = 'all'; render(); },
     setFilterCat: id => {
+      selectedArrowId = null;
+      state.selectedToken = null;
       if (!id || id === 'all') {
         brushFilterMode = 'all';
         filterCatId = 'all';
@@ -1930,6 +1937,13 @@ window.MorphologyStudio = (function () {
       render();
     },
     dismissNotice: () => { lastScanNotice = null; render(); },
+    clearCanvasSelection: () => {
+      if (selectedArrowId || state.selectedToken) {
+        selectedArrowId = null;
+        state.selectedToken = null;
+        render();
+      }
+    },
     toggleExportMenu: () => { exportMenuOpen = !exportMenuOpen; render(); },
     closeExportMenu: () => { if (exportMenuOpen) { exportMenuOpen = false; render(); } },
     loadPreset,
