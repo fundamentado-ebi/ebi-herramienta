@@ -505,13 +505,24 @@ window.MorphologyStudio = (function () {
     render();
   }
 
+  function isMorphReadOnly() {
+    return Boolean(window.EBIBiblearcDesk && typeof window.EBIBiblearcDesk.isTabReadOnly === 'function' && window.EBIBiblearcDesk.isTabReadOnly('mesa-morfologia'));
+  }
+
   function updateArrow(id, field, val) {
+    if (isMorphReadOnly()) return;
     if (!Array.isArray(state.arrows)) state.arrows = [];
     const a = state.arrows.find(x => x.id === id);
     if (!a) return;
     a[field] = String(val || '');
     if (field === 'note' || field === 'relId') a.inNotebook = false;
     saveStorage();
+    if (field === 'note') {
+      const botInp = document.getElementById(`mp-arrow-note-${id}`);
+      if (botInp && botInp !== document.activeElement && botInp.value !== a.note) botInp.value = a.note;
+      const popInp = document.getElementById(`mp-arrow-pop-note-${id}`);
+      if (popInp && popInp !== document.activeElement && popInp.value !== a.note) popInp.value = a.note;
+    }
     if (field === 'relId') render();
   }
 
@@ -592,12 +603,22 @@ window.MorphologyStudio = (function () {
   }
 
   function deleteArrow(id) {
+    if (isMorphReadOnly()) return;
     if (!Array.isArray(state.arrows)) return;
     pushUndo();
     state.arrows = state.arrows.filter(x => x.id !== id);
     if (selectedArrowId === id) selectedArrowId = null;
     saveStorage();
     render();
+  }
+
+  function deleteSelectedArrow() {
+    if (isMorphReadOnly() || !selectedArrowId || !showArrows) return false;
+    const vis = getVisibleMorphArrows();
+    const target = vis.find(a => a.id === selectedArrowId);
+    if (!target) return false;
+    deleteArrow(target.id);
+    return true;
   }
 
   function onWordClick(ev, vIdx, wIdx, verse, cleanW) {
@@ -645,7 +666,10 @@ window.MorphologyStudio = (function () {
       showArrows = true;
       saveStorage();
       render();
-      setTimeout(() => document.getElementById(`mp-arrow-note-${newArrow.id}`)?.focus(), 40);
+      setTimeout(() => {
+        const popInp = document.getElementById(`mp-arrow-pop-note-${newArrow.id}`);
+        if (popInp) { try { popInp.focus({ preventScroll: true }); } catch (e) { popInp.focus(); } }
+      }, 45);
       return;
     }
     selectedArrowId = null;
@@ -1860,8 +1884,13 @@ window.MorphologyStudio = (function () {
     const svg = document.getElementById('mp-arrows-svg');
     if (!wrap || !svg) return;
     const arrows = getVisibleMorphArrows();
+    const removePop = () => {
+      const oldPop = wrap.querySelector('#mp-arrow-popover');
+      if (oldPop) oldPop.remove();
+    };
     if (!showArrows || !arrows.length) {
       svg.innerHTML = '';
+      removePop();
       return;
     }
 
@@ -1879,6 +1908,7 @@ window.MorphologyStudio = (function () {
     `).join('');
 
     const paths = [];
+    let selAnchor = null;
     arrows.forEach((a, idx) => {
       const elFrom = wrap.querySelector(`[data-mp-key="${a.fromKey}"]`);
       const elTo = wrap.querySelector(`[data-mp-key="${a.toKey}"]`);
@@ -1900,50 +1930,123 @@ window.MorphologyStudio = (function () {
       const sameLine = Math.abs(y1Top - y2Top) < 22;
       const tierLift = (idx % 3) * 7;
       let d = '';
+      let sy = 0, ey = 0, cx = 0, cy = 0;
       if (sameLine) {
         const dist = Math.abs(x2 - x1);
         const arcH = Math.min(58, Math.max(20, dist * 0.22)) + tierLift;
         if (cDir === -1) {
-          const sy = y1Bot + 2;
-          const ey = y2Bot + 2;
-          const cx = (x1 + x2) / 2;
-          const cy = Math.max(sy, ey) + arcH;
-          d = `M ${x1.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${ey.toFixed(1)}`;
+          sy = y1Bot + 2;
+          ey = y2Bot + 2;
+          cx = (x1 + x2) / 2;
+          cy = Math.max(sy, ey) + arcH;
         } else {
-          const sy = y1Top - 2;
-          const ey = y2Top - 2;
-          const cx = (x1 + x2) / 2;
-          const cy = Math.max(4, Math.min(sy, ey) - arcH);
-          d = `M ${x1.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${ey.toFixed(1)}`;
+          sy = y1Top - 2;
+          ey = y2Top - 2;
+          cx = (x1 + x2) / 2;
+          cy = Math.max(4, Math.min(sy, ey) - arcH);
         }
+        d = `M ${x1.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${ey.toFixed(1)}`;
       } else {
         const goingDown = y2Top > y1Top;
-        const sy = goingDown ? (y1Bot + 1) : (y1Top - 2);
-        const ey = goingDown ? (y2Top - 3) : (y2Bot + 2);
+        sy = goingDown ? (y1Bot + 1) : (y1Top - 2);
+        ey = goingDown ? (y2Top - 3) : (y2Bot + 2);
         const dx = x2 - x1;
         const baseBow = (dx >= 0 ? 1 : -1) * Math.min(46, Math.max(18, Math.abs(dx) * 0.25)) + (tierLift * (goingDown ? 1 : -1));
         const bow = baseBow * cDir;
-        const cx = (x1 + x2) / 2 + bow;
-        const cy = (sy + ey) / 2;
+        cx = (x1 + x2) / 2 + bow;
+        cy = (sy + ey) / 2;
         d = `M ${x1.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${ey.toFixed(1)}`;
+      }
+
+      if (isSel) {
+        const mx = 0.25 * x1 + 0.5 * cx + 0.25 * x2;
+        const my = 0.25 * sy + 0.5 * cy + 0.25 * ey;
+        selAnchor = { mx, my, arrow: a, rel };
       }
 
       const tipTxt = `${a.fromWord} ${a.bidir ? '↔' : '→'} ${a.toWord} (${rel.label})${a.note ? ': ' + a.note : ''}`;
       const startMarker = a.bidir ? `marker-start="url(#mp-ah-${rel.id})"` : '';
       paths.push(`
         <g class="mp-arrow-grp ${isSel ? 'selected' : ''}">
-          <path d="${d}" fill="none" stroke="transparent" stroke-width="13" class="mp-arrow-hit"
+          <path d="${d}" fill="none" stroke="transparent" stroke-width="15" class="mp-arrow-hit"
             onclick="event.stopPropagation(); MorphologyStudio.selectArrow('${esc(a.id)}')">
-            <title>${esc(tipTxt)}</title>
+            <title>${esc(tipTxt)} · Clic para editar o borrar (Supr)</title>
           </path>
-          <path d="${d}" fill="none" stroke="${rel.color}" stroke-width="${isSel ? '2.8' : '2'}"
-            stroke-linecap="round" opacity="${isSel ? '1' : '0.86'}"
+          <path d="${d}" fill="none" stroke="${rel.color}" stroke-width="${isSel ? '3' : '2'}"
+            stroke-linecap="round" opacity="${isSel ? '1' : '0.86'}" class="mp-arrow-vis"
             ${startMarker} marker-end="url(#mp-ah-${rel.id})" style="pointer-events:none;" />
         </g>
       `);
     });
 
     svg.innerHTML = `<defs>${defs}</defs>${paths.join('')}`;
+    renderMorphArrowPopover(wrap, selAnchor);
+  }
+
+  function renderMorphArrowPopover(wrap, selAnchor) {
+    const existing = wrap.querySelector('#mp-arrow-popover');
+    if (!selAnchor || !selAnchor.arrow) {
+      if (existing) existing.remove();
+      return;
+    }
+    const { mx, my, arrow: a, rel } = selAnchor;
+    const ro = isMorphReadOnly();
+    const sym = a.bidir ? '⟷' : '⟶';
+    const pop = existing || document.createElement('div');
+    pop.id = 'mp-arrow-popover';
+    pop.className = `mp-arrow-pop${ro ? ' is-readonly' : ''}`;
+    pop.style.setProperty('--ap-c', rel.color);
+    pop.onclick = (ev) => ev.stopPropagation();
+
+    if (ro) {
+      pop.innerHTML = `
+        <div class="mp-ap-head">
+          <span class="mp-ap-pair"><span class="mp-ap-dot" style="background:${rel.color};"></span><span class="mp-ap-v">v.${esc(a.fromVerse)}</span> «${esc(a.fromWord)}» <strong style="color:${rel.color};">${sym}</strong> <span class="mp-ap-v">v.${esc(a.toVerse)}</span> «${esc(a.toWord)}»</span>
+          <button type="button" class="mp-ap-close" onclick="MorphologyStudio.clearCanvasSelection()" title="Cerrar (Esc)">✕</button>
+        </div>
+        <div class="mp-ap-ro-body">
+          <span class="mp-ap-rel-badge" style="border-color:${rel.color};color:${rel.color};">${esc(rel.label)}</span>
+          <div class="mp-ap-ro-note">${a.note ? esc(a.note) : '<em>Sin anotación en esta flecha.</em>'}</div>
+          <div class="mp-ap-ro-hint">🔒 Modo Lectura (Alt+E para editar)</div>
+        </div>
+      `;
+    } else {
+      pop.innerHTML = `
+        <div class="mp-ap-head">
+          <span class="mp-ap-pair"><span class="mp-ap-dot" style="background:${rel.color};"></span><span class="mp-ap-v">v.${esc(a.fromVerse)}</span> «${esc(a.fromWord)}» <strong style="color:${rel.color};">${sym}</strong> <span class="mp-ap-v">v.${esc(a.toVerse)}</span> «${esc(a.toWord)}»</span>
+          <button type="button" class="mp-ap-close" onclick="MorphologyStudio.clearCanvasSelection()" title="Cerrar (Esc)">✕</button>
+        </div>
+        <div class="mp-ap-controls">
+          <select class="st-sel mp-ap-sel" style="border-color:${rel.color};color:${rel.color};" onchange="MorphologyStudio.updateArrow('${esc(a.id)}', 'relId', this.value)" title="Tipo de relación y color">
+            ${ARROW_RELATIONS.map(r => `<option value="${esc(r.id)}" ${a.relId === r.id ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}
+          </select>
+          <div class="mp-ap-btns">
+            <button type="button" class="mp-ap-btn" onclick="MorphologyStudio.flipArrow('${esc(a.id)}')" title="Invertir dirección (A ⟶ B ↔ B ⟶ A)">⇄</button>
+            <button type="button" class="mp-ap-btn ${a.bidir ? 'is-on' : ''}" onclick="MorphologyStudio.toggleArrowBidir('${esc(a.id)}')" title="Alternar flecha doble (⟷)">↔</button>
+            <button type="button" class="mp-ap-btn" onclick="MorphologyStudio.flipArrowCurve('${esc(a.id)}')" title="Cambiar lado de la curva (arriba/abajo)">⤿</button>
+            <button type="button" class="mp-ap-btn ${a.inNotebook ? 'is-ok' : ''}" onclick="MorphologyStudio.sendArrowToNotebook('${esc(a.id)}')" title="${a.inNotebook ? 'Ya enviada al Cuaderno' : 'Enviar al Cuaderno sin duplicar'}">${a.inNotebook ? '✓' : '↳'}</button>
+            <button type="button" class="mp-ap-btn is-del" onclick="MorphologyStudio.deleteArrow('${esc(a.id)}')" title="Eliminar flecha (tecla Supr)">🗑️</button>
+          </div>
+        </div>
+        <div class="mp-ap-note-row">
+          <input type="text" id="mp-arrow-pop-note-${esc(a.id)}" class="st-input mp-ap-note" value="${esc(a.note || '')}"
+            placeholder="Nota rápida (Enter para cerrar · Supr borra la flecha)…"
+            oninput="MorphologyStudio.updateArrow('${esc(a.id)}', 'note', this.value)"
+            onkeydown="if(event.key==='Enter'||event.key==='Escape'){ event.preventDefault(); event.stopPropagation(); MorphologyStudio.clearCanvasSelection(); }" />
+        </div>
+      `;
+    }
+
+    if (!existing) wrap.appendChild(pop);
+
+    const popW = pop.offsetWidth || 320;
+    const popH = pop.offsetHeight || 116;
+    const maxW = Math.max(wrap.scrollWidth, wrap.clientWidth, popW + 16);
+    const left = Math.max(8, Math.min(maxW - popW - 8, mx - popW / 2));
+    let top = my - popH - 14;
+    if (top < 8) top = my + 16;
+    pop.style.left = `${Math.round(left)}px`;
+    pop.style.top = `${Math.round(top)}px`;
   }
 
   let mpArrowResizeTimer = null;
@@ -2037,6 +2140,7 @@ window.MorphologyStudio = (function () {
     sendArrowToNotebook,
     sendAllArrowsToNotebook,
     deleteArrow,
+    deleteSelectedArrow,
     drawMorphArrowsOverlay,
     setSummaryNote: val => { state.summaryNote = String(val || ''); saveStorage(); },
     openWordNoteModal,

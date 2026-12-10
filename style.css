@@ -8835,3 +8835,214 @@ body.dark-mode .ebi-pane-edit-switch:not(.is-editing) {
     opacity: 0.32;
     pointer-events: none;
 }
+
+
+/* ============================================================================
+   EBI v18 — POPOVER FLOTANTE DE FLECHA + HOVER INTERACTIVO + SUPR DIRECTO
+   ============================================================================ */
+
+/* 1. Feedback visual al pasar el mouse sobre cualquier flecha SVG */
+.mp-arrow-grp .mp-arrow-vis {
+    transition: stroke-width 0.12s ease, opacity 0.12s ease, filter 0.12s ease;
+}
+.mp-arrow-grp:hover .mp-arrow-vis {
+    stroke-width: 3.3 !important;
+    opacity: 1 !important;
+    filter: drop-shadow(0 0 3px rgba(147, 51, 234, 0.35));
+}
+.mp-arrow-grp.selected .mp-arrow-vis {
+    stroke-width: 3.3 !important;
+    opacity: 1 !important;
+    filter: drop-shadow(0 0 4px rgba(147, 51, 234, 0.5));
+}
+
+/* Ocultar también el popover de flecha cuando el usuario oculta las flechas del panel */
+.ebi-desk-pane.ebi-pane-hide-arrows .mp-arrow-pop {
+    display: none !important;
+}
+
+/* 2. Mini-Popover Flotante sobre la Flecha (Atelier EBI claro y oscuro) */
+.mp-arrow-pop {
+    position: absolute;
+    z-index: 48;
+    width: 326px;
+    max-width: calc(100% - 16px);
+    background: rgba(255, 255, 255, 0.98);
+    border: 1.5px solid var(--ap-c, #9333ea);
+    border-radius: 11px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(15, 23, 42, 0.04);
+    padding: 7px 9px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    backdrop-filter: blur(8px);
+    animation: fadeIn 0.11s ease;
+}
+body.dark-mode .mp-arrow-pop {
+    background: rgba(15, 23, 42, 0.96);
+    border-color: var(--ap-c, #a855f7);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.62);
+    color: #f1f5f9;
+}
+.mp-ap-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+}
+.mp-ap-pair {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: #0f172a;
+    min-width: 0;
+}
+body.dark-mode .mp-ap-pair { color: #f8fafc; }
+.mp-ap-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+.mp-ap-v {
+    font-size: 0.68rem;
+    opacity: 0.7;
+    font-weight: 600;
+}
+.mp-ap-close {
+    width: 22px;
+    height: 22px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: #64748b;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+.mp-ap-close:hover {
+    background: rgba(148, 163, 184, 0.18);
+    color: #0f172a;
+}
+body.dark-mode .mp-ap-close { color: #94a3b8; }
+body.dark-mode .mp-ap-close:hover { color: #ffffff; }
+
+.mp-ap-controls {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+}
+.mp-ap-sel {
+    flex: 1 1 120px;
+    min-width: 112px;
+    font-size: 0.73rem !important;
+    font-weight: 700 !important;
+    padding: 3px 6px !important;
+    height: 27px;
+}
+.mp-ap-btns {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex-shrink: 0;
+}
+.mp-ap-btn {
+    min-width: 26px;
+    height: 27px;
+    padding: 0 5px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.12s ease;
+}
+.mp-ap-btn:hover {
+    border-color: #3b82f6;
+    background: #eff6ff;
+    color: #1e40af;
+}
+.mp-ap-btn.is-on {
+    background: #1e3a8a;
+    border-color: #1e3a8a;
+    color: #ffffff;
+}
+.mp-ap-btn.is-ok {
+    background: #15803d;
+    border-color: #15803d;
+    color: #ffffff;
+}
+.mp-ap-btn.is-del {
+    border-color: #fecaca;
+    background: #fef2f2;
+    color: #dc2626;
+}
+.mp-ap-btn.is-del:hover {
+    background: #dc2626;
+    border-color: #dc2626;
+    color: #ffffff;
+}
+body.dark-mode .mp-ap-btn {
+    background: #1e293b;
+    border-color: #334155;
+    color: #e2e8f0;
+}
+body.dark-mode .mp-ap-btn:hover {
+    background: #1e3a8a;
+    border-color: #60a5fa;
+    color: #ffffff;
+}
+body.dark-mode .mp-ap-btn.is-del {
+    background: rgba(220, 38, 38, 0.16);
+    border-color: rgba(248, 113, 113, 0.45);
+    color: #f87171;
+}
+body.dark-mode .mp-ap-btn.is-del:hover {
+    background: #dc2626;
+    color: #ffffff;
+}
+
+.mp-ap-note-row {
+    display: flex;
+}
+.mp-ap-note {
+    width: 100%;
+    font-size: 0.77rem !important;
+    padding: 4px 8px !important;
+}
+
+/* Modo consulta de flecha cuando el panel está en 🔒 Lectura */
+.mp-ap-ro-body {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+.mp-ap-rel-badge {
+    align-self: flex-start;
+    font-size: 0.71rem;
+    font-weight: 800;
+    padding: 1px 8px;
+    border-radius: 99px;
+    border: 1px solid;
+}
+.mp-ap-ro-note {
+    font-size: 0.78rem;
+    line-height: 1.45;
+    color: inherit;
+}
+.mp-ap-ro-hint {
+    font-size: 0.69rem;
+    opacity: 0.72;
+}

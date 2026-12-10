@@ -126,7 +126,9 @@ window.EBIUIPro = (function () {
     const pill = document.getElementById('ebiPassageTogglePill');
     if (!bar) return;
 
-    const tabId = getActiveMesaTabId();
+    const tabId = (window.EBIBiblearcDesk && typeof window.EBIBiblearcDesk.getActiveTabId === 'function')
+      ? window.EBIBiblearcDesk.getActiveTabId()
+      : getActiveMesaTabId();
     const autoHidden = AUTO_HIDE_PBAR_TABS.has(tabId);
     const shouldHide = autoHidden || passageBarCollapsed;
 
@@ -461,6 +463,7 @@ window.EBIUIPro = (function () {
           <div class="ebi-sc-row"><kbd>1</kbd> – <kbd>9</kbd><span>Elegir pincel 1 al 9 en Morfología, Markup o Fraseo</span></div>
           <div class="ebi-sc-row"><kbd>0</kbd><span>Mostrar todos los pinceles (👁️ Ver todos)</span></div>
           <div class="ebi-sc-row"><kbd>F</kbd><span>Activar / salir del modo <strong>↗ Flecha</strong> (Morfología y Markup)</span></div>
+          <div class="ebi-sc-row"><kbd>Supr</kbd> / <kbd>⌫</kbd><span>Eliminar la flecha seleccionada en el lienzo</span></div>
           <div class="ebi-sc-row"><kbd>E</kbd><span>Activar borrador (🧹)</span></div>
           <div class="ebi-sc-row"><kbd>Esc</kbd><span>Soltar pincel/flecha y cerrar ventanas</span></div>
           <div class="ebi-sc-row"><kbd>Ctrl</kbd> + <kbd>Z</kbd><span>Deshacer última acción en el módulo activo</span></div>
@@ -495,12 +498,16 @@ window.EBIUIPro = (function () {
       closeHelpPopover();
       hideHoverTip();
       if (shortcutsModalOpen) { closeShortcutsModal(); return; }
-      const tabId = getActiveMesaTabId();
+      const tabId = (window.EBIBiblearcDesk && typeof window.EBIBiblearcDesk.getActiveTabId === 'function')
+        ? window.EBIBiblearcDesk.getActiveTabId()
+        : getActiveMesaTabId();
       if (!isEditableTarget(ev.target)) {
-        if (tabId === 'mesa-morfologia' && window.MorphologyStudio && window.MorphologyStudio.selectBrush) {
-          window.MorphologyStudio.selectBrush(null);
-        } else if (tabId === 'mesa-markup' && window.MarkupStudio && window.MarkupStudio.selectBrush) {
-          window.MarkupStudio.selectBrush(null);
+        if (tabId === 'mesa-morfologia' && window.MorphologyStudio) {
+          if (window.MorphologyStudio.clearCanvasSelection) window.MorphologyStudio.clearCanvasSelection();
+          if (window.MorphologyStudio.selectBrush) window.MorphologyStudio.selectBrush(null);
+        } else if (tabId === 'mesa-markup' && window.MarkupStudio) {
+          if (window.MarkupStudio.clearCanvasSelection) window.MarkupStudio.clearCanvasSelection();
+          if (window.MarkupStudio.selectBrush) window.MarkupStudio.selectBrush(null);
         }
       }
       return;
@@ -538,6 +545,23 @@ window.EBIUIPro = (function () {
 
     // Si el panel activo está en 🔒 Lectura, no activar pinceles/flecha/borrador por teclado
     if (window.EBIBiblearcDesk && typeof window.EBIBiblearcDesk.isActivePaneReadOnly === 'function' && window.EBIBiblearcDesk.isActivePaneReadOnly()) {
+      return;
+    }
+
+    // Supr / Backspace -> Eliminar flecha seleccionada en Morfología o Markup (con deshacer Ctrl+Z)
+    if (ev.key === 'Delete' || ev.key === 'Backspace') {
+      let deleted = false;
+      if (tabId === 'mesa-morfologia' && window.MorphologyStudio && typeof window.MorphologyStudio.deleteSelectedArrow === 'function') {
+        deleted = window.MorphologyStudio.deleteSelectedArrow();
+      } else if (tabId === 'mesa-markup' && window.MarkupStudio && typeof window.MarkupStudio.deleteSelectedArrow === 'function') {
+        deleted = window.MarkupStudio.deleteSelectedArrow();
+      }
+      if (deleted) {
+        ev.preventDefault();
+        if (window.EBIWorkspaceBridge && typeof window.EBIWorkspaceBridge.showToast === 'function') {
+          window.EBIWorkspaceBridge.showToast('🗑️ Flecha eliminada (Ctrl+Z para deshacer)');
+        }
+      }
       return;
     }
 
