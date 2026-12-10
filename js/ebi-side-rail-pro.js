@@ -708,9 +708,9 @@ window.EBISideRailPro = (function () {
       const versesMarkup = verses.map(v => {
         const isHl = Number(st.highlightVerse) === Number(v.verse);
         const words = String(v.text || '').trim().split(/\s+/).filter(Boolean);
-        const wordsHtml = words.map(rawW => {
+        const wordsHtml = words.map((rawW, wIdx) => {
           const cw = cleanWord(rawW);
-          return `<span class="ebi-br-word" onclick="EBISideRailPro.openWordPopover(event, ${v.verse}, '${esc(cw)}')">${esc(rawW)}</span>`;
+          return `<span class="ebi-br-word" onclick="EBISideRailPro.openWordPopover(event, ${v.verse}, '${esc(cw)}', ${wIdx}, ${words.length})">${esc(rawW)}</span>`;
         }).join(' ');
         return `
           <span class="ebi-br-verse ${isHl ? 'is-hl' : ''}" data-br-verse="${v.verse}">
@@ -864,7 +864,7 @@ window.EBISideRailPro = (function () {
     return catalog[0] ? catalog[0].id : 'RV1960_SM';
   }
 
-  async function openWordPopover(ev, verseNum, wordStr) {
+  async function openWordPopover(ev, verseNum, wordStr, wordIdx, totalWords) {
     if (ev) ev.stopPropagation();
     const bt = getActiveBibleTab();
     if (!bt) return;
@@ -873,15 +873,23 @@ window.EBISideRailPro = (function () {
     const nt = isBookNT(bt.bookName);
     const defaultTagged = pickDefaultTaggedForBook(bt.bookName);
     const startTab = wordStr ? 'interlinear' : 'versions';
+    const cw = cleanWord(wordStr);
+    const relPos = (typeof wordIdx === 'number' && typeof totalWords === 'number' && totalWords > 1)
+      ? Math.max(0, Math.min(1, wordIdx / (totalWords - 1)))
+      : null;
 
     popState = {
       bookName: bt.bookName,
       testament: nt ? 'NT' : 'AT',
       chapter: bt.chapter,
       verse: Number(verseNum) || 1,
-      word: cleanWord(wordStr),
+      word: cw,
+      originWord: cw,
+      relPos,
       tab: startTab,
       taggedId: defaultTagged,
+      selectedTokenIdx: -1,
+      matchedTokenIndices: [],
       strongCode: '',
       morphCode: '',
       subDict: 'ALL',
@@ -918,21 +926,32 @@ window.EBISideRailPro = (function () {
       if (popState === p) p.versionsRows = rows.filter(r => r.text);
     }));
 
-    // 2. Cargar interlineal / Strong + Morfología del versículo
+    // 2. Cargar interlineal / Strong + Morfología del versículo (con equivalencias entre versiones y posición relativa)
     if (window.EBIConcordance && typeof window.EBIConcordance.getVerseInterlinearData === 'function') {
       tasks.push(
-        window.EBIConcordance.getVerseInterlinearData(p.bookName, p.chapter, p.verse, p.word, p.taggedId)
+        window.EBIConcordance.getVerseInterlinearData(p.bookName, p.chapter, p.verse, p.word, p.taggedId, null, { relPos: p.relPos })
           .then(res => {
             if (popState !== p) return;
             p.interData = res;
+            const tokens = (res && res.vObj && Array.isArray(res.vObj.tokens)) ? res.vObj.tokens : [];
+            p.matchedTokenIndices = Array.isArray(res && res.matchedTokenIndices) ? res.matchedTokenIndices.slice() : [];
+            p.selectedTokenIdx = (typeof (res && res.primaryTokenIndex) === 'number' && res.primaryTokenIndex >= 0)
+              ? res.primaryTokenIndex
+              : (p.matchedTokenIndices.length ? p.matchedTokenIndices[0] : -1);
+
+            const selTok = (p.selectedTokenIdx >= 0 && tokens[p.selectedTokenIdx]) ? tokens[p.selectedTokenIdx] : null;
+            if (selTok) {
+              if (!p.strongCode && selTok.strongs && selTok.strongs.length) p.strongCode = selTok.strongs[0];
+              if (!p.morphCode && selTok.morphs && selTok.morphs.length) p.morphCode = selTok.morphs[0];
+            }
             if (!p.strongCode && res && res.suggestedCodes && res.suggestedCodes.length) {
               p.strongCode = res.suggestedCodes[0];
             }
             if (!p.morphCode && res && res.matchedMorphs && res.matchedMorphs.length) {
               p.morphCode = res.matchedMorphs[0];
             }
-            if (!p.morphCode && res && res.vObj && res.vObj.tokens) {
-              const firstM = res.vObj.tokens.find(t => t.morphs && t.morphs.length);
+            if (!p.morphCode && tokens.length) {
+              const firstM = tokens.find(t => t.morphs && t.morphs.length);
               if (firstM) p.morphCode = firstM.morphs[0];
             }
           })
@@ -962,23 +981,72 @@ window.EBISideRailPro = (function () {
   function setPopoverTagged(newTaggedId) {
     if (!popState) return;
     popState.taggedId = newTaggedId;
+    popState.selectedTokenIdx = -1;
+    popState.matchedTokenIndices = [];
     popState.strongCode = '';
     popState.morphCode = '';
     loadPopoverData();
   }
 
-  function selectPopoverStrong(code) {
+  function applyTokenSelectionToPopState(tokIdx) {
     if (!popState) return;
+    const tokens = (popState.interData && popState.interData.vObj && Array.isArray(popState.interData.vObj.tokens))
+      ? popState.interData.vObj.tokens : [];
+    const idx = Number(tokIdx);
+    if (Number.isNaN(idx) || idx < 0 || !tokens[idx]) return;
+    const tok = tokens[idx];
+    popState.selectedTokenIdx = idx;
+    popState.matchedTokenIndices = [idx];
+    const cleanTokText = cleanWord(tok.text || tok.orig || '');
+    if (cleanTokText) popState.word = cleanTokText;
+    popState.strongCode = (tok.strongs && tok.strongs[0]) ? tok.strongs[0] : '';
+    popState.morphCode = (tok.morphs && tok.morphs[0]) ? tok.morphs[0] : '';
+    popState.subDict = 'ALL';
+  }
+
+  function selectPopoverToken(tokIdx) {
+    if (!popState) return;
+    applyTokenSelectionToPopState(tokIdx);
+    renderPopover();
+  }
+
+  function selectPopoverStrong(code, tokIdx) {
+    if (!popState) return;
+    if (tokIdx !== undefined && tokIdx !== null) applyTokenSelectionToPopState(tokIdx);
     popState.strongCode = String(code || '').trim();
     popState.subDict = 'ALL';
     popState.tab = 'lexicon';
     renderPopover();
   }
 
-  function selectPopoverMorph(mCode) {
+  function selectPopoverMorph(mCode, tokIdx) {
     if (!popState) return;
+    if (tokIdx !== undefined && tokIdx !== null) applyTokenSelectionToPopState(tokIdx);
     popState.morphCode = String(mCode || '').trim();
     popState.tab = 'morph';
+    renderPopover();
+  }
+
+  function pickWordFromPopoverVersion(wordStr, wordIdx, totalWords) {
+    if (!popState) return;
+    const cw = cleanWord(wordStr);
+    if (!cw) return;
+    popState.word = cw;
+    popState.originWord = cw;
+    popState.relPos = (typeof wordIdx === 'number' && typeof totalWords === 'number' && totalWords > 1)
+      ? Math.max(0, Math.min(1, wordIdx / (totalWords - 1)))
+      : null;
+
+    const vObj = popState.interData && popState.interData.vObj;
+    if (vObj && window.EBIConcordance && typeof window.EBIConcordance.matchInterlinearTokens === 'function') {
+      const m = window.EBIConcordance.matchInterlinearTokens(vObj, cw, popState.relPos, popState.testament === 'AT');
+      popState.matchedTokenIndices = m.matchedTokenIndices || [];
+      popState.selectedTokenIdx = m.primaryTokenIndex;
+      const selTok = (m.primaryTokenIndex >= 0 && vObj.tokens[m.primaryTokenIndex]) ? vObj.tokens[m.primaryTokenIndex] : null;
+      popState.strongCode = (selTok && selTok.strongs && selTok.strongs[0]) || (m.matchedCodes && m.matchedCodes[0]) || '';
+      popState.morphCode = (selTok && selTok.morphs && selTok.morphs[0]) || (m.matchedMorphs && m.matchedMorphs[0]) || '';
+    }
+    popState.tab = 'interlinear';
     renderPopover();
   }
 
@@ -1028,11 +1096,16 @@ window.EBISideRailPro = (function () {
     }
 
     if (p.tab === 'interlinear' && p.interData && p.interData.vObj && p.interData.vObj.tokens) {
-      const wNorm = p.word ? p.word.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() : '';
-      const hitTok = p.interData.vObj.tokens.find(tok => {
-        const tNorm = String((tok.text || '') + ' ' + (tok.orig || '')).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-        return wNorm && tNorm.includes(wNorm);
-      });
+      const tokens = p.interData.vObj.tokens;
+      let hitTok = (typeof p.selectedTokenIdx === 'number' && p.selectedTokenIdx >= 0 && tokens[p.selectedTokenIdx])
+        ? tokens[p.selectedTokenIdx] : null;
+      if (!hitTok) {
+        const wNorm = p.word ? p.word.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() : '';
+        hitTok = tokens.find(tok => {
+          const tNorm = String((tok.text || '') + ' ' + (tok.orig || '')).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+          return wNorm && tNorm.includes(wNorm);
+        });
+      }
       if (hitTok) {
         const parts = [];
         if (hitTok.orig) parts.push(hitTok.orig);
@@ -1066,7 +1139,12 @@ window.EBISideRailPro = (function () {
     const snippet = buildPopoverMeaningSnippet(true);
     if (!snippet) return;
     if (window.EBIConcordance && typeof window.EBIConcordance.sendMeaningToWordNote === 'function') {
-      window.EBIConcordance.sendMeaningToWordNote(snippet, popState.word || '', String(popState.verse || ''));
+      const altWords = [];
+      if (popState.originWord && popState.originWord !== popState.word) altWords.push(popState.originWord);
+      window.EBIConcordance.sendMeaningToWordNote(snippet, popState.word || '', String(popState.verse || ''), {
+        preferHintFirst: true,
+        altWords
+      });
     } else {
       appendLineToActiveNotes(`• ${snippet}`);
       toast('📝 Agregado a tus Notas');
@@ -1167,6 +1245,9 @@ window.EBISideRailPro = (function () {
     const allPlain = getPlainVersions();
     const selPlain = getCompareVersions();
 
+    const popRefStr = `${p.bookName} ${p.chapter}:${p.verse}`;
+    const altW = (p.originWord && p.originWord !== p.word) ? p.originWord : '';
+
     let bodyHtml = '';
     if (p.loading) {
       bodyHtml = `<div class="ebi-qs-loading">⏳ Consultando versiones, interlineal y léxico local…</div>`;
@@ -1176,17 +1257,24 @@ window.EBISideRailPro = (function () {
           ${allPlain.map(v => `<button type="button" class="ebi-inl-pill ${selPlain.includes(v) ? 'active' : ''}" onclick="EBISideRailPro.togglePopoverCompareVer('${esc(v)}')">${esc(v)}</button>`).join('')}
         </div>
         <div class="ebi-qs-vlist">
-          ${p.versionsRows.length ? p.versionsRows.map(r => `
-            <div class="ebi-qs-vrow">
-              <span class="ebi-qs-vtag">${esc(r.ver)}</span>
-              <span class="ebi-qs-vtxt">${esc(r.text)}</span>
-            </div>
-          `).join('') : `<div class="ebi-ref-empty">No se encontró este versículo en las versiones elegidas.</div>`}
+          ${p.versionsRows.length ? p.versionsRows.map(r => {
+            const ws = String(r.text || '').trim().split(/\s+/).filter(Boolean);
+            const wsHtml = ws.map((rw, wi) => {
+              const cw = cleanWord(rw);
+              return `<span class="ebi-qs-vword" onclick="EBISideRailPro.pickWordFromPopoverVersion('${esc(cw)}', ${wi}, ${ws.length})" title="Clic para investigar «${esc(cw)}» en Interlineal">${esc(rw)}</span>`;
+            }).join(' ');
+            return `
+              <div class="ebi-qs-vrow">
+                <span class="ebi-qs-vtag">${esc(r.ver)}</span>
+                <span class="ebi-qs-vtxt">${wsHtml}</span>
+              </div>
+            `;
+          }).join('') : `<div class="ebi-ref-empty">No se encontró este versículo en las versiones elegidas.</div>`}
         </div>
       `;
     } else if (p.tab === 'interlinear') {
       const vObj = p.interData && p.interData.vObj;
-      const wNorm = p.word ? p.word.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() : '';
+      const hitSet = new Set(Array.isArray(p.matchedTokenIndices) ? p.matchedTokenIndices : []);
       bodyHtml = `
         <div class="ebi-qs-ed-bar">
           <span class="ebi-qs-ed-lbl">Edición:</span>
@@ -1194,19 +1282,22 @@ window.EBISideRailPro = (function () {
             <button type="button" class="ebi-inl-pill ${p.taggedId === ed.id ? 'active' : ''}"
                     onclick="EBISideRailPro.setPopoverTagged('${esc(ed.id)}')">${esc(ed.shortTitle.split(' ')[0])}</button>
           `).join('')}
+          <span class="ebi-qs-ed-tip">Clic en cualquier tarjeta para cambiar de palabra</span>
         </div>
         ${vObj && vObj.tokens && vObj.tokens.length ? `
           <div class="ebi-qs-inter-grid">
-            ${vObj.tokens.map(tok => {
-              const tNorm = String((tok.text || '') + ' ' + (tok.orig || '')).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-              const isMatch = wNorm && wNorm.length >= 2 && tNorm.includes(wNorm);
+            ${vObj.tokens.map((tok, idx) => {
+              const isSelected = p.selectedTokenIdx === idx;
+              const isMatch = isSelected || hitSet.has(idx);
               return `
-                <div class="ebi-qs-word-card ${isMatch ? 'is-hit' : ''}">
+                <div class="ebi-qs-word-card ${isMatch ? 'is-hit' : ''} ${isSelected ? 'is-selected' : ''}"
+                     onclick="EBISideRailPro.selectPopoverToken(${idx})"
+                     title="Clic para seleccionar «${esc(tok.text || tok.orig || '')}» y actualizar Léxico, Morf. y destino de Nota">
                   ${tok.orig ? `<div class="ebi-qs-orig">${esc(tok.orig)}</div>` : ''}
                   <div class="ebi-qs-gloss">${esc(tok.text || '—')}</div>
                   <div class="ebi-qs-codes">
-                    ${(tok.strongs || []).map(c => `<button type="button" class="ebi-str-tag ${p.strongCode === c ? 'active' : ''}" data-str-code="${esc(c)}" onclick="EBISideRailPro.selectPopoverStrong('${esc(c)}')">${esc(c)}</button>`).join('')}
-                    ${(tok.morphs || []).map(m => `<button type="button" class="ebi-morph-tag ${p.morphCode === m ? 'active' : ''}" data-morph-code="${esc(m)}" onclick="EBISideRailPro.selectPopoverMorph('${esc(m)}')">${esc(m)}</button>`).join('')}
+                    ${(tok.strongs || []).map(c => `<button type="button" class="ebi-str-tag ${isSelected && p.strongCode === c ? 'active' : ''}" data-str-code="${esc(c)}" onclick="event.stopPropagation(); EBISideRailPro.selectPopoverStrong('${esc(c)}', ${idx})">${esc(c)}</button>`).join('')}
+                    ${(tok.morphs || []).map(m => `<button type="button" class="ebi-morph-tag ${isSelected && p.morphCode === m ? 'active' : ''}" data-morph-code="${esc(m)}" onclick="event.stopPropagation(); EBISideRailPro.selectPopoverMorph('${esc(m)}', ${idx})">${esc(m)}</button>`).join('')}
                   </div>
                 </div>
               `;
@@ -1220,6 +1311,11 @@ window.EBISideRailPro = (function () {
           compact: true,
           subDict: p.subDict,
           bibleId: p.taggedId,
+          wordHint: p.word || '',
+          verseHint: String(p.verse || ''),
+          altWord: altW,
+          preferHintFirst: true,
+          refHint: popRefStr,
           onSubDictChange: (sd) => `EBISideRailPro.setPopoverSubDict('${esc(sd)}')`
         });
       } else {
@@ -1227,15 +1323,37 @@ window.EBISideRailPro = (function () {
       }
     } else if (p.tab === 'morph') {
       if (p.morphCode && window.EBIConcordance && typeof window.EBIConcordance.renderMorphCardHtml === 'function') {
-        bodyHtml = window.EBIConcordance.renderMorphCardHtml(p.morphCode, {});
+        bodyHtml = window.EBIConcordance.renderMorphCardHtml(p.morphCode, {
+          wordHint: p.word || '',
+          verseHint: String(p.verse || ''),
+          altWord: altW,
+          preferHintFirst: true,
+          refHint: popRefStr
+        });
       } else {
         bodyHtml = `<div class="ebi-ref-empty">Haz clic en cualquier etiqueta morfológica en la pestaña <em>Interlineal</em> para decodificarla con CAMR_AF.</div>`;
       }
     }
 
-    const wordTarget = (window.EBIConcordance && typeof window.EBIConcordance.getActiveWordNoteTarget === 'function')
-      ? window.EBIConcordance.getActiveWordNoteTarget() : null;
-    const noteTargetLbl = (wordTarget && wordTarget.word) ? ` «${esc(wordTarget.word)}»` : (p.word ? ` «${esc(p.word)}»` : ' palabra');
+    const resolvedTarget = (window.EBIConcordance && typeof window.EBIConcordance.resolveWordNoteTargetForHint === 'function')
+      ? window.EBIConcordance.resolveWordNoteTargetForHint(p.word || '', String(p.verse || ''), {
+          preferHintFirst: true,
+          altWords: altW ? [altW] : []
+        })
+      : { target: null, matchedByHint: false };
+    const wordTarget = resolvedTarget && resolvedTarget.target;
+    let noteBtnLbl = '📝 A nota de palabra';
+    let noteBtnTip = 'Agregar significado o glosa a la nota de esta palabra en la Mesa';
+    if (wordTarget && wordTarget.word) {
+      const vTag = wordTarget.verse ? ` (v.${esc(wordTarget.verse)})` : '';
+      if (resolvedTarget.matchedByHint) {
+        noteBtnLbl = `📝 A nota de «${esc(wordTarget.word)}»${vTag}`;
+        noteBtnTip = `Agregar directamente a la nota de «${wordTarget.word}» en v.${wordTarget.verse} dentro de tu taller activo`;
+      } else {
+        noteBtnLbl = `📝 A nota selec. «${esc(wordTarget.word)}»${vTag}`;
+        noteBtnTip = `El v.${p.verse} no está cargado en tu Mesa actual; se agregará a la palabra seleccionada «${wordTarget.word}» (v.${wordTarget.verse}) o usa «↳ Al Cuaderno»`;
+      }
+    }
 
     pop.innerHTML = `
       <div class="ebi-qs-head" title="Arrastra desde aquí para mover esta ventana · Doble clic para centrar">
@@ -1255,7 +1373,7 @@ window.EBISideRailPro = (function () {
       <div class="ebi-qs-body">${bodyHtml}</div>
       <div class="ebi-qs-foot">
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-          <button type="button" class="ebi-qs-foot-btn" onclick="EBISideRailPro.sendPopoverToWordNote()" title="Agregar significado o glosa a la nota de la palabra activa en la Mesa">📝 A nota de${noteTargetLbl}</button>
+          <button type="button" class="ebi-qs-foot-btn" onclick="EBISideRailPro.sendPopoverToWordNote()" title="${esc(noteBtnTip)}">${noteBtnLbl}</button>
           <button type="button" class="ebi-qs-foot-btn primary" onclick="EBISideRailPro.sendPopoverToNotes()" title="Agregar al Cuaderno / Notas activas sin duplicar">↳ Al Cuaderno</button>
         </div>
         ${p.strongCode ? `<button type="button" class="ebi-qs-foot-btn" onclick="EBISideRailPro.closePopover(); EBIConcordance.openStrongCode('${esc(p.strongCode)}')">↗ Strong completo</button>` : ''}
@@ -2364,8 +2482,10 @@ window.EBISideRailPro = (function () {
     closePopover,
     setPopoverTab,
     setPopoverTagged,
+    selectPopoverToken,
     selectPopoverStrong,
     selectPopoverMorph,
+    pickWordFromPopoverVersion,
     setPopoverSubDict,
     togglePopoverCompareVer,
     sendPopoverToNotes,

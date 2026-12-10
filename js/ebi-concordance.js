@@ -777,8 +777,172 @@
         };
     }
 
+    // Equivalencias frecuentes entre versiones bíblicas en español (LBLA / NBLA / NVI / NTV <-> RV1960+ / iNA27+)
+    const BIBLE_ES_SYNONYM_GROUPS = [
+        ['senor', 'jehova', 'yahveh', 'yahve', 'yave', 'adonai', 'eterno'],
+        ['precepto', 'preceptos', 'mandamiento', 'mandamientos', 'ordenanza', 'ordenanzas', 'estatuto', 'estatutos'],
+        ['recompensa', 'galardon', 'premio', 'paga', 'retribucion'],
+        ['restaura', 'convierte', 'renueva', 'vivifica', 'vuelve'],
+        ['alumbra', 'ilumina', 'aclara', 'esclarece'],
+        ['pacto', 'testamento', 'alianza'],
+        ['naciones', 'gentiles', 'pueblos'],
+        ['amor', 'caridad', 'misericordia', 'bondad'],
+        ['gracia', 'favor', 'bondad', 'inmerecida'],
+        ['sencillo', 'simple', 'ingenuo', 'humilde'],
+        ['juicios', 'decisiones', 'sentencias', 'decretos'],
+        ['testimonio', 'decretos', 'instruccion'],
+        ['pecado', 'pecados', 'error', 'errores', 'falta', 'faltas', 'transgresion', 'transgresiones', 'iniquidad', 'delito'],
+        ['soberbia', 'arrogancia', 'orgullo', 'altivez', 'presuncion'],
+        ['siervo', 'esclavo', 'servidor', 'ministro'],
+        ['amonestado', 'advertido', 'instruido', 'exhortado'],
+        ['integro', 'perfecto', 'irreprensible', 'cabal'],
+        ['absuelto', 'absuelveme', 'inocente', 'limpio', 'librame', 'purifica'],
+        ['roca', 'pena', 'penasco', 'fortaleza'],
+        ['redentor', 'salvador', 'libertador'],
+        ['expansion', 'firmamento', 'boveda'],
+        ['esposo', 'novio'],
+        ['alcoba', 'talamo', 'camara'],
+        ['destilar', 'destila', 'destilan', 'gotea', 'gotas'],
+        ['autoridades', 'principados', 'potestades', 'dominios', 'poderes', 'senorios'],
+        ['primacia', 'preeminencia', 'primer'],
+        ['creacion', 'criatura'],
+        ['cristo', 'ungido', 'mesias'],
+        ['santos', 'consagrados'],
+        ['fieles', 'leales', 'confianza'],
+        ['gozo', 'alegria', 'regocijo'],
+        ['paciencia', 'perseverancia', 'constancia', 'aguante'],
+        ['tribulaciones', 'aflicciones', 'angustias', 'sufrimientos'],
+        ['bienaventurado', 'dichoso', 'feliz'],
+        ['varon', 'hombre'],
+        ['malos', 'impios', 'malvados', 'perversos'],
+        ['escarnecedores', 'burladores', 'cinicos']
+    ];
+
+    const BIBLE_ES_STRONG_HINTS = {
+        senor: { AT: ['H3068', 'H3069', 'H136', 'H113'], NT: ['G2962'] },
+        jehova: { AT: ['H3068', 'H3069'], NT: ['G2962'] },
+        yahveh: { AT: ['H3068', 'H3069'], NT: ['G2962'] },
+        dios: { AT: ['H430', 'H410', 'H433'], NT: ['G2316'] },
+        cristo: { AT: ['H4899'], NT: ['G5547'] },
+        ungido: { AT: ['H4899'], NT: ['G5547'] },
+        espiritu: { AT: ['H7307'], NT: ['G4151'] },
+        ley: { AT: ['H8451'], NT: ['G3551'] }
+    };
+
+    const ES_STOPWORDS_MATCH = new Set([
+        'el', 'la', 'los', 'las', 'lo', 'un', 'una', 'unos', 'unas',
+        'de', 'del', 'al', 'a', 'en', 'y', 'e', 'o', 'u', 'ni', 'que',
+        'es', 'son', 'por', 'para', 'con', 'sin', 'su', 'sus', 'mi', 'tu', 'se', 'le', 'les', 'me', 'te', 'nos'
+    ]);
+
+    function getSpanishEquivalents(normW) {
+        const w = normSearch(normW);
+        if (!w || w.length < 2) return [];
+        const out = new Set([w]);
+        for (let i = 0; i < BIBLE_ES_SYNONYM_GROUPS.length; i++) {
+            const grp = BIBLE_ES_SYNONYM_GROUPS[i];
+            if (grp.includes(w)) {
+                grp.forEach(item => out.add(item));
+            }
+        }
+        return Array.from(out);
+    }
+
+    function matchInterlinearTokens(vObj, targetWord, relPos, isAT) {
+        const result = {
+            matchedTokenIndices: [],
+            primaryTokenIndex: -1,
+            matchedCodes: [],
+            matchedMorphs: [],
+            matchKind: 'none'
+        };
+        if (!vObj || !Array.isArray(vObj.tokens) || !vObj.tokens.length) return result;
+
+        const wNorm = normSearch(cleanTokenWord(targetWord));
+        const hasRelPos = typeof relPos === 'number' && !Number.isNaN(relPos) && relPos >= 0 && relPos <= 1;
+        const totalToks = Math.max(1, vObj.tokens.length - 1);
+
+        if (wNorm && wNorm.length >= 2) {
+            const stem = wNorm.length >= 5 ? wNorm.slice(0, wNorm.length - 1) : wNorm;
+            const eqWords = getSpanishEquivalents(wNorm).filter(x => x !== wNorm);
+            const strongHintsObj = BIBLE_ES_STRONG_HINTS[wNorm];
+            const strongHints = strongHintsObj ? (isAT ? strongHintsObj.AT : strongHintsObj.NT) : [];
+
+            const scored = [];
+            vObj.tokens.forEach((tok, idx) => {
+                if (!tok.strongs.length && !tok.morphs.length) return;
+                const segNorm = normSearch((tok.text || '') + ' ' + (tok.orig || ''));
+                const segWords = segNorm.split(/[^a-z0-9\u0370-\u03ff\u0590-\u05ff]+/i).filter(Boolean);
+
+                let baseScore = 0;
+                let kind = '';
+                if (segWords.includes(wNorm)) {
+                    baseScore = 100;
+                    kind = 'exact';
+                } else if (strongHints.length && tok.strongs.some(c => strongHints.includes(c))) {
+                    baseScore = 88;
+                    kind = 'strong_hint';
+                } else if (eqWords.length && segWords.some(sw => eqWords.includes(sw))) {
+                    baseScore = 78;
+                    kind = 'synonym';
+                } else if (stem.length >= 4 && segWords.some(sw => sw.length >= 4 && (sw.startsWith(stem) || wNorm.startsWith(sw.slice(0, Math.max(4, sw.length - 1)))))) {
+                    baseScore = 58;
+                    kind = 'stem';
+                } else if (eqWords.length && segWords.some(sw => sw.length >= 4 && eqWords.some(ew => ew.length >= 4 && (sw.startsWith(ew.slice(0, ew.length - 1)) || ew.startsWith(sw.slice(0, sw.length - 1)))))) {
+                    baseScore = 48;
+                    kind = 'synonym_stem';
+                }
+
+                if (baseScore > 0) {
+                    const tokPos = idx / totalToks;
+                    const posPenalty = hasRelPos ? Math.abs(relPos - tokPos) * 14 : (idx * 0.01);
+                    scored.push({ idx, tok, score: baseScore - posPenalty, baseScore, kind });
+                }
+            });
+
+            if (scored.length) {
+                scored.sort((a, b) => b.score - a.score);
+                const topBase = scored[0].baseScore;
+                const bestGroup = scored.filter(s => s.baseScore >= topBase - 12);
+                result.primaryTokenIndex = scored[0].idx;
+                result.matchedTokenIndices = bestGroup.map(s => s.idx);
+                result.matchKind = scored[0].kind;
+
+                const seenC = new Set();
+                const seenM = new Set();
+                scored[0].tok.strongs.forEach(c => { if (!seenC.has(c)) { seenC.add(c); result.matchedCodes.push(c); } });
+                scored[0].tok.morphs.forEach(m => { if (!seenM.has(m)) { seenM.add(m); result.matchedMorphs.push(m); } });
+                bestGroup.slice(1).forEach(s => {
+                    s.tok.strongs.forEach(c => { if (!seenC.has(c)) { seenC.add(c); result.matchedCodes.push(c); } });
+                    s.tok.morphs.forEach(m => { if (!seenM.has(m)) { seenM.add(m); result.matchedMorphs.push(m); } });
+                });
+                return result;
+            }
+        }
+
+        // Respaldo posicional si no hubo coincidencia literal ni por sinónimo
+        if (hasRelPos) {
+            let bestIdx = -1;
+            let bestDist = 99;
+            vObj.tokens.forEach((tok, idx) => {
+                if (!tok.strongs.length && !tok.morphs.length) return;
+                const d = Math.abs(relPos - (idx / totalToks));
+                if (d < bestDist) { bestDist = d; bestIdx = idx; }
+            });
+            if (bestIdx >= 0) {
+                const tok = vObj.tokens[bestIdx];
+                result.primaryTokenIndex = bestIdx;
+                result.matchedTokenIndices = [bestIdx];
+                result.matchedCodes = tok.strongs.slice();
+                result.matchedMorphs = tok.morphs.slice();
+                result.matchKind = 'positional';
+            }
+        }
+        return result;
+    }
+
     // Dado un versículo y una palabra, encuentra los Strong y códigos morfológicos asociados en la Biblia elegida
-    async function lookupVerseStrongForWord(bookName, chapter, verse, targetWord, taggedBibleId, lexId) {
+    async function lookupVerseStrongForWord(bookName, chapter, verse, targetWord, taggedBibleId, lexId, extraOpts) {
         const effectiveTaggedId = taggedBibleId || getDefaultTaggedBibleId(bookName);
         const res = await ensureStrongResources(effectiveTaggedId, lexId);
         if (!res.ok || !res.bibleStore) return { ok: false, error: res.error || 'No se pudo cargar la Biblia etiquetada.' };
@@ -786,39 +950,24 @@
 
         const bookEntry = window.ExegesisBibleStore && window.ExegesisBibleStore.resolveBookEntry(bookName);
         const bookId = bookEntry ? bookEntry.id : normSearch(bookName);
+        const isAT = bookEntry ? (bookEntry.testament === 'AT' || (bookEntry.num && bookEntry.num <= 39)) : false;
         const vObj = bStore.verseByRef.get(`${bookId}|${Number(chapter)}|${Number(verse)}`);
         if (!vObj) {
-            return { ok: true, foundVerse: false, vObj: null, matchedCodes: [], matchedMorphs: [], suggestedCodes: [], bibleStore: bStore, lexStore: res.lexStore };
+            return { ok: true, foundVerse: false, vObj: null, matchedCodes: [], matchedMorphs: [], matchedTokenIndices: [], primaryTokenIndex: -1, suggestedCodes: [], bibleStore: bStore, lexStore: res.lexStore };
         }
 
-        const wNorm = normSearch(cleanTokenWord(targetWord));
-        const matchedCodes = [];
-        const matchedMorphs = [];
-        const seenC = new Set();
-        const seenM = new Set();
-
-        if (wNorm && wNorm.length >= 2) {
-            const stem = wNorm.length >= 5 ? wNorm.slice(0, wNorm.length - 1) : wNorm;
-            vObj.tokens.forEach(tok => {
-                if (!tok.strongs.length && !tok.morphs.length) return;
-                const segNorm = normSearch((tok.text || '') + ' ' + (tok.orig || ''));
-                const segWords = segNorm.split(/[^a-z0-9\u0370-\u03ff\u0590-\u05ff]+/i).filter(Boolean);
-                const exactHit = segWords.includes(wNorm);
-                const stemHit = !exactHit && stem.length >= 4 && segWords.some(sw => sw.startsWith(stem) || wNorm.startsWith(sw.slice(0, Math.max(4, sw.length - 1))));
-                if (exactHit || stemHit) {
-                    tok.strongs.forEach(c => { if (!seenC.has(c)) { seenC.add(c); matchedCodes.push(c); } });
-                    tok.morphs.forEach(m => { if (!seenM.has(m)) { seenM.add(m); matchedMorphs.push(m); } });
-                }
-            });
-        }
-
-        const fallbackCodes = matchedCodes.length > 0 ? matchedCodes : vObj.codes.slice(0, 8);
+        const relPos = (extraOpts && typeof extraOpts.relPos === 'number') ? extraOpts.relPos : null;
+        const match = matchInterlinearTokens(vObj, targetWord, relPos, isAT);
+        const fallbackCodes = match.matchedCodes.length > 0 ? match.matchedCodes : vObj.codes.slice(0, 8);
         return {
             ok: true,
             foundVerse: true,
             vObj,
-            matchedCodes,
-            matchedMorphs,
+            matchedCodes: match.matchedCodes,
+            matchedMorphs: match.matchedMorphs,
+            matchedTokenIndices: match.matchedTokenIndices,
+            primaryTokenIndex: match.primaryTokenIndex,
+            matchKind: match.matchKind,
             suggestedCodes: fallbackCodes,
             bibleStore: bStore,
             lexStore: res.lexStore
@@ -982,32 +1131,100 @@
         }
     }
 
-    function sendMeaningToWordNote(snippet, fallbackWordHint, fallbackVerseHint) {
-        if (!snippet) return false;
-        let target = getActiveWordNoteTarget();
+    function buildCandidateWordsForHint(wordHint, altWords) {
+        const seeds = [];
+        const pushSeed = (raw) => {
+            const s = String(raw || '').trim();
+            if (!s) return;
+            const parts = s.split(/\s+/).map(cleanTokenWord).filter(Boolean);
+            parts.forEach(p => {
+                const nw = normSearch(p);
+                if (nw && nw.length >= 2 && !ES_STOPWORDS_MATCH.has(nw) && !seeds.includes(p)) seeds.push(p);
+            });
+            parts.forEach(p => {
+                const nw = normSearch(p);
+                if (nw && nw.length >= 2 && !seeds.includes(p)) seeds.push(p);
+            });
+        };
+        pushSeed(wordHint);
+        (Array.isArray(altWords) ? altWords : []).forEach(pushSeed);
 
-        // Si no hay palabra seleccionada, intentar localizar fallbackWordHint en el taller activo
-        if (!target && fallbackWordHint) {
-            const activeTab = (window.EBIBiblearcDesk && typeof window.EBIBiblearcDesk.getActiveTabId === 'function')
-                ? window.EBIBiblearcDesk.getActiveTabId() : '';
-            if (activeTab === 'mesa-morfologia' && window.MorphologyStudio && typeof window.MorphologyStudio.findWordTarget === 'function') {
-                target = window.MorphologyStudio.findWordTarget(fallbackVerseHint, fallbackWordHint);
-            } else if (activeTab === 'mesa-markup' && window.MarkupStudio && typeof window.MarkupStudio.findWordTarget === 'function') {
-                target = window.MarkupStudio.findWordTarget(fallbackVerseHint, fallbackWordHint);
+        const expanded = [];
+        const seen = new Set();
+        seeds.forEach(w => {
+            const nw = normSearch(w);
+            if (!seen.has(nw)) { seen.add(nw); expanded.push(w); }
+        });
+        seeds.forEach(w => {
+            getSpanishEquivalents(w).forEach(eq => {
+                if (!seen.has(eq)) { seen.add(eq); expanded.push(eq); }
+            });
+        });
+        return expanded;
+    }
+
+    function findWordTargetInMesa(wordHint, verseHint, altWords) {
+        const candidates = buildCandidateWordsForHint(wordHint, altWords);
+        if (!candidates.length) return null;
+
+        const activeTab = (window.EBIBiblearcDesk && typeof window.EBIBiblearcDesk.getActiveTabId === 'function')
+            ? window.EBIBiblearcDesk.getActiveTabId() : '';
+
+        const studioOrder = [];
+        const addStudio = (id) => { if (id && !studioOrder.includes(id)) studioOrder.push(id); };
+        addStudio(activeTab);
+        addStudio('mesa-markup');
+        addStudio('mesa-morfologia');
+        addStudio('mesa-herramientas');
+
+        const searchInStudio = (tabId, vHint) => {
+            const api = tabId === 'mesa-morfologia' ? window.MorphologyStudio
+                : (tabId === 'mesa-markup' ? window.MarkupStudio
+                : (tabId === 'mesa-herramientas' ? window.PhrasingStudio : null));
+            if (!api || typeof api.findWordTarget !== 'function') return null;
+            for (let i = 0; i < candidates.length; i++) {
+                const hit = api.findWordTarget(vHint, candidates[i]);
+                if (hit) return hit;
             }
-            if (!target && window.MarkupStudio && typeof window.MarkupStudio.findWordTarget === 'function') {
-                target = window.MarkupStudio.findWordTarget(fallbackVerseHint, fallbackWordHint);
-            }
-            if (activeTab === 'mesa-herramientas' && window.PhrasingStudio && typeof window.PhrasingStudio.findWordTarget === 'function') {
-                target = window.PhrasingStudio.findWordTarget(fallbackVerseHint, fallbackWordHint);
-            }
-            if (!target && window.MorphologyStudio && typeof window.MorphologyStudio.findWordTarget === 'function') {
-                target = window.MorphologyStudio.findWordTarget(fallbackVerseHint, fallbackWordHint);
-            }
-            if (!target && window.PhrasingStudio && typeof window.PhrasingStudio.findWordTarget === 'function') {
-                target = window.PhrasingStudio.findWordTarget(fallbackVerseHint, fallbackWordHint);
+            return null;
+        };
+
+        if (verseHint) {
+            for (let s = 0; s < studioOrder.length; s++) {
+                const hit = searchInStudio(studioOrder[s], String(verseHint));
+                if (hit) return hit;
             }
         }
+        if (!verseHint) {
+            for (let s = 0; s < studioOrder.length; s++) {
+                const hit = searchInStudio(studioOrder[s], '');
+                if (hit) return hit;
+            }
+        }
+        return null;
+    }
+
+    function resolveWordNoteTargetForHint(wordHint, verseHint, options) {
+        const opts = options || {};
+        const altWords = opts.altWords || [];
+        if (opts.preferHintFirst && (wordHint || altWords.length)) {
+            const directHit = findWordTargetInMesa(wordHint, verseHint, altWords);
+            if (directHit) {
+                return { target: directHit, matchedByHint: true, fallback: null };
+            }
+            const fb = getActiveWordNoteTarget();
+            return { target: fb, matchedByHint: false, fallback: fb };
+        }
+        const active = getActiveWordNoteTarget();
+        if (active) return { target: active, matchedByHint: false, fallback: active };
+        const directHit = findWordTargetInMesa(wordHint, verseHint, altWords);
+        return { target: directHit, matchedByHint: Boolean(directHit), fallback: null };
+    }
+
+    function sendMeaningToWordNote(snippet, fallbackWordHint, fallbackVerseHint, options) {
+        if (!snippet) return false;
+        const resolved = resolveWordNoteTargetForHint(fallbackWordHint, fallbackVerseHint, options);
+        const target = resolved && resolved.target;
 
         if (target && target.studioId === 'morph' && window.MorphologyStudio && typeof window.MorphologyStudio.appendNoteToWord === 'function') {
             window.MorphologyStudio.appendNoteToWord(target.vIdx, target.wIdx, target.verse, target.word, snippet);
@@ -1025,8 +1242,7 @@
             return true;
         }
 
-        // Respaldo amigable: si no hay palabra activa en Morfología/Markup, avisar e invitar a enviarlo al Cuaderno
-        notifyConcToast('ℹ️ Haz clic derecho o selecciona primero una palabra en Morfología/Markup, o usa «↳ Al Cuaderno».');
+        notifyConcToast('ℹ️ Esa palabra/versículo no está cargado en la Mesa actual. Usa «↳ Al Cuaderno» o selecciona una palabra en tu taller.');
         return false;
     }
 
@@ -1053,9 +1269,12 @@
         return false;
     }
 
-    function sendStrongToWordNote(code, lexId, subDict, wordHint, verseHint) {
+    function sendStrongToWordNote(code, lexId, subDict, wordHint, verseHint, preferHintFirst, altWord) {
         const snippet = formatStrongMeaningSnippet(code, lexId, subDict);
-        return sendMeaningToWordNote(snippet, wordHint, verseHint);
+        return sendMeaningToWordNote(snippet, wordHint, verseHint, {
+            preferHintFirst: Boolean(preferHintFirst),
+            altWords: altWord ? [altWord] : []
+        });
     }
 
     function sendStrongToNotebook(code, lexId, subDict, refHint) {
@@ -1065,9 +1284,12 @@
         return sendMeaningToNotebook(line);
     }
 
-    function sendMorphToWordNote(morphCode, morphDictId, wordHint, verseHint) {
+    function sendMorphToWordNote(morphCode, morphDictId, wordHint, verseHint, preferHintFirst, altWord) {
         const snippet = formatMorphMeaningSnippet(morphCode, morphDictId);
-        return sendMeaningToWordNote(snippet, wordHint, verseHint);
+        return sendMeaningToWordNote(snippet, wordHint, verseHint, {
+            preferHintFirst: Boolean(preferHintFirst),
+            altWords: altWord ? [altWord] : []
+        });
     }
 
     function sendMorphToNotebook(morphCode, morphDictId, refHint) {
@@ -1145,13 +1367,28 @@
                 </div>
                 <div class="ebi-str-note-actions">
                     ${(() => {
-                        const tgt = getActiveWordNoteTarget();
-                        const wLbl = tgt && tgt.word ? ` «${escHtml(tgt.word)}»` : ' palabra';
+                        const resolved = resolveWordNoteTargetForHint(o.wordHint || '', o.verseHint || '', {
+                            preferHintFirst: Boolean(o.preferHintFirst),
+                            altWords: o.altWord ? [o.altWord] : []
+                        });
+                        const tgt = resolved && resolved.target;
+                        let btnLbl = '📝 A nota de palabra';
+                        if (tgt && tgt.word) {
+                            const vTag = tgt.verse ? ` (v.${escHtml(tgt.verse)})` : '';
+                            btnLbl = (o.preferHintFirst && !resolved.matchedByHint)
+                                ? `📝 A nota selec. «${escHtml(tgt.word)}»${vTag}`
+                                : `📝 A nota de «${escHtml(tgt.word)}»${vTag}`;
+                        }
                         const safeLex = escHtml(lexId || '');
                         const safeSub = escHtml(subDict || 'ALL');
+                        const safeW = escHtml(o.wordHint || '');
+                        const safeV = escHtml(o.verseHint || '');
+                        const safeAlt = escHtml(o.altWord || '');
+                        const safeRef = escHtml(o.refHint || '');
+                        const prefFlag = o.preferHintFirst ? 'true' : 'false';
                         return `
-                            <button type="button" class="ebi-str-act-btn" onclick="EBIConcordance.sendStrongToWordNote('${escHtml(normCode)}', '${safeLex}', '${safeSub}')" title="Agregar lema, transliteración y significado a la nota de la palabra seleccionada">📝 A nota de${wLbl}</button>
-                            <button type="button" class="ebi-str-act-btn accent" onclick="EBIConcordance.sendStrongToNotebook('${escHtml(normCode)}', '${safeLex}', '${safeSub}')" title="Agregar significado Strong/Multiléxico al Cuaderno activo sin duplicar">↳ Al Cuaderno</button>
+                            <button type="button" class="ebi-str-act-btn" onclick="EBIConcordance.sendStrongToWordNote('${escHtml(normCode)}', '${safeLex}', '${safeSub}', '${safeW}', '${safeV}', ${prefFlag}, '${safeAlt}')" title="Agregar lema, transliteración y significado a la nota de esta palabra">${btnLbl}</button>
+                            <button type="button" class="ebi-str-act-btn accent" onclick="EBIConcordance.sendStrongToNotebook('${escHtml(normCode)}', '${safeLex}', '${safeSub}', '${safeRef}')" title="Agregar significado Strong/Multiléxico al Cuaderno activo sin duplicar">↳ Al Cuaderno</button>
                         `;
                     })()}
                 </div>
@@ -1180,8 +1417,17 @@
                         <span class="ebi-conc-badge muted">${escHtml(res.lang)}</span>
                     </div>
                     <div style="display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap;">
-                        <button type="button" class="ebi-str-act-btn" onclick="EBIConcordance.sendMorphToWordNote('${escHtml(res.code)}', '${escHtml(o.morphDictId || '')}')" title="Agregar decodificación morfológica a la nota de la palabra activa">📝 A nota</button>
-                        <button type="button" class="ebi-str-act-btn accent" onclick="EBIConcordance.sendMorphToNotebook('${escHtml(res.code)}', '${escHtml(o.morphDictId || '')}')" title="Agregar decodificación morfológica al Cuaderno activo">↳ Cuaderno</button>
+                        ${(() => {
+                            const safeW = escHtml(o.wordHint || '');
+                            const safeV = escHtml(o.verseHint || '');
+                            const safeAlt = escHtml(o.altWord || '');
+                            const safeRef = escHtml(o.refHint || '');
+                            const prefFlag = o.preferHintFirst ? 'true' : 'false';
+                            return `
+                                <button type="button" class="ebi-str-act-btn" onclick="EBIConcordance.sendMorphToWordNote('${escHtml(res.code)}', '${escHtml(o.morphDictId || '')}', '${safeW}', '${safeV}', ${prefFlag}, '${safeAlt}')" title="Agregar decodificación morfológica a la nota de la palabra activa">📝 A nota</button>
+                                <button type="button" class="ebi-str-act-btn accent" onclick="EBIConcordance.sendMorphToNotebook('${escHtml(res.code)}', '${escHtml(o.morphDictId || '')}', '${safeRef}')" title="Agregar decodificación morfológica al Cuaderno activo">↳ Cuaderno</button>
+                            `;
+                        })()}
                         <button type="button" class="st-link-btn" onclick="EBIConcordance.decodeCode('${escHtml(res.code)}')" title="Ver tabla detallada en Nomenclatura">↗ Nomenclatura</button>
                         ${closeBtn}
                     </div>
@@ -3369,8 +3615,8 @@
         return null;
     }
 
-    async function getVerseInterlinearData(bookName, chapter, verse, targetWord, taggedBibleId, lexId) {
-        return await lookupVerseStrongForWord(bookName, chapter, verse, targetWord || '', taggedBibleId, lexId);
+    async function getVerseInterlinearData(bookName, chapter, verse, targetWord, taggedBibleId, lexId, extraOpts) {
+        return await lookupVerseStrongForWord(bookName, chapter, verse, targetWord || '', taggedBibleId, lexId, extraOpts);
     }
 
     function renderStrongCardHtml(code, opts) {
@@ -3445,6 +3691,9 @@
         renderMorphCardHtml,
         setLastWordNoteContext,
         getActiveWordNoteTarget,
+        resolveWordNoteTargetForHint,
+        matchInterlinearTokens,
+        getSpanishEquivalents,
         formatStrongMeaningSnippet,
         formatMorphMeaningSnippet,
         sendStrongToWordNote,

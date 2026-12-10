@@ -9630,3 +9630,39 @@ body.dark-mode .st-inl-role-chip code {
     line-height: 1.42;
     opacity: 0.88;
 }
+
+
+/* ============================================================================
+   EBI v21.1 — TARJETAS INTERLINEALES SELECCIONABLES + PALABRAS EN VERSIONES
+   ============================================================================ */
+.ebi-qs-word-card {
+    cursor: pointer;
+    transition: border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+}
+.ebi-qs-word-card:hover {
+    border-color: #60a5fa !important;
+    box-shadow: 0 0 0 1.5px rgba(59, 130, 246, 0.35);
+}
+.ebi-qs-word-card.is-selected {
+    border-color: #3b82f6 !important;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.45);
+}
+.ebi-qs-ed-tip {
+    margin-left: auto;
+    font-size: 0.69rem;
+    opacity: 0.72;
+}
+.ebi-qs-vword {
+    cursor: pointer;
+    border-radius: 4px;
+    padding: 0 1px;
+    transition: background 0.12s ease, color 0.12s ease;
+}
+.ebi-qs-vword:hover {
+    background: rgba(59, 130, 246, 0.2);
+    color: #1d4ed8;
+}
+body.dark-mode .ebi-qs-vword:hover {
+    background: rgba(96, 165, 250, 0.25);
+    color: #93c5fd;
+}
