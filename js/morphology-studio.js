@@ -1356,24 +1356,6 @@ ${cleanLine}` : cleanLine;
     const host = document.createElement('div');
     host.style.cssText = 'position:fixed;left:-9999px;top:0;width:960px;background:#ffffff;color:#0f172a;padding:28px 34px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;';
 
-    const visArrowListAll = showArrows ? getVisibleMorphArrows() : [];
-    const arrowEndpointMap = new Map();
-    visArrowListAll.forEach(a => {
-      const rel = getArrowRelMeta(a.relId);
-      const col = rel ? rel.color : '#9333ea';
-      if (a.fromKey) {
-        const cur = arrowEndpointMap.get(a.fromKey) || { color: col, isFrom: false, isTo: false };
-        cur.isFrom = true; cur.color = col;
-        arrowEndpointMap.set(a.fromKey, cur);
-      }
-      if (a.toKey) {
-        const cur = arrowEndpointMap.get(a.toKey) || { color: col, isFrom: false, isTo: false };
-        cur.isTo = true; cur.color = col;
-        arrowEndpointMap.set(a.toKey, cur);
-      }
-    });
-    const selArrowObjAll = selectedArrowId ? visArrowListAll.find(a => a.id === selectedArrowId) : null;
-
     const versesHtml = state.verses.map((v, vIdx) => {
       const words = String(v.text || '').trim().split(/\s+/).filter(Boolean);
       const wHtml = words.map((rw, wIdx) => {
@@ -1566,6 +1548,24 @@ ${cleanLine}` : cleanLine;
 
     const effFilter = getActiveFilterCat();
     const effFilterMeta = effFilter !== 'all' ? byId[effFilter] : null;
+
+    const visArrowListAll = showArrows ? getVisibleMorphArrows() : [];
+    const arrowEndpointMap = new Map();
+    visArrowListAll.forEach(a => {
+      const rel = getArrowRelMeta(a.relId);
+      const col = rel ? rel.color : '#9333ea';
+      if (a.fromKey) {
+        const cur = arrowEndpointMap.get(a.fromKey) || { color: col, isFrom: false, isTo: false };
+        cur.isFrom = true; cur.color = col;
+        arrowEndpointMap.set(a.fromKey, cur);
+      }
+      if (a.toKey) {
+        const cur = arrowEndpointMap.get(a.toKey) || { color: col, isFrom: false, isTo: false };
+        cur.isTo = true; cur.color = col;
+        arrowEndpointMap.set(a.toKey, cur);
+      }
+    });
+    const selArrowObjAll = selectedArrowId ? visArrowListAll.find(a => a.id === selectedArrowId) : null;
 
     const versesHtml = state.verses.map((v, vIdx) => {
       const words = String(v.text || '').trim().split(/\s+/).filter(Boolean);
