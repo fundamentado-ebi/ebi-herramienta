@@ -501,10 +501,17 @@
                         <div class="ebi-pane-head-left">
                             <span class="ebi-pane-focus-dot" title="Panel activo para carga de pasaje y atajos"></span>
                             <span class="ebi-pane-slot-badge">Izquierda</span>
-                            <strong class="ebi-pane-mod-title" id="ebiPaneTitleLeft">1. Morfología (9 Colores)</strong>
+                            <button type="button" class="ebi-pane-title-btn" id="ebiPaneTitleBtnLeft" onclick="window.EBIBiblearcDesk && EBIBiblearcDesk.togglePaneSettings('left', event)" title="Ajustes de visualización y acciones de este panel">
+                                <strong class="ebi-pane-mod-title" id="ebiPaneTitleLeft">1. Morfología (9 Colores)</strong>
+                                <span class="ebi-pane-caret">▾</span>
+                            </button>
                         </div>
                         <div class="ebi-pane-head-actions">
-                            <button type="button" class="ebi-pane-mini-btn" onclick="window.EBIBiblearcDesk && EBIBiblearcDesk.toggleLayoutMode()" title="Abrir o cerrar segundo panel en paralelo (◫)">◫ Dividir</button>
+                            <button type="button" class="ebi-pane-edit-switch is-editing" id="ebiPaneEditToggleLeft" onclick="window.EBIBiblearcDesk && EBIBiblearcDesk.togglePaneEditMode('left')" title="Alternar entre Modo Edición (herramientas visibles) y Modo Lectura (texto despejado)">
+                                <span class="ebi-sw-track"><span class="ebi-sw-knob"></span></span>
+                                <span class="ebi-sw-lbl">Edición</span>
+                            </button>
+                            <button type="button" class="ebi-pane-mini-btn" id="ebiPaneSplitBtn" onclick="window.EBIBiblearcDesk && EBIBiblearcDesk.toggleLayoutMode()" title="Abrir o cerrar segundo panel en paralelo (◫)">◫ Dividir</button>
                         </div>
                     </div>
                     <div class="ebi-pane-body" id="ebiPaneBodyLeft"></div>
@@ -521,9 +528,16 @@
                         <div class="ebi-pane-head-left">
                             <span class="ebi-pane-focus-dot" title="Panel activo para carga de pasaje y atajos"></span>
                             <span class="ebi-pane-slot-badge">Derecha</span>
-                            <strong class="ebi-pane-mod-title" id="ebiPaneTitleRight">2. Estudio Markup (7 Lentes)</strong>
+                            <button type="button" class="ebi-pane-title-btn" id="ebiPaneTitleBtnRight" onclick="window.EBIBiblearcDesk && EBIBiblearcDesk.togglePaneSettings('right', event)" title="Ajustes de visualización y acciones de este panel">
+                                <strong class="ebi-pane-mod-title" id="ebiPaneTitleRight">2. Estudio Markup (7 Lentes)</strong>
+                                <span class="ebi-pane-caret">▾</span>
+                            </button>
                         </div>
                         <div class="ebi-pane-head-actions">
+                            <button type="button" class="ebi-pane-edit-switch is-editing" id="ebiPaneEditToggleRight" onclick="window.EBIBiblearcDesk && EBIBiblearcDesk.togglePaneEditMode('right')" title="Alternar entre Modo Edición y Modo Lectura limpia">
+                                <span class="ebi-sw-track"><span class="ebi-sw-knob"></span></span>
+                                <span class="ebi-sw-lbl">Edición</span>
+                            </button>
                             <button type="button" class="ebi-pane-mini-btn" onclick="window.EBIBiblearcDesk && EBIBiblearcDesk.swapPanes()" title="Intercambiar módulo izquierdo y derecho">⇄</button>
                             <button type="button" class="ebi-pane-mini-btn" onclick="window.EBIBiblearcDesk && EBIBiblearcDesk.setLayoutMode('single')" title="Cerrar panel derecho y volver a vista amplia">✕</button>
                         </div>
@@ -4693,6 +4707,7 @@
     <script src="./curso-fraseo/data/leccion-10.js"></script>
     <script src="./curso-fraseo/data/phrasing-knowledge.js"></script>
     <script src="./curso-fraseo/data/offline-linguistics.js"></script>
+    <script src="./curso-fraseo/data/offline-linguistics-custom.js"></script>
     <script src="./gramatica.js"></script>
     <script src="./ai-engine.js"></script>
     <script src="./js/pdf-offline-reader.js"></script>
@@ -4763,6 +4778,8 @@
     <script src="./js/ebi-side-rail-pro.js"></script>
     <!-- CONTROL DE ACCESO PRIVADO CON CONTRASEÑA (SERVIDOR SCRYPT + LOCAL) -->
     <script src="./js/ebi-auth-gate.js"></script>
+    <!-- MOTOR LINGÜÍSTICO HÍBRIDO (INTERLINEAL + DICCIONARIO ADMIN + SYNC GITHUB) -->
+    <script src="./js/ebi-linguistics-hybrid.js"></script>
 
 </body>
 

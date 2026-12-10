@@ -3255,6 +3255,10 @@ window.MarkupStudio = (function () {
           <button type="button" class="st-ctx-item" onclick="MarkupStudio.openWordStrong('${esc(ctxState.word)}')">🔍 Buscar Strong (LogosKlogos)</button>
           <button type="button" class="st-ctx-item" onclick="MarkupStudio.openChapterInterlinear()">📖 Ver capítulo en Interlineal</button>
           <button type="button" class="st-ctx-item" onclick="MarkupStudio.analyzeWordInGrammarTab('${esc(ctxState.word)}')">🔎 Analizar en Búsqueda Gramatical</button>
+          ${(window.EBILinguisticsHybrid && typeof window.EBILinguisticsHybrid.isAdmin === 'function' && window.EBILinguisticsHybrid.isAdmin()) ? `
+            <div class="st-ctx-sep"></div>
+            <button type="button" class="st-ctx-item ebi-ctx-admin-item" onclick="MarkupStudio.closeCtxMenu(); EBILinguisticsHybrid.openQuickTeachModal('${esc(ctxState.word)}', 'sustantivo', '${esc(state.passageRef || '')} v.${esc(ctxState.verse)}')">🧠 Enseñar «${esc(ctxState.word)}» al motor offline…</button>
+          ` : ''}
         </div>
       </div>
     `;

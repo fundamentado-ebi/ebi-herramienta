@@ -286,6 +286,9 @@ window.MorphologyStudio = (function () {
     bibleCompareCache = { key: '', rows: [], loading: false };
     state.currentStep = 1;
     if (autoColor) autoColorPassage(true, true);
+    else if (window.EBILinguisticsHybrid && typeof window.EBILinguisticsHybrid.preparePassage === 'function') {
+      window.EBILinguisticsHybrid.preparePassage(state.verses, state.bibleMeta, state.passageRef).catch(() => {});
+    }
     saveStorage();
     render();
   }
@@ -345,7 +348,16 @@ window.MorphologyStudio = (function () {
     resetAndLoad(ref, raw, state.bibleMeta, !!autoColor);
   }
 
-  function autoColorPassage(overwrite, silent) {
+  async function prepareHybridInterlinearIfReady() {
+    if (window.EBILinguisticsHybrid && typeof window.EBILinguisticsHybrid.preparePassage === 'function') {
+      try {
+        return await window.EBILinguisticsHybrid.preparePassage(state.verses, state.bibleMeta, state.passageRef);
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  async function autoColorPassage(overwrite, silent) {
     if (!window.ExegesisLinguistics || typeof window.ExegesisLinguistics.analyzeTokensOffline !== 'function') {
       alert('El motor morfológico offline no está disponible.');
       return 0;
@@ -356,30 +368,46 @@ window.MorphologyStudio = (function () {
       return 0;
     }
     if (!silent) pushUndo();
+    const prepInfo = await prepareHybridInterlinearIfReady();
     const validIds = new Set(DEFAULT_CATEGORIES.map(c => c.id));
     let count = 0;
+    let srcInl = 0, srcCust = 0, srcHeur = 0;
 
     state.verses.forEach((v, vIdx) => {
-      const toks = window.ExegesisLinguistics.analyzeTokensOffline(v.text);
+      const toks = window.ExegesisLinguistics.analyzeTokensOffline(v.text, {
+        bookName: state.bibleMeta && state.bibleMeta.bookName,
+        chapter: state.bibleMeta && state.bibleMeta.chapter,
+        verse: v.verse
+      });
       toks.forEach((t, wIdx) => {
         if (!t || !t.catId || !validIds.has(t.catId)) return;
         const key = `${vIdx}:${wIdx}`;
         if (state.wordColors[key] && !overwrite) return;
         state.wordColors[key] = { catId: t.catId, detail: t.detail || '' };
         count++;
+        if (t.ebiSource === 'interlinear') srcInl++;
+        else if (t.ebiSource === 'custom' || t.ebiSource === 'custom_forced') srcCust++;
+        else srcHeur++;
       });
     });
 
     if (!silent) {
       if (count > 0) {
+        const srcParts = [];
+        if (srcInl > 0) srcParts.push(`🏛️ ${srcInl} Interlineal${prepInfo && prepInfo.bibleShort ? ` (${prepInfo.bibleShort})` : ''}`);
+        if (srcCust > 0) srcParts.push(`👤 ${srcCust} tu Diccionario`);
+        if (srcHeur > 0) srcParts.push(`⚙️ ${srcHeur} motor base`);
         lastScanNotice = {
           tone: 'ok',
-          text: `🪄 Auto-coloreado gramatical completado: ${count} palabra(s) clasificadas en los 9 colores y agrupadas abajo.`
+          text: `🪄 Auto-coloreado completado: ${count} palabra(s) clasificadas${srcParts.length ? ` (${srcParts.join(' · ')})` : ''}.`
         };
       } else {
         // Si todas las palabras ya tenían color y el usuario vuelve a pulsar, recolorear completo
-        return autoColorPassage(true, false);
+        return await autoColorPassage(true, false);
       }
+      saveStorage();
+      render();
+    } else if (count > 0) {
       saveStorage();
       render();
     }
@@ -923,7 +951,11 @@ window.MorphologyStudio = (function () {
     if (!hasEngine) return { hasEngine: false, correct, errors, missing, errorMap };
 
     state.verses.forEach((v, vIdx) => {
-      const toks = window.ExegesisLinguistics.analyzeTokensOffline(v.text);
+      const toks = window.ExegesisLinguistics.analyzeTokensOffline(v.text, {
+        bookName: state.bibleMeta && state.bibleMeta.bookName,
+        chapter: state.bibleMeta && state.bibleMeta.chapter,
+        verse: v.verse
+      });
       const rawWords = String(v.text || '').trim().split(/\s+/).filter(Boolean);
       toks.forEach((t, wIdx) => {
         if (!t || !t.catId || !validIds.has(t.catId)) return;
@@ -976,6 +1008,14 @@ window.MorphologyStudio = (function () {
   }
 
   function runOfflineReview(silentToast) {
+    if (!silentToast && window.EBILinguisticsHybrid && typeof window.EBILinguisticsHybrid.preparePassage === 'function') {
+      prepareHybridInterlinearIfReady().then(() => runOfflineReviewCore(false));
+      return null;
+    }
+    return runOfflineReviewCore(Boolean(silentToast));
+  }
+
+  function runOfflineReviewCore(silentToast) {
     const scopeCatId = (activeBrushId && activeBrushId !== 'eraser' && brushFilterMode !== 'all') ? activeBrushId : 'all';
     const scopeMeta = scopeCatId !== 'all' ? getCatMeta(scopeCatId) : null;
     const totalColored = Object.keys(state.wordColors).length;
@@ -1045,7 +1085,7 @@ window.MorphologyStudio = (function () {
     return audit;
   }
 
-  function completeCurrentBrushOffline() {
+  async function completeCurrentBrushOffline() {
     if (!window.ExegesisLinguistics || typeof window.ExegesisLinguistics.analyzeTokensOffline !== 'function') {
       alert('El motor morfológico offline no está disponible.');
       return 0;
@@ -1056,6 +1096,7 @@ window.MorphologyStudio = (function () {
       return 0;
     }
 
+    await prepareHybridInterlinearIfReady();
     const scopeCatId = (activeBrushId && activeBrushId !== 'eraser') ? activeBrushId : 'all';
     const scopeMeta = scopeCatId !== 'all' ? getCatMeta(scopeCatId) : null;
     const preAudit = computeMorphologyAudit(scopeCatId);
@@ -1703,6 +1744,10 @@ window.MorphologyStudio = (function () {
           <button type="button" class="st-ctx-item" onclick="MorphologyStudio.openWordStrong('${esc(ctxState.word)}')">🔍 Buscar Strong (LogosKlogos)</button>
           <button type="button" class="st-ctx-item" onclick="MorphologyStudio.openChapterInterlinear()">📖 Ver capítulo en Interlineal</button>
           <button type="button" class="st-ctx-item" onclick="MorphologyStudio.closeCtxMenu(); if(window.openGrammarSearchWithQuery) window.openGrammarSearchWithQuery('${esc(ctxState.word)}');">🔎 Analizar en Búsqueda Gramatical</button>
+          ${(window.EBILinguisticsHybrid && typeof window.EBILinguisticsHybrid.isAdmin === 'function' && window.EBILinguisticsHybrid.isAdmin()) ? `
+            <div class="st-ctx-sep"></div>
+            <button type="button" class="st-ctx-item ebi-ctx-admin-item" onclick="MorphologyStudio.closeCtxMenu(); EBILinguisticsHybrid.openQuickTeachModal('${esc(ctxState.word)}', '${esc((state.wordColors[`${ctxState.vIdx}:${ctxState.wIdx}`] && state.wordColors[`${ctxState.vIdx}:${ctxState.wIdx}`].catId) || 'sustantivo')}', '${esc(state.passageRef || '')} v.${esc(ctxState.verse)}')">🧠 Enseñar «${esc(ctxState.word)}» al motor offline…</button>
+          ` : ''}
         </div>
       </div>
     `;
@@ -2056,7 +2101,12 @@ window.MorphologyStudio = (function () {
   });
 
   loadStorage();
-  document.addEventListener('DOMContentLoaded', render);
+  document.addEventListener('DOMContentLoaded', () => {
+    render();
+    if (state.verses && state.verses.length) {
+      setTimeout(() => prepareHybridInterlinearIfReady(), 220);
+    }
+  });
 
   return {
     render,

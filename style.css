@@ -9046,3 +9046,369 @@ body.dark-mode .mp-ap-btn.is-del:hover {
     font-size: 0.69rem;
     opacity: 0.72;
 }
+
+
+/* ============================================================================
+   EBI v19 — MOTOR LINGÜÍSTICO HÍBRIDO + PANEL ADMIN + SYNC GITHUB
+   ============================================================================ */
+
+.ebi-admin-ling-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border-color: rgba(16, 185, 129, 0.45) !important;
+    background: rgba(16, 185, 129, 0.1) !important;
+    color: #065f46 !important;
+    font-weight: 700 !important;
+}
+.ebi-admin-ling-btn:hover {
+    background: rgba(16, 185, 129, 0.2) !important;
+    border-color: #10b981 !important;
+}
+body.dark-mode .ebi-admin-ling-btn {
+    background: rgba(16, 185, 129, 0.18) !important;
+    border-color: rgba(52, 211, 153, 0.48) !important;
+    color: #6ee7b7 !important;
+}
+.ebi-lh-cnt {
+    font-size: 0.68rem;
+    font-weight: 800;
+    padding: 0 5px;
+    border-radius: 99px;
+    background: rgba(16, 185, 129, 0.22);
+}
+.ebi-lh-dirty-dot {
+    color: #f59e0b;
+    font-size: 0.72rem;
+    line-height: 1;
+}
+.ebi-ctx-admin-item {
+    color: #047857 !important;
+    font-weight: 700 !important;
+}
+body.dark-mode .ebi-ctx-admin-item {
+    color: #6ee7b7 !important;
+}
+
+/* Modales de Administración Lingüística */
+.ebi-lh-quick-modal {
+    max-width: 540px !important;
+    width: 94vw !important;
+}
+.ebi-lh-admin-modal {
+    max-width: 820px !important;
+    width: 95vw !important;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+}
+.ebi-lh-mhead {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+}
+.ebi-lh-sub {
+    font-size: 0.76rem;
+    opacity: 0.8;
+    margin-top: 2px;
+}
+.ebi-lh-admin-body {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+.ebi-lh-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+.ebi-lh-tab {
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.ebi-lh-tab.active {
+    background: #1e3a8a;
+    border-color: #1e3a8a;
+    color: #ffffff;
+}
+body.dark-mode .ebi-lh-tab {
+    background: #1e293b;
+    border-color: #334155;
+    color: #cbd5e1;
+}
+body.dark-mode .ebi-lh-tab.active {
+    background: #2563eb;
+    border-color: #3b82f6;
+    color: #ffffff;
+}
+.ebi-lh-tab-panel {
+    overflow-y: auto;
+    max-height: 66vh;
+    padding-right: 3px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.ebi-lh-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px 12px;
+}
+body.dark-mode .ebi-lh-card {
+    background: #0f172a;
+    border-color: #243247;
+}
+.ebi-lh-card-title {
+    font-size: 0.82rem;
+    font-weight: 800;
+    margin-bottom: 8px;
+}
+.ebi-lh-lbl {
+    display: block;
+    font-size: 0.76rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+.ebi-lh-hint {
+    font-size: 0.75rem;
+    opacity: 0.8;
+    margin-top: 8px;
+    line-height: 1.45;
+}
+.ebi-lh-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    cursor: pointer;
+}
+.ebi-lh-cat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+.ebi-lh-cat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: #1e293b;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: left;
+}
+.ebi-lh-cat-pill.active {
+    border-color: var(--cat-c, #2563eb);
+    background: var(--cat-c, #2563eb);
+    color: #ffffff;
+}
+body.dark-mode .ebi-lh-cat-pill {
+    background: #1e293b;
+    border-color: #334155;
+    color: #e2e8f0;
+}
+body.dark-mode .ebi-lh-cat-pill.active {
+    border-color: var(--cat-c, #3b82f6);
+    background: var(--cat-c, #3b82f6);
+    color: #ffffff;
+}
+.ebi-lh-add-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1.2fr auto;
+    gap: 6px;
+}
+.ebi-lh-pref-grid,
+.ebi-lh-reg-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+.ebi-lh-filter-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+.ebi-lh-entries-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    max-height: 230px;
+    overflow-y: auto;
+}
+.ebi-lh-entry-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 9px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #3b82f6;
+    background: #ffffff;
+    font-size: 0.79rem;
+}
+body.dark-mode .ebi-lh-entry-row {
+    background: #141c2e;
+    border-color: #243247;
+}
+.ebi-lh-entry-main {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+.ebi-lh-entry-det {
+    font-size: 0.74rem;
+    opacity: 0.78;
+}
+.ebi-lh-badge {
+    font-size: 0.67rem;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 99px;
+    background: rgba(148, 163, 184, 0.2);
+}
+.ebi-lh-badge.warn {
+    background: rgba(245, 158, 11, 0.22);
+    color: #b45309;
+}
+body.dark-mode .ebi-lh-badge.warn {
+    color: #fcd34d;
+}
+.ebi-lh-empty {
+    font-size: 0.79rem;
+    opacity: 0.78;
+    padding: 14px;
+    text-align: center;
+    border: 1px dashed #cbd5e1;
+    border-radius: 9px;
+}
+.ebi-lh-mfoot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(148, 163, 184, 0.22);
+}
+.ebi-lh-gh-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+}
+.ebi-lh-gh-status {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 0.79rem;
+    font-weight: 600;
+    background: rgba(59, 130, 246, 0.1);
+    border: 1px solid rgba(59, 130, 246, 0.28);
+}
+
+/* Tarjeta de Análisis Morfológico Híbrido (Búsqueda Gramatical y Léxico) */
+.ebi-hg-box {
+    margin-top: 8px;
+    margin-bottom: 8px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    border: 1px solid rgba(16, 185, 129, 0.32);
+    background: rgba(16, 185, 129, 0.06);
+}
+body.dark-mode .ebi-hg-box {
+    background: rgba(16, 185, 129, 0.1);
+    border-color: rgba(52, 211, 153, 0.35);
+}
+.ebi-hg-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.77rem;
+    font-weight: 800;
+    margin-bottom: 6px;
+}
+.ebi-hg-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+.ebi-hg-tok {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-left: 3.5px solid #3b82f6;
+    border-radius: 7px;
+    padding: 5px 8px;
+    font-size: 0.77rem;
+}
+body.dark-mode .ebi-hg-tok {
+    background: #141c2e;
+    border-color: #243247;
+}
+.ebi-hg-tok-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.ebi-hg-cat {
+    font-size: 0.69rem;
+    font-weight: 800;
+    color: #ffffff;
+    padding: 1px 7px;
+    border-radius: 99px;
+}
+.ebi-hg-src {
+    font-size: 0.68rem;
+    font-weight: 700;
+    opacity: 0.78;
+}
+.ebi-hg-det {
+    font-size: 0.72rem;
+    opacity: 0.82;
+    margin-top: 2px;
+}
+.ebi-hybrid-toast {
+    position: fixed;
+    right: 18px;
+    bottom: 20px;
+    z-index: 99999;
+    background: #0f172a;
+    color: #f8fafc;
+    padding: 9px 14px;
+    border-radius: 10px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+}
+@media (max-width: 720px) {
+    .ebi-lh-add-grid,
+    .ebi-lh-pref-grid,
+    .ebi-lh-reg-grid {
+        grid-template-columns: 1fr;
+    }
+    .ebi-lh-cat-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

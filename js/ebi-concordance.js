@@ -282,26 +282,45 @@
     }
 
     function getTaggedBibleCatalog() {
+        let base = [];
         if (window.EBIBibleRegistry && typeof window.EBIBibleRegistry.getTaggedBibles === 'function') {
             const list = window.EBIBibleRegistry.getTaggedBibles();
-            if (list.length) return list;
+            if (list.length) base = list.slice();
         }
-        return [
-            {
-                id: 'RV1960_SM', slug: 'rv1960_strong_morf', shortTitle: 'RV1960+ (Strong + Morf.)',
-                name: 'Reina-Valera 1960 con Strong y Morfología', type: 'tagged_es',
-                hasStrong: true, hasMorph: true, isInterlinear: false, format: 'tokenized',
-                globalNs: '__EXEGESIS_INTERLINEAR__', globalKey: 'RV1960_SM',
-                jsonPath: './biblias/rv1960_strong_morf.json', jsPath: './biblias/js/rv1960_strong_morf.js'
-            },
-            {
-                id: 'RV1909', slug: 'rv_1909_strongs', shortTitle: 'RV1909 (Strong)',
-                name: 'Reina-Valera 1909 con Números de Strong', type: 'strong_bible',
-                hasStrong: true, hasMorph: false, isInterlinear: false, format: 'inline_braces',
-                globalNs: '__EXEGESIS_STRONG__', globalKey: 'RV1909',
-                jsonPath: './biblias/rv_1909_strongs.json', jsPath: './biblias/js/rv_1909_strongs.js'
-            }
-        ];
+        if (!base.length) {
+            base = [
+                {
+                    id: 'RV1960_SM', slug: 'rv1960_strong_morf', shortTitle: 'RV1960+ (Strong + Morf.)',
+                    name: 'Reina-Valera 1960 con Strong y Morfología', type: 'tagged_es',
+                    hasStrong: true, hasMorph: true, isInterlinear: false, format: 'tokenized',
+                    globalNs: '__EXEGESIS_INTERLINEAR__', globalKey: 'RV1960_SM',
+                    jsonPath: './biblias/rv1960_strong_morf.json', jsPath: './biblias/js/rv1960_strong_morf.js'
+                },
+                {
+                    id: 'RV1909', slug: 'rv_1909_strongs', shortTitle: 'RV1909 (Strong)',
+                    name: 'Reina-Valera 1909 con Números de Strong', type: 'strong_bible',
+                    hasStrong: true, hasMorph: false, isInterlinear: false, format: 'inline_braces',
+                    globalNs: '__EXEGESIS_STRONG__', globalKey: 'RV1909',
+                    jsonPath: './biblias/rv_1909_strongs.json', jsPath: './biblias/js/rv_1909_strongs.js'
+                }
+            ];
+        }
+        // Incluir automáticamente cualquier Biblia interlineal nueva registrada por el Administrador
+        const extras = (window.EBILinguisticsHybrid && typeof window.EBILinguisticsHybrid.getExtraTaggedBibles === 'function')
+            ? window.EBILinguisticsHybrid.getExtraTaggedBibles()
+            : ((window.__EBI_CUSTOM_LINGUISTICS__ && Array.isArray(window.__EBI_CUSTOM_LINGUISTICS__.extraTaggedBibles))
+                ? window.__EBI_CUSTOM_LINGUISTICS__.extraTaggedBibles
+                : []);
+        if (extras && extras.length) {
+            const seen = new Set(base.map(x => String(x.id).toUpperCase()));
+            extras.forEach(ex => {
+                if (ex && ex.id && !seen.has(String(ex.id).toUpperCase())) {
+                    seen.add(String(ex.id).toUpperCase());
+                    base.push(ex);
+                }
+            });
+        }
+        return base;
     }
 
     function getLexiconCatalog() {
@@ -350,7 +369,11 @@
         ];
     }
 
-    function getDefaultTaggedBibleId() {
+    function getDefaultTaggedBibleId(bookNameOrTestament) {
+        if (window.EBILinguisticsHybrid && typeof window.EBILinguisticsHybrid.getPreferredTaggedBibleId === 'function') {
+            const pref = window.EBILinguisticsHybrid.getPreferredTaggedBibleId(bookNameOrTestament);
+            if (pref) return pref;
+        }
         const list = getTaggedBibleCatalog();
         return (list[0] && list[0].id) || 'RV1960_SM';
     }
@@ -756,7 +779,8 @@
 
     // Dado un versículo y una palabra, encuentra los Strong y códigos morfológicos asociados en la Biblia elegida
     async function lookupVerseStrongForWord(bookName, chapter, verse, targetWord, taggedBibleId, lexId) {
-        const res = await ensureStrongResources(taggedBibleId, lexId);
+        const effectiveTaggedId = taggedBibleId || getDefaultTaggedBibleId(bookName);
+        const res = await ensureStrongResources(effectiveTaggedId, lexId);
         if (!res.ok || !res.bibleStore) return { ok: false, error: res.error || 'No se pudo cargar la Biblia etiquetada.' };
         const bStore = res.bibleStore;
 
@@ -1250,9 +1274,13 @@
         if (!resEl) return;
         const q = quickGramState[studioId].trim();
         const hits = (q && window.ExegesisGrammarDB) ? window.ExegesisGrammarDB.search(q).slice(0, 5) : [];
-        resEl.innerHTML = hits.length
+        const hybridHtml = (q && window.EBILinguisticsHybrid && typeof window.EBILinguisticsHybrid.renderHybridGrammarSnippetHtml === 'function')
+            ? window.EBILinguisticsHybrid.renderHybridGrammarSnippetHtml(q)
+            : '';
+        const dbHtml = hits.length
             ? `<div style="max-height:170px;overflow-y:auto;">${hits.map(h => `<div class="st-gram-hit"><strong>${escHtml(h.title)}</strong><div>${escHtml(h.description || h.basicMeaning || '')}</div></div>`).join('')}</div>`
-            : (q ? `<div style="font-size:0.77rem;opacity:0.75;">Sin resultados para «${escHtml(q)}».</div>` : '');
+            : (q && !hybridHtml ? `<div style="font-size:0.77rem;opacity:0.75;">Sin resultados para «${escHtml(q)}».</div>` : '');
+        resEl.innerHTML = `${hybridHtml}${dbHtml}`;
     }
 
     // --- Panel Inline Bloque 4: Concordancia, Strong y Morfología ---
@@ -3203,6 +3231,8 @@
         getTaggedBibleCatalog,
         getLexiconCatalog,
         ensureResources: ensureStrongResources,
+        ensureMorphDictLoaded,
+        getBookCatalog,
         getVerseInterlinearData,
         renderStrongCardHtml,
         renderMorphCardHtml,
