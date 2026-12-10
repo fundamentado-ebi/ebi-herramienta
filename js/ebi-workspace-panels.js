@@ -24,10 +24,11 @@ window.EBIWorkspacePanels = (function () {
 
   let prefs = {
     sideMode: 'pinned',      // 'pinned' | 'auto' | 'hidden'
-    bottomMode: 'pinned',    // 'pinned' | 'auto' | 'collapsed'
+    bottomMode: 'pinned',    // valor global por defecto ('pinned' | 'auto' | 'collapsed')
     zenMode: false,
     prevBeforeZen: null,     // { sideMode, bottomMode }
-    collapsedCards: {}       // { [cardKey]: boolean } (override manual cuando bottomMode === 'pinned')
+    collapsedCards: {},      // { [cardKey]: boolean } (independiente por tarjeta)
+    cardModes: {}            // { [cardKey]: 'pinned' | 'auto' } (modo independiente por tarjeta)
   };
 
   let drawerOpen = false;
@@ -63,6 +64,7 @@ window.EBIWorkspacePanels = (function () {
         if (typeof parsed.zenMode === 'boolean') prefs.zenMode = parsed.zenMode;
         if (parsed.prevBeforeZen && typeof parsed.prevBeforeZen === 'object') prefs.prevBeforeZen = parsed.prevBeforeZen;
         if (parsed.collapsedCards && typeof parsed.collapsedCards === 'object') prefs.collapsedCards = parsed.collapsedCards;
+        if (parsed.cardModes && typeof parsed.cardModes === 'object') prefs.cardModes = parsed.cardModes;
       }
     } catch (e) {}
   }
@@ -79,11 +81,31 @@ window.EBIWorkspacePanels = (function () {
     return prefs.zenMode ? 'collapsed' : prefs.bottomMode;
   }
 
+  function effectiveCardMode(cardKey) {
+    if (prefs.zenMode) return 'collapsed';
+    const perCard = prefs.cardModes && prefs.cardModes[cardKey];
+    if (perCard === 'pinned' || perCard === 'auto') return perCard;
+    return prefs.bottomMode || 'pinned';
+  }
+
+  function redrawStudioArrows() {
+    try {
+      if (window.MorphologyStudio && typeof window.MorphologyStudio.drawMorphArrowsOverlay === 'function') {
+        window.MorphologyStudio.drawMorphArrowsOverlay();
+      }
+      if (window.MarkupStudio && typeof window.MarkupStudio.drawMarkupArrowsOverlay === 'function') {
+        window.MarkupStudio.drawMarkupArrowsOverlay();
+      }
+    } catch (e) {}
+  }
+
   function scheduleSvgRefresh() {
     requestAnimationFrame(() => {
       try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+      redrawStudioArrows();
       setTimeout(() => {
         try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+        redrawStudioArrows();
       }, 240);
     });
   }
@@ -104,14 +126,16 @@ window.EBIWorkspacePanels = (function () {
   }
 
   // Detecta las tarjetas inferiores (debajo del lienzo principal) dentro de .st-main-col
+  // Garantiza una clave única e independiente para cada tarjeta y asigna su zona visual semántica
   function findBottomCards(mainCol) {
     if (!mainCol) return [];
     const cards = [];
+    const seenKeys = {};
     const children = Array.from(mainCol.children);
     let afterCanvas = false;
 
     children.forEach((child, idx) => {
-      if (child.classList.contains('st-canvas-box') || child.id === 'dg-canvas-shell') {
+      if (child.classList.contains('st-canvas-box') || child.id === 'dg-canvas-shell' || child.classList.contains('dg-canvas-shell')) {
         afterCanvas = true;
         return;
       }
@@ -125,14 +149,28 @@ window.EBIWorkspacePanels = (function () {
       const isCardAfterCanvas = afterCanvas && child.classList.contains('st-card');
 
       if (isExplicitBottom || isCardAfterCanvas) {
-        let key = 'btm_' + idx;
-        if (child.classList.contains('mk-registry-card')) key = 'registry';
-        else if (child.classList.contains('mk-notebook')) key = 'notebook';
-        else if (child.classList.contains('mk-ctx-summary-box')) {
-          key = child.classList.contains('before') ? 'ctx_before' : 'ctx_after';
+        const h4El = child.querySelector('h4');
+        const h4Txt = h4El ? h4El.textContent.trim() : '';
+        let baseKey = 'summary_' + idx;
+        let zone = 'summary';
+
+        if (/conexiones\s+y\s+flechas/i.test(h4Txt)) {
+          baseKey = 'arrows';
+          zone = 'arrows';
+        } else if (child.classList.contains('mk-notebook') || /cuaderno|síntesis|sintesis|saborear|resumen del punto principal/i.test(h4Txt)) {
+          baseKey = 'notebook';
+          zone = 'notebook';
+        } else if (child.classList.contains('mk-ctx-summary-box')) {
+          baseKey = child.classList.contains('before') ? 'ctx_before' : 'ctx_after';
+          zone = 'context';
+        } else if (child.classList.contains('mk-registry-card') || /registro\s+vivo|preguntas/i.test(h4Txt)) {
+          baseKey = 'registry';
+          zone = 'registry';
         }
-        else key = 'summary_' + idx;
-        cards.push({ el: child, key });
+
+        seenKeys[baseKey] = (seenKeys[baseKey] || 0) + 1;
+        const key = seenKeys[baseKey] > 1 ? `${baseKey}_${seenKeys[baseKey]}` : baseKey;
+        cards.push({ el: child, key, zone });
       }
     });
     return cards;
@@ -151,21 +189,21 @@ window.EBIWorkspacePanels = (function () {
   }
 
   function isCardCollapsed(cardKey) {
-    const bMode = effectiveBottomMode();
-    if (bMode === 'collapsed') {
-      // En modo contraído/Zen, solo se abre si el usuario la desplegó temporalmente con autoPeekCardKey
+    const cMode = effectiveCardMode(cardKey);
+    if (cMode === 'collapsed') {
       return autoPeekCardKey !== cardKey;
     }
-    if (bMode === 'auto') {
+    if (cMode === 'auto') {
       return autoPeekCardKey !== cardKey;
     }
-    // bMode === 'pinned'
+    // cMode === 'pinned' (estado de plegado 100% independiente por tarjeta)
     return Boolean(prefs.collapsedCards[cardKey]);
   }
 
-  function decorateBottomCard(cardEl, cardKey) {
+  function decorateBottomCard(cardEl, cardKey, zone) {
     cardEl.classList.add('ebi-btm-card');
     cardEl.dataset.ebiCardKey = cardKey;
+    if (zone) cardEl.dataset.ebiZone = zone;
 
     if (!cardEl.querySelector(':scope > .ebi-btm-bar')) {
       const info = extractCardTitleInfo(cardEl, 'Panel inferior');
@@ -179,27 +217,27 @@ window.EBIWorkspacePanels = (function () {
       const bar = document.createElement('div');
       bar.className = 'ebi-btm-bar';
       bar.innerHTML = `
-        <div class="ebi-btm-bar-title" title="Clic para desplegar o contraer esta sección">
+        <div class="ebi-btm-bar-title" title="Clic para desplegar o contraer solo esta sección">
           <span class="ebi-btm-chevron">▾</span>
           <span class="ebi-btm-title-html">${info.html}</span>
         </div>
         <div class="ebi-btm-bar-actions" onclick="event.stopPropagation()">
-          <button type="button" class="ebi-pctrl-btn" data-btm-act="pinned" title="📌 Fijar paneles inferiores abiertos">📌 Fijo</button>
-          <button type="button" class="ebi-pctrl-btn" data-btm-act="auto" title="👁️ Modo Auto: se recoge al trabajar arriba en el texto y se despliega al acercar el cursor">👁️ Auto</button>
-          <button type="button" class="ebi-pctrl-btn" data-btm-act="toggle" title="Contraer o desplegar esta sección">▾</button>
+          <button type="button" class="ebi-pctrl-btn" data-btm-act="pinned" title="📌 Fijar solo esta tarjeta abierta">📌 Fijo</button>
+          <button type="button" class="ebi-pctrl-btn" data-btm-act="auto" title="👁️ Modo Auto solo en esta tarjeta: se recoge y se despliega al acercar el cursor">👁️ Auto</button>
+          <button type="button" class="ebi-pctrl-btn" data-btm-act="toggle" title="Contraer o desplegar solo esta sección">▾</button>
         </div>
       `;
 
       bar.addEventListener('click', () => {
         toggleSingleBottomCard(cardKey);
       });
-      bar.querySelector('[data-btm-act="pinned"]').addEventListener('click', () => setBottomMode('pinned', cardKey));
-      bar.querySelector('[data-btm-act="auto"]').addEventListener('click', () => setBottomMode('auto'));
+      bar.querySelector('[data-btm-act="pinned"]').addEventListener('click', () => setSingleCardMode(cardKey, 'pinned'));
+      bar.querySelector('[data-btm-act="auto"]').addEventListener('click', () => setSingleCardMode(cardKey, 'auto'));
       bar.querySelector('[data-btm-act="toggle"]').addEventListener('click', () => toggleSingleBottomCard(cardKey));
 
-      // Comportamiento Auto-desplegable por hover y foco
+      // Comportamiento Auto-desplegable independiente por hover y foco
       cardEl.addEventListener('mouseenter', () => {
-        if (effectiveBottomMode() !== 'auto') return;
+        if (effectiveCardMode(cardKey) !== 'auto') return;
         clearTimeout(bottomCloseTimer);
         if (autoPeekCardKey !== cardKey) {
           autoPeekCardKey = cardKey;
@@ -208,7 +246,7 @@ window.EBIWorkspacePanels = (function () {
       });
 
       cardEl.addEventListener('mouseleave', () => {
-        if (effectiveBottomMode() !== 'auto') return;
+        if (effectiveCardMode(cardKey) !== 'auto') return;
         clearTimeout(bottomCloseTimer);
         bottomCloseTimer = setTimeout(() => {
           if (cardEl.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/i.test(document.activeElement.tagName)) {
@@ -222,7 +260,7 @@ window.EBIWorkspacePanels = (function () {
       });
 
       cardEl.addEventListener('focusin', () => {
-        if (effectiveBottomMode() === 'auto' && autoPeekCardKey !== cardKey) {
+        if (effectiveCardMode(cardKey) === 'auto' && autoPeekCardKey !== cardKey) {
           clearTimeout(bottomCloseTimer);
           autoPeekCardKey = cardKey;
           syncAllVisibleShells(false);
@@ -238,22 +276,33 @@ window.EBIWorkspacePanels = (function () {
 
   function syncBottomCardState(cardEl, cardKey) {
     const collapsed = isCardCollapsed(cardKey);
-    const bMode = effectiveBottomMode();
+    const cMode = effectiveCardMode(cardKey);
     cardEl.classList.toggle('is-collapsed', collapsed);
-    cardEl.classList.toggle('is-auto-mode', bMode === 'auto');
+    cardEl.classList.toggle('is-auto-mode', cMode === 'auto');
 
     const bar = cardEl.querySelector(':scope > .ebi-btm-bar');
     if (!bar) return;
     const chev = bar.querySelector('.ebi-btm-chevron');
     setTextIfChanged(chev, collapsed ? '▸' : '▾');
+
+    // Mantener actualizado el título/contador cuando está contraída
+    const bodyWrap = cardEl.querySelector(':scope > .ebi-btm-body');
+    const titleSlot = bar.querySelector('.ebi-btm-title-html');
+    if (bodyWrap && titleSlot) {
+      const freshInfo = extractCardTitleInfo(bodyWrap, '');
+      if (freshInfo.html && titleSlot.innerHTML !== freshInfo.html) {
+        titleSlot.innerHTML = freshInfo.html;
+      }
+    }
+
     const btnPinned = bar.querySelector('[data-btm-act="pinned"]');
     const btnAuto = bar.querySelector('[data-btm-act="auto"]');
     const btnToggle = bar.querySelector('[data-btm-act="toggle"]');
-    if (btnPinned) btnPinned.classList.toggle('active', bMode === 'pinned' && !collapsed);
-    if (btnAuto) btnAuto.classList.toggle('active', bMode === 'auto');
+    if (btnPinned) btnPinned.classList.toggle('active', cMode === 'pinned' && !collapsed);
+    if (btnAuto) btnAuto.classList.toggle('active', cMode === 'auto');
     if (btnToggle) {
       setTextIfChanged(btnToggle, collapsed ? '▴ Desplegar' : '▾ Ocultar');
-      const nextTitle = collapsed ? 'Desplegar esta sección inferior' : 'Contraer esta sección para ganar altura';
+      const nextTitle = collapsed ? 'Desplegar solo esta sección inferior' : 'Contraer solo esta sección para ganar altura';
       if (btnToggle.title !== nextTitle) btnToggle.title = nextTitle;
     }
   }
@@ -264,13 +313,29 @@ window.EBIWorkspacePanels = (function () {
       const pinBar = document.createElement('div');
       pinBar.className = 'ebi-side-pinbar';
       pinBar.innerHTML = `
-        <span class="ebi-side-pinbar-lbl">Panel lateral</span>
+        <span class="ebi-side-pinbar-lbl">Panel</span>
         <div class="ebi-side-pinbar-btns">
+          <button type="button" class="ebi-pctrl-btn ebi-pin-acc-btn" data-acc-act="collapse" title="Contraer todas las secciones del panel" style="display:none;">⊟</button>
+          <button type="button" class="ebi-pctrl-btn ebi-pin-acc-btn" data-acc-act="expand" title="Expandir todas las secciones del panel" style="display:none;">⊞</button>
           <button type="button" class="ebi-pctrl-btn" data-side-act="pinned" title="📌 Mantener fijo al lado del lienzo">📌 Fijo</button>
           <button type="button" class="ebi-pctrl-btn" data-side-act="auto" title="👁️ Ocultar automáticamente y desplegar al acercar el cursor a la pestaña derecha (lienzo al 100%)">👁️ Auto</button>
-          <button type="button" class="ebi-pctrl-btn" data-side-act="hidden" title="✕ Ocultar panel lateral para usar toda la pantalla">✕ Ocultar</button>
+          <button type="button" class="ebi-pctrl-btn" data-side-act="hidden" title="✕ Ocultar panel lateral para usar toda la pantalla">✕</button>
         </div>
       `;
+      pinBar.querySelector('[data-acc-act="collapse"]').addEventListener('click', () => {
+        const accRoot = sideCol.querySelector('.ebi-side-acc-root');
+        const sid = accRoot ? accRoot.id.replace('ebi-side-acc-root-', '') : '';
+        if (sid && window.EBIConcordance && typeof window.EBIConcordance.setAllAccordions === 'function') {
+          window.EBIConcordance.setAllAccordions(sid, false);
+        }
+      });
+      pinBar.querySelector('[data-acc-act="expand"]').addEventListener('click', () => {
+        const accRoot = sideCol.querySelector('.ebi-side-acc-root');
+        const sid = accRoot ? accRoot.id.replace('ebi-side-acc-root-', '') : '';
+        if (sid && window.EBIConcordance && typeof window.EBIConcordance.setAllAccordions === 'function') {
+          window.EBIConcordance.setAllAccordions(sid, true);
+        }
+      });
       pinBar.querySelector('[data-side-act="pinned"]').addEventListener('click', () => setSideMode('pinned'));
       pinBar.querySelector('[data-side-act="auto"]').addEventListener('click', () => {
         drawerOpen = false;
@@ -310,6 +375,10 @@ window.EBIWorkspacePanels = (function () {
     if (bPin) bPin.classList.toggle('active', sMode === 'pinned');
     if (bAuto) bAuto.classList.toggle('active', sMode === 'auto');
     if (bHid) bHid.classList.toggle('active', sMode === 'hidden');
+    const hasAccRoot = Boolean(sideCol.querySelector('.ebi-side-acc-root'));
+    sideCol.querySelectorAll('.ebi-pin-acc-btn').forEach(btn => {
+      btn.style.display = hasAccRoot ? 'inline-flex' : 'none';
+    });
   }
 
   function decorateTopToolbar(shell, hasBottomCards) {
@@ -469,7 +538,7 @@ window.EBIWorkspacePanels = (function () {
     mainCol.addEventListener('mousedown', (ev) => {
       const inCanvas = ev.target.closest('.st-canvas-box, #dg-canvas-shell');
       if (!inCanvas) return;
-      if (effectiveBottomMode() === 'auto' && autoPeekCardKey) {
+      if (autoPeekCardKey) {
         autoPeekCardKey = null;
         syncAllVisibleShells(false);
       }
@@ -532,7 +601,7 @@ window.EBIWorkspacePanels = (function () {
       const sideCol = workspace ? workspace.querySelector('.st-side-col') : null;
 
       const bottomCards = findBottomCards(mainCol);
-      bottomCards.forEach(({ el, key }) => decorateBottomCard(el, key));
+      bottomCards.forEach(({ el, key, zone }) => decorateBottomCard(el, key, zone));
 
       decorateRightSide(sideCol);
       if (sideCol) ensureWorkspaceRail(workspace);
@@ -582,10 +651,28 @@ window.EBIWorkspacePanels = (function () {
     setSideMode(next);
   }
 
+  function setSingleCardMode(cardKey, mode) {
+    if (!cardKey || !['pinned', 'auto'].includes(mode)) return;
+    if (prefs.zenMode) prefs.zenMode = false;
+    if (!prefs.cardModes || typeof prefs.cardModes !== 'object') prefs.cardModes = {};
+    prefs.cardModes[cardKey] = mode;
+    if (mode === 'pinned') {
+      prefs.collapsedCards[cardKey] = false;
+      if (autoPeekCardKey === cardKey) autoPeekCardKey = null;
+    } else if (mode === 'auto') {
+      delete prefs.collapsedCards[cardKey];
+      if (autoPeekCardKey === cardKey) autoPeekCardKey = null;
+    }
+    savePrefs();
+    syncAllVisibleShells(false);
+  }
+
   function setBottomMode(mode, focusCardKey) {
     if (!['pinned', 'auto', 'collapsed'].includes(mode)) return;
     if (prefs.zenMode) prefs.zenMode = false;
     prefs.bottomMode = mode;
+    // Cambio global desde «⋯ Opciones ▾»: alinea todas las tarjetas al modo elegido
+    prefs.cardModes = {};
     if (mode === 'pinned') {
       if (focusCardKey) delete prefs.collapsedCards[focusCardKey];
       else prefs.collapsedCards = {};
@@ -604,8 +691,15 @@ window.EBIWorkspacePanels = (function () {
   }
 
   function toggleSingleBottomCard(cardKey) {
-    const bMode = effectiveBottomMode();
-    if (bMode === 'auto' || bMode === 'collapsed') {
+    const cMode = effectiveCardMode(cardKey);
+    if (cMode === 'auto') {
+      // Si el usuario hace clic explícito en Desplegar/Ocultar sobre una tarjeta en Auto,
+      // abrirla o cerrarla de forma independiente sin mover las demás
+      autoPeekCardKey = (autoPeekCardKey === cardKey) ? null : cardKey;
+      syncAllVisibleShells(false);
+      return;
+    }
+    if (cMode === 'collapsed') {
       autoPeekCardKey = (autoPeekCardKey === cardKey) ? null : cardKey;
       syncAllVisibleShells(false);
       return;
@@ -629,6 +723,9 @@ window.EBIWorkspacePanels = (function () {
       }
     }
     savePrefs();
+    if (window.EBISideRailPro && typeof window.EBISideRailPro.setZenHidden === 'function') {
+      window.EBISideRailPro.setZenHidden(prefs.zenMode);
+    }
     syncAllVisibleShells(true);
   }
 
@@ -705,6 +802,7 @@ window.EBIWorkspacePanels = (function () {
     setSideMode,
     cycleSideMode,
     setBottomMode,
+    setSingleCardMode,
     cycleBottomMode,
     toggleSingleBottomCard,
     toggleZenMode,

@@ -846,11 +846,11 @@
             const morphAttr = tok.morphs.join(',');
             const strongBadges = tok.strongs.map(c => {
                 const isAct = activeCode && c === activeCode;
-                return `<button type="button" class="ebi-str-tag ${isAct ? 'active' : ''}" onclick="${onStrongClick(c)}" title="Ver léxico Strong ${escHtml(c)}">${escHtml(c)}</button>`;
+                return `<button type="button" class="ebi-str-tag ${isAct ? 'active' : ''}" data-str-code="${escHtml(c)}" onclick="${onStrongClick(c)}">${escHtml(c)}</button>`;
             }).join('');
             const morphBadges = (showMorph && tok.morphs.length) ? tok.morphs.map(m => {
                 const isActM = activeMorph && m === activeMorph;
-                return `<button type="button" class="ebi-morph-tag ${isActM ? 'active' : ''}" onclick="${onMorphClick(m)}" title="Decodificar morfología ${escHtml(m)}">${escHtml(m)}</button>`;
+                return `<button type="button" class="ebi-morph-tag ${isActM ? 'active' : ''}" data-morph-code="${escHtml(m)}" onclick="${onMorphClick(m)}">${escHtml(m)}</button>`;
             }).join('') : '';
 
             if (!strongBadges && !morphBadges && !origHtml) return txtHtml;
@@ -3070,8 +3070,144 @@
         });
     });
 
+    function getHoverPreview(kind, rawCode) {
+        if (kind === 'strong') {
+            const norm = normalizeStrongCode(rawCode);
+            if (!norm) return null;
+            const { entry: def, lexStore } = getLexiconEntryWithFallback(getDefaultLexiconId(), norm);
+            if (!def) {
+                return {
+                    kind: 'strong',
+                    code: norm,
+                    lemma: '',
+                    translit: '',
+                    source: 'Strong',
+                    snippet: 'Clic para cargar y ver la definición completa en el léxico.'
+                };
+            }
+            let rawTxt = '';
+            let sourceName = (lexStore && lexStore.shortTitle) || 'Strong';
+            if (def.dicts && typeof def.dicts === 'object') {
+                const order = ['strong', 'tuggy', 'chavez', 'vine', 'swanson'];
+                const firstKey = order.find(k => def.dicts[k] && String(def.dicts[k]).trim()) || Object.keys(def.dicts)[0];
+                if (firstKey) {
+                    rawTxt = String(def.dicts[firstKey] || '').trim();
+                    const labels = { strong: 'Strong', chavez: 'Chávez', tuggy: 'Tuggy', vine: 'Vine', swanson: 'Swanson' };
+                    sourceName = labels[firstKey] || sourceName;
+                }
+            } else {
+                rawTxt = String(def.entry || '').trim();
+            }
+            const cleanSnippet = rawTxt.replace(/\s+/g, ' ').trim();
+            const snippet = cleanSnippet.length > 220 ? cleanSnippet.slice(0, 217) + '…' : cleanSnippet;
+            return {
+                kind: 'strong',
+                code: norm,
+                lemma: def.lemma || '',
+                translit: def.translit || '',
+                isHeb: norm.startsWith('H'),
+                source: sourceName,
+                snippet: snippet || 'Sin glosa breve.'
+            };
+        }
+        if (kind === 'morph') {
+            const code = String(rawCode || '').trim();
+            if (!code) return null;
+            const res = decodeMorphCode(code);
+            if (!res || !res.valid) {
+                return {
+                    kind: 'morph',
+                    code,
+                    lang: 'Morfología',
+                    summary: 'Clic para decodificar este código morfológico.'
+                };
+            }
+            const colorRow = (res.rows || []).find(r => r.note && r.note.includes('Color EBI'));
+            return {
+                kind: 'morph',
+                code: res.code,
+                lang: res.lang,
+                summary: res.summary,
+                colorHint: colorRow ? colorRow.note : ''
+            };
+        }
+        return null;
+    }
+
+    async function getVerseInterlinearData(bookName, chapter, verse, targetWord, taggedBibleId, lexId) {
+        return await lookupVerseStrongForWord(bookName, chapter, verse, targetWord || '', taggedBibleId, lexId);
+    }
+
+    function renderStrongCardHtml(code, opts) {
+        return renderStrongDefinitionCard(code, opts || {});
+    }
+
+    function renderMorphCardHtml(morphCode, opts) {
+        return renderInlineMorphCard(morphCode, opts || {});
+    }
+
+    async function queryQuickLexicon(rawQuery, bibleVer, taggedBibleId, lexId) {
+        const q = String(rawQuery || '').trim();
+        if (!q) return { kind: 'empty' };
+        const tId = taggedBibleId || getDefaultTaggedBibleId();
+        const lId = lexId || getDefaultLexiconId();
+        const ver = bibleVer || 'LBLA';
+
+        // 1. Código Strong directo (G3056, H7225)
+        const normStrong = normalizeStrongCode(q);
+        if (normStrong) {
+            const res = await ensureStrongResources(tId, lId);
+            if (!res.ok) return { kind: 'error', error: res.error || 'No se pudo cargar el módulo Strong.' };
+            const bStore = res.bibleStore;
+            const occs = bStore ? (bStore.byCodeIndex.get(normStrong) || []) : [];
+            return {
+                kind: 'strong',
+                code: normStrong,
+                taggedBibleId: tId,
+                lexId: lId,
+                occs: occs.slice(0, 40),
+                totalOccs: occs.length
+            };
+        }
+
+        // 2. Código Morfológico (ej. V-AAI-3S, N-NSF, NCcPMC, PREP)
+        await ensureMorphDictLoaded().catch(() => ({}));
+        const looksMorph = /^[A-Za-z][A-Za-z0-9\-]{1,14}$/.test(q) && (q.includes('-') || /^[A-Z]{2,}[a-z]*[A-Z0-9]*$/.test(q));
+        if (looksMorph) {
+            const mDec = decodeMorphCode(q);
+            if (mDec && mDec.valid) {
+                return { kind: 'morph', code: mDec.code, decoded: mDec };
+            }
+        }
+
+        // 3. Palabra en español -> Concordancia + Códigos Strong frecuentes
+        const [concRes, topRes] = await Promise.all([
+            querySpanishConcordance({ query: q, version: ver, scope: 'ALL', wholeWord: true }).catch(e => ({ ok: false, error: e?.message })),
+            findTopStrongCodesForWord(q, 8, tId, lId).catch(() => ({ ok: false, topCodes: [] }))
+        ]);
+        return {
+            kind: 'word',
+            query: q,
+            version: ver,
+            taggedBibleId: tId,
+            lexId: lId,
+            conc: concRes,
+            topCodes: (topRes && topRes.topCodes) || []
+        };
+    }
+
     window.EBIConcordance = {
         ensureAllMounted,
+        getHoverPreview,
+        getPlainVersionsList,
+        getTaggedBibleCatalog,
+        getLexiconCatalog,
+        ensureResources: ensureStrongResources,
+        getVerseInterlinearData,
+        renderStrongCardHtml,
+        renderMorphCardHtml,
+        decodeMorphCode,
+        queryQuickLexicon,
         populateDynamicResourceSelects,
         isAccOpen,
         onAccToggle,
