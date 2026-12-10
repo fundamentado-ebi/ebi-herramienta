@@ -579,50 +579,73 @@ window.MarkupStudio = (function () {
     lensOrder.forEach(lid => {
       const rawSpans = extractContiguousSpansForLens(lid);
 
-      // En Lente 1 (Atención), agrupar palabras sueltas idénticas de Repetición (att_rep) en una sola tarjeta limpia
+      // Agrupar y sumar automáticamente palabras y frases (incluyendo Shift+Clic) idénticas
+      // bajo el mismo pincel en todos los lentes (excepto pares Contraste/Símil que se emparejan A ↔ B / A ≈ B)
+      const normGroupText = (txt) => cleanPhraseEdges(String(txt || ''))
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[«»"“”‘’',.;:!?()[\]{}]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
       const processedSpans = [];
-      const repGroups = new Map();
+      const phraseGroups = new Map();
       rawSpans.forEach(sp => {
-        if (lid === 'attention' && sp.tagId === 'att_rep' && sp.startW === sp.endW) {
-          const norm = sp.text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-          if (!repGroups.has(norm)) {
-            repGroups.set(norm, {
-              lensId: 'attention',
-              tagId: 'att_rep',
+        const isPairableTag = lid === 'attention' && (sp.tagId === 'att_contrast' || sp.tagId === 'att_simile');
+        const norm = normGroupText(sp.text);
+        if (!isPairableTag && norm) {
+          const gKey = `${sp.tagId}::${norm}`;
+          if (!phraseGroups.has(gKey)) {
+            phraseGroups.set(gKey, {
+              lensId: lid,
+              tagId: sp.tagId,
               norm,
               wordSample: sp.text,
               verses: [],
               tokenKeys: [],
-              firstCoords: sp.spanCoords
+              rawSpanKeys: [],
+              groupSpans: [],
+              firstCoords: sp.spanCoords,
+              slotIdx: processedSpans.length
             });
+            processedSpans.push(null); // conservar orden de primera aparición en el pasaje
           }
-          const grp = repGroups.get(norm);
+          const grp = phraseGroups.get(gKey);
           if (!grp.verses.includes(sp.verse)) grp.verses.push(sp.verse);
-          grp.tokenKeys.push(`${sp.vIdx}:${sp.startW}`);
+          for (let wi = sp.startW; wi <= sp.endW; wi++) {
+            const tk = `${sp.vIdx}:${wi}`;
+            if (!grp.tokenKeys.includes(tk)) grp.tokenKeys.push(tk);
+          }
+          grp.rawSpanKeys.push(sp.spanKey);
+          grp.groupSpans.push(sp.spanCoords);
         } else {
           processedSpans.push(sp);
         }
       });
 
-      repGroups.forEach(grp => {
-        const count = grp.tokenKeys.length;
-        processedSpans.unshift({
-          lensId: 'attention',
-          tagId: 'att_rep',
+      phraseGroups.forEach(grp => {
+        const count = grp.groupSpans.length;
+        processedSpans[grp.slotIdx] = {
+          lensId: grp.lensId,
+          tagId: grp.tagId,
           verse: grp.verses.join(', '),
           vIdx: grp.firstCoords.vIdx,
           startW: grp.firstCoords.startW,
           endW: grp.firstCoords.endW,
           text: count > 1 ? `${grp.wordSample} (${count}×)` : grp.wordSample,
-          spanKey: `auto:attention:att_rep:grp:${grp.norm}`,
+          occurrenceCount: count,
+          spanKey: `auto:${grp.lensId}:${grp.tagId}:grp:${grp.norm}`,
           spanCoords: grp.firstCoords,
-          repTokenKeys: grp.tokenKeys
-        });
+          repTokenKeys: grp.tokenKeys,
+          rawSpanKeys: grp.rawSpanKeys,
+          groupSpans: grp.groupSpans
+        };
       });
 
-      const activeSpanKeySet = new Set(processedSpans.map(s => s.spanKey));
+      const activeSpanKeySet = new Set(processedSpans.filter(Boolean).map(s => s.spanKey));
 
-      processedSpans.forEach(sp => {
+      processedSpans.filter(Boolean).forEach(sp => {
         // Si este span ya está absorbido como pareja de otro hallazgo activo, mantenerlo unido
         if (absorbedKeys.has(sp.spanKey)) {
           const host = autoPrev.find(f => f.pairedSpanKey === sp.spanKey && activeSpanKeySet.has(f.spanKey));
@@ -630,7 +653,30 @@ window.MarkupStudio = (function () {
         }
 
         let prev = autoPrev.find(f => f.spanKey === sp.spanKey);
-        if (!prev && sp.spanCoords && !sp.repTokenKeys) {
+        let mergedNote = null;
+        let mergedInNotebook = false;
+
+        if (!prev && sp.groupSpans && sp.groupSpans.length) {
+          // Migrar sin perder notas si antes existían filas separadas para esta misma palabra/frase
+          const legacyMatches = autoPrev.filter(f =>
+            f.lensId === sp.lensId &&
+            f.tagId === sp.tagId &&
+            (
+              (sp.rawSpanKeys && sp.rawSpanKeys.includes(f.spanKey)) ||
+              (f.spanCoords && sp.groupSpans.some(sc => sc.vIdx === f.spanCoords.vIdx && !(f.spanCoords.endW < sc.startW || f.spanCoords.startW > sc.endW)))
+            )
+          );
+          if (legacyMatches.length) {
+            prev = legacyMatches[0];
+            const notesPool = [];
+            legacyMatches.forEach(lm => {
+              const n = String(lm.note || '').trim();
+              if (n && !notesPool.includes(n)) notesPool.push(n);
+              if (lm.inNotebook) mergedInNotebook = true;
+            });
+            if (notesPool.length) mergedNote = notesPool.join(' · ');
+          }
+        } else if (!prev && sp.spanCoords && !sp.repTokenKeys) {
           prev = autoPrev.find(f =>
             f.lensId === sp.lensId &&
             f.tagId === sp.tagId &&
@@ -654,9 +700,12 @@ window.MarkupStudio = (function () {
             spanKey: sp.spanKey,
             spanCoords: sp.spanCoords,
             repTokenKeys: sp.repTokenKeys || null,
+            occurrenceCount: sp.occurrenceCount || 1,
             verse: sp.verse,
             tagId: sp.tagId,
             text: prev.userEditedText ? prev.text : sp.text,
+            note: mergedNote !== null ? mergedNote : prev.note,
+            inNotebook: mergedInNotebook || Boolean(prev.inNotebook),
             category: prev.userEditedCategory ? prev.category : defCat
           }));
         } else {
@@ -665,6 +714,7 @@ window.MarkupStudio = (function () {
             spanKey: sp.spanKey,
             spanCoords: sp.spanCoords,
             repTokenKeys: sp.repTokenKeys || null,
+            occurrenceCount: sp.occurrenceCount || 1,
             manual: false,
             userEditedText: false,
             userEditedPair: false,
@@ -771,8 +821,18 @@ window.MarkupStudio = (function () {
         if (!f.userEditedCategory && f.lensId !== 'topics') {
           f.category = meta.label;
         }
-        // Si está vinculado al lienzo, actualizar también el color/pincel en el lienzo
-        if (f.spanCoords) {
+        // Si está vinculado al lienzo, actualizar el color/pincel en TODAS las ocurrencias agrupadas
+        if (Array.isArray(f.repTokenKeys) && f.repTokenKeys.length) {
+          f.repTokenKeys.forEach(k => {
+            const arr = (state.marks[k] || []).slice();
+            const idx = arr.findIndex(m => m.lensId === f.lensId);
+            if (idx >= 0) {
+              arr[idx] = makeMarkEntry(meta, arr[idx].groupId || uid('mg_'));
+              state.marks[k] = arr;
+            }
+          });
+          syncFindingsFromMarks();
+        } else if (f.spanCoords) {
           const updatedGroupId = uid('mg_');
           for (let wi = f.spanCoords.startW; wi <= f.spanCoords.endW; wi++) {
             const k = `${f.spanCoords.vIdx}:${wi}`;
@@ -781,6 +841,7 @@ window.MarkupStudio = (function () {
             if (idx >= 0) arr[idx] = makeMarkEntry(meta, arr[idx].groupId || updatedGroupId);
             state.marks[k] = arr;
           }
+          syncFindingsFromMarks();
         }
         saveStorage();
         render();
@@ -981,7 +1042,7 @@ window.MarkupStudio = (function () {
     };
     if (Array.isArray(f.repTokenKeys) && f.repTokenKeys.length) {
       f.repTokenKeys.forEach(k => {
-        const kept = (state.marks[k] || []).filter(m => !(m.lensId === 'attention' && m.tagId === 'att_rep'));
+        const kept = (state.marks[k] || []).filter(m => !(m.lensId === f.lensId && m.tagId === f.tagId));
         if (kept.length) state.marks[k] = kept;
         else delete state.marks[k];
       });
@@ -2508,9 +2569,9 @@ window.MarkupStudio = (function () {
 
       return `
         <div class="mk-finding-row ${isPairSource ? 'pairing-origin' : ''}" style="border-left:4px solid ${tm.color};">
-          <div class="mk-fd-v-wrap" title="Versículo">
+          <div class="mk-fd-v-wrap" title="${(f.occurrenceCount || 1) > 1 ? `Versículos donde aparece esta marca (${f.occurrenceCount} ocurrencias agrupadas)` : 'Versículo'}">
             <span>v.</span>
-            <input type="text" class="mk-fd-v-inp" value="${esc(f.verse || '')}"
+            <input type="text" class="mk-fd-v-inp" style="width:${Math.min(120, Math.max(36, String(f.verse || '').length * 7 + 16))}px;" value="${esc(f.verse || '')}"
               onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'verse', this.value)" />
           </div>
           ${tagSelectHtml}
