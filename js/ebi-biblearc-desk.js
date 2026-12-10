@@ -380,6 +380,53 @@ window.EBIBiblearcDesk = (function () {
     return desk.panePrefs[slot];
   }
 
+  // Auto-inyecta el interruptor «✏️ Edición / 🔒 Lectura» y el botón «▾ Ajustes»
+  // si index.html es de una versión anterior (garantiza visibilidad sin editar index.html)
+  function ensurePaneHeaderControls() {
+    ['left', 'right'].forEach(slot => {
+      const cap = slot === 'right' ? 'Right' : 'Left';
+      const head = document.getElementById(`ebiPaneHead${cap}`);
+      if (!head) return;
+
+      // 1) Asegurar botón desplegable de título (Ajustes del Panel ▾)
+      const headLeft = head.querySelector('.ebi-pane-head-left');
+      const titleBtnId = `ebiPaneTitleBtn${cap}`;
+      if (headLeft && !document.getElementById(titleBtnId)) {
+        const titleEl = document.getElementById(`ebiPaneTitle${cap}`);
+        if (titleEl && titleEl.parentElement === headLeft) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'ebi-pane-title-btn';
+          btn.id = titleBtnId;
+          btn.title = 'Ajustes de visualización y acciones de este panel';
+          btn.addEventListener('click', (ev) => togglePaneSettings(slot, ev));
+          headLeft.insertBefore(btn, titleEl);
+          btn.appendChild(titleEl);
+          const caret = document.createElement('span');
+          caret.className = 'ebi-pane-caret';
+          caret.textContent = '▾';
+          btn.appendChild(caret);
+        }
+      }
+
+      // 2) Asegurar interruptor «✏️ Edición / 🔒 Lectura» junto a «◫ Dividir» / «⇄»
+      const actions = head.querySelector('.ebi-pane-head-actions');
+      const toggleId = `ebiPaneEditToggle${cap}`;
+      if (actions && !document.getElementById(toggleId)) {
+        const sw = document.createElement('button');
+        sw.type = 'button';
+        sw.className = 'ebi-pane-edit-switch is-editing';
+        sw.id = toggleId;
+        sw.innerHTML = '<span class="ebi-sw-track"><span class="ebi-sw-knob"></span></span><span class="ebi-sw-lbl">✏️ Edición</span>';
+        sw.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          togglePaneEditMode(slot, true);
+        });
+        actions.insertBefore(sw, actions.firstChild);
+      }
+    });
+  }
+
   function applyPaneVisualPrefs(slot) {
     const paneEl = document.getElementById(slot === 'right' ? 'ebiPaneRight' : 'ebiPaneLeft');
     const toggleBtn = document.getElementById(slot === 'right' ? 'ebiPaneEditToggleRight' : 'ebiPaneEditToggleLeft');
@@ -411,6 +458,7 @@ window.EBIBiblearcDesk = (function () {
   }
 
   function applyAllPaneVisualPrefs() {
+    ensurePaneHeaderControls();
     applyPaneVisualPrefs('left');
     applyPaneVisualPrefs('right');
   }
@@ -437,10 +485,11 @@ window.EBIBiblearcDesk = (function () {
     const pp = getPanePrefs(targetSlot);
     pp.editing = !pp.editing;
     saveDesk();
+    ensurePaneHeaderControls();
     applyPaneVisualPrefs(targetSlot);
     if (openSettingsSlot === targetSlot) renderPaneSettingsPopover(targetSlot);
     scheduleAllSvgRedraw();
-    if (showFeedback && window.EBIWorkspaceBridge && typeof window.EBIWorkspaceBridge.showToast === 'function') {
+    if (showFeedback !== false && window.EBIWorkspaceBridge && typeof window.EBIWorkspaceBridge.showToast === 'function') {
       window.EBIWorkspaceBridge.showToast(
         pp.editing
           ? '✏️ Modo Edición activado en este panel'
