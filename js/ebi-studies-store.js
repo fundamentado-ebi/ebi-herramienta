@@ -872,6 +872,9 @@ window.EBIStudiesStore = (function () {
             updateProvisionalBadge();
             return true;
           } catch (e2) {
+            if (isQuotaError(e2) || isQuotaError(e)) {
+              toast('⚠️ Memoria local del navegador llena: exporta tu estudio a PC (.json) o elimina avances antiguos en «🕒 Recuperar».');
+            }
             return false;
           }
         }
@@ -880,6 +883,11 @@ window.EBIStudiesStore = (function () {
     try { localStorage.setItem(PROVISIONAL_KEY, '[]'); } catch (e) {}
     updateProvisionalBadge();
     return false;
+  }
+
+  function isQuotaError(err) {
+    if (!err) return false;
+    return err.name === 'QuotaExceededError' || err.name === 'NS_ERROR_DOM_QUOTA_REACHED' || err.code === 22 || err.code === 1014;
   }
 
   function summarizePackData(d) {
@@ -938,9 +946,23 @@ window.EBIStudiesStore = (function () {
       data: snap.data
     };
     const list = loadProvisionalList();
+    if (kind === 'auto') {
+      const prevAutoIdx = list.findIndex(x => x && x.kind === 'auto');
+      if (prevAutoIdx !== -1) list.splice(prevAutoIdx, 1);
+    }
     list.unshift(rec);
-    persistProvisionalList(list);
-    return rec;
+    const saved = persistProvisionalList(list);
+    return saved ? rec : null;
+  }
+
+  function saveAutoProvisionalSnapshot() {
+    const snap = captureModuleSnapshot('packs');
+    if (!hasAnyActiveWork(snap.data)) {
+      return { ok: true, skipped: true, rec: null };
+    }
+    const rec = createProvisionalSnapshot('auto', `Respaldo automático (${snap.passageRef || 'Mesa activa'})`);
+    if (rec && provisionalModalOpen) renderProvisionalModal();
+    return { ok: Boolean(rec), skipped: false, rec };
   }
 
   function saveProvisionalSnapshot(askCustomName) {
@@ -1033,6 +1055,7 @@ window.EBIStudiesStore = (function () {
     const list = loadProvisionalList();
     const kindMeta = {
       manual: { icon: '📌', badge: 'Avance manual', cls: 'manual' },
+      auto: { icon: '⏱️', badge: 'Respaldo automático', cls: 'safety' },
       'pre-clear-module': { icon: '🛡️', badge: 'Auto pre-borrado', cls: 'safety' },
       'pre-clear-all': { icon: '🛡️', badge: 'Auto pre-borrado', cls: 'safety' },
       'pre-restore': { icon: '🔄', badge: 'Auto pre-restaurar', cls: 'safety' }
@@ -1115,6 +1138,8 @@ window.EBIStudiesStore = (function () {
       localStorage.removeItem('ebi_shared_passage_v1');
       localStorage.removeItem('activeBibleRef');
       localStorage.removeItem('exegesisWorkspace');
+      localStorage.removeItem('exegesisWorkSpaceV2');
+      localStorage.removeItem('workspaceAutoSave');
     } catch (e) {}
     const badge = document.getElementById('activePassageBadge');
     const badgeLabel = document.getElementById('activePassageLabel');
@@ -1175,7 +1200,11 @@ window.EBIStudiesStore = (function () {
         try { localStorage.setItem('biblearc_phrasing_studio_v3', JSON.stringify(s)); } catch (e) {}
         window.PhrasingStudio.render();
       }
-      try { localStorage.removeItem('exegesisWorkspace'); } catch (e) {}
+      try {
+        localStorage.removeItem('exegesisWorkspace');
+        localStorage.removeItem('exegesisWorkSpaceV2');
+        localStorage.removeItem('workspaceAutoSave');
+      } catch (e) {}
       if (typeof window.syncSavorSummaryBox === 'function') window.syncSavorSummaryBox('', null);
     } else if (tabId === 'mesa-markup') {
       if (window.MarkupStudio && typeof window.MarkupStudio.resetModule === 'function') {
@@ -1351,6 +1380,7 @@ window.EBIStudiesStore = (function () {
     setFilter: f => { modalState.filterMod = f; refreshModalList(); },
     setSearch: v => { modalState.search = v || ''; renderModal(); },
     saveProvisionalSnapshot,
+    saveAutoProvisionalSnapshot,
     openProvisionalModal,
     closeProvisionalModal,
     restoreProvisionalSnapshot,

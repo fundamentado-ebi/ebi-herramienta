@@ -1875,22 +1875,65 @@
     // --- Panel Inline Bloque 4: Concordancia, Strong y Morfología ---
     const studioInlineState = {};
 
+    function extractMetaFromStudioState(s) {
+        if (!s || typeof s !== 'object') return null;
+        const bm = s.bibleMeta && typeof s.bibleMeta === 'object' ? s.bibleMeta : null;
+        let bookName = bm && bm.bookName ? String(bm.bookName).trim() : '';
+        let chapter = bm && bm.chapter ? Number(bm.chapter) : 0;
+        let testament = bm && bm.testament ? String(bm.testament).trim() : '';
+        let abbrev = bm && bm.abbrev ? String(bm.abbrev).trim() : '';
+        let verse = 0;
+
+        if (s.selectedToken && s.selectedToken.verse) {
+            verse = parseInt(s.selectedToken.verse, 10) || 0;
+        } else if (s.activeVerse && s.activeVerse !== 'all') {
+            verse = parseInt(s.activeVerse, 10) || 0;
+        } else if (Array.isArray(s.verses) && s.verses[0] && s.verses[0].verse) {
+            verse = parseInt(s.verses[0].verse, 10) || 0;
+        } else if (Array.isArray(s.propositions) && s.propositions[0] && s.propositions[0].verse) {
+            verse = parseInt(s.propositions[0].verse, 10) || 0;
+        } else if (Array.isArray(s.lines) && s.lines[0] && s.lines[0].verse) {
+            verse = parseInt(s.lines[0].verse, 10) || 0;
+        }
+        if (!verse && bm && bm.vStart) {
+            verse = parseInt(bm.vStart, 10) || 0;
+        }
+
+        if ((!bookName || !chapter) && s.passageRef) {
+            const m = String(s.passageRef).trim().match(/^([1-3]?\s*[A-Za-zÁÉÍÓÚáéíóúÑñ\.]+(?:\s+[A-Za-zÁÉÍÓÚáéíóúÑñ\.]+)?)\s+(\d+)(?::(\d+))?/);
+            if (m) {
+                if (!bookName) bookName = m[1].trim();
+                if (!chapter) chapter = parseInt(m[2], 10) || 0;
+                if (!verse && m[3]) verse = parseInt(m[3], 10) || 0;
+            }
+        }
+
+        if (bookName && (!testament || !abbrev) && window.ExegesisBibleStore && typeof window.ExegesisBibleStore.resolveBookEntry === 'function') {
+            const be = window.ExegesisBibleStore.resolveBookEntry(bookName);
+            if (be) {
+                bookName = be.display || bookName;
+                if (!testament) testament = be.testament || '';
+                if (!abbrev) abbrev = be.abbrev || '';
+            }
+        }
+
+        if (!bookName) return null;
+        return { bookName, chapter: chapter || 1, verse: verse || 1, testament, abbrev };
+    }
+
     function getStudioLiveMeta(studioId) {
         try {
-            if (studioId === 'morph' && window.EBIMorphologyStudio && typeof window.EBIMorphologyStudio.getActiveMeta === 'function') {
-                return window.EBIMorphologyStudio.getActiveMeta();
-            }
-            if (studioId === 'markup' && window.EBIMarkupStudio && typeof window.EBIMarkupStudio.getActiveMeta === 'function') {
-                return window.EBIMarkupStudio.getActiveMeta();
-            }
-            if (studioId === 'phrasing' && window.EBIPhrasingStudio && typeof window.EBIPhrasingStudio.getActiveMeta === 'function') {
-                return window.EBIPhrasingStudio.getActiveMeta();
-            }
-            if (studioId === 'arcing' && window.EBIArcingStudio && typeof window.EBIArcingStudio.getActiveMeta === 'function') {
-                return window.EBIArcingStudio.getActiveMeta();
-            }
-            if ((studioId === 'diagramming' || studioId === 'diagram') && window.EBIDiagrammingStudio && typeof window.EBIDiagrammingStudio.getActiveMeta === 'function') {
-                return window.EBIDiagrammingStudio.getActiveMeta();
+            const apiMap = {
+                morph: window.MorphologyStudio,
+                markup: window.MarkupStudio,
+                phrasing: window.PhrasingStudio,
+                arcing: window.ArcingStudio,
+                diagram: window.DiagrammingStudio,
+                diagramming: window.DiagrammingStudio
+            };
+            const api = apiMap[studioId];
+            if (api && typeof api.getState === 'function') {
+                return extractMetaFromStudioState(api.getState());
             }
         } catch (e) {}
         return null;

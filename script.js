@@ -1923,7 +1923,15 @@ document.addEventListener('DOMContentLoaded', () => {
     // =========================================================================
 
     // --- Helpers de persistencia ---
-    function saveWorkspacePref(key, value) { localStorage.setItem(key, JSON.stringify(value)); }
+    function saveWorkspacePref(key, value) {
+        try {
+            localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {
+            if (e && (e.name === 'QuotaExceededError' || e.code === 22) && window.EBIWorkspaceBridge && typeof window.EBIWorkspaceBridge.showToast === 'function') {
+                window.EBIWorkspaceBridge.showToast('⚠️ Memoria local del navegador llena: exporta tus estudios a PC (.json) o libera avances antiguos.');
+            }
+        }
+    }
     function loadWorkspacePref(key, defaultVal) {
         const saved = localStorage.getItem(key);
         return saved !== null ? JSON.parse(saved) : defaultVal;
@@ -2105,13 +2113,30 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function startAutoSave() {
         if (autoSaveTimer) clearInterval(autoSaveTimer);
-        const mins = parseInt(loadWorkspacePref('autoSaveInterval', 5));
+        const mins = Math.max(1, parseInt(loadWorkspacePref('autoSaveInterval', 5), 10) || 5);
         autoSaveTimer = setInterval(() => {
+            const now = new Date().toLocaleTimeString('es');
+            if (window.EBIStudiesStore && typeof window.EBIStudiesStore.saveAutoProvisionalSnapshot === 'function') {
+                const res = window.EBIStudiesStore.saveAutoProvisionalSnapshot();
+                if (autoSaveStatus) {
+                    if (res && res.ok && !res.skipped) {
+                        autoSaveStatus.textContent = `✅ Respaldo automático de la Mesa guardado a las ${now} (ver en «🕒 Recuperar avance»).`;
+                    } else if (res && res.skipped) {
+                        autoSaveStatus.textContent = `ℹ️ Revisado a las ${now} — sin trabajo activo nuevo por respaldar.`;
+                    } else {
+                        autoSaveStatus.textContent = `⚠️ No se pudo respaldar a las ${now} (memoria local llena; exporta a PC en .json).`;
+                    }
+                }
+                return;
+            }
             const ws = document.querySelector('.interactive-workspace');
             if (ws) {
-                localStorage.setItem('workspaceAutoSave', ws.innerHTML);
-                const now = new Date().toLocaleTimeString('es');
-                if (autoSaveStatus) autoSaveStatus.textContent = `✅ Guardado a las ${now}`;
+                try {
+                    localStorage.setItem('workspaceAutoSave', ws.innerHTML);
+                    if (autoSaveStatus) autoSaveStatus.textContent = `✅ Guardado a las ${now}`;
+                } catch (e) {
+                    if (autoSaveStatus) autoSaveStatus.textContent = `⚠️ Memoria local llena (${now}). Exporta tu estudio en .json.`;
+                }
             }
         }, mins * 60 * 1000);
         if (autoSaveLabel) autoSaveLabel.textContent = `✅ Activo (cada ${mins} min)`;
