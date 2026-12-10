@@ -1059,7 +1059,29 @@ window.MarkupStudio = (function () {
   // ==========================================================================
   // MARCAJE DE LOS 7 LENTES + ESCÁNER OFFLINE + PREGUNTAS + NOTAS
   // ==========================================================================
-  function toggleWordTag(vIdx, wIdx, tagId) {
+  function findPhraseRangeForMark(vIdx, wIdx, lensId) {
+    const vObj = (state.verses || [])[vIdx];
+    if (!vObj) return null;
+    const wordsCount = String(vObj.text || '').trim().split(/\s+/).filter(Boolean).length;
+    const curArr = state.marks[`${vIdx}:${wIdx}`] || [];
+    const hit = curArr.find(m => m.lensId === lensId);
+    if (!hit) return null;
+    let startW = wIdx;
+    let endW = wIdx;
+    while (startW > 0) {
+      const prevHit = (state.marks[`${vIdx}:${startW - 1}`] || []).find(m => m.lensId === lensId);
+      if (prevHit && marksShareGroup(hit, prevHit)) startW--;
+      else break;
+    }
+    while (endW < wordsCount - 1) {
+      const nextHit = (state.marks[`${vIdx}:${endW + 1}`] || []).find(m => m.lensId === lensId);
+      if (nextHit && marksShareGroup(hit, nextHit)) endW++;
+      else break;
+    }
+    return { vIdx, startW, endW, tagId: hit.tagId, groupId: hit.groupId || null, isPhrase: endW > startW };
+  }
+
+  function toggleWordTag(vIdx, wIdx, tagId, singleWordOnly) {
     const key = `${vIdx}:${wIdx}`;
     delete reviewWarnKeys[key];
     pushUndo();
@@ -1067,10 +1089,31 @@ window.MarkupStudio = (function () {
     if (tagId === 'eraser') {
       const curLens = MK.getLensByNum(state.currentStep);
       if (curLens && state.currentStep >= 1 && state.currentStep <= 7) {
-        const arr = (state.marks[key] || []).filter(m => m.lensId !== curLens.id);
-        if (arr.length) state.marks[key] = arr;
-        else delete state.marks[key];
+        const phrase = !singleWordOnly ? findPhraseRangeForMark(vIdx, wIdx, curLens.id) : null;
+        const sW = phrase ? phrase.startW : wIdx;
+        const eW = phrase ? phrase.endW : wIdx;
+        for (let wi = sW; wi <= eW; wi++) {
+          const k = `${vIdx}:${wi}`;
+          delete reviewWarnKeys[k];
+          const arr = (state.marks[k] || []).filter(m => m.lensId !== curLens.id);
+          if (arr.length) state.marks[k] = arr;
+          else delete state.marks[k];
+        }
       } else {
+        if (!singleWordOnly) {
+          const curMarks = (state.marks[key] || []).slice();
+          curMarks.forEach(cm => {
+            const phrase = findPhraseRangeForMark(vIdx, wIdx, cm.lensId);
+            if (phrase && phrase.isPhrase) {
+              for (let wi = phrase.startW; wi <= phrase.endW; wi++) {
+                const k = `${vIdx}:${wi}`;
+                const kept = (state.marks[k] || []).filter(m => m.lensId !== cm.lensId);
+                if (kept.length) state.marks[k] = kept;
+                else delete state.marks[k];
+              }
+            }
+          });
+        }
         delete state.marks[key];
       }
       syncFindingsFromMarks();
@@ -1081,6 +1124,38 @@ window.MarkupStudio = (function () {
 
     const meta = MK.getTagMeta(tagId);
     if (!meta) return;
+    const phrase = !singleWordOnly ? findPhraseRangeForMark(vIdx, wIdx, meta.lensId) : null;
+
+    if (phrase && phrase.isPhrase) {
+      if (phrase.tagId === tagId) {
+        // Desmarcar toda la frase seleccionada con Shift de un solo clic
+        for (let wi = phrase.startW; wi <= phrase.endW; wi++) {
+          const k = `${vIdx}:${wi}`;
+          delete reviewWarnKeys[k];
+          const arr = (state.marks[k] || []).filter(m => m.tagId !== tagId);
+          if (arr.length) state.marks[k] = arr;
+          else delete state.marks[k];
+        }
+      } else {
+        // Cambiar de pincel a toda la frase manteniendo el mismo grupo
+        const keepGrp = phrase.groupId || uid('mg_');
+        for (let wi = phrase.startW; wi <= phrase.endW; wi++) {
+          const k = `${vIdx}:${wi}`;
+          delete reviewWarnKeys[k];
+          const arr = Array.isArray(state.marks[k]) ? state.marks[k].slice() : [];
+          const sameLensIdx = arr.findIndex(m => m.lensId === meta.lensId);
+          const entry = makeMarkEntry(meta, keepGrp);
+          if (sameLensIdx >= 0) arr[sameLensIdx] = entry;
+          else arr.push(entry);
+          state.marks[k] = arr;
+        }
+      }
+      syncFindingsFromMarks();
+      saveStorage();
+      render();
+      return;
+    }
+
     const arr = Array.isArray(state.marks[key]) ? state.marks[key].slice() : [];
     const existingIdx = arr.findIndex(m => m.tagId === tagId);
     if (existingIdx >= 0) {
@@ -1402,6 +1477,9 @@ window.MarkupStudio = (function () {
   }
 
   function onWordClick(ev, vIdx, wIdx, verse, cleanW) {
+    if (window.EBIBiblearcDesk && typeof window.EBIBiblearcDesk.isTabReadOnly === 'function' && window.EBIBiblearcDesk.isTabReadOnly('mesa-markup')) {
+      return;
+    }
     ev.stopPropagation();
     const prevSel = state.selectedToken;
     state.selectedToken = { vIdx, wIdx, verse, word: cleanW };
@@ -1461,7 +1539,7 @@ window.MarkupStudio = (function () {
         applyRangeWordTag(vIdx, prevSel.wIdx, wIdx, activeTagId);
         return;
       }
-      toggleWordTag(vIdx, wIdx, activeTagId);
+      toggleWordTag(vIdx, wIdx, activeTagId, Boolean(ev && ev.altKey));
       return;
     }
     saveStorage();
@@ -2630,6 +2708,7 @@ window.MarkupStudio = (function () {
 
     let versesHtml = state.verses.map((v, vIdx) => {
       const words = String(v.text || '').trim().split(/\s+/).filter(Boolean);
+      let phraseRunId = 0;
       const tokensHtml = words.map((rawW, wIdx) => {
         const cleanW = Engine.cleanWord(rawW);
         const key = `${vIdx}:${wIdx}`;
@@ -2646,13 +2725,18 @@ window.MarkupStudio = (function () {
         let strokeCls = '';
         let spanCls = '';
         let styleStr = '';
+        let phraseGrpAttr = '';
         if (primary) {
+          if (!samePrev) phraseRunId++;
           const st = primary.strokeStyle || (MK.getTagMeta(primary.tagId)?.strokeStyle) || 'solid';
           strokeCls = `mk-st-${st}`;
           spanCls = samePrev && sameNext
             ? 'mk-span-mid'
             : (samePrev ? 'mk-span-end' : (sameNext ? 'mk-span-start' : 'mk-span-single'));
           styleStr = `--mk-c:${primary.color};background:${primary.color}22;`;
+          if (samePrev || sameNext) {
+            phraseGrpAttr = `data-ebi-pgrp="mk:${vIdx}:${phraseRunId}"`;
+          }
         }
         const leadBadge = (primary && !samePrev)
           ? `<sup class="mk-tag-mini" style="color:${primary.color};" title="${esc(primary.label)}">${primary.icon}</sup>`
@@ -2672,8 +2756,8 @@ window.MarkupStudio = (function () {
         const selArrowObj = selectedArrowId ? visArrowList.find(a => a.id === selectedArrowId) : null;
         const isArrowHl = !!(selArrowObj && (selArrowObj.fromKey === key || selArrowObj.toKey === key));
         return `<span class="mk-word ${primary ? 'marked' : ''} ${warnMsg ? 'ebi-review-warn' : ''} ${strokeCls} ${spanCls} ${isSel ? 'sel' : ''} ${(activeTagId || arrowMode) ? 'brush-on' : ''} ${note ? 'has-note' : ''} ${isArrowSrc ? 'mp-arrow-src' : ''} ${isArrowHl ? 'mp-arrow-hl' : ''}"
-          data-mk-key="${esc(key)}"
-          style="${styleStr}" title="${esc(titleTip || (arrowMode ? 'Modo Flecha: clic para elegir origen/destino' : 'Clic para marcar · Shift+Clic para frase completa · Clic derecho para Strong/Preguntas/Notas'))}"
+          data-mk-key="${esc(key)}" ${phraseGrpAttr}
+          style="${styleStr}" title="${esc((titleTip ? (titleTip + (phraseGrpAttr ? ' · Clic: frase completa | Alt+Clic: 1 palabra' : '')) : '') || (arrowMode ? 'Modo Flecha: clic para elegir origen/destino' : 'Clic para marcar · Shift+Clic frase completa · Alt+Clic 1 palabra · Clic derecho Strong/Notas'))}"
           onclick="MarkupStudio.onWordClick(event, ${vIdx}, ${wIdx}, '${esc(v.verse)}', '${esc(cleanW)}')"
           oncontextmenu="MarkupStudio.onWordContextMenu(event, ${vIdx}, ${wIdx}, '${esc(v.verse)}', '${esc(rawW)}')">${leadBadge}${esc(rawW)}${warnMsg ? `<sup class="ebi-warn-dot" title="${esc(warnMsg)}">!</sup>` : ''}${multiDots}${note ? '<sup class="st-note-dot">✦</sup>' : ''}</span>`;
       }).join(' ');

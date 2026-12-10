@@ -8787,3 +8787,51 @@ body.dark-mode .ebi-an-sub { color: #f8fafc; }
     word-break: break-word;
 }
 body.dark-mode .ebi-an-body { color: #e2e8f0; }
+
+
+/* ============================================================================
+   EBI v17 — FRASES UNIFICADAS (SHIFT+CLIC) + CANDADO REAL MODO LECTURA (🔒)
+   ============================================================================ */
+
+/* 1. Resaltado visual unificado al pasar el mouse sobre cualquier frase Shift+Clic */
+#mesaInteractiva .mk-word.ebi-phrase-hover {
+    filter: brightness(0.95);
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.38), 0 2px 6px rgba(15, 23, 42, 0.1) !important;
+    transition: box-shadow 0.1s ease, filter 0.1s ease;
+}
+body.dark-mode #mesaInteractiva .mk-word.ebi-phrase-hover {
+    filter: brightness(1.12);
+    box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* 2. Candado Visual de Modo Lectura (🔒 Lectura) en cada Panel */
+.ebi-pane-edit-switch:not(.is-editing) {
+    background: #fef3c7 !important;
+    border-color: #f59e0b !important;
+    color: #92400e !important;
+}
+.ebi-pane-edit-switch:not(.is-editing) .ebi-sw-track {
+    background: #d97706 !important;
+}
+body.dark-mode .ebi-pane-edit-switch:not(.is-editing) {
+    background: #362910 !important;
+    border-color: #f59e0b !important;
+    color: #fde68a !important;
+}
+
+.ebi-desk-pane.ebi-pane-reading-mode .mk-word,
+.ebi-desk-pane.ebi-pane-reading-mode .st-word {
+    cursor: text !important;
+}
+.ebi-desk-pane.ebi-pane-reading-mode .mk-word:hover {
+    box-shadow: none !important;
+}
+.ebi-desk-pane.ebi-pane-reading-mode .mp-arrow-mode .mk-word {
+    cursor: text !important;
+}
+.ebi-desk-pane.ebi-pane-reading-mode .arc-quick-btn,
+.ebi-desk-pane.ebi-pane-reading-mode .st-row-actions,
+.ebi-desk-pane.ebi-pane-reading-mode .st-gutter-btn {
+    opacity: 0.32;
+    pointer-events: none;
+}

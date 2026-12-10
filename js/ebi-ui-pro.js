@@ -464,6 +464,9 @@ window.EBIUIPro = (function () {
           <div class="ebi-sc-row"><kbd>E</kbd><span>Activar borrador (🧹)</span></div>
           <div class="ebi-sc-row"><kbd>Esc</kbd><span>Soltar pincel/flecha y cerrar ventanas</span></div>
           <div class="ebi-sc-row"><kbd>Ctrl</kbd> + <kbd>Z</kbd><span>Deshacer última acción en el módulo activo</span></div>
+          <div class="ebi-sc-row"><kbd>Alt</kbd> + <kbd>E</kbd><span>Bloquear / desbloquear panel (<strong>🔒 Lectura</strong> ↔ <strong>✏️ Edición</strong>)</span></div>
+          <div class="ebi-sc-row"><kbd>Shift</kbd> + <kbd>Clic</kbd><span>Marcar frase completa (un clic la desmarca o cambia junta)</span></div>
+          <div class="ebi-sc-row"><kbd>Alt</kbd> + <kbd>Clic</kbd><span>Ajustar o quitar solo 1 palabra dentro de una frase</span></div>
           <div class="ebi-sc-row"><kbd>Alt</kbd> + <kbd>Z</kbd><span>Modo Lienzo Completo (Zen)</span></div>
           <div class="ebi-sc-row"><kbd>Alt</kbd> + <kbd>P</kbd><span>Mostrar u ocultar barra de Pasaje</span></div>
           <div class="ebi-sc-row"><kbd>?</kbd><span>Abrir o cerrar esta guía de atajos</span></div>
@@ -530,6 +533,11 @@ window.EBIUIPro = (function () {
     if (ev.key === '?') {
       ev.preventDefault();
       openShortcutsModal();
+      return;
+    }
+
+    // Si el panel activo está en 🔒 Lectura, no activar pinceles/flecha/borrador por teclado
+    if (window.EBIBiblearcDesk && typeof window.EBIBiblearcDesk.isActivePaneReadOnly === 'function' && window.EBIBiblearcDesk.isActivePaneReadOnly()) {
       return;
     }
 

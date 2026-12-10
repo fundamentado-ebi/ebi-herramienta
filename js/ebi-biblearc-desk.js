@@ -403,10 +403,10 @@ window.EBIBiblearcDesk = (function () {
     if (toggleBtn) {
       toggleBtn.classList.toggle('is-editing', Boolean(pp.editing));
       const lbl = toggleBtn.querySelector('.ebi-sw-lbl');
-      if (lbl) lbl.textContent = pp.editing ? 'Edición' : 'Lectura';
+      if (lbl) lbl.textContent = pp.editing ? '✏️ Edición' : '🔒 Lectura';
       toggleBtn.title = pp.editing
-        ? 'Modo Edición activo · Clic para pasar a Lectura limpia'
-        : 'Modo Lectura limpia · Clic para volver a Edición';
+        ? 'Modo Edición activo · Clic o Alt+E para bloquear en Lectura (protege contra clics accidentales)'
+        : '🔒 Modo Lectura protegido (no altera marcas al hacer clic) · Clic o Alt+E para volver a editar';
     }
   }
 
@@ -415,13 +415,130 @@ window.EBIBiblearcDesk = (function () {
     applyPaneVisualPrefs('right');
   }
 
-  function togglePaneEditMode(slot) {
-    const pp = getPanePrefs(slot);
+  function isPaneReadOnly(slot) {
+    const s = slot === 'right' ? 'right' : 'left';
+    return !getPanePrefs(s).editing;
+  }
+
+  function isTabReadOnly(tabId) {
+    const paneEl = tabId ? document.getElementById(tabId)?.closest('.ebi-desk-pane') : null;
+    if (paneEl) return paneEl.classList.contains('ebi-pane-reading-mode');
+    if (desk.leftTab === tabId) return isPaneReadOnly('left');
+    if (desk.layout === 'split' && desk.rightTab === tabId) return isPaneReadOnly('right');
+    return false;
+  }
+
+  function isActivePaneReadOnly() {
+    return isPaneReadOnly(desk.layout === 'split' ? desk.activeSlot : 'left');
+  }
+
+  function togglePaneEditMode(slot, showFeedback) {
+    const targetSlot = slot || (desk.layout === 'split' ? desk.activeSlot : 'left');
+    const pp = getPanePrefs(targetSlot);
     pp.editing = !pp.editing;
     saveDesk();
-    applyPaneVisualPrefs(slot);
-    if (openSettingsSlot === slot) renderPaneSettingsPopover(slot);
+    applyPaneVisualPrefs(targetSlot);
+    if (openSettingsSlot === targetSlot) renderPaneSettingsPopover(targetSlot);
     scheduleAllSvgRedraw();
+    if (showFeedback && window.EBIWorkspaceBridge && typeof window.EBIWorkspaceBridge.showToast === 'function') {
+      window.EBIWorkspaceBridge.showToast(
+        pp.editing
+          ? '✏️ Modo Edición activado en este panel'
+          : '🔒 Modo Lectura activado — protegido contra clics accidentales (Alt+E para editar)'
+      );
+    }
+  }
+
+  function initReadOnlyGuardAndPhraseHover() {
+    let lastLockToastAt = 0;
+    const notifyLocked = () => {
+      const now = Date.now();
+      if (now - lastLockToastAt < 3200) return;
+      lastLockToastAt = now;
+      if (window.EBIWorkspaceBridge && typeof window.EBIWorkspaceBridge.showToast === 'function') {
+        window.EBIWorkspaceBridge.showToast('🔒 Panel en Modo Lectura — pulsa «🔒 Lectura» o Alt+E para editar');
+      }
+    };
+
+    // Bloqueo real en fase de captura para evitar ediciones accidentales en paneles bloqueados (🔒 Lectura)
+    const EDIT_GUARD_SELECTORS = [
+      '.st-canvas-box .mk-word',
+      '.st-canvas-box .st-word',
+      '.st-canvas-box .st-row-actions button',
+      '.st-canvas-box .st-gutter-btn',
+      '.st-canvas-box .st-split-btn',
+      '.arc-canvas-wrap .arc-quick-btn',
+      '.arc-canvas-wrap .arc-prop-actions button',
+      '.arc-canvas-wrap .arc-label-hit',
+      '#dg-canvas-shell .dg-node',
+      '.dg-canvas-shell .dg-node'
+    ].join(', ');
+
+    document.addEventListener('click', (ev) => {
+      const roPane = ev.target && ev.target.closest ? ev.target.closest('.ebi-desk-pane.ebi-pane-reading-mode') : null;
+      if (!roPane) return;
+      if (ev.target.closest('.ebi-pane-head, .st-ctx-menu, .st-modal, .ebi-btm-bar')) return;
+      if (ev.target.closest(EDIT_GUARD_SELECTORS)) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        ev.stopImmediatePropagation();
+        notifyLocked();
+      }
+    }, true);
+
+    // Impedir arrastre accidental de piezas en Diagramming cuando el panel está en 🔒 Lectura
+    document.addEventListener('pointerdown', (ev) => {
+      if (ev.button !== 0) return;
+      const roPane = ev.target && ev.target.closest ? ev.target.closest('.ebi-desk-pane.ebi-pane-reading-mode') : null;
+      if (!roPane) return;
+      if (ev.target.closest('#dg-canvas-shell .dg-node, .dg-canvas-shell .dg-node')) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        ev.stopImmediatePropagation();
+        notifyLocked();
+      }
+    }, true);
+
+    // Resaltado visual unificado al pasar el mouse sobre cualquier frase creada con Shift+Clic
+    let activeHoverGrp = '';
+    let activeHoverScope = null;
+    const clearPhraseHover = () => {
+      if (activeHoverScope) {
+        activeHoverScope.querySelectorAll('.ebi-phrase-hover').forEach(el => el.classList.remove('ebi-phrase-hover'));
+      }
+      activeHoverGrp = '';
+      activeHoverScope = null;
+    };
+
+    document.addEventListener('mouseover', (ev) => {
+      const tok = ev.target && ev.target.closest ? ev.target.closest('.mk-word[data-ebi-pgrp]') : null;
+      if (!tok) {
+        if (activeHoverGrp) clearPhraseHover();
+        return;
+      }
+      if (tok.closest('.ebi-pane-reading-mode')) {
+        if (activeHoverGrp) clearPhraseHover();
+        return;
+      }
+      const grp = tok.getAttribute('data-ebi-pgrp') || '';
+      const scope = tok.closest('.st-canvas-box') || document;
+      if (grp === activeHoverGrp && scope === activeHoverScope) return;
+      clearPhraseHover();
+      if (!grp) return;
+      activeHoverGrp = grp;
+      activeHoverScope = scope;
+      scope.querySelectorAll(`.mk-word[data-ebi-pgrp="${CSS.escape ? CSS.escape(grp) : grp}"]`).forEach(el => {
+        el.classList.add('ebi-phrase-hover');
+      });
+    }, true);
+
+    document.addEventListener('mouseout', (ev) => {
+      if (!activeHoverGrp) return;
+      const toTok = ev.relatedTarget && ev.relatedTarget.closest ? ev.relatedTarget.closest('.mk-word[data-ebi-pgrp]') : null;
+      if (!toTok || toTok.getAttribute('data-ebi-pgrp') !== activeHoverGrp) {
+        clearPhraseHover();
+      }
+    }, true);
   }
 
   function setPanePref(slot, key, value) {
@@ -865,8 +982,16 @@ window.EBIBiblearcDesk = (function () {
         closePaneSettings();
       }
     });
+    initReadOnlyGuardAndPhraseHover();
     document.addEventListener('keydown', (ev) => {
       if (ev.key === 'Escape' && openSettingsSlot) closePaneSettings();
+      if (ev.altKey && !ev.ctrlKey && !ev.metaKey && (ev.key === 'e' || ev.key === 'E')) {
+        const mesa = document.getElementById('mesaInteractiva');
+        if (mesa && mesa.style.display !== 'none') {
+          ev.preventDefault();
+          togglePaneEditMode(desk.layout === 'split' ? desk.activeSlot : 'left', true);
+        }
+      }
     });
 
     // Observar Compendio y tarjetas de flechas vacías
@@ -913,6 +1038,9 @@ window.EBIBiblearcDesk = (function () {
     resetSplitRatio,
     toggleClassicTabs,
     togglePaneEditMode,
+    isPaneReadOnly,
+    isTabReadOnly,
+    isActivePaneReadOnly,
     togglePaneSettings,
     closePaneSettings,
     setPanePref,

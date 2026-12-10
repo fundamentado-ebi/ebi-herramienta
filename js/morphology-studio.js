@@ -386,11 +386,56 @@ window.MorphologyStudio = (function () {
     return count;
   }
 
-  function toggleWordColor(vIdx, wIdx, catId) {
+  function findMorphPhraseRange(vIdx, wIdx) {
+    const vObj = (state.verses || [])[vIdx];
+    if (!vObj) return null;
+    const wordsCount = String(vObj.text || '').trim().split(/\s+/).filter(Boolean).length;
+    const hit = state.wordColors[`${vIdx}:${wIdx}`];
+    if (!hit || !hit.groupId) return null;
+    let startW = wIdx;
+    let endW = wIdx;
+    while (startW > 0) {
+      const prev = state.wordColors[`${vIdx}:${startW - 1}`];
+      if (prev && prev.groupId === hit.groupId && prev.catId === hit.catId) startW--;
+      else break;
+    }
+    while (endW < wordsCount - 1) {
+      const next = state.wordColors[`${vIdx}:${endW + 1}`];
+      if (next && next.groupId === hit.groupId && next.catId === hit.catId) endW++;
+      else break;
+    }
+    return { vIdx, startW, endW, catId: hit.catId, groupId: hit.groupId, isPhrase: endW > startW };
+  }
+
+  function toggleWordColor(vIdx, wIdx, catId, singleWordOnly) {
     const key = `${vIdx}:${wIdx}`;
     pushUndo();
     lastScanNotice = null;
     delete reviewErrors[key];
+
+    const phrase = !singleWordOnly ? findMorphPhraseRange(vIdx, wIdx) : null;
+    if (phrase && phrase.isPhrase) {
+      if (catId === 'eraser' || phrase.catId === catId) {
+        for (let wi = phrase.startW; wi <= phrase.endW; wi++) {
+          const k = `${vIdx}:${wi}`;
+          delete reviewErrors[k];
+          delete state.wordColors[k];
+        }
+      } else {
+        const meta = getCatMeta(catId);
+        if (meta) {
+          for (let wi = phrase.startW; wi <= phrase.endW; wi++) {
+            const k = `${vIdx}:${wi}`;
+            delete reviewErrors[k];
+            state.wordColors[k] = { catId: meta.id, detail: meta.label, groupId: phrase.groupId };
+          }
+        }
+      }
+      saveStorage();
+      render();
+      return;
+    }
+
     if (catId === 'eraser') {
       delete state.wordColors[key];
     } else if (state.wordColors[key] && state.wordColors[key].catId === catId) {
@@ -406,14 +451,20 @@ window.MorphologyStudio = (function () {
   function applyRangeWordColor(vIdx, startW, endW, catId) {
     const s = Math.min(startW, endW);
     const e = Math.max(startW, endW);
+    const rangeGroupId = (catId === 'eraser' || s === e) ? null : uid('mpg_');
     pushUndo();
     lastScanNotice = null;
     for (let wi = s; wi <= e; wi++) {
       const key = `${vIdx}:${wi}`;
+      delete reviewErrors[key];
       if (catId === 'eraser') delete state.wordColors[key];
       else {
         const meta = getCatMeta(catId);
-        if (meta) state.wordColors[key] = { catId: meta.id, detail: meta.label };
+        if (meta) {
+          const entry = { catId: meta.id, detail: meta.label };
+          if (rangeGroupId) entry.groupId = rangeGroupId;
+          state.wordColors[key] = entry;
+        }
       }
     }
     saveStorage();
@@ -550,6 +601,9 @@ window.MorphologyStudio = (function () {
   }
 
   function onWordClick(ev, vIdx, wIdx, verse, cleanW) {
+    if (window.EBIBiblearcDesk && typeof window.EBIBiblearcDesk.isTabReadOnly === 'function' && window.EBIBiblearcDesk.isTabReadOnly('mesa-morfologia')) {
+      return;
+    }
     ev.stopPropagation();
     const prev = state.selectedToken;
     state.selectedToken = { vIdx, wIdx, verse, word: cleanW };
@@ -600,7 +654,7 @@ window.MorphologyStudio = (function () {
         applyRangeWordColor(vIdx, prev.wIdx, wIdx, activeBrushId);
         return;
       }
-      toggleWordColor(vIdx, wIdx, activeBrushId);
+      toggleWordColor(vIdx, wIdx, activeBrushId, Boolean(ev && ev.altKey));
       return;
     }
     saveStorage();
@@ -1311,9 +1365,17 @@ window.MorphologyStudio = (function () {
         const isSel = state.selectedToken && state.selectedToken.vIdx === vIdx && state.selectedToken.wIdx === wIdx;
 
         let styleStr = '';
+        let phraseGrpAttr = '';
         if (visibleCat) {
           const darkTxt = visibleCat.hex.toLowerCase() === '#eab308' || visibleCat.hex.toLowerCase() === '#ffc107';
           styleStr = `background:${visibleCat.hex};color:${darkTxt ? '#0f172a' : '#ffffff'};border-bottom-color:${visibleCat.hex};font-weight:700;`;
+          if (mk && mk.groupId) {
+            const prevMk = wIdx > 0 ? state.wordColors[`${vIdx}:${wIdx - 1}`] : null;
+            const nextMk = wIdx < words.length - 1 ? state.wordColors[`${vIdx}:${wIdx + 1}`] : null;
+            const hasPeer = (prevMk && prevMk.groupId === mk.groupId && prevMk.catId === mk.catId) ||
+                            (nextMk && nextMk.groupId === mk.groupId && nextMk.catId === mk.catId);
+            if (hasPeer) phraseGrpAttr = `data-ebi-pgrp="mp:${vIdx}:${mk.groupId}"`;
+          }
         }
         const revErr = reviewErrors[key] || null;
         const tip = [
@@ -1327,8 +1389,8 @@ window.MorphologyStudio = (function () {
         const selArrowObj = selectedArrowId ? visArrowList.find(a => a.id === selectedArrowId) : null;
         const isArrowHl = !!(selArrowObj && (selArrowObj.fromKey === key || selArrowObj.toKey === key));
         return `<span class="mk-word ${visibleCat ? 'marked' : ''} ${revErr ? 'ebi-review-warn' : ''} ${isSel ? 'sel' : ''} ${(activeBrushId || arrowMode) ? 'brush-on' : ''} ${note ? 'has-note' : ''} ${isArrowSrc ? 'mp-arrow-src' : ''} ${isArrowHl ? 'mp-arrow-hl' : ''}"
-          data-mp-key="${esc(key)}"
-          style="${styleStr}" title="${esc(tip || (arrowMode ? 'Modo Flecha: clic para elegir origen/destino' : 'Clic para colorear categoría gramatical · Shift+Clic rango · Clic derecho Strong/Nota'))}"
+          data-mp-key="${esc(key)}" ${phraseGrpAttr}
+          style="${styleStr}" title="${esc((tip ? (tip + (phraseGrpAttr ? ' · Clic: frase completa | Alt+Clic: 1 palabra' : '')) : '') || (arrowMode ? 'Modo Flecha: clic para elegir origen/destino' : 'Clic para colorear · Shift+Clic frase completa · Alt+Clic 1 palabra · Clic derecho Strong/Nota'))}"
           onclick="MorphologyStudio.onWordClick(event, ${vIdx}, ${wIdx}, '${esc(v.verse)}', '${esc(cw)}')"
           oncontextmenu="MorphologyStudio.onWordContextMenu(event, ${vIdx}, ${wIdx}, '${esc(v.verse)}', '${esc(rawW)}')">${esc(rawW)}${revErr ? `<sup class="ebi-warn-dot" title="${esc('Sugerido: ' + revErr.expectedLabel)}">!</sup>` : ''}${note ? '<sup class="st-note-dot">✦</sup>' : ''}</span>`;
       }).join(' ');
