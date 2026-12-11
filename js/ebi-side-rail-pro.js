@@ -868,7 +868,7 @@ window.EBISideRailPro = (function () {
         if (hit) return hit.id;
       }
     } else {
-      const order = ['WLC_SM', 'BHS_SM', 'RV1960_SM', 'RV1909'];
+      const order = ['TAHOT_SM', 'WLC_SM', 'BHS_SM', 'RV1960_SM', 'RV1909'];
       for (let i = 0; i < order.length; i++) {
         const hit = findId(order[i]);
         if (hit) return hit.id;
@@ -1291,7 +1291,7 @@ window.EBISideRailPro = (function () {
     const isByzVer = ['RVR1960', 'RVC', 'RV1960', 'RV1909'].includes(String(p.readingVersion || '').toUpperCase());
     const preferredOrder = p.testament === 'NT'
       ? (isByzVer ? ['IBY', 'INA27', 'RV1960_SM', 'RV1909'] : ['INA27', 'IBY', 'RV1960_SM', 'RV1909'])
-      : ['WLC_SM', 'BHS_SM', 'RV1960_SM', 'RV1909'];
+      : ['TAHOT_SM', 'WLC_SM', 'BHS_SM', 'RV1960_SM', 'RV1909'];
     eligibleTagged.sort((a, b) => {
       const ia = preferredOrder.indexOf(String(a.id).toUpperCase());
       const ib = preferredOrder.indexOf(String(b.id).toUpperCase());
@@ -1341,7 +1341,7 @@ window.EBISideRailPro = (function () {
                     title="${esc(ed.name || ed.shortTitle)}"
                     onclick="EBISideRailPro.setPopoverTagged('${esc(ed.id)}')">${esc(ed.shortTitle.split(' ')[0])}</button>
           `).join('')}
-          <span class="ebi-qs-ed-tip">${isRtlEdition ? 'Lectura hebrea ← (der. a izq.)' : 'Clic en cualquier tarjeta para cambiar de palabra'}</span>
+          <span class="ebi-qs-ed-tip">${isRtlEdition ? (p.taggedId === 'TAHOT_SM' ? 'Hebreo/Arameo ← · Morfología nativa TAHOT' : 'Lectura hebrea ← (der. a izq.)') : 'Clic en cualquier tarjeta para cambiar de palabra'}</span>
         </div>
         ${vObj && vObj.tokens && vObj.tokens.length ? `
           <div class="ebi-qs-inter-grid ${isRtlEdition ? 'is-rtl' : ''}" ${isRtlEdition ? 'dir="rtl"' : ''}>
@@ -1354,7 +1354,7 @@ window.EBISideRailPro = (function () {
                 : null;
               const heGloss = isRtlEdition && p.hebrewGlosses && p.hebrewGlosses[idx] ? String(p.hebrewGlosses[idx]).trim() : '';
               const cardTitle = isRtlEdition
-                ? `Clic para seleccionar${heGloss ? ` «${heGloss}»` : ''}${heMeta && heMeta.translit ? ` (${heMeta.translit})` : ''} y actualizar Léxico y destino de Nota`
+                ? `Clic para seleccionar${heGloss ? ` «${heGloss}»` : ''}${heMeta && heMeta.translit ? ` (${heMeta.translit})` : ''} y actualizar Léxico, Morf. y destino de Nota`
                 : `Clic para seleccionar «${tok.text || tok.orig || ''}» y actualizar Léxico, Morf. y destino de Nota`;
               return `
                 <div class="ebi-qs-word-card ${isRtlEdition ? 'is-hebrew' : ''} ${isMatch ? 'is-hit' : ''} ${isSelected ? 'is-selected' : ''}"

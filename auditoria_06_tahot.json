@@ -1,0 +1,56 @@
+{
+  "moduleId": "TAHOT_SM",
+  "generatedAt": "2026-12-11T00:30:12.408352Z",
+  "status": "PASS_ZERO_ERRORS",
+  "attribution": "Data created by www.STEPBible.org based on work at Tyndale House Cambridge (CC BY 4.0). Source: STEPBible.github.io/STEPBible-Data",
+  "sources": [
+    "TAHOT Gen-Deu - Translators Amalgamated Hebrew OT - STEPBible.org CC BY.txt",
+    "TAHOT Jos-Est - Translators Amalgamated Hebrew OT - STEPBible.org CC BY.txt",
+    "TAHOT Job-Sng - Translators Amalgamated Hebrew OT - STEPBible.org CC BY.txt",
+    "TAHOT Isa-Mal - Translators Amalgamated Hebrew OT - STEPBible.org CC BY.txt"
+  ],
+  "versification": {
+    "standard": "KJV_23145_OT",
+    "verseCount": 23145,
+    "emptyVerses": 0,
+    "mergedPsalmTitles": 116,
+    "versesWithHebrewRef": 1974,
+    "firstKey": "genesis|1|1",
+    "lastKey": "malaquias|4|6"
+  },
+  "tokensAndTags": {
+    "totalTokens": 305482,
+    "tokensWithStrong": 299403,
+    "tokensWithoutStrong": 6079,
+    "strongCoveragePct": 98.01,
+    "totalStrongRefs": 299439,
+    "distinctStrongCodes": 8513,
+    "invalidStrongCodesAgainstMultilexico": 0,
+    "tokensWithNativeMorph": 305482,
+    "tokensWithoutMorph": 0,
+    "morphCoveragePct": 100.0,
+    "distinctMorphCodes": 3076
+  },
+  "filtering": {
+    "skippedLxxReconstructionsX": 152,
+    "skippedEmptyKetivVeloQere": 14,
+    "keptSourceTypes": {
+      "L": 304073,
+      "LAH": 10,
+      "LA": 26,
+      "Q": 1309,
+      "LBH": 7,
+      "LB": 15,
+      "LAB": 10,
+      "R": 27,
+      "LH": 1,
+      "V": 4
+    }
+  },
+  "cleanlinessChecks": {
+    "htmlTagResidue": 0,
+    "latinCharResidue": 0,
+    "unvocalizedTokens": 0,
+    "unicodeNormalization": "NFKC"
+  }
+}

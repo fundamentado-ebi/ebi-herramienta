@@ -422,7 +422,7 @@
         if (autoAtMorph) return autoAtMorph.id;
       } else {
         // Para vista Interlineal / Strong del AT: WLC+ (vocalizado + heRef) -> BHS+ -> RV1960+ -> RV1909
-        const preferAt = ['WLC_SM', 'BHS_SM', 'RV1960_SM', 'RV1909'];
+        const preferAt = ['TAHOT_SM', 'WLC_SM', 'BHS_SM', 'RV1960_SM', 'RV1909'];
         for (let i = 0; i < preferAt.length; i++) {
           const hit = findById(preferAt[i]);
           if (hit) return hit.id;
@@ -458,9 +458,9 @@
     const dNorm = normPhrase(descPool);
     const up = code.toUpperCase();
 
-    let catId = '';
-    // 1) Por descripción decodificada (CAMR_AF / Robinson / Andersen-Forbes)
-    if (dNorm) {
+    let catId = (decoded && decoded.ebiCat) ? String(decoded.ebiCat) : '';
+    // 1) Por descripción decodificada (CAMR_AF / Robinson / Andersen-Forbes / TAHOT)
+    if (!catId && dNorm) {
       if (/\b(verbo|participio|infinitivo)\b/.test(dNorm)) catId = 'verbo';
       else if (/\b(sustantivo|nombre)\b/.test(dNorm)) catId = 'sustantivo';
       else if (/\b(adjetivo)\b/.test(dNorm)) catId = 'adjetivo';
@@ -471,16 +471,16 @@
       else if (/\b(particula|interjeccion|auxiliar)\b/.test(dNorm)) catId = 'secundario';
     }
 
-    // 2) Respaldo directo por código RMAC / AF / OSHB
+    // 2) Respaldo directo por código RMAC / AF / OSHB / TAHOT (hebreo H y arameo A)
     if (!catId) {
-      if (/^V[-A-Z0-9]?/.test(up) || /^HV/.test(up)) catId = 'verbo';
-      else if (/^N[-A-Z0-9]?/.test(up) || /^HN/.test(up)) catId = 'sustantivo';
-      else if (/^A[-A-Z0-9]?/.test(up) || /^HA/.test(up)) catId = 'adjetivo';
-      else if (/^(P-|R-|D-|C-|F-|S-|I-|K-|Q-|X-|HP|PR)/.test(up)) catId = 'pronombre';
-      else if (/^(T-|HT)/.test(up)) catId = 'determinante';
-      else if (/^(PREP|HR|R\b)/.test(up)) catId = 'preposicion';
-      else if (/^(CONJ|ADV|HC|HD)/.test(up)) catId = 'adverbio';
-      else if (/^(PRT|INJ|COND|HEB|ARAM)/.test(up)) catId = 'secundario';
+      if (/^V[-A-Z0-9]?/.test(up) || /^[HA](?:[^/]*\/)*V/.test(up)) catId = 'verbo';
+      else if (/^N[-A-Z0-9]?/.test(up) || /^[HA](?:[^/]*\/)*N/.test(up)) catId = 'sustantivo';
+      else if (/^A[-A-Z0-9]?/.test(up) || /^[HA](?:[^/]*\/)*A[ACO]/.test(up)) catId = 'adjetivo';
+      else if (/^(P-|R-|D-|C-|F-|S-|I-|K-|Q-|X-|PR)/.test(up) || /^[HA](?:[^/]*\/)*(?:P[PI]|TR)/.test(up)) catId = 'pronombre';
+      else if (/^T-/.test(up) || /^[HA](?:[^/]*\/)*T[DAM]/.test(up)) catId = 'determinante';
+      else if (/^(PREP|R\b)/.test(up) || /^[HA](?:[^/]*\/)*R/.test(up)) catId = 'preposicion';
+      else if (/^(CONJ|ADV)/.test(up) || /^[HA](?:[^/]*\/)*(?:C|D|T[CN])/.test(up)) catId = 'adverbio';
+      else if (/^(PRT|INJ|COND|HEB|ARAM)/.test(up) || /^[HA](?:[^/]*\/)*T[OJI]/.test(up)) catId = 'secundario';
     }
 
     if (!catId) return null;
@@ -695,15 +695,15 @@
     const sum = normPhrase(hit.summary || '');
 
     // 1. Verboides vs Verbos finitos (clave para DIALS: Principal vs Subordinada)
-    if (sum.includes('participio') || /^V-[A-Z0-9]{1,2}P/.test(up) || /^V[A-Z]{1,2}P/.test(up) || /^HV[A-Za-z][rs]/i.test(code)) {
+    if (sum.includes('participio') || /^V-[A-Z0-9]{1,2}P/.test(up) || /^V[A-Z]{1,2}P/.test(up) || /^[HA](?:[^/]*\/)*V[A-Za-z][rs]/.test(code)) {
       return { role: 'participle', label: 'Participio', icon: '🟣', isVerbal: true };
     }
-    if (sum.includes('infinitivo') || /^V-[A-Z0-9]{1,2}N/.test(up) || /^V[A-Z]{1,2}N/.test(up) || /^HV[A-Za-z][ca]/i.test(code)) {
+    if (sum.includes('infinitivo') || /^V-[A-Z0-9]{1,2}N/.test(up) || /^V[A-Z]{1,2}N/.test(up) || /^[HA](?:[^/]*\/)*V[A-Za-z](?:aa|cc)(?:\/|$)/.test(code)) {
       return { role: 'infinitive', label: 'Infinitivo', icon: '🩷', isVerbal: true };
     }
-    if (hit.catId === 'verbo' || sum.includes('verbo') || /^V[-A-Z0-9]/.test(up) || /^HV/.test(up)) {
-      const isImp = sum.includes('imperativo') || /^V-[A-Z0-9]{1,2}M/.test(up);
-      const isSubj = sum.includes('subjuntivo') || /^V-[A-Z0-9]{1,2}S/.test(up);
+    if (hit.catId === 'verbo' || sum.includes('verbo') || /^V[-A-Z0-9]/.test(up) || /^[HA](?:[^/]*\/)*V/.test(code)) {
+      const isImp = sum.includes('imperativo') || /^V-[A-Z0-9]{1,2}M/.test(up) || /^[HA](?:[^/]*\/)*V[A-Za-z]v/.test(code);
+      const isSubj = sum.includes('subjuntivo') || sum.includes('yusivo') || sum.includes('cohortativo') || /^V-[A-Z0-9]{1,2}S/.test(up);
       return {
         role: 'finite_verb',
         label: isImp ? 'Verbo Imperativo' : (isSubj ? 'Verbo Subjuntivo' : 'Verbo Principal'),
@@ -712,8 +712,8 @@
       };
     }
 
-    // 2. Relativo (R- en RMAC o pronombre relativo en CAMR_AF)
-    if (sum.includes('relativo') || /^R-/.test(up) || /^RP-/.test(up)) {
+    // 2. Relativo (R- en RMAC, CAMR_AF o Tr en TAHOT)
+    if (sum.includes('relativo') || sum.includes('relativa') || /^R-/.test(up) || /^RP-/.test(up) || /^[HA](?:[^/]*\/)*Tr(?:\/|$)/.test(code)) {
       return { role: 'relative', label: 'Relativo', icon: '🟩', isVerbal: false };
     }
 
@@ -723,12 +723,12 @@
     }
 
     // 4. Preposición
-    if (hit.catId === 'preposicion' || sum.includes('preposicion') || /^(PREP|HR|P\b)/.test(up)) {
+    if (hit.catId === 'preposicion' || sum.includes('preposicion') || /^(PREP|P\b)/.test(up) || /^[HA](?:[^/]*\/)*Rd?(?:\/|$)/.test(code)) {
       return { role: 'preposition', label: 'Preposición', icon: '🟡', isVerbal: false };
     }
 
     // 5. Conjunción
-    if (sum.includes('conjuncion') || /^(CONJ|HC|C\b)/.test(up)) {
+    if (sum.includes('conjuncion') || /^(CONJ|C\b)/.test(up) || /^[HA](?:[^/]*\/)*(?:C|Tc)(?:\/|$)/.test(code)) {
       return { role: 'conjunction', label: 'Conjunción', icon: '🔵', isVerbal: false };
     }
 

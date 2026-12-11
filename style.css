@@ -9858,3 +9858,29 @@ body.dark-mode .ebi-br-word.is-active-word {
     color: #ffffff;
     box-shadow: 0 0 0 1.5px rgba(147, 197, 253, 0.75);
 }
+
+
+/* EBI v21.7 — Tarjetas hebreas/arameas compactas (4 por fila) con Strong y Morfología nativa apilados */
+.ebi-qs-word-card.is-hebrew {
+    min-width: 84px;
+    max-width: 112px;
+    padding: 6px 7px 6px;
+}
+.ebi-qs-word-card.is-hebrew .ebi-qs-es-gloss {
+    max-width: 98px;
+}
+.ebi-qs-word-card.is-hebrew .ebi-qs-codes {
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+}
+.ebi-qs-word-card.is-hebrew .ebi-morph-tag {
+    margin-left: 0;
+    font-size: 0.63rem;
+    padding: 0 5px;
+    line-height: 1.35;
+    max-width: 102px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

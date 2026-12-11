@@ -401,7 +401,7 @@
                 if (hit && (!o.requireMorph || hit.hasMorph)) return hit.id;
             }
         } else if (test === 'AT') {
-            const order = o.requireMorph ? ['RV1960_SM', 'WLC_SM', 'BHS_SM'] : ['WLC_SM', 'BHS_SM', 'RV1960_SM', 'RV1909'];
+            const order = o.requireMorph ? ['RV1960_SM', 'TAHOT_SM', 'WLC_SM', 'BHS_SM'] : ['TAHOT_SM', 'WLC_SM', 'BHS_SM', 'RV1960_SM', 'RV1909'];
             for (let i = 0; i < order.length; i++) {
                 const hit = findById(order[i]);
                 if (hit && (!o.requireMorph || hit.hasMorph)) return hit.id;
@@ -636,7 +636,7 @@
                             heRef,
                             isRtl: store.r2l,
                             cleanText,
-                            normClean: normSearch(cleanText + (origText ? ' ' + origText : '')),
+                            normClean: normSearch(cleanText + (origText ? ' ' + origText : '') + (store.r2l ? ' ' + cleanText.replace(/[\u0591-\u05C7]/g, '') : '')),
                             tokens, codes, morphs
                         });
                     }
@@ -994,23 +994,204 @@
         return best;
     }
 
+    const HEB_CORE_PRIMARY_GLOSS = {
+        H853: '(obj. dir.)',
+        H854: 'con',
+        H3068: 'YHWH / Señor',
+        H3069: 'YHWH / Señor',
+        H430: 'Dios',
+        H410: 'Dios',
+        H433: 'Dios',
+        H859: 'tú',
+        H595: 'yo',
+        H589: 'yo',
+        H587: 'nosotros',
+        H1931: 'él / ella',
+        H1992: 'ellos',
+        H3808: 'no',
+        H408: 'no',
+        H369: 'no hay',
+        H3588: 'porque / que',
+        H834: 'que / cual',
+        H413: 'a / hacia',
+        H5921: 'sobre',
+        H4480: 'de / desde',
+        H5973: 'con',
+        H3605: 'todo',
+        H2009: 'he aquí',
+        H2005: 'he aquí',
+        H6381: 'maravillas / extraordinario',
+        H559: 'decir',
+        H6213: 'hacer',
+        H1961: 'ser / acontecer',
+        H935: 'venir / entrar',
+        H5414: 'dar / poner',
+        H1696: 'hablar',
+        H1697: 'palabra',
+        H6240: 'diez (-ce)',
+        H3966: 'muy / mucho'
+    };
+
+    function cleanChavezGlossPhrase(cand) {
+        let s = String(cand || '')
+            .replace(/\([^)]*\)/g, '')
+            .replace(/\[[^\]]*\]/g, '')
+            .replace(/\s+\d\)\s+.*$/, '');
+        s = s.split(/[.;:—]/)[0].trim().replace(/^[ "'«»]+|[ "'«»]+$/g, '');
+        if (!s || s.includes('=') || /^(?:Ver|Part[ií]cula|El nombre|Forma que|En\s+[1-3]?[A-Z]|Lit\.|Sust|Adj|Adv|Prep|Conj|Pron|Nombre|Verbo)\b/i.test(s)) {
+            return '';
+        }
+        const parts = s.split(',').map(p => p.trim()).filter(Boolean);
+        let short = parts.slice(0, 2).join(', ');
+        if (short.length > 28 && parts.length) short = parts[0];
+        return short.slice(0, 30).trim();
+    }
+
+    function extractPrimaryGlossFromChavez(chRaw) {
+        if (!chRaw) return '';
+        const txt = String(chRaw).trim();
+        if (/\bVer\s+[\u0590-\u05ff]/.test(txt.slice(0, 80))) return '';
+        const lines = txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        if (!lines.length) return '';
+
+        const l0 = lines[0].replace(/^\([IVX]+\)\s*/, '').trim();
+        if (!/\b(?:QAL|NIFAL|PIEL|HIFIL|HOFAL|PUAL|HITPAEL)\s*:/.test(l0)) {
+            const afterHeb = l0.replace(/^[\u0590-\u05ff\s\-]+/, '').trim();
+            if (afterHeb) {
+                const mQ = afterHeb.match(/^(?:Prep\.|Adv\.|Conj\.)\s*"([^"]+)"/i);
+                if (mQ && mQ[1]) return mQ[1].trim().slice(0, 28);
+                const c0 = cleanChavezGlossPhrase(afterHeb);
+                if (c0 && c0.length >= 2) return c0;
+            }
+        }
+
+        const mStem = txt.match(/(?:QAL|NIFAL|PIEL|HIFIL|HITPAEL)\s*:\s*\r?\n\s*([^\r\n]+)/);
+        if (mStem && mStem[1]) {
+            const cStem = cleanChavezGlossPhrase(mStem[1].replace(/^1\)\s*/, '').trim());
+            if (cStem) return cStem;
+        }
+
+        for (let i = 0; i < lines.length; i++) {
+            const m1 = lines[i].match(/^1\)\s*(.+)$/);
+            if (m1) {
+                let body = m1[1].trim();
+                if (/^(?:Sust|Adj|Adv|Prep|Conj)\.?\s*:?$/i.test(body) && i + 1 < lines.length) {
+                    body = lines[i + 1];
+                }
+                const c1 = cleanChavezGlossPhrase(body);
+                if (c1) return c1;
+                break;
+            }
+        }
+        return '';
+    }
+
+    function extractPrimaryGlossFromStrong(stRaw) {
+        if (!stRaw) return '';
+        const raw = String(stRaw).replace(/\s+/g, ' ').trim();
+        const dashIdx = raw.indexOf(':-');
+        if (dashIdx >= 0) {
+            const afterDash = raw.slice(dashIdx + 2).trim();
+            const mProp = afterDash.match(/^([A-ZÁÉÍÓÚÑ][a-záéíóúñ\-]{2,22})\.$/);
+            if (mProp) return mProp[1];
+        }
+
+        const pre = (dashIdx >= 0 ? raw.slice(0, dashIdx) : raw).trim();
+        const clauses = pre.split(';').map(c => c.trim()).filter(Boolean);
+        const skipRe = /^(?:o\s+|de\s+|por\s+H?\d|por\s+contracci[oó]n|ra[ií]z\s+primaria|forma\s+|plural\s+|dual\s+de|femenino\s+|masculino\s+|contracci[oó]n\s+|lo\s+mismo|abreviaci[oó]n|aparentemente|comparar|comp[aá]rese|posiblemente|palabra\s+primaria|numeral\s+primario|part[ií]cula\s+primari|pronombre\s+(?:primari|masculino|femenino|personal)|preposici[oó]n\s+primari|conjunci[oó]n\s+primari|denominativo|inflexi[oó]n|participio\s+de|como\s+de\s+la\s+ra[ií]z|variaci[oó]n|ortograf[ií]a)/i;
+
+        for (let i = 0; i < clauses.length; i++) {
+            const noPar = clauses[i].replace(/\([^)]*\)/g, '').trim();
+            if (!noPar || skipRe.test(noPar)) continue;
+            let c2 = noPar.replace(/^(?:(?:propiamente|literalmente|figurativamente|moralmente|espec[ií]ficamente|generalmente|por\s+impl\.?|por\s+implicaci[oó]n|i\.e\.?|tal\s+vez|quiz[aá]s?|en\s+sentido\s+\w+|pero\s+usado|usado)\s*[,;:]?\s*)+/i, '').trim();
+            const ieMatch = c2.match(/\bi\.e\.?\s+(.+)$/i);
+            if (ieMatch && ieMatch[1] && ieMatch[1].trim().length >= 3) {
+                c2 = ieMatch[1].trim();
+            }
+            c2 = c2.replace(/[HG]\d+/g, '').split(/[.:]/)[0].trim();
+            const parts = c2.split(',').map(p => p.trim()).filter(p => p.length > 1);
+            if (parts.length) {
+                let pick = parts.slice(0, 2).join(', ');
+                if (pick.length > 28) pick = parts[0];
+                return pick.slice(0, 30).trim();
+            }
+        }
+        return '';
+    }
+
     function extractShortSpanishGlossFromLexicon(strongCode, lexId) {
         const normCode = normalizeStrongCode(strongCode);
         if (!normCode) return '';
-        if (normCode === 'H853') return '(obj. dir.)';
-        const meta = getStrongMeta(normCode, lexId);
-        if (!meta || !meta.gloss) return '';
-        const raw = String(meta.gloss).replace(/\s+/g, ' ').trim();
-        const dashIdx = raw.indexOf(':-');
-        if (dashIdx >= 0) {
-            const after = raw.slice(dashIdx + 2).replace(/\([^)]*\)/g, '').trim();
-            const parts = after.split(/[,;.]/).map(s => s.replace(/^[-–\s]+|[-–\s]+$/g, '').trim()).filter(s => s && s.length > 1 && !s.startsWith('-'));
-            if (parts.length) return parts.slice(0, 2).join(' / ').slice(0, 34);
+        if (HEB_CORE_PRIMARY_GLOSS[normCode]) return HEB_CORE_PRIMARY_GLOSS[normCode];
+        const { entry: def } = getLexiconEntryWithFallback(lexId || getDefaultLexiconId(), normCode);
+        if (!def) return '';
+
+        if (def.dicts && typeof def.dicts === 'object') {
+            if (def.dicts.chavez) {
+                const fromChavez = extractPrimaryGlossFromChavez(def.dicts.chavez);
+                if (fromChavez) return fromChavez;
+            }
+            if (def.dicts.strong) {
+                const fromStrong = extractPrimaryGlossFromStrong(def.dicts.strong);
+                if (fromStrong) return fromStrong;
+            }
+        } else if (def.entry) {
+            const fromEntry = extractPrimaryGlossFromStrong(def.entry);
+            if (fromEntry) return fromEntry;
         }
-        const semi = raw.split(';').map(s => s.trim()).filter(Boolean);
-        const pick = semi.find(s => !/^(o |de |forma |ra[ií]z |plural |femenino |contracci[oó]n |lo mismo |abreviaci[oó]n )/i.test(s)) || semi[semi.length - 1] || '';
-        const clean = pick.replace(/\([^)]*\)/g, '').replace(/[HG]\d+/g, '').split(/[,.:]/)[0].trim();
-        return clean.slice(0, 32);
+        return '';
+    }
+
+    const HEB_FIXED_EXACT_GLOSS = {
+        H853: '(obj. dir.)',
+        H3068: 'YHWH / Señor',
+        H3069: 'YHWH / Señor',
+        H3808: 'no',
+        H408: 'no'
+    };
+
+    function inferPrepositionSuffixGloss(hebText, morphCode) {
+        const m = String(morphCode || '').trim();
+        if (!m) return '';
+        const cons = String(hebText || '').replace(/[\u0591-\u05C7\s]/g, '');
+        if (!cons) return '';
+
+        // Casos especiales sin número Strong estándar en TAHOT (55 ocurrencias exactas)
+        if (m === 'AR/R' && cons === 'כל') return 'en cuanto a';
+        if (m === 'HTi') return '¿…?';
+        if (m === 'HTi/Rd/Sp1bp') return '¿de los nuestros?';
+        if (m === 'HTr/R/Sp1bs') return 'mío / mía';
+        if (m === 'HR/Tr/R') return 'por causa de';
+        if (m === 'HR/Tr/Rd/Sp1bs') return 'por mi causa';
+        if (m === 'HR/Tr/R/Sp1bp') return 'de los nuestros';
+
+        // Preposición inseparable (+ conjunción opcional) + sufijo pronominal (Sp) o pronombre (Pp)
+        const prMatch = m.match(/^[HA](C\/)?Rd?\/(?:Sp|Pp)([123][mfb][sp])$/);
+        if (!prMatch) return '';
+        const hasConj = Boolean(prMatch[1]);
+        const core = (hasConj && cons[0] === 'ו') ? cons.slice(1) : cons;
+        const prepMap = { 'ל': 'a', 'ב': 'en', 'כ': 'como', 'מ': 'de' };
+        const prepEs = prepMap[core[0]];
+        if (!prepEs) return '';
+        const pronMap = {
+            '1bs': 'mí', '1ms': 'mí', '1fs': 'mí',
+            '2ms': 'ti', '2fs': 'ti',
+            '3ms': 'él', '3fs': 'ella',
+            '1bp': 'nosotros', '1mp': 'nosotros', '1fp': 'nosotras',
+            '2mp': 'vosotros', '2fp': 'vosotras',
+            '3mp': 'ellos', '3fp': 'ellas'
+        };
+        const pronEs = pronMap[prMatch[2]] || '';
+        if (!pronEs) return '';
+        return `${hasConj ? 'y ' : ''}${prepEs} ${pronEs}`;
+    }
+
+    function cleanRvAlignedGloss(rawTxt) {
+        return String(rawTxt || '')
+            .replace(/[«»*¶]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .replace(/^[,.;:!?'"“”‘’\-–—\s]+|[,.;:!?'"“”‘’\-–—\s]+$/g, '')
+            .trim();
     }
 
     function buildHebrewVerseSpanishGlosses(vObj, rvVerseObj, lexId) {
@@ -1019,9 +1200,12 @@
         const allMap = new Map();
         if (rvVerseObj && Array.isArray(rvVerseObj.tokens)) {
             rvVerseObj.tokens.forEach(rt => {
-                const txt = String(rt.text || '').replace(/^[,.;:!?«»"“”‘’]+|[,.;:!?«»"“”‘’]+$/g, '').trim();
-                if (!txt || !Array.isArray(rt.strongs)) return;
-                rt.strongs.forEach(sc => {
+                const ss = Array.isArray(rt.strongs) ? rt.strongs.filter(Boolean) : [];
+                if (!ss.length) return;
+                const txt = cleanRvAlignedGloss(rt.text);
+                if (!txt) return;
+                ss.forEach((sc, idxS) => {
+                    if (idxS > 0 && ss.length > 1) return;
                     if (!queueMap.has(sc)) queueMap.set(sc, []);
                     if (!allMap.has(sc)) allMap.set(sc, []);
                     queueMap.get(sc).push(txt);
@@ -1031,6 +1215,14 @@
         }
         return vObj.tokens.map(tok => {
             const codes = Array.isArray(tok.strongs) ? tok.strongs : [];
+            // Priorizar glosa exacta inambigua para marcador de objeto directo, tetragramatón y negación
+            for (let i = 0; i < codes.length; i++) {
+                if (HEB_FIXED_EXACT_GLOSS[codes[i]]) {
+                    const q = queueMap.get(codes[i]);
+                    if (q && q.length) q.shift();
+                    return HEB_FIXED_EXACT_GLOSS[codes[i]];
+                }
+            }
             for (let i = 0; i < codes.length; i++) {
                 const q = queueMap.get(codes[i]);
                 if (q && q.length) return q.shift();
@@ -1042,6 +1234,10 @@
             for (let i = 0; i < codes.length; i++) {
                 const lg = extractShortSpanishGlossFromLexicon(codes[i], lexId);
                 if (lg) return lg;
+            }
+            if (!codes.length && Array.isArray(tok.morphs) && tok.morphs.length) {
+                const pg = inferPrepositionSuffixGloss(tok.text, tok.morphs[0]);
+                if (pg) return pg;
             }
             return '';
         });
@@ -1220,7 +1416,7 @@
             for (let j = 0; j < v.tokens.length; j++) {
                 const tok = v.tokens[j];
                 if (!tok.strongs.length) continue;
-                const sn = normSearch((tok.text || '') + ' ' + (tok.orig || ''));
+                const sn = normSearch((tok.text || '') + ' ' + (tok.orig || '') + (/[\u05D0-\u05EA]/.test(tok.text || '') ? ' ' + String(tok.text || '').replace(/[\u0591-\u05C7]/g, '') : ''));
                 const hit = re ? (re.lastIndex = 0, re.test(sn)) : sn.includes(qNorm);
                 if (hit) {
                     for (let k = 0; k < tok.strongs.length; k++) {
@@ -2814,9 +3010,10 @@
             return;
         }
 
-        const qNorm = normSearch(q);
+        const isHebQ = /[\u05D0-\u05EA]/.test(q);
+        const qNorm = normSearch(isHebQ ? q.replace(/[\u0591-\u05C7]/g, '') : q);
         let re;
-        try { re = new RegExp(`(?<![a-z0-9_])${escapeRegex(qNorm)}(?![a-z0-9_])`, 'g'); } catch (e) { re = null; }
+        try { re = isHebQ ? null : new RegExp(`(?<![a-z0-9_])${escapeRegex(qNorm)}(?![a-z0-9_])`, 'g'); } catch (e) { re = null; }
         const matchedVerses = [];
         const codeFreq = new Map();
 
@@ -2829,7 +3026,7 @@
             for (let j = 0; j < v.tokens.length; j++) {
                 const tok = v.tokens[j];
                 if (!tok.strongs.length) continue;
-                const sn = normSearch((tok.text || '') + ' ' + (tok.orig || ''));
+                const sn = normSearch((tok.text || '') + ' ' + (tok.orig || '') + (/[\u05D0-\u05EA]/.test(tok.text || '') ? ' ' + String(tok.text || '').replace(/[\u0591-\u05C7]/g, '') : ''));
                 const hit = re ? (re.lastIndex = 0, re.test(sn)) : sn.includes(qNorm);
                 if (hit) {
                     for (let k = 0; k < tok.strongs.length; k++) {
@@ -3019,7 +3216,26 @@
         P: ['Pual', 'Voz pasiva intensiva (pasiva del Piel).'],
         h: ['Hifil', 'Voz activa causativa (hacer que otro realice la acción).'],
         H: ['Hofal', 'Voz pasiva causativa (pasiva del Hifil).'],
-        t: ['Hitpael', 'Voz reflexiva o recíproca intensiva.']
+        t: ['Hitpael', 'Voz reflexiva o recíproca intensiva.'],
+        v: ['Hishtafel', 'Voz reflexiva especial (raíz שׁחה «postrarse / adorar»).'],
+        u: ['Hotpaal', 'Voz pasiva del Hitpael (pasiva reflexiva).'],
+        D: ['Nitpael', 'Voz mixta Nifal + Hitpael (pasiva / reflexiva).'],
+        c: ['Tifil', 'Forma verbal secundaria poco frecuente con prefijo ת-.']
+    };
+
+    const ARAMAIC_BINYAN = {
+        q: ['Peal', 'Voz activa simple en arameo bíblico (equiv. a Qal).'],
+        Q: ['Peil', 'Voz pasiva simple del Peal en arameo.'],
+        p: ['Pael', 'Voz activa intensiva en arameo (equiv. a Piel).'],
+        P: ['Itpaal / Hitpaal', 'Voz reflexiva o pasiva intensiva en arameo.'],
+        M: ['Hitpaal', 'Voz reflexiva intensiva en arameo (prefijo הת- / מת-).'],
+        h: ['Hafel', 'Voz activa causativa en arameo (equiv. a Hifil).'],
+        H: ['Hofal', 'Voz pasiva causativa en arameo.'],
+        a: ['Afel', 'Voz activa causativa aramea con prefijo א-.'],
+        u: ['Hitpeel', 'Voz pasiva o reflexiva del Peal en arameo.'],
+        i: ['Itpeel', 'Voz pasiva o reflexiva aramea con prefijo את-.'],
+        e: ['Shafel', 'Voz causativa aramea con prefijo שׁ-.'],
+        v: ['Hishtafal', 'Voz pasiva o reflexiva del Shafel en arameo.']
     };
 
     const HEBREW_CONJ = {
@@ -3030,11 +3246,240 @@
         v: ['Imperativo', 'Mandato o petición directa.'],
         a: ['Infinitivo Absoluto', 'Precede al verbo finito para dar énfasis intenso.'],
         c: ['Infinitivo Constructo', 'Equivalente al infinitivo con preposiciones (לְ, בְּ, כְּ).'],
-        r: ['Participio Activo', 'Acción continua o sustantivada.'],
+        r: ['Participio Activo', 'Acción continua, atributiva o sustantivada.'],
         s: ['Participio Pasivo', 'Estado resultante («bendito», «escrito»).'],
-        j: ['Yusivo', 'Deseo o mandato indirecto en 3.ª persona.'],
+        j: ['Yusivo', 'Deseo o mandato indirecto.'],
+        u: ['Imperfecto modal / volitivo', 'Expresa propósito, deseo o resultado tras conjunción («para que / que…»).'],
         h: ['Cohortativo', 'Resolución o invitación en 1.ª persona.']
     };
+
+    const TAHOT_GEN = { m: 'Masculino', f: 'Femenino', b: 'Común (ambos géneros)', c: 'Común' };
+    const TAHOT_NUM = { s: 'Singular', p: 'Plural', d: 'Dual' };
+    const TAHOT_STATE = {
+        a: ['Absoluto', 'Forma independiente estándar.'],
+        c: ['Constructo («…de»)', 'Ligado al término siguiente en cadena genitiva.'],
+        d: ['Determinado / Enfático', 'Forma determinada en arameo bíblico (sufijo -א).']
+    };
+    const TAHOT_PARTICLES = {
+        Td: { label: 'Artículo definido (הַ)', ebi: '🟠 Determinante', catId: 'determinante', note: 'Prefijo de determinación («el / la / los / las»).' },
+        Ta: { label: 'Artículo determinado arameo (-א)', ebi: '🟠 Determinante', catId: 'determinante', note: 'Sufijo de estado enfático/determinado en arameo.' },
+        To: { label: 'Marca de objeto directo (אֵת)', ebi: '🔮 Secundario', catId: 'secundario', note: 'Señala objeto directo definido; normalmente no se traduce.' },
+        Tc: { label: 'Partícula conjuntiva', ebi: '🩶 Adverbio / Conjunción', catId: 'adverbio', note: 'Conjunción subordinante (כִּי, אִם, פֶּן).' },
+        Tn: { label: 'Partícula de negación', ebi: '🩶 Adverbio / Conjunción', catId: 'adverbio', note: 'Negación verbal o nominal (לֹא, אַל, לָא).' },
+        Tr: { label: 'Partícula relativa (אֲשֶׁר / דִּי)', ebi: '🟣 Pronombre', catId: 'pronombre', note: 'Introduce cláusula relativa («que / el cual / quien»).' },
+        Tm: { label: 'Demostrativo', ebi: '🟠 Determinante', catId: 'determinante', note: 'Pronombre o determinante demostrativo (זֶה, זֹאת, אֵלֶּה, דְּנָה).' },
+        Tj: { label: 'Interjección / Partícula enfática', ebi: '🔮 Secundario', catId: 'secundario', note: 'Énfasis, atención o ruego (הִנֵּה, נָא, אַף, הֵא).' },
+        Ti: { label: 'Partícula interrogativa', ebi: '🔮 Secundario', catId: 'secundario', note: 'Introduce pregunta directa o indirecta (הֲ, אַיֵּה).' }
+    };
+
+    function decodeTahotMorpheme(lang, seg) {
+        if (!seg) return null;
+        if (seg === 'C') {
+            return { catId: 'adverbio', prio: 1, title: 'Conjunción (וְ)', rows: [{ token: 'C', field: 'Prefijo / Conjunción', value: 'Conjunción copulativa (וְ)', note: 'Une palabras o cláusulas («y / pero»). Color EBI: 🩶 Adverbio / Conjunción' }] };
+        }
+        if (seg === 'c') {
+            return { catId: 'adverbio', prio: 1, title: 'Vav consecutivo (וַ/וְ)', rows: [{ token: 'c', field: 'Prefijo verbal', value: 'Vav consecutivo / conversivo', note: 'Encadena narrativa secuencial (Wayyiqtol / Weqatal).' }] };
+        }
+        if (seg === 'D') {
+            return { catId: 'adverbio', prio: 4, title: 'Adverbio', rows: [{ token: 'D', field: 'Categoría', value: 'Adverbio', note: 'Color EBI sugerido: 🩶 Adverbio / Conjunción' }] };
+        }
+        if (seg === 'R') {
+            return { catId: 'preposicion', prio: 2, title: 'Preposición', rows: [{ token: 'R', field: 'Preposición', value: 'Preposición', note: 'Color EBI sugerido: 🟡 Preposición' }] };
+        }
+        if (seg === 'Rd') {
+            return { catId: 'preposicion', prio: 2, title: 'Preposición + Artículo/Det.', rows: [{ token: 'Rd', field: 'Preposición', value: 'Preposición con artículo / determinación', note: 'Preposición fusionada con artículo definido o pronombre sufijado. Color EBI: 🟡 Preposición' }] };
+        }
+        if (TAHOT_PARTICLES[seg]) {
+            const p = TAHOT_PARTICLES[seg];
+            const prio = (seg === 'Td' || seg === 'Ta') ? 1 : 3;
+            return { catId: p.catId, prio, title: p.label, rows: [{ token: seg, field: (seg === 'Td' || seg === 'Ta') ? 'Determinante' : 'Partícula', value: p.label, note: `${p.note} Color EBI sugerido: ${p.ebi}` }] };
+        }
+        if (seg === 'Pi') {
+            return { catId: 'pronombre', prio: 5, title: 'Pronombre interrogativo', rows: [{ token: 'Pi', field: 'Categoría', value: 'Pronombre interrogativo', note: 'Color EBI sugerido: 🟣 Pronombre' }] };
+        }
+        if (seg.startsWith('Pp') && seg.length === 5 && /[123]/.test(seg[2]) && TAHOT_GEN[seg[3]] && TAHOT_NUM[seg[4]]) {
+            const per = `${seg[2]}.ª persona`;
+            const gen = TAHOT_GEN[seg[3]];
+            const num = TAHOT_NUM[seg[4]];
+            return {
+                catId: 'pronombre', prio: 5,
+                title: `Pronombre personal (${per} ${gen} ${num})`,
+                rows: [
+                    { token: 'Pp', field: 'Categoría', value: 'Pronombre personal', note: 'Color EBI sugerido: 🟣 Pronombre' },
+                    { token: seg[2], field: 'Persona', value: per, note: '' },
+                    { token: seg[3], field: 'Género', value: gen, note: '' },
+                    { token: seg[4], field: 'Número', value: num, note: '' }
+                ]
+            };
+        }
+        if (seg === 'Sd') {
+            return { catId: 'secundario', prio: 0, title: 'He direccional (-ָה)', rows: [{ token: 'Sd', field: 'Sufijo', value: 'He direccional / locativo (-ָה)', note: 'Indica dirección o movimiento «hacia…».' }] };
+        }
+        if (seg === 'Sh') {
+            return { catId: 'secundario', prio: 0, title: 'He paragógico', rows: [{ token: 'Sh', field: 'Sufijo', value: 'He paragógico (-ָה)', note: 'Matiz enfático o volitivo en imperativos/cohortativos.' }] };
+        }
+        if (seg === 'Sn') {
+            return { catId: 'secundario', prio: 0, title: 'Nun paragógico (-וּן)', rows: [{ token: 'Sn', field: 'Sufijo', value: 'Nun paragógico (-וּן)', note: 'Terminación enfática o arcaica en imperfecto plural.' }] };
+        }
+        if (seg.startsWith('Sp') && seg.length === 5 && /[123]/.test(seg[2]) && TAHOT_GEN[seg[3]] && TAHOT_NUM[seg[4]]) {
+            const per = `${seg[2]}.ª pers.`;
+            const gen = TAHOT_GEN[seg[3]];
+            const num = TAHOT_NUM[seg[4]];
+            return {
+                catId: 'pronombre', prio: 2,
+                title: `Sufijo pronominal (${per} ${gen} ${num})`,
+                rows: [{ token: seg, field: 'Sufijo pronominal', value: `${seg[2]}.ª persona · ${gen} · ${num}`, note: 'Posesivo en sustantivo, objeto en verbo o término en preposición (🟣 Pronombre).' }]
+            };
+        }
+        if (seg.startsWith('N')) {
+            const npMap = {
+                Npm: ['Nombre propio (persona / masc.)', 'Nombre propio personal o gentilicio masculino.'],
+                Npf: ['Nombre propio (persona / fem.)', 'Nombre propio personal femenino.'],
+                Npl: ['Nombre propio (lugar)', 'Topónimo / nombre geográfico.'],
+                Npt: ['Nombre propio (divino / título / mes)', 'Nombre divino (YHWH / Adonai) o nombre propio especial.']
+            };
+            if (npMap[seg]) {
+                return {
+                    catId: 'sustantivo', prio: 7,
+                    title: npMap[seg][0],
+                    rows: [{ token: seg, field: 'Categoría', value: npMap[seg][0], note: `${npMap[seg][1]} Color EBI sugerido: 🔴 Sustantivo` }]
+                };
+            }
+            const subMap = { c: 'Sustantivo Común', g: 'Gentilicio', t: 'Sustantivo / Título' };
+            if (seg.length === 5 && subMap[seg[1]] && TAHOT_GEN[seg[2]] && TAHOT_NUM[seg[3]] && TAHOT_STATE[seg[4]]) {
+                const sub = subMap[seg[1]];
+                const gen = TAHOT_GEN[seg[2]];
+                const num = TAHOT_NUM[seg[3]];
+                const st = TAHOT_STATE[seg[4]];
+                return {
+                    catId: 'sustantivo', prio: 7,
+                    title: `${sub} (${gen} · ${num} · ${st[0]})`,
+                    rows: [
+                        { token: seg.slice(0, 2), field: 'Categoría', value: sub, note: 'Color EBI sugerido: 🔴 Sustantivo' },
+                        { token: seg[2], field: 'Género', value: gen, note: '' },
+                        { token: seg[3], field: 'Número', value: num, note: '' },
+                        { token: seg[4], field: 'Estado', value: st[0], note: st[1] }
+                    ]
+                };
+            }
+            return null;
+        }
+        if (seg.startsWith('A')) {
+            const subMap = { a: 'Adjetivo calificativo', c: 'Numeral cardinal / cuantificador', o: 'Numeral ordinal' };
+            if (seg.length === 5 && subMap[seg[1]] && TAHOT_GEN[seg[2]] && TAHOT_NUM[seg[3]] && TAHOT_STATE[seg[4]]) {
+                const sub = subMap[seg[1]];
+                const gen = TAHOT_GEN[seg[2]];
+                const num = TAHOT_NUM[seg[3]];
+                const st = TAHOT_STATE[seg[4]];
+                return {
+                    catId: 'adjetivo', prio: 6,
+                    title: `${sub} (${gen} · ${num} · ${st[0]})`,
+                    rows: [
+                        { token: seg.slice(0, 2), field: 'Categoría', value: sub, note: 'Color EBI sugerido: 🩷 Adjetivo' },
+                        { token: seg[2], field: 'Género', value: gen, note: '' },
+                        { token: seg[3], field: 'Número', value: num, note: '' },
+                        { token: seg[4], field: 'Estado', value: st[0], note: st[1] }
+                    ]
+                };
+            }
+            return null;
+        }
+        if (seg.startsWith('V')) {
+            const bMap = (lang === 'A') ? ARAMAIC_BINYAN : HEBREW_BINYAN;
+            const bInfo = bMap[seg[1]];
+            if (!bInfo) return null;
+            if (seg.length === 4 && (seg.slice(2) === 'aa' || seg.slice(2) === 'cc')) {
+                const isAbs = seg[2] === 'a';
+                const cInfo = isAbs ? HEBREW_CONJ.a : HEBREW_CONJ.c;
+                return {
+                    catId: 'verbo', prio: 8,
+                    title: `Verbo ${bInfo[0]} · ${cInfo[0]}`,
+                    rows: [
+                        { token: 'V', field: 'Categoría', value: lang === 'A' ? 'Verbo Arameo' : 'Verbo Hebreo', note: 'Color EBI sugerido: 🟢 Verbo' },
+                        { token: seg[1], field: 'Binyan (Tronco)', value: bInfo[0], note: bInfo[1] },
+                        { token: seg.slice(2), field: 'Forma', value: cInfo[0], note: cInfo[1] }
+                    ]
+                };
+            }
+            if (seg.length === 6) {
+                const conjCh = seg[2];
+                const isCohort = (conjCh === 'c');
+                const cInfo = isCohort ? HEBREW_CONJ.h : HEBREW_CONJ[conjCh];
+                if (!cInfo) return null;
+                if (conjCh === 'r' || conjCh === 's') {
+                    if (!TAHOT_GEN[seg[3]] || !TAHOT_NUM[seg[4]] || !TAHOT_STATE[seg[5]]) return null;
+                    const gen = TAHOT_GEN[seg[3]];
+                    const num = TAHOT_NUM[seg[4]];
+                    const st = TAHOT_STATE[seg[5]];
+                    return {
+                        catId: 'verbo', prio: 8,
+                        title: `Verbo ${bInfo[0]} · ${cInfo[0]} (${gen} · ${num} · ${st[0]})`,
+                        rows: [
+                            { token: 'V', field: 'Categoría', value: lang === 'A' ? 'Verbo Arameo (Participio)' : 'Verbo Hebreo (Participio)', note: 'Color EBI sugerido: 🟢 Verbo' },
+                            { token: seg[1], field: 'Binyan (Tronco)', value: bInfo[0], note: bInfo[1] },
+                            { token: conjCh, field: 'Conjugación', value: cInfo[0], note: cInfo[1] },
+                            { token: seg[3], field: 'Género', value: gen, note: '' },
+                            { token: seg[4], field: 'Número', value: num, note: '' },
+                            { token: seg[5], field: 'Estado', value: st[0], note: st[1] }
+                        ]
+                    };
+                }
+                if (!/[123]/.test(seg[3]) || !TAHOT_GEN[seg[4]] || !TAHOT_NUM[seg[5]]) return null;
+                const per = `${seg[3]}.ª persona`;
+                const gen = TAHOT_GEN[seg[4]];
+                const num = TAHOT_NUM[seg[5]];
+                return {
+                    catId: 'verbo', prio: 8,
+                    title: `Verbo ${bInfo[0]} · ${cInfo[0]} (${seg[3]}${seg[4]}${seg[5]})`,
+                    rows: [
+                        { token: 'V', field: 'Categoría', value: lang === 'A' ? 'Verbo Arameo' : 'Verbo Hebreo', note: 'Color EBI sugerido: 🟢 Verbo' },
+                        { token: seg[1], field: 'Binyan (Tronco)', value: bInfo[0], note: bInfo[1] },
+                        { token: conjCh, field: 'Conjugación', value: cInfo[0], note: cInfo[1] },
+                        { token: seg[3], field: 'Persona', value: per, note: '' },
+                        { token: seg[4], field: 'Género', value: gen, note: '' },
+                        { token: seg[5], field: 'Número', value: num, note: '' }
+                    ]
+                };
+            }
+            return null;
+        }
+        return null;
+    }
+
+    function decodeTahotMorphCode(origRaw) {
+        if (!/^[HA][A-Za-z0-9/]+$/.test(origRaw) || origRaw.length < 2 || origRaw.includes('-')) return null;
+        const lang = origRaw[0];
+        const body = origRaw.slice(1);
+        const segs = body.split(/\/+/).filter(Boolean);
+        if (!segs.length) return null;
+
+        const parsedSegs = [];
+        for (let i = 0; i < segs.length; i++) {
+            const ps = decodeTahotMorpheme(lang, segs[i]);
+            if (!ps) return null;
+            parsedSegs.push(ps);
+        }
+
+        const langLabel = lang === 'A' ? 'Arameo Bíblico (AT · TAHOT / ETCBC)' : 'Hebreo Bíblico (AT · TAHOT / ETCBC)';
+        const rows = [
+            { token: lang, field: 'Idioma', value: lang === 'A' ? 'Arameo Bíblico (AT)' : 'Hebreo Bíblico (AT)', note: 'Esquema nativo TAHOT / ETCBC / OpenScriptures.' }
+        ];
+        let best = parsedSegs[0];
+        parsedSegs.forEach(ps => {
+            if (ps.prio > best.prio) best = ps;
+            ps.rows.forEach(r => rows.push(r));
+        });
+
+        const summary = parsedSegs.map(ps => ps.title).join(' + ');
+        return {
+            valid: true,
+            code: origRaw,
+            lang: langLabel,
+            ebiCat: best ? best.catId : '',
+            summary,
+            rows
+        };
+    }
 
     function parseCaseNumGen(seg, rows) {
         const c = seg[0], n = seg[1], g = seg[2];
@@ -3103,7 +3548,7 @@
         };
     }
 
-    function lookupInLoadedMorphDicts(origRaw, preferredDictId) {
+    function lookupInLoadedMorphDicts(origRaw, preferredDictId, exactOnly) {
         const candidates = [];
         if (preferredDictId && morphDictCache.has(preferredDictId)) {
             candidates.push(morphDictCache.get(preferredDictId));
@@ -3117,7 +3562,7 @@
             if (st.exactMap.has(origRaw)) {
                 return parseMorphDictEntryToResult(origRaw, st.exactMap.get(origRaw), st.shortTitle);
             }
-            if (st.upperMap.has(up)) {
+            if (!exactOnly && st.upperMap.has(up)) {
                 const hit = st.upperMap.get(up);
                 return parseMorphDictEntryToResult(hit.key, hit.rec, st.shortTitle);
             }
@@ -3130,50 +3575,20 @@
         const clean = origRaw.toUpperCase().replace(/\s+/g, '');
         if (!clean) return null;
 
-        // 1. Consultar primero los diccionarios morfológicos cargados (CAMR_AF u otros futuros)
+        // 1. Coincidencia EXACTA en diccionarios morfológicos cargados (CAMR_AF: RMAC / Andersen-Forbes)
         if (preferredDictId !== '__ALGO__') {
-            const dictHit = lookupInLoadedMorphDicts(origRaw, preferredDictId);
-            if (dictHit) return dictHit;
+            const exactHit = lookupInLoadedMorphDicts(origRaw, preferredDictId, true);
+            if (exactHit) return exactHit;
         }
 
-        // 2. Respaldo algorítmico (OSHB / theWord / Robinson)
-        if (/^H[A-Za-z0-9/]+$/.test(origRaw) && origRaw.length >= 3 && !origRaw.includes('-')) {
-            const body = origRaw.slice(1);
-            const posCh = body[0];
-            const posMap = {
-                N: { label: 'Sustantivo Hebreo', emoji: '🔴', ebi: 'Sustantivo' },
-                V: { label: 'Verbo Hebreo', emoji: '🟢', ebi: 'Verbo' },
-                A: { label: 'Adjetivo Hebreo', emoji: '🩷', ebi: 'Adjetivo' },
-                P: { label: 'Pronombre Hebreo', emoji: '🟣', ebi: 'Pronombre' },
-                R: { label: 'Preposición Hebrea', emoji: '🟡', ebi: 'Preposición' },
-                C: { label: 'Conjunción Hebrea (וְ)', emoji: '🩶', ebi: 'Conjunción' },
-                D: { label: 'Adverbio Hebreo', emoji: '🩶', ebi: 'Adverbio' },
-                T: { label: 'Partícula / Artículo (הַ / אֵת)', emoji: '🟠', ebi: 'Determinante' }
-            };
-            const posInfo = posMap[posCh] || { label: 'Categoría Hebrea', emoji: '🔮', ebi: 'Secundario' };
-            const rows = [
-                { token: 'H', field: 'Idioma', value: 'Hebreo Bíblico (AT)', note: 'Prefijo H de código morfológico OSHB.' },
-                { token: posCh, field: 'Categoría', value: posInfo.label, note: `Color EBI sugerido: ${posInfo.emoji} ${posInfo.ebi}` }
-            ];
-            if (posCh === 'N') {
-                const sub = { c: 'Común', p: 'Propio', g: 'Gentilicio' };
-                const gen = { m: 'Masculino', f: 'Femenino', b: 'Ambos', c: 'Común' };
-                const num = { s: 'Singular', p: 'Plural', d: 'Dual' };
-                const st = { a: 'Estado Absoluto', c: 'Estado Constructo («…de»)', d: 'Determinado' };
-                if (body[1] && sub[body[1]]) rows.push({ token: body[1], field: 'Tipo', value: sub[body[1]], note: '' });
-                if (body[2] && gen[body[2]]) rows.push({ token: body[2], field: 'Género', value: gen[body[2]], note: '' });
-                if (body[3] && num[body[3]]) rows.push({ token: body[3], field: 'Número', value: num[body[3]], note: '' });
-                if (body[4] && st[body[4]]) rows.push({ token: body[4], field: 'Estado', value: st[body[4]], note: body[4] === 'c' ? 'Equivale a relación Genitiva en español.' : '' });
-            } else if (posCh === 'V') {
-                if (body[1] && HEBREW_BINYAN[body[1]]) rows.push({ token: body[1], field: 'Binyan', value: HEBREW_BINYAN[body[1]][0], note: HEBREW_BINYAN[body[1]][1] });
-                if (body[2] && HEBREW_CONJ[body[2]]) rows.push({ token: body[2], field: 'Conjugación', value: HEBREW_CONJ[body[2]][0], note: HEBREW_CONJ[body[2]][1] });
-                if (body[3] && /[123]/.test(body[3])) rows.push({ token: body[3], field: 'Persona', value: `${body[3]}.ª persona`, note: '' });
-                const gen = { m: 'Masculino', f: 'Femenino', c: 'Común' };
-                const num = { s: 'Singular', p: 'Plural' };
-                if (body[4] && gen[body[4]]) rows.push({ token: body[4], field: 'Género', value: gen[body[4]], note: '' });
-                if (body[5] && num[body[5]]) rows.push({ token: body[5], field: 'Número', value: num[body[5]], note: '' });
-            }
-            return { valid: true, code: origRaw, lang: 'Hebreo Bíblico (OSHB / theWord)', summary: rows.slice(1).map(r => r.value).join(' · '), rows };
+        // 2. Decodificador nativo TAHOT / ETCBC / OpenScriptures (Hebreo H... y Arameo A..., simple y compuesto)
+        const tahotHit = decodeTahotMorphCode(origRaw);
+        if (tahotHit) return tahotHit;
+
+        // 3. Respaldo insensible a mayúsculas en diccionarios morfológicos cargados (CAMR_AF)
+        if (preferredDictId !== '__ALGO__') {
+            const upperHit = lookupInLoadedMorphDicts(origRaw, preferredDictId, false);
+            if (upperHit) return upperHit;
         }
 
         if (/^(NC|NP|VQ|VN|VP|VH|VT)/i.test(origRaw) && !origRaw.includes('-') && origRaw.length >= 4) {
@@ -3956,7 +4371,7 @@
 
         // 2. Código Morfológico (ej. V-AAI-3S, N-NSF, NCcPMC, PREP)
         await ensureMorphDictLoaded().catch(() => ({}));
-        const looksMorph = /^[A-Za-z][A-Za-z0-9\-]{1,14}$/.test(q) && (q.includes('-') || /^[A-Z]{2,}[a-z]*[A-Z0-9]*$/.test(q));
+        const looksMorph = /^[A-Za-z][A-Za-z0-9\-/]{1,24}$/.test(q) && (q.includes('-') || q.includes('/') || /^[HA][A-Z][A-Za-z0-9]*$/.test(q) || /^[A-Z]{2,}[a-z]*[A-Z0-9]*$/.test(q));
         if (looksMorph) {
             const mDec = decodeMorphCode(q);
             if (mDec && mDec.valid) {
