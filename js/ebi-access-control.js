@@ -486,7 +486,7 @@
 
     // 1. Evaluar botones y controles clickeables
     container.querySelectorAll('button, a.st-btn, [role="button"]').forEach(btn => {
-      if (btn.closest('.esm-comp-bridge') || btn.classList.contains('ebi-v-pill')) return;
+      if (btn.closest('.esm-comp-bridge') || btn.closest('.evn-ctx-menu') || btn.classList.contains('ebi-v-pill') || btn.classList.contains('mp-arrows-toggle-btn') || btn.classList.contains('mp-arrows-title-toggle')) return;
       const visibleText = String(btn.textContent || '').replace(/\s+/g, ' ').trim();
       const fullLabel = `${visibleText} ${btn.getAttribute('title') || ''} ${btn.getAttribute('aria-label') || ''} ${btn.getAttribute('onclick') || ''} ${btn.dataset.action || ''} ${btn.id || ''}`.replace(/\s+/g, ' ').trim();
       const kind = classifyButtonKind(visibleText, fullLabel, rulesMap);

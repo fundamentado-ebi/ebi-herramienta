@@ -130,6 +130,7 @@ window.MorphologyStudio = (function () {
     wordNotes: {},  // "vIdx:wIdx" -> string
     manualNotes: [], // [{ id, verse, word, catId, note }]
     arrows: [],      // [{ id, fromKey, toKey, fromWord, toWord, fromVerse, toVerse, relId, note }]
+    arrowsPanelCollapsed: false,
     summaryNote: '',
     selectedToken: null,
     feedback: null,
@@ -1629,11 +1630,11 @@ ${cleanLine}` : cleanLine;
         : null;
       const hasVNote = Boolean(vNoteRec && vNoteRec.note);
       const vTip = hasVNote
-        ? `📝 Nota guardada en v.${v.verse} (clic para ver/editar y sincronizar en Biblia)`
-        : `📖 v.${v.verse} · Clic para anotar este versículo y sincronizar en Biblia`;
+        ? `📝 Nota en v.${v.verse} · Clic izq.: sincronizar Biblia | Clic der.: nota, versiones e interlineal`
+        : `📖 v.${v.verse} · Clic izq.: sincronizar Biblia | Clic der.: nota, versiones e interlineal`;
       return `
         <div class="mk-verse-row">
-          <button type="button" class="st-v-tag mk-v-num ebi-v-pill ${hasVNote ? 'has-vnote' : ''}" data-ebi-verse="${esc(v.verse)}" data-ebi-studio="morphology" title="${esc(vTip)}" onclick="window.EBIVerseNotes && EBIVerseNotes.onVerseClick(event, { studioId: 'morphology', verse: '${esc(v.verse)}' })">v.${esc(v.verse)}${hasVNote ? '<span class="ebi-vn-dot" aria-hidden="true"></span>' : ''}</button>
+          <button type="button" class="st-v-tag mk-v-num ebi-v-pill ${hasVNote ? 'has-vnote' : ''}" data-ebi-verse="${esc(v.verse)}" data-ebi-studio="morphology" title="${esc(vTip)}" onclick="window.EBIVerseNotes && EBIVerseNotes.onVerseClick(event, { studioId: 'morphology', verse: '${esc(v.verse)}' })" oncontextmenu="window.EBIVerseNotes && EBIVerseNotes.onVerseContextMenu(event, { studioId: 'morphology', verse: '${esc(v.verse)}' })">v.${esc(v.verse)}${hasVNote ? '<span class="ebi-vn-dot" aria-hidden="true"></span>' : ''}</button>
           <div class="mk-verse-text">${tokensHtml}</div>
         </div>
       `;
@@ -1712,19 +1713,24 @@ ${cleanLine}` : cleanLine;
         ? `🙈 <strong>Solo texto (colores ocultos):</strong> tus <strong>${totalMarkedWords}</strong> marcas, flechas y notas siguen intactas. <button type="button" class="st-btn secondary st-xs" style="margin-left:6px;" onclick="MorphologyStudio.toggleHideAllColors()">🎨 Mostrar colores</button>`
         : `🎨 <strong>Paso 1 · Gramática Inicial (9 Colores):</strong> <strong>Clic</strong> = colorear palabra · <strong>Shift+Clic</strong> = rango · <strong>↗ Flecha</strong> = conectar palabras · <strong>Clic derecho</strong> → Strong/Nota.${pinShowAll ? ` <span class="st-meta-chip" style="margin-left:4px;border-color:#2563eb88;color:#3b82f6;">📌 Ver todos fijo</span>` : (effFilterMeta ? ` <span class="st-meta-chip" style="margin-left:4px;border-color:${effFilterMeta.hex}88;color:${effFilterMeta.hex};">🎯 Solo ${effFilterMeta.icon} ${esc(effFilterMeta.short)}</span> <button type="button" class="st-btn secondary st-xs" style="margin-left:4px;" onclick="MorphologyStudio.showAllBrushes()">👁️ Ver todos</button>` : '')}`);
 
+    const arrowsCollapsed = Boolean(state.arrowsPanelCollapsed);
     const arrowsPanelHtml = `
-      <div class="mp-arrows-findings-wrap">
-        <div class="mk-registry-head" style="margin-bottom:6px;">
-          <div>
+      <div class="st-card mp-arrows-card ${arrowsCollapsed ? 'is-collapsed' : ''}">
+        <div class="mp-arrows-card-head">
+          <button type="button" class="mp-arrows-title-toggle" onclick="MorphologyStudio.toggleArrowsPanelCollapsed()" title="${arrowsCollapsed ? 'Desplegar panel de Conexiones y Flechas' : 'Ocultar panel de Conexiones y Flechas'}">
+            <span class="mp-arrows-chevron" aria-hidden="true">${arrowsCollapsed ? '▸' : '▾'}</span>
             <h4 style="margin:0;">🔗 Conexiones y Flechas <span class="st-meta-chip">${arrowsList.length}${effFilter !== 'all' && totalArrowsCount !== arrowsList.length ? ` / ${totalArrowsCount}` : ''}</span>${effFilterMeta ? ` <span class="st-meta-chip" style="border-color:${effFilterMeta.hex}88;color:${effFilterMeta.hex};">${effFilterMeta.icon} ${esc(effFilterMeta.short)}</span>` : ''}</h4>
-            <div style="font-size:0.75rem;opacity:0.78;margin-top:2px;">Une palabras relacionadas y usa <strong>⇄</strong> (sentido), <strong>↔</strong> (doble punta), <strong>⤿</strong> (lado del arco) o <strong>↳ Cuaderno</strong> para añadir tu nota sin duplicar.</div>
-          </div>
+          </button>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-            ${arrowsList.length ? `<button type="button" class="st-btn secondary st-xs" onclick="MorphologyStudio.sendAllArrowsToNotebook()" title="Insertar las anotaciones de estas flechas en tu Cuaderno de Síntesis sin duplicar">📥 Al cuaderno</button>` : ''}
-            ${arrowsList.length ? `<button type="button" class="st-btn secondary st-xs" onclick="MorphologyStudio.toggleShowArrows()">${showArrows ? '🙈 Ocultar flechas' : '👁️ Ver flechas'}</button>` : ''}
+            ${(!arrowsCollapsed && arrowsList.length) ? `<button type="button" class="st-btn secondary st-xs" onclick="MorphologyStudio.sendAllArrowsToNotebook()" title="Insertar las anotaciones de estas flechas en tu Cuaderno de Síntesis sin duplicar">📥 Al cuaderno</button>` : ''}
+            ${arrowsList.length ? `<button type="button" class="st-btn secondary st-xs" onclick="MorphologyStudio.toggleShowArrows()">${showArrows ? '🙈 Ocultar trazos' : '👁️ Ver trazos'}</button>` : ''}
             <button type="button" class="st-btn ${arrowMode ? 'primary' : 'secondary'} st-xs" onclick="MorphologyStudio.toggleArrowMode()">${arrowMode ? '✓ Modo Flecha Activo' : '↗ Nueva flecha'}</button>
+            <button type="button" class="st-btn secondary st-xs mp-arrows-toggle-btn" onclick="MorphologyStudio.toggleArrowsPanelCollapsed()" title="${arrowsCollapsed ? 'Desplegar Conexiones y Flechas' : 'Ocultar Conexiones y Flechas'}">${arrowsCollapsed ? '▸ Desplegar' : '▾ Ocultar'}</button>
           </div>
         </div>
+        ${arrowsCollapsed ? '' : `
+        <div class="mp-arrows-card-body">
+        <div style="font-size:0.75rem;opacity:0.78;margin-bottom:8px;">Une palabras relacionadas y usa <strong>⇄</strong> (sentido), <strong>↔</strong> (doble punta), <strong>⤿</strong> (lado del arco) o <strong>↳ Cuaderno</strong> para añadir tu nota sin duplicar.</div>
         ${arrowsList.length ? `
           <div class="mk-findings-list">
             ${arrowsList.map(a => {
@@ -1752,6 +1758,8 @@ ${cleanLine}` : cleanLine;
             }).join('')}
           </div>
         ` : `<div style="font-size:0.78rem;opacity:0.74;padding:4px 2px;">${effFilter !== 'all' && totalArrowsCount > 0 ? `No hay flechas para <strong>${esc(effFilterMeta ? effFilterMeta.short : effFilter)}</strong> (tienes ${totalArrowsCount} en otros pinceles). Pulsa <strong>👁️ Ver todos</strong> para verlas.` : 'Aún no hay flechas. Pulsa <strong>↗ Flecha</strong> arriba (o clic derecho sobre una palabra → <em>Conectar con otra palabra</em>).'}</div>`}
+        </div>
+        `}
       </div>
     `;
 
@@ -1783,8 +1791,9 @@ ${cleanLine}` : cleanLine;
         </div>
         ${registryCardsHtml}
         ${manualRowsHtml}
-        ${arrowsPanelHtml}
       </div>
+
+      ${arrowsPanelHtml}
 
       <div class="st-card mk-notebook">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
@@ -2395,6 +2404,7 @@ ${cleanLine}` : cleanLine;
     toggleArrowMode,
     cancelArrowSource,
     toggleShowArrows,
+    toggleArrowsPanelCollapsed: () => { state.arrowsPanelCollapsed = !state.arrowsPanelCollapsed; saveStorage(); render(); },
     startArrowFromContext,
     selectArrow,
     updateArrow,

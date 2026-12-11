@@ -140,6 +140,7 @@ window.MarkupStudio = (function () {
     questions: [], // [{ id, verse, word, qType, text, answer, spanKey }]
     findings: [],  // [{ id, spanKey, manual, userEdited, lensId, tagId, verse, spanCoords, text, pairText, category, note }]
     arrows: [],    // [{ id, lensId, fromKey, toKey, fromWord, toWord, fromVerse, toVerse, relId, note }]
+    arrowsPanelCollapsed: false,
     coreIssue: '', // Oración unificadora del Asunto Central (Lente 3)
     contextBefore: '', // Resumen del Contexto Precedente (Biblearc Lente 5)
     contextAfter: '',  // Resumen del Contexto Posterior (Biblearc Lente 5)
@@ -2967,11 +2968,11 @@ ${cleanLine}` : cleanLine;
         : null;
       const hasVNote = Boolean(vNoteRec && vNoteRec.note);
       const vTip = hasVNote
-        ? `📝 Nota guardada en v.${v.verse} (clic para ver/editar y sincronizar en Biblia)`
-        : `📖 v.${v.verse} · Clic para anotar este versículo y sincronizar en Biblia`;
+        ? `📝 Nota en v.${v.verse} · Clic izq.: sincronizar Biblia | Clic der.: nota, versiones e interlineal`
+        : `📖 v.${v.verse} · Clic izq.: sincronizar Biblia | Clic der.: nota, versiones e interlineal`;
       return `
         <div class="mk-verse-row">
-          <button type="button" class="st-v-tag mk-v-num ebi-v-pill ${hasVNote ? 'has-vnote' : ''}" data-ebi-verse="${esc(v.verse)}" data-ebi-studio="markup" title="${esc(vTip)}" onclick="window.EBIVerseNotes && EBIVerseNotes.onVerseClick(event, { studioId: 'markup', verse: '${esc(v.verse)}' })">v.${esc(v.verse)}${hasVNote ? '<span class="ebi-vn-dot" aria-hidden="true"></span>' : ''}</button>
+          <button type="button" class="st-v-tag mk-v-num ebi-v-pill ${hasVNote ? 'has-vnote' : ''}" data-ebi-verse="${esc(v.verse)}" data-ebi-studio="markup" title="${esc(vTip)}" onclick="window.EBIVerseNotes && EBIVerseNotes.onVerseClick(event, { studioId: 'markup', verse: '${esc(v.verse)}' })" oncontextmenu="window.EBIVerseNotes && EBIVerseNotes.onVerseContextMenu(event, { studioId: 'markup', verse: '${esc(v.verse)}' })">v.${esc(v.verse)}${hasVNote ? '<span class="ebi-vn-dot" aria-hidden="true"></span>' : ''}</button>
           <div class="mk-verse-text">${tokensHtml}</div>
         </div>
       `;
@@ -3149,19 +3150,24 @@ ${cleanLine}` : cleanLine;
               ? `<strong>${curLens.icon} ${esc(curLens.name)}:</strong> <strong>Clic</strong> = palabra · <strong>Shift+Clic</strong> = frase completa · <strong>↗ Flecha</strong> = conectar palabras · <strong>Clic derecho</strong> → Strong/Nota.`
               : '⚡ <strong>Vista Integral:</strong> Enciende/apaga lentes arriba · <strong>Clic</strong> o <strong>Shift+Clic</strong> con un pincel rápido · <strong>↗ Flecha</strong> para conectar palabras.');
 
+        const mkArrowsCollapsed = Boolean(state.arrowsPanelCollapsed);
         const mkArrowsPanelHtml = `
-          <div class="st-card mk-registry-card" style="margin-top:10px;">
-            <div class="mk-registry-head" style="margin-bottom:6px;">
-              <div>
+          <div class="st-card mp-arrows-card ${mkArrowsCollapsed ? 'is-collapsed' : ''}" style="margin-top:10px;">
+            <div class="mp-arrows-card-head">
+              <button type="button" class="mp-arrows-title-toggle" onclick="MarkupStudio.toggleArrowsPanelCollapsed()" title="${mkArrowsCollapsed ? 'Desplegar panel de Conexiones y Flechas' : 'Ocultar panel de Conexiones y Flechas'}">
+                <span class="mp-arrows-chevron" aria-hidden="true">${mkArrowsCollapsed ? '▸' : '▾'}</span>
                 <h4 style="margin:0;">🔗 Conexiones y Flechas ${curLens ? `(${esc(curLens.shortTitle)})` : '(Vista Integral)'} <span class="st-meta-chip">${visArrows.length}${activeFilterTag && allLensArrows.length !== visArrows.length ? ` / ${allLensArrows.length}` : ''}</span>${activeFilterMeta ? ` <span class="st-meta-chip" style="border-color:${activeFilterMeta.color}88;color:${activeFilterMeta.color};">${activeFilterMeta.icon} ${esc(activeFilterMeta.label)}</span>` : ''}</h4>
-                <div style="font-size:0.75rem;opacity:0.78;margin-top:2px;">Usa <strong>⇄</strong> (sentido), <strong>↔</strong> (doble punta), <strong>⤿</strong> (lado del arco) o <strong>↳ Cuaderno</strong> para pasar tu nota al cuaderno sin duplicar.</div>
-              </div>
+              </button>
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                ${(visArrows.length && curLens) ? `<button type="button" class="st-btn secondary st-xs" onclick="MarkupStudio.sendAllArrowsToNotebook('${curLens.id}')" title="Insertar las anotaciones de estas flechas en el cuaderno sin duplicar">📥 Al cuaderno</button>` : ''}
-                ${visArrows.length ? `<button type="button" class="st-btn secondary st-xs" onclick="MarkupStudio.toggleShowArrows()">${showArrows ? '🙈 Ocultar flechas' : '👁️ Ver flechas'}</button>` : ''}
+                ${(!mkArrowsCollapsed && visArrows.length && curLens) ? `<button type="button" class="st-btn secondary st-xs" onclick="MarkupStudio.sendAllArrowsToNotebook('${curLens.id}')" title="Insertar las anotaciones de estas flechas en el cuaderno sin duplicar">📥 Al cuaderno</button>` : ''}
+                ${visArrows.length ? `<button type="button" class="st-btn secondary st-xs" onclick="MarkupStudio.toggleShowArrows()">${showArrows ? '🙈 Ocultar trazos' : '👁️ Ver trazos'}</button>` : ''}
                 <button type="button" class="st-btn ${arrowMode ? 'primary' : 'secondary'} st-xs" onclick="MarkupStudio.toggleArrowMode()">${arrowMode ? '✓ Modo Flecha Activo' : '↗ Nueva flecha'}</button>
+                <button type="button" class="st-btn secondary st-xs mp-arrows-toggle-btn" onclick="MarkupStudio.toggleArrowsPanelCollapsed()" title="${mkArrowsCollapsed ? 'Desplegar Conexiones y Flechas' : 'Ocultar Conexiones y Flechas'}">${mkArrowsCollapsed ? '▸ Desplegar' : '▾ Ocultar'}</button>
               </div>
             </div>
+            ${mkArrowsCollapsed ? '' : `
+            <div class="mp-arrows-card-body">
+            <div style="font-size:0.75rem;opacity:0.78;margin-bottom:8px;">Usa <strong>⇄</strong> (sentido), <strong>↔</strong> (doble punta), <strong>⤿</strong> (lado del arco) o <strong>↳ Cuaderno</strong> para pasar tu nota al cuaderno sin duplicar.</div>
             ${visArrows.length ? `
               <div class="mk-findings-list">
                 ${visArrows.map(a => {
@@ -3189,6 +3195,8 @@ ${cleanLine}` : cleanLine;
                 }).join('')}
               </div>
             ` : `<div style="font-size:0.78rem;opacity:0.74;padding:4px 2px;">${activeFilterTag && allLensArrows.length > 0 ? `No hay flechas para <strong>${esc(activeFilterMeta ? activeFilterMeta.label : activeFilterTag)}</strong> (tienes ${allLensArrows.length} en otros pinceles de este Lente). Pulsa <strong>👁️ Ver todos</strong> para verlas.` : `Aún no hay flechas en ${curLens ? esc(curLens.shortTitle) : 'esta vista'}. Pulsa <strong>↗ Flecha</strong> arriba (o clic derecho sobre una palabra → <em>Conectar con otra palabra</em>).`}</div>`}
+            </div>
+            `}
           </div>
         `;
 
@@ -3909,6 +3917,7 @@ ${cleanLine}` : cleanLine;
     toggleArrowMode,
     cancelArrowSource,
     toggleShowArrows,
+    toggleArrowsPanelCollapsed: () => { state.arrowsPanelCollapsed = !state.arrowsPanelCollapsed; saveStorage(); render(); },
     startArrowFromContext,
     selectArrow,
     updateArrow,

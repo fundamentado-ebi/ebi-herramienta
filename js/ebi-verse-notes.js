@@ -1,14 +1,23 @@
 /* ============================================================================
-   EBI EXÉGESIS — ANOTACIONES COMPARTIDAS POR VERSÍCULO + SYNC BIBLIA (v23.9)
+   EBI EXÉGESIS — VERSÍCULOS INTERACTIVOS, MENÚ CONTEXTUAL Y NOTAS COMPARTIDAS
+   (v23.10)
    ----------------------------------------------------------------------------
-   • Clic izquierdo (Opción A) sobre cualquier píldora de versículo (v.15, v.16…)
-     en 1. Morfología, 2. Markup, 3. Fraseo DIALS y 4. Arqueo / Arcing:
-       1) Si el panel Biblia lateral está abierto, selecciona y resalta ese
-          versículo exacto automáticamente sin cambiar tu versión de lectura.
-       2) Abre un modal limpio para leer/escribir la anotación del versículo
-          completo (compartida entre todos los módulos de la Mesa).
-   • Permite enviar la anotación al Cuaderno / Notas (sin duplicados) y a la
-     Bóveda Pastoral.
+   • Clic izquierdo sobre cualquier píldora de versículo (v.15, v.16…) en
+     1. Morfología, 2. Markup, 3. Fraseo DIALS, 4. Arqueo / Arcing y
+     5. Diagramming:
+       - Resalta la píldora activa y, SOLO si el panel lateral «📖 Biblia»
+         está abierto, selecciona, centra y resalta ese versículo en la Biblia
+         (manteniendo tu versión de lectura).
+   • Clic derecho sobre cualquier píldora de versículo (v.15, v.16…):
+       - Abre el menú contextual completo del versículo:
+         1) 📝 Agregar / editar nota del versículo (compartida entre módulos)
+         2) 📚 Comparar versiones (LBLA · RVR1960 · NVI · NTV…)
+         3) 🏛️ Ver Interlineal del versículo (TAGNT+ / TAHOT+)
+         4) ↳ Enviar versículo al Cuaderno / Notas (sin duplicar)
+         5) 📋 Copiar versículo con cita
+         6) 📖 Abrir en panel Biblia (si estaba cerrado)
+         7) 🎤 Enviar como bloque a Sermón (si tiene acceso)
+         8) 🗑️ Eliminar nota del versículo (si ya existe nota)
    • Persistencia en archivos de estudio vía EBIStudiesStore (GitHub / PC .json
      y avances provisionales), con 0 escrituras en localStorage aquí.
    Exposición global: window.EBIVerseNotes
@@ -16,8 +25,9 @@
 (function (global) {
   'use strict';
 
-  const VERSION = '23.9';
+  const VERSION = '23.10';
   const MODAL_ID = 'ebiVerseNoteModal';
+  const CTX_ID = 'ebiVerseCtxMenu';
 
   const MOUNT_META = {
     morphologyGuidedStudioMount: { studioId: 'morphology', label: '1. Morfología',   api: () => global.MorphologyStudio },
@@ -30,6 +40,7 @@
   // Mapa en memoria de notas compartidas: key -> { key, bookName, chapter, verse, ref, note, verseText, sourceModule, inNotebook, updatedAt }
   let notesMap = {};
   let activeModal = null;
+  let activeCtx = null;
   let activeVerseKey = '';
   let refreshTimer = null;
 
@@ -85,6 +96,7 @@
 
     let bookName = (bm && bm.bookName) ? String(bm.bookName).trim() : '';
     let chapter = (bm && bm.chapter) ? (parseInt(bm.chapter, 10) || 1) : 0;
+    let version = (bm && bm.version) ? String(bm.version).trim() : '';
 
     if (!bookName && passageRef) {
       const parsed = parseRefHeader(passageRef);
@@ -92,7 +104,6 @@
       chapter = parsed.chapter;
     }
 
-    // Respaldo: barra universal de pasaje si el taller no tenía bibleMeta
     if (!bookName) {
       const bookEl = document.getElementById('bibleBook');
       const chEl = document.getElementById('bibleChapter');
@@ -100,7 +111,12 @@
       if (chEl && chEl.value) chapter = parseInt(chEl.value, 10) || 1;
     }
 
-    return { bookName, chapter: chapter || 1, passageRef, state: st };
+    if (!version) {
+      const verEl = document.getElementById('phrasingBibleVersion');
+      version = (verEl && verEl.value) ? String(verEl.value).trim() : 'LBLA';
+    }
+
+    return { bookName, chapter: chapter || 1, version, passageRef, state: st };
   }
 
   function buildKey(bookName, chapter, verse, fallbackRef) {
@@ -187,6 +203,7 @@
   function clearAll() {
     notesMap = {};
     activeVerseKey = '';
+    closeContextMenu();
     closeModal();
     notifyChanged();
   }
@@ -225,15 +242,11 @@
 
   function notifyChanged() {
     scheduleRefreshBadges();
-    // Si el panel lateral está en Notas (en especial 📚 Todo), refrescarlo en vivo
     if (global.EBISideRailPro && typeof global.EBISideRailPro.onDeskStateChange === 'function') {
       try { global.EBISideRailPro.onDeskStateChange(); } catch (e) {}
     }
   }
 
-  // ============================================================================
-  // SINCRONIZACIÓN CON BIBLIA LATERAL + APERTURA DEL MODAL (OPCIÓN A)
-  // ============================================================================
   function syncOpenBibleToVerse(bookName, chapter, verse) {
     if (!bookName || !chapter || !verse) return false;
     if (global.EBISideRailPro && typeof global.EBISideRailPro.syncVerseIfBibleOpen === 'function') {
@@ -278,46 +291,282 @@
     return 'Mesa de Trabajo';
   }
 
-  function onVerseClick(ev, info) {
-    if (ev) {
-      ev.preventDefault();
-      ev.stopPropagation();
-    }
+  function buildTargetInfo(info) {
     const opts = info || {};
     const studioId = opts.studioId || '';
     const vClean = String(opts.verse || '').replace(/^v\.?\s*/i, '').trim();
-    if (!vClean) return;
+    if (!vClean) return null;
 
     const ctx = resolvePassageContext(studioId);
     const bookName = opts.bookName || ctx.bookName || '';
     const chapter = Number(opts.chapter || ctx.chapter) || 1;
+    const version = opts.version || ctx.version || 'LBLA';
     const key = buildKey(bookName, chapter, vClean, ctx.passageRef);
     const ref = buildDisplayRef(bookName, chapter, vClean, ctx.passageRef);
     const existing = notesMap[key] || null;
     const verseText = String(opts.verseText || '').trim() || (existing && existing.verseText) || resolveVerseTextFromContext(ctx, vClean);
 
-    activeVerseKey = key;
-
-    // 1. Si el panel Biblia lateral está abierto, resaltar y centrar este versículo automáticamente
-    const syncedBible = syncOpenBibleToVerse(bookName, chapter, vClean);
-
-    // 2. Abrir modal limpio de anotación compartida del versículo (Opción A)
-    activeModal = {
+    return {
       key,
       bookName,
       chapter,
+      version,
       verse: vClean,
       ref,
       verseText,
       studioId,
       sourceModule: detectModuleLabel(studioId),
+      existing
+    };
+  }
+
+  // ============================================================================
+  // CLIC IZQUIERDO: SINCRONIZA EN BIBLIA SOLO SI EL PANEL BIBLIA ESTÁ ABIERTO
+  // ============================================================================
+  function onVerseClick(ev, info) {
+    if (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+    }
+    closeContextMenu();
+    const t = buildTargetInfo(info);
+    if (!t) return;
+
+    activeVerseKey = t.key;
+    syncOpenBibleToVerse(t.bookName, t.chapter, t.verse);
+    refreshAllBadges();
+  }
+
+  // ============================================================================
+  // CLIC DERECHO: MENÚ CONTEXTUAL COMPLETO DEL VERSÍCULO
+  // ============================================================================
+  function closeContextMenu() {
+    activeCtx = null;
+    const el = document.getElementById(CTX_ID);
+    if (el && el.parentElement) el.parentElement.removeChild(el);
+  }
+
+  function canSendToSermon() {
+    if (!global.SermonStudio || typeof global.SermonStudio.addBlock !== 'function') return false;
+    if (global.EBIAccessControl && typeof global.EBIAccessControl.canAccessModule === 'function') {
+      return Boolean(global.EBIAccessControl.canAccessModule('mesa-sermon'));
+    }
+    return true;
+  }
+
+  function onVerseContextMenu(ev, info) {
+    if (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+    }
+    const t = buildTargetInfo(info);
+    if (!t) return;
+
+    activeVerseKey = t.key;
+    refreshAllBadges();
+
+    activeCtx = {
+      target: t,
+      x: ev ? ev.clientX : Math.round(window.innerWidth / 2),
+      y: ev ? ev.clientY : 120
+    };
+    renderContextMenu();
+  }
+
+  function renderContextMenu() {
+    if (!activeCtx) return;
+    const t = activeCtx.target;
+    const existing = notesMap[t.key] || null;
+    const hasNote = Boolean(existing && existing.note);
+    const bibleOpen = Boolean(global.EBISideRailPro && typeof global.EBISideRailPro.isBibleOpen === 'function' && global.EBISideRailPro.isBibleOpen());
+    const hasQuickStudy = Boolean(global.EBISideRailPro && typeof global.EBISideRailPro.openVerseQuickStudy === 'function');
+    const allowSermon = canSendToSermon();
+
+    let menu = document.getElementById(CTX_ID);
+    if (!menu) {
+      menu = document.createElement('div');
+      menu.id = CTX_ID;
+      menu.className = 'evn-ctx-menu';
+      menu.setAttribute('role', 'menu');
+      document.body.appendChild(menu);
+    }
+
+    menu.innerHTML = `
+      <div class="evn-ctx-head">
+        <div class="evn-ctx-head-top">
+          <span>📖 ${esc(t.ref)}</span>
+          ${hasNote ? '<span class="evn-ctx-note-chip">📝 Con nota</span>' : ''}
+        </div>
+        ${hasNote ? `<div class="evn-ctx-preview" title="${esc(existing.note)}">${esc(existing.note)}</div>` : ''}
+      </div>
+
+      <button type="button" class="evn-ctx-item is-primary" role="menuitem" data-evn-ctx-act="note">
+        <span>📝</span><span>${hasNote ? 'Ver / editar nota del versículo' : 'Agregar nota al versículo'}</span>
+      </button>
+
+      ${(hasQuickStudy && t.bookName) ? `
+        <button type="button" class="evn-ctx-item" role="menuitem" data-evn-ctx-act="versions">
+          <span>📚</span><span>Comparar versiones (LBLA · RVR1960 · NVI…)</span>
+        </button>
+        <button type="button" class="evn-ctx-item" role="menuitem" data-evn-ctx-act="interlinear">
+          <span>🏛️</span><span>Ver Interlineal del versículo</span>
+        </button>
+      ` : ''}
+
+      <div class="evn-ctx-sep"></div>
+
+      <button type="button" class="evn-ctx-item" role="menuitem" data-evn-ctx-act="to-notebook">
+        <span>↳</span><span>Enviar versículo al Cuaderno / Notas</span>
+      </button>
+      <button type="button" class="evn-ctx-item" role="menuitem" data-evn-ctx-act="copy-verse">
+        <span>📋</span><span>Copiar versículo con cita</span>
+      </button>
+
+      ${(!bibleOpen && t.bookName) ? `
+        <button type="button" class="evn-ctx-item" role="menuitem" data-evn-ctx-act="open-bible">
+          <span>📖</span><span>Abrir este versículo en panel Biblia</span>
+        </button>
+      ` : ''}
+
+      ${allowSermon ? `
+        <button type="button" class="evn-ctx-item" role="menuitem" data-evn-ctx-act="to-sermon">
+          <span>🎤</span><span>Enviar como bloque a Sermón</span>
+        </button>
+      ` : ''}
+
+      ${hasNote ? `
+        <div class="evn-ctx-sep"></div>
+        <button type="button" class="evn-ctx-item danger" role="menuitem" data-evn-ctx-act="delete-note">
+          <span>🗑️</span><span>Eliminar nota del versículo</span>
+        </button>
+      ` : ''}
+    `;
+
+    // Posicionar dentro de los márgenes visibles de la ventana
+    menu.style.left = '0px';
+    menu.style.top = '0px';
+    const rect = menu.getBoundingClientRect();
+    const pad = 10;
+    const left = Math.max(pad, Math.min(window.innerWidth - rect.width - pad, activeCtx.x));
+    const top = Math.max(pad, Math.min(window.innerHeight - rect.height - pad, activeCtx.y));
+    menu.style.left = `${Math.round(left)}px`;
+    menu.style.top = `${Math.round(top)}px`;
+
+    menu.onclick = (ev) => {
+      ev.stopPropagation();
+      const btn = ev.target.closest('[data-evn-ctx-act]');
+      if (!btn || !activeCtx) return;
+      const act = btn.dataset.evnCtxAct;
+      const ctxSnap = activeCtx;
+      const target = ctxSnap.target;
+      closeContextMenu();
+
+      if (act === 'note') {
+        openVerseNoteModal(target);
+      } else if (act === 'versions') {
+        if (global.EBISideRailPro && typeof global.EBISideRailPro.openVerseQuickStudy === 'function') {
+          global.EBISideRailPro.openVerseQuickStudy(ev, target.bookName, target.chapter, target.verse, 'versions', target.version);
+        }
+      } else if (act === 'interlinear') {
+        if (global.EBISideRailPro && typeof global.EBISideRailPro.openVerseQuickStudy === 'function') {
+          global.EBISideRailPro.openVerseQuickStudy(ev, target.bookName, target.chapter, target.verse, 'interlinear', target.version);
+        }
+      } else if (act === 'to-notebook') {
+        sendVerseToNotebook(target);
+      } else if (act === 'copy-verse') {
+        copyVerseWithRef(target);
+      } else if (act === 'open-bible') {
+        if (global.EBISideRailPro && typeof global.EBISideRailPro.jumpToVerseInReader === 'function') {
+          global.EBISideRailPro.jumpToVerseInReader(target.bookName, target.chapter, target.verse);
+          toast(`📖 Mostrando ${target.ref} en el Lector Bíblico.`);
+        }
+      } else if (act === 'to-sermon') {
+        sendVerseToSermon(target);
+      } else if (act === 'delete-note') {
+        deleteNoteByKey(target.key);
+        toast(`🗑️ Nota de ${target.ref} eliminada.`);
+      }
+    };
+  }
+
+  function sendVerseToNotebook(target) {
+    if (!target) return;
+    const existing = notesMap[target.key] || null;
+    const notePart = (existing && existing.note) ? ` — Nota: ${existing.note}` : '';
+    const line = target.verseText
+      ? `• [${target.ref} (${target.version})] «${target.verseText}»${notePart}`
+      : `• [${target.ref}]${notePart}`;
+
+    if (global.EBISideRailPro && typeof global.EBISideRailPro.appendLineToActiveNotes === 'function') {
+      global.EBISideRailPro.appendLineToActiveNotes(line);
+      toast(`↳ ${target.ref} enviado a tu Cuaderno sin duplicar.`);
+    } else if (target.studioId === 'morphology' && global.MorphologyStudio?.appendLineToNotebook) {
+      global.MorphologyStudio.appendLineToNotebook(line);
+      toast(`↳ ${target.ref} enviado al Cuaderno.`);
+    } else if (target.studioId === 'markup' && global.MarkupStudio?.appendLineToNotebook) {
+      global.MarkupStudio.appendLineToNotebook(line);
+      toast(`↳ ${target.ref} enviado al Cuaderno.`);
+    }
+  }
+
+  function copyVerseWithRef(target) {
+    if (!target) return;
+    const existing = notesMap[target.key] || null;
+    const base = target.verseText
+      ? `${target.ref} (${target.version}): «${target.verseText}»`
+      : `${target.ref} (${target.version})`;
+    const payload = (existing && existing.note) ? `${base}\nNota: ${existing.note}` : base;
+
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(payload).then(
+        () => toast(`📋 Copiado: ${target.ref}`),
+        () => toast('⚠️ No se pudo copiar al portapapeles.')
+      );
+    } else {
+      toast('⚠️ Portapapeles no disponible en este navegador.');
+    }
+  }
+
+  function sendVerseToSermon(target) {
+    if (!target || !canSendToSermon()) return;
+    const existing = notesMap[target.key] || null;
+    const content = existing && existing.note
+      ? (target.verseText ? `${target.verseText}\n\nNota exegética: ${existing.note}` : existing.note)
+      : (target.verseText || `[${target.ref}]`);
+
+    global.SermonStudio.addBlock('scripture', undefined, {
+      title: `${target.ref} (${target.version})`,
+      content,
+      source: { module: target.studioId || 'versiculo', ref: target.ref }
+    });
+    toast(`🎤 Bloque creado en 7. Sermón con ${target.ref}.`);
+  }
+
+  // ============================================================================
+  // MODAL DE ANOTACIÓN COMPARTIDA DEL VERSÍCULO
+  // ============================================================================
+  function openVerseNoteModal(targetOrInfo) {
+    const t = (targetOrInfo && targetOrInfo.key) ? targetOrInfo : buildTargetInfo(targetOrInfo);
+    if (!t) return;
+    const existing = notesMap[t.key] || null;
+    const syncedBible = syncOpenBibleToVerse(t.bookName, t.chapter, t.verse);
+
+    activeModal = {
+      key: t.key,
+      bookName: t.bookName,
+      chapter: t.chapter,
+      version: t.version || 'LBLA',
+      verse: t.verse,
+      ref: t.ref,
+      verseText: t.verseText || (existing && existing.verseText) || '',
+      studioId: t.studioId,
+      sourceModule: t.sourceModule || detectModuleLabel(t.studioId),
       existingSource: existing ? existing.sourceModule : '',
       note: existing ? existing.note : '',
       inNotebook: existing ? Boolean(existing.inNotebook) : false,
       syncedBible
     };
 
-    refreshAllBadges();
     renderModal();
   }
 
@@ -370,7 +619,6 @@
     const line = `• [${rec.ref}] ${rec.note}`;
     let sent = false;
 
-    // 1. Enviar al Cuaderno activo de EBISideRailPro (sincroniza con módulo activo o hoja libre sin duplicar)
     if (global.EBISideRailPro && typeof global.EBISideRailPro.appendLineToActiveNotes === 'function') {
       try {
         global.EBISideRailPro.appendLineToActiveNotes(line);
@@ -378,7 +626,6 @@
       } catch (e) {}
     }
 
-    // 2. Respaldo directo al cuaderno del módulo activo si EBISideRailPro no está disponible
     if (!sent) {
       if (activeModal && activeModal.studioId === 'morphology' && global.MorphologyStudio?.appendLineToNotebook) {
         global.MorphologyStudio.appendLineToNotebook(line);
@@ -403,7 +650,6 @@
       toast('⚠️ Escribe primero una anotación antes de guardarla en la Bóveda.');
       return;
     }
-    // Guardar también como nota de versículo
     setNoteRecord({
       key: activeModal.key,
       bookName: activeModal.bookName,
@@ -455,9 +701,6 @@
       backdrop.setAttribute('role', 'dialog');
       backdrop.setAttribute('aria-modal', 'true');
       backdrop.setAttribute('aria-label', `Nota de versículo ${m.ref}`);
-      backdrop.addEventListener('click', (ev) => {
-        if (ev.target === backdrop) closeModal();
-      });
       document.body.appendChild(backdrop);
     }
 
@@ -532,8 +775,7 @@
   }
 
   // ============================================================================
-  // DECORACIÓN AUTOMÁTICA DE PÍLDORAS DE VERSÍCULO EN TODOS LOS TALLERES
-  // (Morfología, Markup, Fraseo DIALS, Arcing y Diagramming)
+  // DECORACIÓN AUTOMÁTICA DE PÍLDORAS EN TODOS LOS TALLERES
   // ============================================================================
   function refreshBadgesInMount(mountId) {
     const mount = document.getElementById(mountId);
@@ -544,7 +786,6 @@
     const pills = mount.querySelectorAll('.st-v-tag, .mk-v-num');
 
     pills.forEach(el => {
-      // Extraer número de versículo limpio desde data-ebi-verse o texto "v.15"
       let vNum = el.dataset.ebiVerse || '';
       if (!vNum) {
         const rawTxt = String(el.textContent || '').trim();
@@ -575,8 +816,8 @@
 
       const refLbl = buildDisplayRef(ctx.bookName, ctx.chapter, vNum, ctx.passageRef);
       el.title = hasNote
-        ? `📝 ${refLbl} · Con nota guardada (clic para leer/editar y sincronizar en Biblia)`
-        : `📖 ${refLbl} · Clic para anotar el versículo y sincronizar en Biblia`;
+        ? `📝 ${refLbl} · Con nota · Clic izq.: sincronizar Biblia | Clic der.: nota, versiones e interlineal`
+        : `📖 ${refLbl} · Clic izq.: sincronizar Biblia | Clic der.: nota, versiones e interlineal`;
     });
   }
 
@@ -595,16 +836,26 @@
       if (!mount || mount.dataset.evnBound === '1') return;
       mount.dataset.evnBound = '1';
 
-      // Clic delegado para Fraseo DIALS, Arcing y Diagramming (y respaldo para Morfología/Markup)
+      // Clic izquierdo delegado para Fraseo DIALS, Arcing y Diagramming (y respaldo)
       mount.addEventListener('click', (ev) => {
         const pill = ev.target.closest('.ebi-v-pill, .st-v-tag');
         if (!pill) return;
-        // Si el botón ya tiene su onclick inline de Morfología/Markup, dejar que ese onclick lo maneje
         if (pill.getAttribute('onclick') && pill.getAttribute('onclick').includes('EBIVerseNotes')) return;
         const vNum = pill.dataset.ebiVerse || (String(pill.textContent || '').trim().match(/^v\.?\s*(\d{1,3})$/i) || [])[1] || '';
         if (!vNum) return;
         const meta = MOUNT_META[mountId];
         onVerseClick(ev, { studioId: meta.studioId, verse: vNum });
+      }, true);
+
+      // Clic derecho delegado para abrir el menú contextual en todos los talleres
+      mount.addEventListener('contextmenu', (ev) => {
+        const pill = ev.target.closest('.ebi-v-pill, .st-v-tag');
+        if (!pill) return;
+        if (pill.getAttribute('oncontextmenu') && pill.getAttribute('oncontextmenu').includes('EBIVerseNotes')) return;
+        const vNum = pill.dataset.ebiVerse || (String(pill.textContent || '').trim().match(/^v\.?\s*(\d{1,3})$/i) || [])[1] || '';
+        if (!vNum) return;
+        const meta = MOUNT_META[mountId];
+        onVerseContextMenu(ev, { studioId: meta.studioId, verse: vNum });
       }, true);
 
       if (typeof MutationObserver !== 'undefined') {
@@ -613,10 +864,25 @@
       }
     });
 
+    document.addEventListener('click', (ev) => {
+      if (activeCtx && !ev.target.closest(`#${CTX_ID}`)) {
+        closeContextMenu();
+      }
+    });
+
+    global.addEventListener('resize', () => {
+      if (activeCtx) closeContextMenu();
+    });
+
     global.addEventListener('keydown', (ev) => {
-      if (activeModal && ev.key === 'Escape') {
-        ev.preventDefault();
-        closeModal();
+      if (ev.key === 'Escape') {
+        if (activeCtx) {
+          ev.preventDefault();
+          closeContextMenu();
+        } else if (activeModal) {
+          ev.preventDefault();
+          closeModal();
+        }
       }
     });
 
@@ -652,6 +918,9 @@
     exportData,
     importData,
     onVerseClick,
+    onVerseContextMenu,
+    openVerseNoteModal,
+    closeContextMenu,
     closeModal,
     refreshAllBadges
   });

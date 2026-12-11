@@ -957,6 +957,53 @@ window.EBISideRailPro = (function () {
     await loadPopoverData();
   }
 
+  async function openVerseQuickStudy(ev, bookName, chapter, verseNum, startTab, readingVersion) {
+    if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
+    const bName = String(bookName || '').trim();
+    if (!bName) return;
+    const ch = Number(chapter) || 1;
+    const vNum = Number(verseNum) || 1;
+    const bt = getActiveBibleTab();
+    const ver = String(readingVersion || (bt && bt.version) || 'LBLA').trim();
+    const nt = isBookNT(bName);
+    const defaultTagged = pickDefaultTaggedForBook(bName, ver);
+    const tab = ['versions', 'interlinear', 'lexicon', 'morph'].includes(startTab) ? startTab : 'versions';
+    const anchorRect = (ev && typeof ev.clientY === 'number')
+      ? { left: ev.clientX || 0, top: ev.clientY || 80, width: 1, height: 1 }
+      : (ev && ev.currentTarget ? ev.currentTarget.getBoundingClientRect() : null);
+
+    popState = {
+      bookName: bName,
+      testament: nt ? 'NT' : 'AT',
+      readingVersion: ver,
+      chapter: ch,
+      verse: vNum,
+      word: '',
+      originWord: '',
+      originWordIdx: -1,
+      selectedTokenWord: '',
+      selectedTokenGloss: '',
+      hebrewGlosses: [],
+      relPos: null,
+      tab,
+      taggedId: defaultTagged,
+      selectedTokenIdx: -1,
+      matchedTokenIndices: [],
+      strongCode: '',
+      dStrongCode: '',
+      morphCode: '',
+      subDict: 'ALL',
+      loading: true,
+      versionsRows: [],
+      interData: null,
+      anchorRect,
+      dragPos: null
+    };
+
+    renderPopover();
+    await loadPopoverData();
+  }
+
   async function loadPopoverData() {
     if (!popState) return;
     popState.loading = true;
@@ -2609,7 +2656,7 @@ window.EBISideRailPro = (function () {
 
     // Cerrar popover flotante al hacer clic fuera o presionar Escape
     document.addEventListener('click', (ev) => {
-      if (popState && !ev.target.closest('#ebiQuickStudyPopover') && !ev.target.closest('.ebi-br-word') && !ev.target.closest('.ebi-br-vnum')) {
+      if (popState && !ev.target.closest('#ebiQuickStudyPopover') && !ev.target.closest('.ebi-br-word') && !ev.target.closest('.ebi-br-vnum') && !ev.target.closest('.evn-ctx-menu') && !ev.target.closest('.ebi-v-pill')) {
         closePopover();
       }
     });
@@ -2679,6 +2726,7 @@ window.EBISideRailPro = (function () {
     isBibleOpen: () => st.openTab === 'biblia',
     sendReaderChapterToMesa,
     openWordPopover,
+    openVerseQuickStudy,
     closePopover,
     setPopoverTab,
     setPopoverTagged,
