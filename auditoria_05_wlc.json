@@ -1,0 +1,126 @@
+{
+  "moduleId": "WLC_SM",
+  "generatedAt": "2026-12-10T19:16:39.784605Z",
+  "status": "PASS_ZERO_ERRORS",
+  "sources": [
+    "wlc.ot",
+    "Antiguo Testamento en Hebreo (Tanach)  +.ot",
+    "biblia-hebraica-stuttgartensia-bhs-twv6.ot"
+  ],
+  "versification": {
+    "standard": "KJV_23145_OT",
+    "verseCount": 23145,
+    "emptyVerses": 0,
+    "versesWithHebrewRef": 1973,
+    "firstKey": "genesis|1|1",
+    "lastKey": "malaquias|4|6"
+  },
+  "tokensAndStrongs": {
+    "totalTokens": 303879,
+    "tokensWithStrong": 299009,
+    "tokensWithoutStrong": 4870,
+    "strongCoveragePct": 98.4,
+    "totalStrongRefs": 299009,
+    "distinctStrongCodes": 8571,
+    "invalidStrongCodesAgainstMultilexico": 0
+  },
+  "vocalizationFusion": {
+    "totalAtomicHebrewWords": 304650,
+    "vocalizedPct": 100.0,
+    "unvocalizedTokens": 0,
+    "breakdown": {
+      "bhs_subword_repair": 7,
+      "bhs_whole_repair": 243,
+      "wlc_exact": 304057,
+      "wlc_orthography_variant": 4,
+      "wlc_plene": 146,
+      "wlc_resplit": 132,
+      "wlc_window_exact": 61
+    },
+    "manualSourceRepairs": [
+      {
+        "verse": "salmos|59|16",
+        "issue": "Corrupted RTF '<WH2>'ecבקר' in Tanaj+",
+        "fix": "Restored to 'לַבֹּקֶר' (H1242)"
+      },
+      {
+        "verse": "isaias|52|5",
+        "issue": "Empty '<sup></sup>' on מנאץ in Tanaj+",
+        "fix": "Assigned H5006 (verified against Multiléxico & RV1960_SM)"
+      }
+    ],
+    "specialAlignments": [
+      {
+        "type": "wlc_orthography_variant",
+        "verse": "deuteronomio|23|1",
+        "tanaj": "דכה",
+        "resolved": "דַּכָּא"
+      },
+      {
+        "type": "wlc_orthography_variant",
+        "verse": "ester|2|6",
+        "tanaj": "נבוכדנצר",
+        "resolved": "נְבוּכַדְנֶאצַּר"
+      },
+      {
+        "type": "wlc_orthography_variant",
+        "verse": "job|36|12",
+        "tanaj": "בבלי",
+        "resolved": "כִּבְלִי"
+      },
+      {
+        "type": "wlc_orthography_variant",
+        "verse": "salmos|13|5",
+        "tanaj": "בישׁועת",
+        "resolved": "בִּישׁוּעָתֶךָ"
+      },
+      {
+        "type": "bhs_subword_repair",
+        "verse": "salmos|56|2",
+        "tanaj": "שׁוררי",
+        "resolved": "שֹׁורְרַי"
+      },
+      {
+        "type": "bhs_subword_repair",
+        "verse": "salmos|68|25",
+        "tanaj": "שׁרים",
+        "resolved": "שָׁרִים"
+      },
+      {
+        "type": "bhs_subword_repair",
+        "verse": "salmos|76|11",
+        "tanaj": "שׁי",
+        "resolved": "שַׁי"
+      },
+      {
+        "type": "bhs_subword_repair",
+        "verse": "salmos|79|12",
+        "tanaj": "שׁבעתים",
+        "resolved": "שִׁבְעָתַיִם"
+      },
+      {
+        "type": "bhs_subword_repair",
+        "verse": "salmos|107|26",
+        "tanaj": "שׁמים",
+        "resolved": "שָׁמַיִם"
+      },
+      {
+        "type": "bhs_subword_repair",
+        "verse": "proverbios|13|24",
+        "tanaj": "שׁבטו",
+        "resolved": "שִׁבְטֹו"
+      },
+      {
+        "type": "bhs_subword_repair",
+        "verse": "proverbios|21|28",
+        "tanaj": "שׁומע",
+        "resolved": "שֹׁומֵעַ"
+      }
+    ]
+  },
+  "cleanlinessChecks": {
+    "htmlTagResidue": 0,
+    "latinCharResidue": 0,
+    "unicodeNormalization": "NFKC"
+  }
+}
