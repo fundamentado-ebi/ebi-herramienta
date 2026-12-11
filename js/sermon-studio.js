@@ -15,7 +15,7 @@
 (function (global) {
   'use strict';
 
-  const VERSION = '23.1-fase2';
+  const VERSION = '23.3-fase4';
   const MOUNT_ID = 'sermonStudioMount';
   const TAB_ID = 'mesa-sermon';
 
@@ -1024,9 +1024,12 @@
           <span style="font-size:0.75rem;font-weight:700;color:var(--esm-text-muted);">${ui.editorFontSize}px</span>
           <button type="button" class="esm-btn sm" data-action="font-inc" title="Aumentar letra del editor">A+</button>
           <button type="button" class="esm-btn sm" data-action="open-templates" title="Crear nuevo sermón desde plantilla homilética">➕ Nuevo</button>
+          <button type="button" class="esm-btn sm" data-action="open-vault" title="Abrir Bóveda Pastoral de notas, ilustraciones y citas">🏛️ Bóveda</button>
+          <button type="button" class="esm-btn sm" data-action="open-series" title="Abrir Gestor de Series y Calendario de Sermones">📅 Series</button>
           <button type="button" class="esm-btn sm" data-action="open-library" title="Abrir sermón desde GitHub o desde PC (.json)">📂 Abrir</button>
           <button type="button" class="esm-btn primary sm" data-action="save-sermon" ${ui.saving ? 'disabled' : ''} title="Guardar cambios (Ctrl+S)">${saveLabel}</button>
           <button type="button" class="esm-btn sm" data-action="export-json" title="Descargar copia local .sermon.json">⬇️ .json</button>
+          <button type="button" class="esm-btn success sm" data-action="open-podium" title="Abrir Modo Púlpito a pantalla completa con cronómetro (F9)">🎙️ Modo Púlpito</button>
         </div>
       </div>
     `;
@@ -1185,6 +1188,12 @@
               <input id="esmFieldStudyRef" class="esm-input" data-meta="studyRef" value="${esc(s.meta.studyRef)}" placeholder="estudios/colosenses-1-13-20.json" />
             </div>
           </div>
+          ${Array.isArray(s.deliveryLog) && s.deliveryLog.length ? `
+            <div style="padding:0 14px 12px;font-size:0.78rem;color:var(--esm-text-sec);">
+              <strong>📅 Historial de Predicación (${s.deliveryLog.length}):</strong>
+              ${s.deliveryLog.slice(0, 3).map(d => `<span class="esm-source-tag" style="margin-left:6px;">${esc(d.date)} · ${esc(d.place || "Iglesia")} · ${d.actualMinutes || 0} min</span>`).join("")}
+            </div>
+          ` : ""}
         ` : ''}
       </div>
 
@@ -1308,7 +1317,8 @@
           <strong>🗂️ Bosquejo Estructural Automático</strong>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button type="button" class="esm-btn sm" data-action="copy-outline">📋 Copiar texto</button>
-            <button type="button" class="esm-btn sm" data-action="print-preview">🖨️ Imprimir / PDF</button>
+            <button type="button" class="esm-btn sm" data-action="print-outline">🖨️ Imprimir / PDF</button>
+            <button type="button" class="esm-btn sm" data-action="export-podium-html">📱 HTML Púlpito</button>
           </div>
         </div>
         <h2 style="margin:0 0 4px;">${esc(out.title)}</h2>
@@ -1342,7 +1352,7 @@
             </label>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="esm-btn sm" data-action="print-preview">🖨️ Imprimir / PDF</button>
+            <button type="button" class="esm-btn sm" data-action="print-handout">🖨️ Imprimir / PDF</button>
           </div>
         </div>
         <h2 style="margin:0 0 4px;">${esc(h.title)}</h2>
@@ -1369,7 +1379,10 @@
       <div class="esm-preview-sheet" style="max-width:1100px;">
         <div class="esm-preview-toolbar">
           <strong>🖥️ Vista de Diapositivas (${slides.length} láminas)</strong>
-          <span style="font-size:0.78rem;color:var(--esm-text-muted);">Controla qué bloques aparecen activando la casilla «Diapositivas» en cada bloque.</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="esm-btn primary sm" data-action="present-slides">🖥️ Proyectar Pantalla Completa</button>
+            <button type="button" class="esm-btn sm" data-action="download-slides">⬇️ Descargar HTML</button>
+          </div>
         </div>
         <div class="esm-slides-grid">
           ${slides.map((sl, i) => `
@@ -1605,6 +1618,16 @@
       if (action === 'font-inc') { ui.editorFontSize = Math.min(28, ui.editorFontSize + 1); render(); return; }
       if (action === 'open-templates') { await openTemplatesModal(); return; }
       if (action === 'pick-template') { startNewFromTemplate(target.dataset.tpl); return; }
+      if (action === 'open-vault') {
+        if (global.EBINotesVault && typeof global.EBINotesVault.openVault === 'function') global.EBINotesVault.openVault();
+        else toast('⚠️ Módulo Bóveda Pastoral no cargado.');
+        return;
+      }
+      if (action === 'open-series') {
+        if (global.EBINotesVault && typeof global.EBINotesVault.openSeries === 'function') global.EBINotesVault.openSeries();
+        else toast('⚠️ Módulo Gestor de Series no cargado.');
+        return;
+      }
       if (action === 'open-library') { await openLibraryModal(); return; }
       if (action === 'open-drafts') { await openDraftsModal(); return; }
       if (action === 'save-sermon') { await handleSaveSermon(); return; }
@@ -1635,6 +1658,33 @@
         if (ui.collapsedBlocks.has(bid)) ui.collapsedBlocks.delete(bid);
         else ui.collapsedBlocks.add(bid);
         render();
+        return;
+      }
+      if (action === 'open-podium') {
+        if (global.EBIPodiumMode && typeof global.EBIPodiumMode.open === 'function') global.EBIPodiumMode.open(ensureActiveSermon());
+        else toast('⚠️ Módulo Modo Púlpito no cargado.');
+        return;
+      }
+      if (action === 'export-podium-html') {
+        if (global.EBIPodiumMode) global.EBIPodiumMode.exportStandalonePodiumHtml(ensureActiveSermon());
+        return;
+      }
+      if (action === 'print-outline') {
+        if (global.EBIPodiumMode) global.EBIPodiumMode.openPrintableDeliverable(ensureActiveSermon(), 'outline');
+        else global.print();
+        return;
+      }
+      if (action === 'print-handout') {
+        if (global.EBIPodiumMode) global.EBIPodiumMode.openPrintableDeliverable(ensureActiveSermon(), 'handout', { withFillBlanks: ui.handoutFillBlanks });
+        else global.print();
+        return;
+      }
+      if (action === 'present-slides') {
+        if (global.EBIPodiumMode) global.EBIPodiumMode.openPrintableDeliverable(ensureActiveSermon(), 'slides', { download: false });
+        return;
+      }
+      if (action === 'download-slides') {
+        if (global.EBIPodiumMode) global.EBIPodiumMode.openPrintableDeliverable(ensureActiveSermon(), 'slides', { download: true });
         return;
       }
       if (action === 'print-preview') { global.print(); return; }
@@ -1832,6 +1882,13 @@
         if (panel && panel.offsetParent !== null && panel.classList.contains('active')) {
           ev.preventDefault();
           handleSaveSermon();
+        }
+      }
+      if (ev.key === 'F9') {
+        const panel = document.getElementById(TAB_ID);
+        if (panel && panel.offsetParent !== null && panel.classList.contains('active') && global.EBIPodiumMode) {
+          ev.preventDefault();
+          global.EBIPodiumMode.open(ensureActiveSermon());
         }
       }
     });
@@ -2037,6 +2094,45 @@
     openLibrary: openLibraryModal,
     openTemplates: openTemplatesModal,
     openDrafts: openDraftsModal,
+    insertVaultNote: (noteObj) => {
+      if (!noteObj) return;
+      const typeMap = { ilustracion: 'illustration', cita: 'quote', exegesis: 'exegesis', aplicacion: 'application', bosquejo: 'heading', doctrina: 'proposition' };
+      const bType = typeMap[noteObj.category] || 'exegesis';
+      const bodyTxt = String(noteObj.body || '') + (noteObj.authorOrSource ? `\n— ${noteObj.authorOrSource}` : '');
+      addBlock(bType, undefined, {
+        title: noteObj.title || 'Nota de Bóveda',
+        content: bodyTxt,
+        vaultNoteId: noteObj.id || undefined,
+        source: { module: 'boveda', ref: (noteObj.refs && noteObj.refs[0]) || '', strong: (noteObj.strongs && noteObj.strongs[0]) || '' }
+      });
+      toast(`🏛️ Insertado desde Bóveda: ${noteObj.title || 'Nota'}`);
+    },
+    openSermonByPath: async (pathStr) => {
+      openInDeskOrTabs();
+      await loadSermonFromGithub(pathStr);
+    },
+    newSermonInSeries: (seriesName) => {
+      const st = store();
+      if (!st) return;
+      if (ui.dirty && !global.confirm('Tienes cambios sin guardar. ¿Crear un nuevo sermón en esta serie?')) return;
+      ui.sermon = st.createSermonFromTemplate('tpl_expositivo_clasico', {
+        title: seriesName ? `Nuevo sermón — ${seriesName}` : 'Nuevo sermón',
+        series: seriesName || ''
+      });
+      ui.sermonPath = '';
+      ui.sermonSha = '';
+      ui.dirty = true;
+      ui.activeView = 'editor';
+      st.setCurrentSermon(ui.sermon, { path: '', sha: '', dirty: true });
+      openInDeskOrTabs();
+      toast(seriesName ? `📚 Nuevo sermón creado en la serie «${seriesName}».` : '✨ Nuevo sermón creado.');
+    },
+    applyExternalSermonUpdate: (updatedSermon, opts) => {
+      if (!updatedSermon) return;
+      ui.sermon = store() ? store().normalizeSermon(updatedSermon) : updatedSermon;
+      if (opts && opts.markDirty) ui.dirty = true;
+      render();
+    },
     getState: () => ({
       sermon: ui.sermon ? JSON.parse(JSON.stringify(ui.sermon)) : null,
       path: ui.sermonPath,

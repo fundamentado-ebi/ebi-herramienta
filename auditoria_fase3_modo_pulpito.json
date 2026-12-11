@@ -1,0 +1,80 @@
+{
+  "package": "EBI v23.2 — Fase 3: Modo Púlpito (Podium Mode) + Entregables Limpios y HTML Offline",
+  "generatedAt": "2026-12-11T16:19:41.221669Z",
+  "status": "PASS_ZERO_ERRORS_ZERO_LEAKS",
+  "baseVersion": "EBI v23.1 (Fase 2)",
+  "codeAudit": {
+    "js/ebi-podium-mode.js": {
+      "file": "js/ebi-podium-mode.js",
+      "bytes": 42172,
+      "lines": 880,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0,
+        "localStorageWrites": 0
+      },
+      "status": "PASS"
+    },
+    "js/sermon-studio.js": {
+      "file": "js/sermon-studio.js",
+      "bytes": 94549,
+      "lines": 2100,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0,
+        "localStorageWrites": 0
+      },
+      "status": "PASS"
+    },
+    "podium-mode.css": {
+      "file": "podium-mode.css",
+      "bytes": 10717,
+      "lines": 396,
+      "bracesOpen": 74,
+      "bracesClose": 74,
+      "parseErrors": [],
+      "status": "PASS"
+    },
+    "index.html": {
+      "bytes": 381116,
+      "checks": {
+        "podiumCssLinked": true,
+        "sermonCssPreserved": true,
+        "storePreserved": true,
+        "studioPreserved": true,
+        "podiumJsLinked": true,
+        "podiumLoadsAfterStudio": true
+      },
+      "status": "PASS"
+    }
+  },
+  "features": {
+    "podiumThemes": [
+      "day",
+      "sepia",
+      "night"
+    ],
+    "fontRangePx": [
+      16,
+      44
+    ],
+    "readingModes": [
+      "continuous_single_column",
+      "step_cards_no_scroll"
+    ],
+    "stopwatchWithSoftAlerts": true,
+    "screenWakeLockApi": true,
+    "deliveryLogSyncToGithubAndLocal": true,
+    "deliverables": [
+      "standalone_offline_podium_html",
+      "printable_outline",
+      "printable_handout_with_blanks",
+      "fullscreen_slides_deck"
+    ],
+    "localStorageWrites": 0
+  }
+}

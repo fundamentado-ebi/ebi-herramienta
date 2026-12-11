@@ -1,0 +1,396 @@
+/* ============================================================================
+   EBI EXÉGESIS — MODO PÚLPITO Y ENTREGABLES LIMPIOS (v23.2 — FASE 3)
+   ----------------------------------------------------------------------------
+   Overlay de predicación a pantalla completa (.epm-*) diseñado para:
+     • Lectura cómoda en columna única de ancho completo (portátil, tablet, Android)
+     • Tipografía ajustable al vuelo (16px – 44px)
+     • 3 temas de alto contraste: Día (day), Sepia (sepia) y Nocturno (night)
+     • Cronómetro de predicación con alertas suaves (en ritmo / últimos 5 min / exceso)
+     • Modo Continuo (scroll) o Modo Tarjetas (paso a paso sin scroll vertical)
+   ============================================================================ */
+
+.epm-overlay {
+  --epm-bg: #ffffff;
+  --epm-surface: #f8fafc;
+  --epm-border: #e2e8f0;
+  --epm-text: #0f172a;
+  --epm-text-sec: #334155;
+  --epm-muted: #64748b;
+  --epm-accent: #1e3a8a;
+  --epm-font-size: 24px;
+  --epm-line-height: 1.65;
+
+  position: fixed;
+  inset: 0;
+  z-index: 9850;
+  background: var(--epm-bg);
+  color: var(--epm-text);
+  display: flex;
+  flex-direction: column;
+  font-family: var(--ui-font-sans, 'Inter', system-ui, sans-serif);
+}
+
+.epm-overlay.theme-sepia {
+  --epm-bg: #f6efe2;
+  --epm-surface: #ede3d1;
+  --epm-border: #d7c7ae;
+  --epm-text: #2b2118;
+  --epm-text-sec: #4a3a2c;
+  --epm-muted: #76624d;
+  --epm-accent: #854d0e;
+}
+
+.epm-overlay.theme-night {
+  --epm-bg: #0b1120;
+  --epm-surface: #111c33;
+  --epm-border: #24324a;
+  --epm-text: #f8fafc;
+  --epm-text-sec: #cbd5e1;
+  --epm-muted: #94a3b8;
+  --epm-accent: #60a5fa;
+}
+
+/* Barra superior fina de progreso de lectura */
+.epm-progress-track {
+  height: 4px;
+  width: 100%;
+  background: var(--epm-border);
+  flex-shrink: 0;
+}
+.epm-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--epm-accent);
+  transition: width 0.2s ease;
+}
+
+/* Barra de controles del púlpito */
+.epm-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 16px;
+  background: var(--epm-surface);
+  border-bottom: 1px solid var(--epm-border);
+  flex-shrink: 0;
+}
+
+.epm-topbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.epm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--epm-border);
+  background: var(--epm-bg);
+  color: var(--epm-text);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+}
+.epm-btn:hover {
+  border-color: var(--epm-accent);
+}
+.epm-btn:active {
+  transform: translateY(1px);
+}
+.epm-btn.active {
+  background: var(--epm-accent);
+  border-color: var(--epm-accent);
+  color: #ffffff;
+}
+.epm-btn.primary {
+  background: #15803d;
+  border-color: #15803d;
+  color: #ffffff;
+}
+.epm-btn.primary:hover {
+  background: #166534;
+}
+.epm-btn.close-btn {
+  background: rgba(220, 38, 38, 0.12);
+  border-color: rgba(220, 38, 38, 0.4);
+  color: #dc2626;
+}
+.epm-overlay.theme-night .epm-btn.close-btn {
+  color: #f87171;
+}
+
+/* Cronómetro y alertas suaves */
+.epm-timer-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--epm-border);
+  background: var(--epm-bg);
+  font-family: var(--ui-font-mono, monospace);
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+.epm-timer-wrap.pace-ok {
+  border-color: rgba(22, 163, 74, 0.5);
+  color: #15803d;
+}
+.epm-timer-wrap.pace-warn {
+  border-color: rgba(217, 119, 6, 0.65);
+  background: rgba(245, 158, 11, 0.14);
+  color: #b45309;
+}
+.epm-timer-wrap.pace-over {
+  border-color: rgba(220, 38, 38, 0.75);
+  background: rgba(220, 38, 38, 0.14);
+  color: #dc2626;
+  animation: epmPulse 1.6s ease-in-out infinite;
+}
+.epm-overlay.theme-night .epm-timer-wrap.pace-ok { color: #4ade80; }
+.epm-overlay.theme-night .epm-timer-wrap.pace-warn { color: #fbbf24; }
+.epm-overlay.theme-night .epm-timer-wrap.pace-over { color: #f87171; }
+
+@keyframes epmPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.35); }
+  50% { box-shadow: 0 0 0 6px rgba(220, 38, 38, 0); }
+}
+
+.epm-clock {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--epm-muted);
+  font-family: var(--ui-font-mono, monospace);
+}
+
+/* Barra rápida de saltos a encabezados */
+.epm-jumpbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 16px;
+  overflow-x: auto;
+  background: var(--epm-surface);
+  border-bottom: 1px solid var(--epm-border);
+  flex-shrink: 0;
+}
+.epm-jump-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--epm-border);
+  background: var(--epm-bg);
+  color: var(--epm-text-sec);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.epm-jump-chip:hover,
+.epm-jump-chip.active {
+  border-color: var(--epm-accent);
+  color: var(--epm-accent);
+}
+
+/* Cuerpo de lectura en columna única de ancho completo */
+.epm-stage {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px clamp(16px, 4vw, 56px) 64px;
+  scroll-behavior: smooth;
+}
+
+.epm-column {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.epm-header-card {
+  padding: 18px 22px;
+  border-radius: 12px;
+  background: var(--epm-surface);
+  border: 1px solid var(--epm-border);
+}
+.epm-sermon-title {
+  margin: 0 0 6px;
+  font-size: calc(var(--epm-font-size) * 1.25);
+  font-weight: 900;
+  line-height: 1.2;
+}
+.epm-sermon-meta {
+  font-size: calc(var(--epm-font-size) * 0.68);
+  color: var(--epm-muted);
+  font-weight: 600;
+}
+.epm-sermon-prop {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-left: 4px solid #7c3aed;
+  border-radius: 6px;
+  background: rgba(124, 58, 237, 0.08);
+  font-size: calc(var(--epm-font-size) * 0.88);
+  line-height: 1.5;
+}
+
+/* Bloques de púlpito */
+.epm-block {
+  --epm-blk-accent: #64748b;
+  --epm-blk-tint: transparent;
+
+  padding: 16px 20px;
+  border-radius: 12px;
+  border: 1px solid var(--epm-border);
+  border-left: 6px solid var(--epm-blk-accent);
+  background: var(--epm-blk-tint);
+  transition: box-shadow 0.15s;
+}
+.epm-block.no-colors {
+  border-left-color: var(--epm-border) !important;
+  background: transparent !important;
+}
+.epm-block.is-subheading {
+  margin-left: 26px;
+}
+.epm-block.is-prompt {
+  border-style: dashed;
+  border-left-style: solid;
+}
+
+.epm-block[data-color="indigo"]  { --epm-blk-accent: #4f46e5; --epm-blk-tint: rgba(79, 70, 229, 0.06); }
+.epm-block[data-color="violet"]  { --epm-blk-accent: #7c3aed; --epm-blk-tint: rgba(124, 58, 237, 0.06); }
+.epm-block[data-color="blue"]    { --epm-blk-accent: #2563eb; --epm-blk-tint: rgba(37, 99, 235, 0.06); }
+.epm-block[data-color="sky"]     { --epm-blk-accent: #0284c7; --epm-blk-tint: rgba(2, 132, 199, 0.06); }
+.epm-block[data-color="slate"]   { --epm-blk-accent: #475569; --epm-blk-tint: rgba(71, 85, 105, 0.04); }
+.epm-block[data-color="teal"]    { --epm-blk-accent: #0d9488; --epm-blk-tint: rgba(13, 148, 136, 0.06); }
+.epm-block[data-color="amber"]   { --epm-blk-accent: #d97706; --epm-blk-tint: rgba(217, 119, 6, 0.08); }
+.epm-block[data-color="orange"]  { --epm-blk-accent: #ea580c; --epm-blk-tint: rgba(234, 88, 12, 0.06); }
+.epm-block[data-color="emerald"] { --epm-blk-accent: #059669; --epm-blk-tint: rgba(5, 150, 105, 0.06); }
+.epm-block[data-color="rose"]    { --epm-blk-accent: #e11d48; --epm-blk-tint: rgba(225, 29, 72, 0.09); }
+
+.epm-overlay.theme-night .epm-block[data-color="indigo"]  { --epm-blk-tint: rgba(99, 102, 241, 0.14); }
+.epm-overlay.theme-night .epm-block[data-color="violet"]  { --epm-blk-tint: rgba(139, 92, 246, 0.14); }
+.epm-overlay.theme-night .epm-block[data-color="blue"]    { --epm-blk-tint: rgba(59, 130, 246, 0.14); }
+.epm-overlay.theme-night .epm-block[data-color="sky"]     { --epm-blk-tint: rgba(14, 165, 233, 0.14); }
+.epm-overlay.theme-night .epm-block[data-color="slate"]   { --epm-blk-tint: rgba(148, 163, 184, 0.08); }
+.epm-overlay.theme-night .epm-block[data-color="teal"]    { --epm-blk-tint: rgba(20, 184, 166, 0.14); }
+.epm-overlay.theme-night .epm-block[data-color="amber"]   { --epm-blk-tint: rgba(245, 158, 11, 0.16); }
+.epm-overlay.theme-night .epm-block[data-color="orange"]  { --epm-blk-tint: rgba(249, 115, 22, 0.14); }
+.epm-overlay.theme-night .epm-block[data-color="emerald"] { --epm-blk-tint: rgba(16, 185, 129, 0.14); }
+.epm-overlay.theme-night .epm-block[data-color="rose"]    { --epm-blk-tint: rgba(244, 63, 94, 0.18); }
+
+.epm-block-kicker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--epm-blk-accent);
+  margin-bottom: 6px;
+}
+
+.epm-block-title {
+  font-size: calc(var(--epm-font-size) * 1.06);
+  font-weight: 800;
+  line-height: 1.3;
+  margin-bottom: 8px;
+}
+
+.epm-block-text {
+  font-family: var(--ui-font-serif, 'Lora', Georgia, serif);
+  font-size: var(--epm-font-size);
+  line-height: var(--epm-line-height);
+  white-space: pre-wrap;
+  color: var(--epm-text);
+}
+
+.epm-highlight-key {
+  background: rgba(250, 204, 21, 0.34);
+  padding: 0 4px;
+  border-radius: 4px;
+  font-weight: 700;
+}
+
+/* Barra inferior para Modo Tarjetas (sin scroll vertical, ideal Android/tablet) */
+.epm-step-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 18px;
+  background: var(--epm-surface);
+  border-top: 1px solid var(--epm-border);
+  flex-shrink: 0;
+}
+.epm-step-btn {
+  padding: 10px 18px;
+  font-size: 0.95rem;
+  min-width: 120px;
+}
+
+/* Panel de Registro de Predicación (deliveryLog) */
+.epm-log-panel {
+  margin: 0 auto 14px;
+  width: 100%;
+  max-width: 780px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: var(--epm-surface);
+  border: 2px solid #15803d;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.epm-log-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+.epm-log-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.epm-log-field label {
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--epm-muted);
+}
+.epm-log-field input,
+.epm-log-field textarea {
+  border: 1px solid var(--epm-border);
+  border-radius: 7px;
+  padding: 7px 10px;
+  background: var(--epm-bg);
+  color: var(--epm-text);
+  font-family: inherit;
+  font-size: 0.88rem;
+}
+
+@media (max-width: 760px) {
+  .epm-topbar {
+    padding: 8px 10px;
+  }
+  .epm-btn {
+    padding: 5px 8px;
+    font-size: 0.76rem;
+  }
+  .epm-block.is-subheading {
+    margin-left: 10px;
+  }
+}
