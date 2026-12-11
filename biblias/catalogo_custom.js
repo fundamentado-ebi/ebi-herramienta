@@ -1,4 +1,4 @@
-// Catálogo personalizado offline (AT: TAHOT+ con Morf. Nativa, WLC+, BHS+ | NT: iNA27+ e iBY+ Griego-Español)
+// Catálogo personalizado offline (AT: TAHOT+ v2 + TBESH, WLC+, BHS+ | NT: iNA27+ e iBY+ Griego-Español)
 window.__EXEGESIS_CUSTOM_CATALOG__ = {
   "plainBibles": [],
   "taggedBibles": [
@@ -6,14 +6,17 @@ window.__EXEGESIS_CUSTOM_CATALOG__ = {
       "id": "TAHOT_SM",
       "slug": "tahot_interlineal",
       "shortTitle": "TAHOT+ (Hebreo/Arameo + Morf. Nativa)",
-      "name": "Translators Amalgamated Hebrew OT (TAHOT · Códice de Leningrado) con Strong y Morfología ETCBC/OSHB",
+      "name": "Translators Amalgamated Hebrew OT v2 (TAHOT · Códice de Leningrado) con Strongs Extendidos, Morfemas, Ketiv/Qere y Morfología ETCBC/OSHB",
       "type": "tagged_he",
       "scope": "OT",
       "lang": "he",
       "dir": "rtl",
       "r2l": true,
       "hasStrong": true,
+      "hasExtendedStrong": true,
       "hasMorph": true,
+      "hasSegmentation": true,
+      "hasKetivQere": true,
       "hasHebrewRef": true,
       "isInterlinear": true,
       "format": "tokenized",
@@ -110,7 +113,21 @@ window.__EXEGESIS_CUSTOM_CATALOG__ = {
       }
     }
   ],
-  "lexicons": [],
+  "lexicons": [
+    {
+      "id": "TBESH",
+      "slug": "tbesh_lexicon",
+      "shortTitle": "TBESH (BDB + Strongs Extendidos)",
+      "name": "Translators Brief Lexicon of Extended Strongs for Hebrew (STEPBible / Tyndale House · BDB Abreviado)",
+      "type": "strong_extended_he",
+      "isMultilexicon": false,
+      "isExtendedStrong": true,
+      "globalNs": "__EXEGESIS_LEXICONS__",
+      "globalKey": "TBESH",
+      "jsonPath": "./biblias/tbesh_lexicon.json",
+      "jsPath": "./biblias/js/tbesh_lexicon.js"
+    }
+  ],
   "morphDicts": []
 };
 if (window.EBIBibleRegistry) { window.EBIBibleRegistry.mergeManifest(window.__EXEGESIS_CUSTOM_CATALOG__); }
