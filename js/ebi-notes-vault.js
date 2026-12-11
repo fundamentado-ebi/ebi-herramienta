@@ -276,7 +276,7 @@
       studio().insertVaultNote(found);
       close();
     } else {
-      toast('⚠️ Abre la pestaña 8. Sermón y Púlpito para insertar la nota.');
+      toast('⚠️ Abre la pestaña 7. Sermón y Púlpito para insertar la nota.');
     }
   }
 

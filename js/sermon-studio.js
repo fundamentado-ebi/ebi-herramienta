@@ -15,7 +15,7 @@
 (function (global) {
   'use strict';
 
-  const VERSION = '23.5-pro';
+  const VERSION = '23.8-order';
   const MOUNT_ID = 'sermonStudioMount';
   const TAB_ID = 'mesa-sermon';
 
@@ -1288,7 +1288,7 @@
         aiInput.focus();
         aiInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
-      toast('✨ Sermón enviado a 7. Asistente Exegético IA. Pulsa «Analizar Directo» o «Copiar Prompt».');
+      toast('✨ Sermón enviado al Asistente Exegético IA. Pulsa «Analizar Directo» o «Copiar Prompt».');
     }, 80);
   }
 
@@ -1513,7 +1513,7 @@
           <button type="button" class="esm-btn primary sm" data-action="save-sermon" ${ui.saving ? 'disabled' : ''} title="Guardar cambios (Ctrl+S)">${saveLabel}</button>
           <button type="button" class="esm-btn sm" data-action="export-json" title="Descargar copia local .sermon.json">⬇️ .json</button>
           <button type="button" class="esm-btn sm" data-action="open-verse-picker" title="Buscar e insertar versículos desde tus 9 Biblias locales">📖 + Versículo</button>
-          <button type="button" class="esm-btn sm" data-action="audit-sermon-ai" title="Enviar este sermón a 7. Asistente Exegético IA para auditar fidelidad al texto">✨ Auditar IA</button>
+          ${!(global.EBIAccessControl && typeof global.EBIAccessControl.canAccessModule === 'function' && !global.EBIAccessControl.canAccessModule('mesa-ai')) ? '<button type="button" class="esm-btn sm" data-action="audit-sermon-ai" title="Enviar este sermón al Asistente Exegético IA para auditar fidelidad al texto">✨ Auditar IA</button>' : ''}
           <button type="button" class="esm-btn success sm" data-action="open-podium" title="Abrir Modo Púlpito a pantalla completa con cronómetro (F9)">🎙️ Modo Púlpito</button>
         </div>
       </div>
@@ -2575,7 +2575,7 @@
 
       // Actualizar encabezado del panel ocupado por Sermón
       const titleEl = document.getElementById(sermonSlot === 'right' ? 'ebiPaneTitleRight' : 'ebiPaneTitleLeft');
-      if (titleEl) titleEl.textContent = '8. Sermón y Púlpito';
+      if (titleEl) titleEl.textContent = '7. Sermón y Púlpito';
     } else if (sermonTile) {
       sermonTile.classList.remove('in-left', 'in-right', 'is-active-tile');
       const la = sermonTile.querySelector('.ebi-dock-arr.left');
@@ -2600,7 +2600,7 @@
 
   function openInDeskOrTabs(preferredSlot) {
     if (global.EBIAccessControl && typeof global.EBIAccessControl.canAccessModule === 'function' && !global.EBIAccessControl.canAccessModule(TAB_ID)) {
-      toast('🔒 El módulo 8. Sermón y Púlpito está reservado al Administrador.');
+      toast('🔒 El módulo 7. Sermón y Púlpito está reservado al Administrador.');
       return;
     }
     // 1. Asegurar que estamos en la vista Mesa de Trabajo (no en Cursos)
@@ -2672,54 +2672,92 @@
     refreshEnvAndIndexes(true);
   }
 
+  function findDockTileByIdOrShort(listContainer, tabId, shortRegex) {
+    const tiles = Array.from(listContainer.querySelectorAll('.ebi-dock-tile'));
+    for (let i = 0; i < tiles.length; i++) {
+      const t = tiles[i];
+      if (tabId === TAB_ID && t.dataset.esmDock === '1') return t;
+      const dt = t.dataset.tab || t.dataset.mod || t.getAttribute('data-tab-id') || '';
+      if (dt === tabId) return t;
+      const core = t.querySelector('.ebi-dock-short');
+      const shortTxt = core ? String(core.textContent || '').trim() : String(t.textContent || '').trim();
+      if (shortRegex && shortRegex.test(shortTxt)) return t;
+    }
+    return null;
+  }
+
   function ensureCenterDockButton() {
     const dock = document.getElementById('ebiCenterDock');
     if (!dock) return;
     const listContainer = dock.querySelector('.ebi-dock-list') || dock;
-    const existing = dock.querySelector('.ebi-dock-tile[data-esm-dock="1"]');
-    if (existing) {
-      if (existing.parentElement !== listContainer) {
-        _dockMutating = true;
-        listContainer.appendChild(existing);
-        _dockMutating = false;
-      }
-      return;
-    }
+    let sermonTile = dock.querySelector('.ebi-dock-tile[data-esm-dock="1"]');
+    let changed = false;
 
     _dockMutating = true;
     try {
-      const tile = document.createElement('div');
-      tile.className = 'ebi-dock-tile';
-      tile.dataset.esmDock = '1';
-      tile.dataset.tab = TAB_ID;
-      tile.style.setProperty('--tile-bg', '#ffe4e6');
-      tile.style.setProperty('--tile-bd', '#e11d48');
-      tile.style.setProperty('--tile-bg-dk', '#4c0519');
-      tile.style.setProperty('--tile-bd-dk', '#fb7185');
-      tile.innerHTML = `
-        <button type="button" class="ebi-dock-arr left" data-esm-slot="left" title="Abrir 8. Sermón en panel izquierdo">←</button>
-        <button type="button" class="ebi-dock-core" data-esm-slot="active" title="8. Sermón y Púlpito (Constructor por Bloques)">
-          <span class="ebi-dock-num">8</span>
-          <span class="ebi-dock-short">Sermón</span>
-        </button>
-        <button type="button" class="ebi-dock-arr right" data-esm-slot="right" title="Abrir 8. Sermón en panel derecho (pantalla dividida)">→</button>
-      `;
+      if (!sermonTile) {
+        sermonTile = document.createElement('div');
+        sermonTile.className = 'ebi-dock-tile';
+        sermonTile.dataset.esmDock = '1';
+        sermonTile.dataset.tab = TAB_ID;
+        sermonTile.style.setProperty('--tile-bg', '#ffe4e6');
+        sermonTile.style.setProperty('--tile-bd', '#e11d48');
+        sermonTile.style.setProperty('--tile-bg-dk', '#4c0519');
+        sermonTile.style.setProperty('--tile-bd-dk', '#fb7185');
+        sermonTile.innerHTML = `
+          <button type="button" class="ebi-dock-arr left" data-esm-slot="left" title="Abrir 7. Sermón en panel izquierdo">←</button>
+          <button type="button" class="ebi-dock-core" data-esm-slot="active" title="7. Sermón y Púlpito (Constructor por Bloques)">
+            <span class="ebi-dock-num">7</span>
+            <span class="ebi-dock-short">Sermón</span>
+          </button>
+          <button type="button" class="ebi-dock-arr right" data-esm-slot="right" title="Abrir 7. Sermón en panel derecho (pantalla dividida)">→</button>
+        `;
 
-      tile.addEventListener('click', (ev) => {
-        const btn = ev.target.closest('button[data-esm-slot]');
-        if (!btn) return;
-        ev.preventDefault();
-        ev.stopPropagation();
-        const mode = btn.dataset.esmSlot;
-        openInDeskOrTabs(mode === 'active' ? undefined : mode);
-      });
+        sermonTile.addEventListener('click', (ev) => {
+          const btn = ev.target.closest('button[data-esm-slot]');
+          if (!btn) return;
+          ev.preventDefault();
+          ev.stopPropagation();
+          const mode = btn.dataset.esmSlot;
+          openInDeskOrTabs(mode === 'active' ? undefined : mode);
+        });
 
-      listContainer.appendChild(tile);
+        listContainer.appendChild(sermonTile);
+        changed = true;
+      }
+
+      // Orden exacto solicitado al final del Dock: 6. Comp -> 7. Sermón -> P. Pizarra -> IA (último)
+      const pizarraTile = findDockTileByIdOrShort(listContainer, 'mesa-pizarra', /^pizarra$/i);
+      const aiTile = findDockTileByIdOrShort(listContainer, 'mesa-ai', /^ia$/i);
+
+      // Evitar número duplicado «7» en el tile de IA (cambiando solo su insignia numérica a ✨)
+      if (aiTile) {
+        const aiNum = aiTile.querySelector('.ebi-dock-num');
+        if (aiNum && String(aiNum.textContent || '').trim() === '7') {
+          aiNum.textContent = '✨';
+        }
+      }
+
+      const desiredTail = [sermonTile, pizarraTile, aiTile].filter(Boolean);
+      const currentTiles = Array.from(listContainer.children).filter(el => el.classList && el.classList.contains('ebi-dock-tile'));
+      const currentTail = currentTiles.slice(-desiredTail.length);
+      const alreadyOrdered =
+        sermonTile.parentElement === listContainer &&
+        currentTail.length === desiredTail.length &&
+        desiredTail.every((el, idx) => currentTail[idx] === el);
+
+      if (!alreadyOrdered) {
+        desiredTail.forEach(el => listContainer.appendChild(el));
+        changed = true;
+      }
     } finally {
       _dockMutating = false;
     }
-    syncDeskVisualState();
-    if (global.EBIAccessControl && typeof global.EBIAccessControl.applyPolicy === 'function') global.EBIAccessControl.applyPolicy();
+
+    if (changed) {
+      syncDeskVisualState();
+      if (global.EBIAccessControl && typeof global.EBIAccessControl.applyPolicy === 'function') global.EBIAccessControl.applyPolicy();
+    }
   }
 
   function ensureCompendiumBridgeButton() {

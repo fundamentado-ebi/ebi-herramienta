@@ -455,9 +455,9 @@ const DEFAULT_FEATURES_POLICY = Object.freeze({
     'mesa-arcing':       'all',
     'mesa-diagramming':  'all',
     'mesa-compendio':    'all',
-    'mesa-ai':           'admin',
+    'mesa-sermon':       'admin',
     'mesa-pizarra':      'admin',
-    'mesa-sermon':       'admin'
+    'mesa-ai':           'admin'
   },
   automations: {
     // 1. Morfología (4 funciones independientes)

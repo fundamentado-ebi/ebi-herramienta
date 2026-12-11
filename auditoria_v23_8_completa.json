@@ -1,0 +1,203 @@
+{
+  "package": "EBI v23.8 — Orden de Módulos (Compendio -> Sermón -> Pizarra -> IA) y Revisión Integral Completa",
+  "generatedAt": "2026-12-11T19:39:23.440703Z",
+  "status": "PASS_ZERO_ERRORS_ZERO_LEAKS_ZERO_REMOVED_FUNCTIONS",
+  "moduleOrder": [
+    "1. Morfología (9 Colores)",
+    "2. Estudio Markup (7 Lentes)",
+    "3. Fraseo DIALS",
+    "4. Arqueo / Arcing",
+    "5. Diagramming (Gramática)",
+    "6. Compendio y Bosquejo",
+    "7. Sermón y Púlpito",
+    "Pizarra Libre (PDF)",
+    "Asistente Exegético IA"
+  ],
+  "orderChecks": {
+    "quickJumps": {
+      "ok": true,
+      "positions": {
+        "mesa-compendio": 1759,
+        "mesa-sermon": 2074,
+        "mesa-pizarra": 2342,
+        "mesa-ai": 2658
+      }
+    },
+    "sidebar": {
+      "ok": true,
+      "positions": {
+        "mesa-compendio": 1796,
+        "mesa-sermon": 2033,
+        "mesa-pizarra": 2213,
+        "mesa-ai": 2449
+      }
+    },
+    "headerShortcuts": {
+      "ok": true,
+      "positions": {
+        "mesa-compendio": 1401,
+        "mesa-sermon": 1591,
+        "mesa-pizarra": 1728
+      }
+    },
+    "mesaSubTabs": {
+      "ok": true,
+      "positions": {
+        "mesa-compendio": 1408,
+        "mesa-sermon": 1659,
+        "mesa-pizarra": 1856,
+        "mesa-ai": 2100
+      }
+    },
+    "sendPassageSelect": {
+      "ok": true,
+      "positions": {
+        "mesa-compendio": 875,
+        "mesa-sermon": 959,
+        "mesa-pizarra": 1036,
+        "mesa-ai": 1114
+      }
+    },
+    "accessControlModuleDefs": {
+      "ok": true,
+      "positions": {
+        "mesa-compendio": 954,
+        "mesa-sermon": 1137,
+        "mesa-pizarra": 1328,
+        "mesa-ai": 1508
+      }
+    },
+    "serverDefaultModules": {
+      "ok": true,
+      "positions": {
+        "mesa-compendio": 176,
+        "mesa-sermon": 208,
+        "mesa-pizarra": 242,
+        "mesa-ai": 276
+      }
+    },
+    "centerDockTailOrder": {
+      "ok": true
+    }
+  },
+  "codeAudit": {
+    "server.js": {
+      "file": "server.js",
+      "bytes": 99523,
+      "lines": 2215,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0,
+        "localStorageWrites": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-sermon-store.js": {
+      "file": "js/ebi-sermon-store.js",
+      "bytes": 54819,
+      "lines": 1198,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0,
+        "localStorageWrites": 0
+      },
+      "status": "PASS"
+    },
+    "js/sermon-studio.js": {
+      "file": "js/sermon-studio.js",
+      "bytes": 140006,
+      "lines": 3030,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0,
+        "localStorageWrites": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-podium-mode.js": {
+      "file": "js/ebi-podium-mode.js",
+      "bytes": 42216,
+      "lines": 880,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0,
+        "localStorageWrites": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-notes-vault.js": {
+      "file": "js/ebi-notes-vault.js",
+      "bytes": 31878,
+      "lines": 707,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0,
+        "localStorageWrites": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-access-control.js": {
+      "file": "js/ebi-access-control.js",
+      "bytes": 52654,
+      "lines": 1029,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0,
+        "localStorageWrites": 0
+      },
+      "status": "PASS"
+    },
+    "sermon-studio.css": {
+      "file": "sermon-studio.css",
+      "bytes": 25164,
+      "lines": 1090,
+      "bracesOpen": 169,
+      "bracesClose": 169,
+      "parseErrors": [],
+      "status": "PASS"
+    },
+    "podium-mode.css": {
+      "file": "podium-mode.css",
+      "bytes": 11156,
+      "lines": 408,
+      "bracesOpen": 77,
+      "bracesClose": 77,
+      "parseErrors": [],
+      "status": "PASS"
+    },
+    "notes-vault.css": {
+      "file": "notes-vault.css",
+      "bytes": 8600,
+      "lines": 402,
+      "bracesOpen": 54,
+      "bracesClose": 54,
+      "parseErrors": [],
+      "status": "PASS"
+    },
+    "access-control.css": {
+      "file": "access-control.css",
+      "bytes": 7596,
+      "lines": 325,
+      "bracesOpen": 47,
+      "bracesClose": 47,
+      "parseErrors": [],
+      "status": "PASS"
+    }
+  },
+  "policyParity": {
+    "modules": 9,
+    "independentFunctions": 26
+  }
+}

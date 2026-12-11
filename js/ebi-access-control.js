@@ -19,7 +19,7 @@
 (function (global) {
   'use strict';
 
-  const VERSION = '23.7';
+  const VERSION = '23.8';
   const HIDDEN_CLASS = 'eac-hidden-by-policy';
   const CARD_ID = 'ebiAccessControlCard';
 
@@ -30,9 +30,9 @@
     { id: 'mesa-arcing',       label: '4. Arqueo / Arcing',            shortMatch: /\b4\b.*arc|^arcing/i,    defaultScope: 'all',   desc: 'Arcos curvos lógicos y 18 relaciones' },
     { id: 'mesa-diagramming',  label: '5. Diagramming (Gramática)',    shortMatch: /\b5\b.*diag|^diag/i,     defaultScope: 'all',   desc: 'Diagramación sintáctica Reed-Kellogg' },
     { id: 'mesa-compendio',    label: '6. Compendio y Bosquejo',       shortMatch: /\b6\b.*comp|^comp/i,     defaultScope: 'all',   desc: 'Síntesis maestro, My Bible, Savor y PDF' },
-    { id: 'mesa-ai',           label: '7. Asistente Exegético IA',     shortMatch: /\b7\b.*\bia\b|^ia$/i,    defaultScope: 'admin', desc: 'Chat exegético Gemini y auditoría IA' },
-    { id: 'mesa-pizarra',      label: 'Pizarra Libre (Biblias/PDF)',   shortMatch: /\bp\b.*pizarra|^pizarra/i, defaultScope: 'admin', desc: 'Pizarra interactiva Look at the Book' },
-    { id: 'mesa-sermon',       label: '8. Sermón y Púlpito',           shortMatch: /\b8\b.*serm|^serm/i,     defaultScope: 'admin', desc: 'Constructor de sermón, Púlpito, Bóveda y Series' }
+    { id: 'mesa-sermon',       label: '7. Sermón y Púlpito',           shortMatch: /serm[oó]n/i,             defaultScope: 'admin', desc: 'Constructor de sermón, Púlpito, Bóveda y Series' },
+    { id: 'mesa-pizarra',      label: 'Pizarra Libre (Biblias/PDF)',   shortMatch: /pizarra/i,               defaultScope: 'admin', desc: 'Pizarra interactiva Look at the Book' },
+    { id: 'mesa-ai',           label: 'Asistente Exegético IA',        shortMatch: /\bia\b/i,                defaultScope: 'admin', desc: 'Chat exegético Gemini y auditoría IA' }
   ];
 
   const AUTOMATION_DEFS = [
@@ -70,7 +70,7 @@
     // 6. Compendio y Bosquejo
     { id: 'comp_auto',       group: '6. Compendio y Bosquejo',       mountId: 'compendiumStudioMount',       kind: 'auto_all', tag: 'Compilar',    defaultScope: 'all',   label: 'Auto-generar / Compilar Síntesis',     desc: 'Autocompletar compendio recopilando hallazgos de los Pasos 1–5' },
     { id: 'comp_ai',         group: '6. Compendio y Bosquejo',       mountId: 'compendiumStudioMount',       kind: 'ai',       tag: 'IA',          defaultScope: 'admin', label: 'Enviar Compendio a IA',                desc: 'Botón para enviar el compendio al Asistente Exegético IA' },
-    { id: 'comp_sermon',     group: '6. Compendio y Bosquejo',       mountId: 'compendiumStudioMount',       kind: 'sermon',   tag: 'Puente',      defaultScope: 'admin', label: 'Puente «Llevar a Sermón»',             desc: 'Barra puente en Compendio hacia 8. Sermón y Púlpito' },
+    { id: 'comp_sermon',     group: '6. Compendio y Bosquejo',       mountId: 'compendiumStudioMount',       kind: 'sermon',   tag: 'Puente',      defaultScope: 'admin', label: 'Puente «Llevar a Sermón»',             desc: 'Barra puente en Compendio hacia 7. Sermón y Púlpito' },
 
     // Panel Lateral y Configuración
     { id: 'rail_tutor',      group: 'Panel Lateral y Configuración', mountId: 'ebiRightRail',                kind: 'tutor',    tag: 'Panel',       defaultScope: 'admin', label: 'Pestaña Tutor (Panel lateral derecho)', desc: 'Si se activa para Todos, respeta individualmente los permisos de Revisor Offline e IA de cada taller' },
