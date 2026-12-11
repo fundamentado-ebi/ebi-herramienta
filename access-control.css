@@ -1,0 +1,233 @@
+/* ============================================================================
+   EBI EXÉGESIS — CONTROL DE VISIBILIDAD POR ROL (v23.5)
+   ----------------------------------------------------------------------------
+   Estilos encapsulados (.eac-*) para el panel de permisos de Administrador en
+   Configuración -> Acceso y Contraseña y clase universal de ocultamiento.
+   ============================================================================ */
+
+.eac-hidden-by-policy {
+  display: none !important;
+}
+
+.eac-card {
+  --eac-bg: var(--ui-surface, #ffffff);
+  --eac-subtle: var(--ui-surface-subtle, #f8fafc);
+  --eac-muted-bg: var(--ui-surface-muted, #f1f5f9);
+  --eac-border: var(--ui-border, #e2e8f0);
+  --eac-border-strong: var(--ui-border-strong, #cbd5e1);
+  --eac-text: var(--ui-text, #0f172a);
+  --eac-text-sec: var(--ui-text-secondary, #334155);
+  --eac-muted: var(--ui-text-muted, #64748b);
+  --eac-primary: #1e3a8a;
+  --eac-admin: #b91c1c;
+  --eac-all: #15803d;
+
+  grid-column: 1 / -1;
+  background: var(--eac-bg);
+  color: var(--eac-text);
+  border: 1px solid var(--eac-border);
+  border-radius: 14px;
+  padding: 18px 20px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-family: var(--ui-font-sans, 'Inter', system-ui, sans-serif);
+}
+
+body.dark-mode .eac-card {
+  --eac-bg: #0f172a;
+  --eac-subtle: #111c33;
+  --eac-muted-bg: #1e293b;
+  --eac-border: #263449;
+  --eac-border-strong: #3b4c68;
+  --eac-text: #f1f5f9;
+  --eac-text-sec: #cbd5e1;
+  --eac-muted: #94a3b8;
+  --eac-primary: #3b82f6;
+  --eac-admin: #f87171;
+  --eac-all: #4ade80;
+}
+
+.eac-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--eac-border);
+}
+
+.eac-title {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--eac-text);
+}
+
+.eac-desc {
+  margin: 0;
+  font-size: 0.83rem;
+  color: var(--eac-text-sec);
+  line-height: 1.45;
+}
+
+.eac-pill-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  border: 1px solid var(--eac-border-strong);
+  background: var(--eac-subtle);
+  color: var(--eac-text-sec);
+  white-space: nowrap;
+}
+.eac-pill-status.ok {
+  border-color: rgba(21, 128, 61, 0.4);
+  background: rgba(21, 128, 61, 0.12);
+  color: var(--eac-all);
+}
+.eac-pill-status.dirty {
+  border-color: rgba(217, 119, 6, 0.45);
+  background: rgba(217, 119, 6, 0.14);
+  color: #d97706;
+}
+
+.eac-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--eac-subtle);
+  border: 1px solid var(--eac-border);
+}
+
+.eac-btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.eac-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--eac-border-strong);
+  background: var(--eac-bg);
+  color: var(--eac-text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.eac-btn:hover {
+  border-color: var(--eac-primary);
+  background: var(--eac-muted-bg);
+}
+.eac-btn.primary {
+  background: var(--eac-primary);
+  border-color: var(--eac-primary);
+  color: #ffffff;
+}
+.eac-btn.primary:hover {
+  filter: brightness(1.08);
+}
+
+.eac-section-title {
+  margin: 0 0 8px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--eac-muted);
+}
+
+.eac-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+  gap: 10px;
+}
+
+.eac-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--eac-border);
+  background: var(--eac-subtle);
+}
+.eac-item.is-admin-only {
+  border-left: 4px solid #dc2626;
+}
+.eac-item.is-all {
+  border-left: 4px solid #16a34a;
+}
+
+.eac-item-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.eac-item-name {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--eac-text);
+  line-height: 1.25;
+}
+.eac-item-sub {
+  font-size: 0.73rem;
+  color: var(--eac-muted);
+  line-height: 1.3;
+}
+
+/* Selector segmentado Todos | Solo Admin */
+.eac-seg {
+  display: inline-flex;
+  border: 1px solid var(--eac-border-strong);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--eac-bg);
+  flex-shrink: 0;
+}
+.eac-seg-btn {
+  border: none;
+  background: transparent;
+  color: var(--eac-muted);
+  font-size: 0.73rem;
+  font-weight: 800;
+  padding: 5px 9px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s, color 0.14s;
+}
+.eac-seg-btn.active-all {
+  background: #15803d;
+  color: #ffffff;
+}
+.eac-seg-btn.active-admin {
+  background: #b91c1c;
+  color: #ffffff;
+}
+
+.eac-locked-box {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--eac-subtle);
+  border: 1px dashed var(--eac-border-strong);
+  font-size: 0.85rem;
+  color: var(--eac-text-sec);
+  line-height: 1.5;
+}

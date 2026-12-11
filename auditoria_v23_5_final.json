@@ -1,0 +1,141 @@
+{
+  "package": "EBI v23.5 — Mejoras de Sermón (+Versículo, Plantillas, Auditar IA) + Control de Permisos por Rol (Admin vs Todos)",
+  "generatedAt": "2026-12-11T18:13:52.548090Z",
+  "status": "PASS_ZERO_ERRORS_ZERO_LEAKS",
+  "selfContained": "Incluye todas las correcciones de v23.4 + novedades de v23.5",
+  "codeAudit": {
+    "server.js": {
+      "file": "server.js",
+      "bytes": 97953,
+      "lines": 2174,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0,
+        "localStorageWrites": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-sermon-store.js": {
+      "file": "js/ebi-sermon-store.js",
+      "bytes": 54819,
+      "lines": 1198,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0,
+        "localStorageWrites": 0
+      },
+      "status": "PASS"
+    },
+    "js/sermon-studio.js": {
+      "file": "js/sermon-studio.js",
+      "bytes": 137976,
+      "lines": 2992,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0,
+        "localStorageWrites": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-podium-mode.js": {
+      "file": "js/ebi-podium-mode.js",
+      "bytes": 42216,
+      "lines": 880,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0,
+        "localStorageWrites": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-notes-vault.js": {
+      "file": "js/ebi-notes-vault.js",
+      "bytes": 31878,
+      "lines": 707,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0,
+        "localStorageWrites": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-access-control.js": {
+      "file": "js/ebi-access-control.js",
+      "bytes": 38518,
+      "lines": 815,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0,
+        "localStorageWrites": 0
+      },
+      "status": "PASS"
+    },
+    "sermon-studio.css": {
+      "file": "sermon-studio.css",
+      "bytes": 25164,
+      "lines": 1090,
+      "bracesOpen": 169,
+      "bracesClose": 169,
+      "parseErrors": [],
+      "status": "PASS"
+    },
+    "podium-mode.css": {
+      "file": "podium-mode.css",
+      "bytes": 11156,
+      "lines": 408,
+      "bracesOpen": 77,
+      "bracesClose": 77,
+      "parseErrors": [],
+      "status": "PASS"
+    },
+    "notes-vault.css": {
+      "file": "notes-vault.css",
+      "bytes": 8600,
+      "lines": 402,
+      "bracesOpen": 54,
+      "bracesClose": 54,
+      "parseErrors": [],
+      "status": "PASS"
+    },
+    "access-control.css": {
+      "file": "access-control.css",
+      "bytes": 5173,
+      "lines": 233,
+      "bracesOpen": 28,
+      "bracesClose": 28,
+      "parseErrors": [],
+      "status": "PASS"
+    }
+  },
+  "htmlChecks": {
+    "accessCssLinked": true,
+    "vaultCssPreserved": true,
+    "podiumCssPreserved": true,
+    "sermonCssPreserved": true,
+    "storePreserved": true,
+    "studioPreserved": true,
+    "podiumPreserved": true,
+    "vaultPreserved": true,
+    "accessJsLinked": true,
+    "accessLoadsAfterVault": true
+  },
+  "serverChecks": {
+    "featuresFileDefined": true,
+    "featuresGetRoute": true,
+    "featuresPutRoute": true,
+    "featuresResetRoute": true,
+    "defaultsRestrictAiPizarraSermon": true
+  }
+}

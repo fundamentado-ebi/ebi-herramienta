@@ -15,7 +15,7 @@
 (function (global) {
   'use strict';
 
-  const VERSION = '23.4-sync';
+  const VERSION = '23.5-pro';
   const MOUNT_ID = 'sermonStudioMount';
   const TAB_ID = 'mesa-sermon';
 
@@ -932,6 +932,366 @@
     if (r && r.ok) toast(`⬇️ Exportado: ${r.filename}`);
   }
 
+
+  // ============================================================================
+  // MEJORA 1 (v23.5): AUTO-INSERCIÓN DE VERSÍCULOS DESDE LAS 9 BIBLIAS LOCALES
+  // ============================================================================
+  const BOOK_ALIASES = [
+    ['Génesis', ['gn', 'gen', 'genesis']],
+    ['Éxodo', ['ex', 'exo', 'exodo', 'exod']],
+    ['Levítico', ['lv', 'lev', 'levitico']],
+    ['Números', ['nm', 'num', 'numeros']],
+    ['Deuteronomio', ['dt', 'deut', 'deuteronomio']],
+    ['Josué', ['jos', 'josue', 'josh']],
+    ['Jueces', ['jue', 'jueces', 'judg']],
+    ['Rut', ['rt', 'rut', 'ruth']],
+    ['1 Samuel', ['1s', '1sam', '1samuel', '1 sm']],
+    ['2 Samuel', ['2s', '2sam', '2samuel', '2 sm']],
+    ['1 Reyes', ['1r', '1re', '1rey', '1reyes', '1kgs', '1ki']],
+    ['2 Reyes', ['2r', '2re', '2rey', '2reyes', '2kgs', '2ki']],
+    ['1 Crónicas', ['1cr', '1cro', '1cronicas', '1chr']],
+    ['2 Crónicas', ['2cr', '2cro', '2cronicas', '2chr']],
+    ['Esdras', ['esd', 'esdras', 'ezra']],
+    ['Nehemías', ['neh', 'nehemias']],
+    ['Ester', ['est', 'ester', 'esther']],
+    ['Job', ['job']],
+    ['Salmos', ['sal', 'salmo', 'salmos', 'ps', 'psa', 'psalm', 'psalms']],
+    ['Proverbios', ['pr', 'pro', 'prov', 'proverbios']],
+    ['Eclesiastés', ['ec', 'ecl', 'eclesiastes', 'eccl']],
+    ['Cantares', ['cnt', 'cant', 'cantares', 'song']],
+    ['Isaías', ['is', 'isa', 'isaias']],
+    ['Jeremías', ['jer', 'jeremias']],
+    ['Lamentaciones', ['lm', 'lam', 'lamentaciones']],
+    ['Ezequiel', ['ez', 'eze', 'ezeq', 'ezequiel']],
+    ['Daniel', ['dn', 'dan', 'daniel']],
+    ['Oseas', ['os', 'ose', 'oseas', 'hos']],
+    ['Joel', ['jl', 'joe', 'joel']],
+    ['Amós', ['am', 'amo', 'amos']],
+    ['Abdías', ['abd', 'abdias', 'obad']],
+    ['Jonás', ['jon', 'jonas', 'jonah']],
+    ['Miqueas', ['mi', 'miq', 'miqueas', 'mic']],
+    ['Nahum', ['nah', 'nahum']],
+    ['Habacuc', ['hab', 'habacuc']],
+    ['Sofonías', ['sof', 'sofonias', 'zeph']],
+    ['Hageo', ['ha', 'hag', 'hageo']],
+    ['Zacarías', ['zac', 'zacarias', 'zech']],
+    ['Malaquías', ['mal', 'malaquias']],
+    ['Mateo', ['mt', 'mat', 'mateo', 'matt']],
+    ['Marcos', ['mr', 'mc', 'mar', 'marcos', 'mark']],
+    ['Lucas', ['lc', 'lu', 'luc', 'lucas', 'luke']],
+    ['Juan', ['jn', 'jua', 'juan', 'john']],
+    ['Hechos', ['hch', 'hec', 'hechos', 'acts']],
+    ['Romanos', ['ro', 'rom', 'romanos']],
+    ['1 Corintios', ['1co', '1cor', '1corintios']],
+    ['2 Corintios', ['2co', '2cor', '2corintios']],
+    ['Gálatas', ['ga', 'gal', 'galatas']],
+    ['Efesios', ['ef', 'efe', 'efesios', 'eph']],
+    ['Filipenses', ['fil', 'flp', 'filipenses', 'phil']],
+    ['Colosenses', ['col', 'colosenses']],
+    ['1 Tesalonicenses', ['1ts', '1tes', '1tesalonicenses', '1th']],
+    ['2 Tesalonicenses', ['2ts', '2tes', '2tesalonicenses', '2th']],
+    ['1 Timoteo', ['1ti', '1tim', '1timoteo']],
+    ['2 Timoteo', ['2ti', '2tim', '2timoteo']],
+    ['Tito', ['tit', 'tito', 'titus']],
+    ['Filemón', ['flm', 'filemon', 'phlm']],
+    ['Hebreos', ['he', 'heb', 'hebreos']],
+    ['Santiago', ['stg', 'sant', 'santiago', 'jas', 'james']],
+    ['1 Pedro', ['1p', '1pe', '1ped', '1pedro', '1pet']],
+    ['2 Pedro', ['2p', '2pe', '2ped', '2pedro', '2pet']],
+    ['1 Juan', ['1jn', '1jua', '1juan', '1john']],
+    ['2 Juan', ['2jn', '2jua', '2juan', '2john']],
+    ['3 Juan', ['3jn', '3jua', '3juan', '3john']],
+    ['Judas', ['jud', 'judas', 'jude']],
+    ['Apocalipsis', ['ap', 'apo', 'apoc', 'apocalipsis', 'rev']]
+  ];
+
+  function getAvailableBibleVersions() {
+    if (global.EBIBibleRegistry && typeof global.EBIBibleRegistry.getPlainBibles === 'function') {
+      const list = global.EBIBibleRegistry.getPlainBibles().map(x => String(x.id).toUpperCase());
+      if (list.length) return list;
+    }
+    if (global.ExegesisBibleStore && typeof global.ExegesisBibleStore.getAvailableVersions === 'function') {
+      const list = global.ExegesisBibleStore.getAvailableVersions();
+      if (list.length) return list;
+    }
+    return ['LBLA', 'NBLA', 'RVR1960', 'NVI', 'NTV', 'RVC', 'DHH94I', 'DHHS94', 'TLAI'];
+  }
+
+  function parseBibleRefString(rawStr) {
+    const clean = String(rawStr || '').trim().replace(/[–—]/g, '-');
+    const m = clean.match(/^([1-3]?\s*[a-zA-ZáéíóúÁÉÍÓÚñÑ\.]+)\s+(\d+)(?:[:\.,]\s*(\d+)(?:\s*-\s*(\d+))?)?$/);
+    if (!m) return null;
+    const rawBook = m[1].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[\.\s]+/g, '');
+    let bookName = '';
+    for (let i = 0; i < BOOK_ALIASES.length; i++) {
+      const [canonical, aliases] = BOOK_ALIASES[i];
+      const normCan = canonical.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, '');
+      if (rawBook === normCan || aliases.includes(rawBook)) {
+        bookName = canonical;
+        break;
+      }
+    }
+    if (!bookName) {
+      for (let i = 0; i < BOOK_ALIASES.length; i++) {
+        const [canonical] = BOOK_ALIASES[i];
+        const normCan = canonical.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, '');
+        if (normCan.startsWith(rawBook) && rawBook.length >= 2) {
+          bookName = canonical;
+          break;
+        }
+      }
+    }
+    if (!bookName) return null;
+    const chapter = Math.max(1, Number(m[2]) || 1);
+    const vStart = m[3] ? Math.max(1, Number(m[3])) : 1;
+    const vEnd = m[4] ? Math.max(vStart, Number(m[4])) : (m[3] ? vStart : 200);
+    const formattedRef = m[3]
+      ? (m[4] && Number(m[4]) !== vStart ? `${bookName} ${chapter}:${vStart}-${vEnd}` : `${bookName} ${chapter}:${vStart}`)
+      : `${bookName} ${chapter}`;
+    return { bookName, chapter, vStart, vEnd, formattedRef };
+  }
+
+  async function lookupVersesFromLocalBibles(refStr, version) {
+    const parsed = parseBibleRefString(refStr);
+    if (!parsed) return { ok: false, error: 'Escribe una cita válida, por ejemplo: Col 2:14, Ro 8:28-30 o Sal 23:1-3.' };
+    const ver = String(version || 'LBLA').toUpperCase();
+    let lines = [];
+
+    // 1. Vía oficial: ExegesisBibleStore.getVersesForPassage
+    if (global.ExegesisBibleStore && typeof global.ExegesisBibleStore.getVersesForPassage === 'function') {
+      try {
+        const verses = await global.ExegesisBibleStore.getVersesForPassage(ver, parsed.bookName, parsed.chapter, parsed.vStart, parsed.vEnd);
+        if (Array.isArray(verses) && verses.length) {
+          lines = verses.map(v => {
+            if (typeof v === 'string') return v.trim();
+            const num = v.verse || v.v || v.num || '';
+            const txt = String(v.text || v.content || '').trim();
+            return num ? `${num} ${txt}` : txt;
+          }).filter(Boolean);
+        }
+      } catch (e) {}
+    }
+
+    // 2. Respaldo directo en memoria window.__EXEGESIS_BIBLES__
+    if (!lines.length && global.__EXEGESIS_BIBLES__) {
+      try {
+        const bibles = global.__EXEGESIS_BIBLES__;
+        const bObj = bibles[ver] || Object.values(bibles)[0];
+        if (bObj && typeof bObj === 'object') {
+          const norm = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, '');
+          const tb = norm(parsed.bookName);
+          const bk = Object.keys(bObj).find(k => norm(k) === tb || norm(k).startsWith(tb));
+          const chObj = bk && bObj[bk] && (bObj[bk][String(parsed.chapter)] || bObj[bk][parsed.chapter]);
+          if (chObj && typeof chObj === 'object') {
+            const nums = Object.keys(chObj).map(Number).filter(n => n >= parsed.vStart && n <= parsed.vEnd).sort((a, b) => a - b);
+            lines = nums.map(n => `${n} ${String(chObj[String(n)] || chObj[n] || '').trim()}`).filter(Boolean);
+          }
+        }
+      } catch (e) {}
+    }
+
+    if (!lines.length) {
+      return { ok: false, error: `No se encontró «${parsed.formattedRef}» en ${ver}. Verifica el capítulo/versículo o prueba otra versión.` };
+    }
+    return {
+      ok: true,
+      ref: parsed.formattedRef,
+      version: ver,
+      text: lines.join('\n'),
+      formattedBlock: `«${lines.join(' ')}» (${parsed.formattedRef} ${ver})`
+    };
+  }
+
+  function openVersePickerModal(targetBlockId) {
+    const pInfo = readActivePassageInfo();
+    ui.modal = {
+      type: 'verse-picker',
+      targetBlockId: targetBlockId || '',
+      refInput: pInfo.ref || 'Col 2:14',
+      version: pInfo.version || 'LBLA',
+      loading: false,
+      result: null,
+      error: ''
+    };
+    render();
+    setTimeout(() => {
+      const inp = document.getElementById('esmVerseRefInput');
+      if (inp) { inp.focus(); inp.select(); }
+    }, 30);
+  }
+
+  async function runVerseLookupInModal() {
+    if (!ui.modal || ui.modal.type !== 'verse-picker') return;
+    const refVal = ((document.getElementById('esmVerseRefInput') || {}).value || ui.modal.refInput || '').trim();
+    const verVal = ((document.getElementById('esmVerseVerSelect') || {}).value || ui.modal.version || 'LBLA').trim();
+    ui.modal.refInput = refVal;
+    ui.modal.version = verVal;
+    ui.modal.loading = true;
+    ui.modal.error = '';
+    render();
+
+    const res = await lookupVersesFromLocalBibles(refVal, verVal);
+    if (!ui.modal || ui.modal.type !== 'verse-picker') return;
+    ui.modal.loading = false;
+    if (res.ok) {
+      ui.modal.result = res;
+      ui.modal.error = '';
+    } else {
+      ui.modal.result = null;
+      ui.modal.error = res.error;
+    }
+    render();
+  }
+
+  function confirmInsertVerseFromModal(asNewBlock) {
+    if (!ui.modal || !ui.modal.result) return;
+    const r = ui.modal.result;
+    const s = ensureActiveSermon();
+    if (!asNewBlock && ui.modal.targetBlockId) {
+      const blk = s.blocks.find(b => b.id === ui.modal.targetBlockId);
+      if (blk) {
+        const cur = String(blk.content || '').trim();
+        blk.content = cur ? `${cur}\n\n${r.formattedBlock}` : r.formattedBlock;
+        markDirty();
+        ui.modal = null;
+        render();
+        toast(`📖 Insertado ${r.ref} (${r.version}) en el bloque.`);
+        return;
+      }
+    }
+    ui.modal = null;
+    addBlock('scripture', undefined, {
+      title: `${r.ref} (${r.version})`,
+      content: r.text,
+      source: { module: 'biblia_local', ref: r.ref }
+    });
+    toast(`📖 Bloque creado con ${r.ref} (${r.version}).`);
+  }
+
+  // ============================================================================
+  // MEJORA 2 (v23.5): GUARDAR ESTRUCTURA ACTUAL COMO PLANTILLA PERSONALIZADA
+  // ============================================================================
+  function openSaveTemplateModal() {
+    const s = ensureActiveSermon();
+    ui.modal = {
+      type: 'save-template',
+      tplName: s.meta.title ? `Plantilla · ${s.meta.title.slice(0, 36)}` : 'Mi plantilla expositiva',
+      tplDesc: 'Estructura personalizada basada en mi esquema de predicación.',
+      targetMinutes: s.meta.targetMinutes || 40,
+      saving: false
+    };
+    render();
+    setTimeout(() => {
+      const inp = document.getElementById('esmSaveTplName');
+      if (inp) { inp.focus(); inp.select(); }
+    }, 30);
+  }
+
+  async function handleSaveCustomTemplate() {
+    const st = store();
+    if (!st || !ui.modal || ui.modal.type !== 'save-template') return;
+    const s = ensureActiveSermon();
+    const name = ((document.getElementById('esmSaveTplName') || {}).value || '').trim();
+    const description = ((document.getElementById('esmSaveTplDesc') || {}).value || '').trim();
+    const targetMinutes = Math.max(5, Math.min(180, Number((document.getElementById('esmSaveTplMin') || {}).value) || 40));
+    if (!name) {
+      toast('⚠️ Escribe un nombre para la plantilla.');
+      return;
+    }
+
+    const existingRes = await st.getTemplates();
+    const list = (existingRes && Array.isArray(existingRes.templates)) ? existingRes.templates.slice() : st.DEFAULT_TEMPLATES.slice();
+    const newTpl = {
+      id: 'tpl_custom_' + Date.now().toString(36),
+      name,
+      description,
+      targetMinutes,
+      isCustom: true,
+      blocks: (s.blocks || []).map(b => ({
+        type: b.type,
+        level: b.level,
+        title: b.title || getBlockDef(b.type).label,
+        content: '',
+        color: b.color || getBlockDef(b.type).color,
+        includeInOutline: Boolean(b.includeInOutline),
+        includeInHandout: Boolean(b.includeInHandout),
+        includeInSlides: Boolean(b.includeInSlides)
+      }))
+    };
+
+    list.push(newTpl);
+    ui.modal.saving = true;
+    render();
+    const res = await st.saveTemplates(list);
+    if (res.ok) {
+      ui.modal = null;
+      render();
+      toast(res.savedLocally
+        ? `💾 Plantilla «${name}» guardada en sesión local.`
+        : `☁️ Plantilla «${name}» guardada en GitHub (sermones/_plantillas.json).`);
+    } else {
+      ui.modal.saving = false;
+      render();
+      toast('❌ ' + (res.error || 'No se pudo guardar la plantilla.'));
+    }
+  }
+
+  async function handleDeleteCustomTemplate(tplId, tplName) {
+    const st = store();
+    if (!st) return;
+    if (!global.confirm(`¿Eliminar la plantilla personalizada «${tplName}»?`)) return;
+    const existingRes = await st.getTemplates();
+    const list = ((existingRes && Array.isArray(existingRes.templates)) ? existingRes.templates : []).filter(t => t.id !== tplId);
+    const res = await st.saveTemplates(list);
+    if (res.ok) {
+      toast('🗑️ Plantilla eliminada.');
+      await openTemplatesModal();
+    } else {
+      toast('❌ ' + (res.error || 'No se pudo eliminar la plantilla.'));
+    }
+  }
+
+  // ============================================================================
+  // MEJORA 3 (v23.5): AUDITORÍA EXEGÉTICA/HOMILÉTICA DEL SERMÓN CON IA (MESA-AI)
+  // ============================================================================
+  function sendSermonToAiAudit() {
+    if (global.EBIAccessControl && typeof global.EBIAccessControl.canAccessModule === 'function' && !global.EBIAccessControl.canAccessModule('mesa-ai')) {
+      toast('🔒 El Asistente Exegético IA está reservado al Administrador.');
+      return;
+    }
+    const s = ensureActiveSermon();
+    const st = store();
+    const md = st ? st.buildSermonMarkdown(s, { includePrompts: false }) : '';
+    const prompt = [
+      'SOLICITUD DE AUDITORÍA HOMILÉTICA Y FIDELIDAD TEXTUAL (EBI):',
+      'Instrucciones estrictas: sé totalmente neutral en lo doctrinal (no presupongas sistemas teológicos externos), prioriza 100 % lo que declara textualmente el pasaje bíblico y evalúa:',
+      '1. Fidelidad de la Idea Exegética y la Proposición Homilética al flujo real del pasaje base.',
+      '2. Coherencia lógica y transiciones entre los puntos principales y subpuntos.',
+      '3. Si algún bloque introduce afirmaciones no sustentadas en el texto o pierde el hilo argumental.',
+      '4. Claridad de la aplicación práctica (Cabeza, Corazón, Manos) y ajuste al tiempo objetivo.',
+      '',
+      '--- BORRADOR DEL SERMÓN ---',
+      md
+    ].join('\n');
+
+    parkSermonTabIfNeeded();
+    if (global.EBIBiblearcDesk && typeof global.EBIBiblearcDesk.openModule === 'function') {
+      global.EBIBiblearcDesk.openModule('mesa-ai');
+    } else if (typeof global.openSubTab === 'function') {
+      global.openSubTab(null, 'mesa-ai', 'mesa-tab');
+    }
+
+    setTimeout(() => {
+      const aiInput = document.getElementById('aiInput');
+      if (aiInput) {
+        aiInput.value = prompt;
+        aiInput.focus();
+        aiInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      toast('✨ Sermón enviado a 7. Asistente Exegético IA. Pulsa «Analizar Directo» o «Copiar Prompt».');
+    }, 80);
+  }
+
   // ---- Modales (Nuevo desde plantilla / Abrir de GitHub / Borradores Coolify) ----
   async function openTemplatesModal() {
     const st = store();
@@ -1152,6 +1512,8 @@
           <button type="button" class="esm-btn sm" data-action="open-library" title="Abrir sermón desde GitHub o desde PC (.json)">📂 Abrir</button>
           <button type="button" class="esm-btn primary sm" data-action="save-sermon" ${ui.saving ? 'disabled' : ''} title="Guardar cambios (Ctrl+S)">${saveLabel}</button>
           <button type="button" class="esm-btn sm" data-action="export-json" title="Descargar copia local .sermon.json">⬇️ .json</button>
+          <button type="button" class="esm-btn sm" data-action="open-verse-picker" title="Buscar e insertar versículos desde tus 9 Biblias locales">📖 + Versículo</button>
+          <button type="button" class="esm-btn sm" data-action="audit-sermon-ai" title="Enviar este sermón a 7. Asistente Exegético IA para auditar fidelidad al texto">✨ Auditar IA</button>
           <button type="button" class="esm-btn success sm" data-action="open-podium" title="Abrir Modo Púlpito a pantalla completa con cronómetro (F9)">🎙️ Modo Púlpito</button>
         </div>
       </div>
@@ -1409,6 +1771,7 @@
                 <label class="esm-flag-lbl"><input type="checkbox" data-blk-flag="includeInHandout" data-id="${esc(blk.id)}" ${blk.includeInHandout ? 'checked' : ''} /> Hoja</label>
                 <label class="esm-flag-lbl"><input type="checkbox" data-blk-flag="includeInSlides" data-id="${esc(blk.id)}" ${blk.includeInSlides ? 'checked' : ''} /> Diapositivas</label>
                 <button type="button" class="esm-btn xs" data-action="blk-blank" data-id="${esc(blk.id)}" title="Convertir texto seleccionado en [[hueco]] para llenar en la hoja de la iglesia">[[Hueco]]</button>
+                <button type="button" class="esm-btn xs" data-action="blk-insert-verse" data-id="${esc(blk.id)}" title="Insertar cita bíblica desde las 9 Biblias locales dentro de este bloque">📖 + Vers.</button>
                 <button type="button" class="esm-btn xs" data-action="blk-to-vault" data-id="${esc(blk.id)}" title="Guardar este bloque en tu Bóveda Pastoral para futuros sermones">🏛️ A Bóveda</button>
               `}
           </div>
@@ -1555,8 +1918,11 @@
         <div class="esm-modal-backdrop" data-action="close-modal-backdrop">
           <div class="esm-modal" role="dialog" aria-modal="true" aria-label="Elegir plantilla de sermón">
             <div class="esm-modal-head">
-              <strong>✨ Nuevo Sermón — Elige una Plantilla Homilética</strong>
-              <button type="button" class="esm-btn sm" data-action="close-modal">✕</button>
+              <strong>✨ Nuevo Sermón — Plantillas Homiléticas</strong>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="esm-btn primary sm" data-action="open-save-template" title="Guardar la estructura de bloques del sermón actual como nueva plantilla reutilizable">💾 Guardar sermón actual como plantilla</button>
+                <button type="button" class="esm-btn sm" data-action="close-modal">✕</button>
+              </div>
             </div>
             <div class="esm-modal-body">
               <div class="esm-tpl-grid">
@@ -1564,7 +1930,10 @@
                   <div class="esm-tpl-card" data-action="pick-template" data-tpl="${esc(tpl.id)}">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
                       <strong>${esc(tpl.name)}</strong>
-                      <span class="esm-status-badge">${tpl.targetMinutes || 40} min</span>
+                      <div style="display:flex;align-items:center;gap:4px;">
+                        <span class="esm-status-badge">${tpl.targetMinutes || 40} min</span>
+                        ${tpl.isCustom ? `<button type="button" class="esm-btn danger xs" data-action="del-custom-tpl" data-tpl="${esc(tpl.id)}" data-name="${esc(tpl.name)}" title="Eliminar plantilla personalizada">✕</button>` : ''}
+                      </div>
                     </div>
                     <div style="font-size:0.8rem;color:var(--esm-text-sec);line-height:1.45;">${esc(tpl.description || '')}</div>
                     <div style="font-size:0.74rem;color:var(--esm-text-muted);">${(tpl.blocks || []).length} bloques preconfigurados</div>
@@ -1575,6 +1944,74 @@
                   <div style="font-size:0.8rem;color:var(--esm-text-sec);">Empieza solo con un bloque de Texto base y arma tu propia estructura.</div>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    if (m.type === 'save-template') {
+      return `
+        <div class="esm-modal-backdrop" data-action="close-modal-backdrop">
+          <div class="esm-modal" role="dialog" aria-modal="true" aria-label="Guardar como plantilla">
+            <div class="esm-modal-head">
+              <strong>💾 Guardar Estructura Actual como Plantilla</strong>
+              <button type="button" class="esm-btn sm" data-action="close-modal">✕</button>
+            </div>
+            <div class="esm-modal-body">
+              <p style="margin:0;font-size:0.82rem;color:var(--esm-text-sec);">
+                Se guardará el orden, tipo, color y configuración de entregables de tus bloques actuales (sin copiar el texto personal) en <code>sermones/_plantillas.json</code>.
+              </p>
+              <div class="esm-field">
+                <label for="esmSaveTplName">Nombre de la plantilla</label>
+                <input id="esmSaveTplName" class="esm-input" value="${esc(m.tplName || '')}" placeholder="Ej. Expositivo 3 puntos + Llamado" />
+              </div>
+              <div class="esm-field">
+                <label for="esmSaveTplDesc">Descripción</label>
+                <input id="esmSaveTplDesc" class="esm-input" value="${esc(m.tplDesc || '')}" placeholder="Cuándo usar este molde…" />
+              </div>
+              <div class="esm-field">
+                <label for="esmSaveTplMin">Duración objetivo (minutos)</label>
+                <input id="esmSaveTplMin" type="number" min="5" max="180" class="esm-input" value="${esc(m.targetMinutes || 40)}" />
+              </div>
+              <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px;">
+                <button type="button" class="esm-btn sm" data-action="close-modal">Cancelar</button>
+                <button type="button" class="esm-btn primary sm" data-action="confirm-save-template" ${m.saving ? 'disabled' : ''}>${m.saving ? 'Guardando…' : '💾 Guardar Plantilla'}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    if (m.type === 'verse-picker') {
+      const versions = getAvailableBibleVersions();
+      return `
+        <div class="esm-modal-backdrop" data-action="close-modal-backdrop">
+          <div class="esm-modal" role="dialog" aria-modal="true" aria-label="Insertar versículo bíblico">
+            <div class="esm-modal-head">
+              <strong>📖 Insertar Versículo desde las 9 Biblias Locales</strong>
+              <button type="button" class="esm-btn sm" data-action="close-modal">✕</button>
+            </div>
+            <div class="esm-modal-body">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <input id="esmVerseRefInput" type="text" class="esm-input" style="flex:2;min-width:190px;" value="${esc(m.refInput || '')}" placeholder="Ej. Col 2:14, Ro 8:28-30, Sal 23:1-3" />
+                <select id="esmVerseVerSelect" class="esm-select" style="flex:1;min-width:110px;">
+                  ${versions.map(v => `<option value="${esc(v)}" ${m.version === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}
+                </select>
+                <button type="button" class="esm-btn primary sm" data-action="lookup-verse" ${m.loading ? 'disabled' : ''}>${m.loading ? 'Buscando…' : '🔎 Buscar'}</button>
+              </div>
+              ${m.error ? `<div style="padding:10px;border-radius:8px;background:rgba(220,38,38,0.1);color:#dc2626;font-size:0.82rem;">${esc(m.error)}</div>` : ''}
+              ${m.result ? `
+                <div style="padding:12px 14px;border-radius:8px;border:1px solid var(--esm-border-strong);background:var(--esm-bg-subtle);font-family:var(--ui-font-serif,Georgia,serif);line-height:1.6;white-space:pre-wrap;max-height:260px;overflow-y:auto;">
+                  <div style="font-family:inherit;font-weight:800;font-size:0.84rem;color:var(--esm-primary);margin-bottom:6px;">${esc(m.result.ref)} (${esc(m.result.version)})</div>
+                  ${esc(m.result.text)}
+                </div>
+                <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
+                  ${m.targetBlockId ? `<button type="button" class="esm-btn primary sm" data-action="insert-verse-into-blk">➕ Insertar en este bloque</button>` : ''}
+                  <button type="button" class="esm-btn ${m.targetBlockId ? '' : 'primary'} sm" data-action="insert-verse-new-blk">📖 Crear bloque Texto base</button>
+                </div>
+              ` : '<div style="font-size:0.8rem;color:var(--esm-text-muted);">Escribe una referencia bíblica y pulsa <strong>🔎 Buscar</strong> (o Enter) para previsualizar el texto exacto de tu Biblia local.</div>'}
             </div>
           </div>
         </div>
@@ -1741,7 +2178,16 @@
       if (action === 'font-dec') { ui.editorFontSize = Math.max(13, ui.editorFontSize - 1); render(); return; }
       if (action === 'font-inc') { ui.editorFontSize = Math.min(28, ui.editorFontSize + 1); render(); return; }
       if (action === 'open-templates') { await openTemplatesModal(); return; }
+      if (action === 'del-custom-tpl') { ev.stopPropagation(); await handleDeleteCustomTemplate(target.dataset.tpl, target.dataset.name); return; }
       if (action === 'pick-template') { startNewFromTemplate(target.dataset.tpl); return; }
+      if (action === 'open-save-template') { openSaveTemplateModal(); return; }
+      if (action === 'confirm-save-template') { await handleSaveCustomTemplate(); return; }
+      if (action === 'open-verse-picker') { openVersePickerModal(''); return; }
+      if (action === 'blk-insert-verse') { openVersePickerModal(target.dataset.id); return; }
+      if (action === 'lookup-verse') { await runVerseLookupInModal(); return; }
+      if (action === 'insert-verse-into-blk') { confirmInsertVerseFromModal(false); return; }
+      if (action === 'insert-verse-new-blk') { confirmInsertVerseFromModal(true); return; }
+      if (action === 'audit-sermon-ai') { sendSermonToAiAudit(); return; }
       if (action === 'open-vault') {
         if (global.EBINotesVault && typeof global.EBINotesVault.openVault === 'function') global.EBINotesVault.openVault();
         else toast('⚠️ Módulo Bóveda Pastoral no cargado.');
@@ -1999,6 +2445,13 @@
       });
     });
 
+    mount.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' && ev.target && ev.target.id === 'esmVerseRefInput') {
+        ev.preventDefault();
+        runVerseLookupInModal();
+      }
+    });
+
     // Atajo Ctrl+S / Cmd+S cuando mesa-sermon está visible
     global.addEventListener('keydown', (ev) => {
       if ((ev.ctrlKey || ev.metaKey) && String(ev.key || '').toLowerCase() === 's') {
@@ -2146,6 +2599,10 @@
   }
 
   function openInDeskOrTabs(preferredSlot) {
+    if (global.EBIAccessControl && typeof global.EBIAccessControl.canAccessModule === 'function' && !global.EBIAccessControl.canAccessModule(TAB_ID)) {
+      toast('🔒 El módulo 8. Sermón y Púlpito está reservado al Administrador.');
+      return;
+    }
     // 1. Asegurar que estamos en la vista Mesa de Trabajo (no en Cursos)
     if (global.EBIBiblearcDesk && typeof global.EBIBiblearcDesk.openMesaView === 'function') {
       try { global.EBIBiblearcDesk.openMesaView(); } catch (e) {}
@@ -2262,6 +2719,7 @@
       _dockMutating = false;
     }
     syncDeskVisualState();
+    if (global.EBIAccessControl && typeof global.EBIAccessControl.applyPolicy === 'function') global.EBIAccessControl.applyPolicy();
   }
 
   function ensureCompendiumBridgeButton() {
@@ -2286,6 +2744,7 @@
       setTimeout(() => importCompendiumToSermon(), 60);
     });
     compMount.insertBefore(bar, compMount.firstChild);
+    if (global.EBIAccessControl && typeof global.EBIAccessControl.applyPolicy === 'function') global.EBIAccessControl.applyPolicy();
   }
 
   function installDeskIntegration() {
@@ -2472,6 +2931,7 @@
     init,
     render,
     open: openInDeskOrTabs,
+    park: parkSermonTabIfNeeded,
     refreshWorkbenchInputs: () => { collectWorkbenchInputs(); render(); },
     addBlock,
     importAllWorkbenchFindings,

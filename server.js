@@ -22,6 +22,7 @@ const ROOT_DIR = path.resolve(__dirname);
 const DATA_DIR = path.resolve(process.env.EBI_STUDIES_DIR || path.join(ROOT_DIR, 'estudios'));
 const AUTH_FILE = path.join(DATA_DIR, '.auth.json');
 const GITHUB_CFG_FILE = path.join(DATA_DIR, '.github.json');
+const FEATURES_FILE = path.join(DATA_DIR, '.features.json');
 const INIT_ACCESS_PASSWORD = (process.env.EBI_ACCESS_PASSWORD || '').trim();
 const INIT_ADMIN_PASSWORD = (process.env.EBI_ADMIN_PASSWORD || '').trim();
 const MAX_BODY_BYTES = 16 * 1024 * 1024; // 16 MB
@@ -440,6 +441,137 @@ function readJsonBody(req) {
 // ============================================================================
 // ENDPOINTS DE AUTENTICACIÓN (/api/auth/*)
 // ============================================================================
+
+// ============================================================================
+// POLÍTICA DE VISIBILIDAD Y PERMISOS POR ROL (v23.5 — ADMIN vs TODOS)
+// Persistencia atómica en DATA_DIR/.features.json (volumen persistente Coolify)
+// ============================================================================
+const DEFAULT_FEATURES_POLICY = Object.freeze({
+  schemaVersion: 'ebi-features-v1',
+  modules: {
+    'mesa-morfologia':   'all',
+    'mesa-markup':       'all',
+    'mesa-herramientas': 'all',
+    'mesa-arcing':       'all',
+    'mesa-diagramming':  'all',
+    'mesa-compendio':    'all',
+    'mesa-ai':           'admin',
+    'mesa-pizarra':      'admin',
+    'mesa-sermon':       'admin'
+  },
+  automations: {
+    'morf_auto':     'all',
+    'morf_ai':       'admin',
+    'markup_auto':   'all',
+    'markup_ai':     'admin',
+    'fraseo_auto':   'all',
+    'fraseo_ai':     'admin',
+    'arcing_auto':   'all',
+    'arcing_ai':     'admin',
+    'diag_auto':     'all',
+    'diag_ai':       'admin',
+    'comp_auto':     'all',
+    'comp_ai':       'admin',
+    'comp_sermon':   'admin',
+    'rail_tutor':    'admin',
+    'config_ai_tab': 'admin'
+  }
+});
+
+function normalizeFeatureScope(val, fallback) {
+  const s = String(val || '').toLowerCase().trim();
+  if (s === 'all' || s === 'admin') return s;
+  return fallback || 'all';
+}
+
+function normalizeFeaturesPolicy(raw) {
+  const src = (raw && typeof raw === 'object') ? raw : {};
+  const srcMods = (src.modules && typeof src.modules === 'object') ? src.modules : {};
+  const srcAutos = (src.automations && typeof src.automations === 'object') ? src.automations : {};
+
+  const modules = {};
+  Object.keys(DEFAULT_FEATURES_POLICY.modules).forEach(k => {
+    modules[k] = normalizeFeatureScope(srcMods[k], DEFAULT_FEATURES_POLICY.modules[k]);
+  });
+
+  const automations = {};
+  Object.keys(DEFAULT_FEATURES_POLICY.automations).forEach(k => {
+    automations[k] = normalizeFeatureScope(srcAutos[k], DEFAULT_FEATURES_POLICY.automations[k]);
+  });
+
+  return {
+    schemaVersion: 'ebi-features-v1',
+    modules,
+    automations,
+    updatedAt: src.updatedAt || new Date().toISOString()
+  };
+}
+
+function loadFeaturesPolicy() {
+  try {
+    if (fs.existsSync(FEATURES_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(FEATURES_FILE, 'utf8'));
+      return normalizeFeaturesPolicy(parsed);
+    }
+  } catch (e) {}
+  return normalizeFeaturesPolicy(DEFAULT_FEATURES_POLICY);
+}
+
+function saveFeaturesPolicy(policyObj) {
+  ensureDir(DATA_DIR);
+  const clean = normalizeFeaturesPolicy(policyObj);
+  clean.updatedAt = new Date().toISOString();
+  const tmpFile = `${FEATURES_FILE}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmpFile, JSON.stringify(clean, null, 2), { encoding: 'utf8', mode: 0o600 });
+  fs.renameSync(tmpFile, FEATURES_FILE);
+  return clean;
+}
+
+async function handleFeaturesConfigApi(req, res, urlObj) {
+  const pathname = urlObj.pathname;
+  const authCfg = loadAuthConfig();
+  const authed = isRequestAuthenticated(req, authCfg);
+  const adminOk = authed && isAdminAuthenticated(req, authCfg);
+
+  if (!authed) {
+    return sendJson(res, 401, { ok: false, error: 'Sesión no autenticada.' });
+  }
+
+  if (pathname === '/api/config/features' && req.method === 'GET') {
+    const policy = loadFeaturesPolicy();
+    return sendJson(res, 200, {
+      ok: true,
+      policy,
+      defaults: DEFAULT_FEATURES_POLICY,
+      isAdmin: adminOk
+    });
+  }
+
+  if (pathname === '/api/config/features' && req.method === 'PUT') {
+    if (!adminOk) {
+      return sendJson(res, 403, { ok: false, error: 'Solo el Administrador puede modificar la visibilidad de módulos y funciones.' });
+    }
+    try {
+      const body = await readJsonBody(req);
+      const incoming = (body && body.policy && typeof body.policy === 'object') ? body.policy : body;
+      const saved = saveFeaturesPolicy(incoming);
+      return sendJson(res, 200, { ok: true, policy: saved, isAdmin: true });
+    } catch (err) {
+      return sendJson(res, 400, { ok: false, error: err.message || 'Payload de permisos inválido.' });
+    }
+  }
+
+  if (pathname === '/api/config/features/reset' && req.method === 'POST') {
+    if (!adminOk) {
+      return sendJson(res, 403, { ok: false, error: 'Solo el Administrador puede restablecer los permisos.' });
+    }
+    const saved = saveFeaturesPolicy(DEFAULT_FEATURES_POLICY);
+    return sendJson(res, 200, { ok: true, policy: saved, isAdmin: true });
+  }
+
+  return sendJson(res, 404, { ok: false, error: 'Ruta de configuración de funciones no encontrada.' });
+}
+
 async function handleAuthApi(req, res, urlObj) {
   const pathname = urlObj.pathname;
   const cfg = loadAuthConfig();
@@ -2018,7 +2150,9 @@ const bootGh = loadGithubConfig();
 
 const server = http.createServer((req, res) => {
   const urlObj = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
-  if (urlObj.pathname.startsWith('/api/auth')) {
+  if (urlObj.pathname.startsWith('/api/config/features')) {
+    handleFeaturesConfigApi(req, res, urlObj).catch(err => sendJson(res, 500, { ok: false, error: err.message }));
+  } else if (urlObj.pathname.startsWith('/api/auth')) {
     handleAuthApi(req, res, urlObj).catch(err => sendJson(res, 500, { ok: false, error: err.message }));
   } else if (urlObj.pathname.startsWith('/api/biblias')) {
     handleBibliasCatalogApi(req, res, urlObj).catch(err => sendJson(res, 500, { ok: false, error: err.message }));
