@@ -1,7 +1,30 @@
-// Catálogo personalizado offline (NT: iNA27+ e iBY+ Griego-Español | AT: WLC+ y BHS+ Hebreo vocalizado)
+// Catálogo personalizado offline (AT: TAHOT+ con Morf. Nativa, WLC+, BHS+ | NT: iNA27+ e iBY+ Griego-Español)
 window.__EXEGESIS_CUSTOM_CATALOG__ = {
   "plainBibles": [],
   "taggedBibles": [
+    {
+      "id": "TAHOT_SM",
+      "slug": "tahot_interlineal",
+      "shortTitle": "TAHOT+ (Hebreo/Arameo + Morf. Nativa)",
+      "name": "Translators Amalgamated Hebrew OT (TAHOT · Códice de Leningrado) con Strong y Morfología ETCBC/OSHB",
+      "type": "tagged_he",
+      "scope": "OT",
+      "lang": "he",
+      "dir": "rtl",
+      "r2l": true,
+      "hasStrong": true,
+      "hasMorph": true,
+      "hasHebrewRef": true,
+      "isInterlinear": true,
+      "format": "tokenized",
+      "globalNs": "__EXEGESIS_INTERLINEAR__",
+      "globalKey": "TAHOT_SM",
+      "jsonPath": "./biblias/tahot_interlineal.json",
+      "jsPath": "./biblias/js/tahot_interlineal.js",
+      "morphSchemes": {
+        "AT": "ETCBC / OpenScriptures (TAHOT Hebreo y Arameo)"
+      }
+    },
     {
       "id": "WLC_SM",
       "slug": "wlc_strong",
