@@ -447,7 +447,7 @@ function readJsonBody(req) {
 // Persistencia atómica en DATA_DIR/.features.json (volumen persistente Coolify)
 // ============================================================================
 const DEFAULT_FEATURES_POLICY = Object.freeze({
-  schemaVersion: 'ebi-features-v1',
+  schemaVersion: 'ebi-features-v2',
   modules: {
     'mesa-morfologia':   'all',
     'mesa-markup':       'all',
@@ -460,22 +460,59 @@ const DEFAULT_FEATURES_POLICY = Object.freeze({
     'mesa-sermon':       'admin'
   },
   automations: {
-    'morf_auto':     'all',
-    'morf_ai':       'admin',
-    'markup_auto':   'all',
-    'markup_ai':     'admin',
-    'fraseo_auto':   'all',
-    'fraseo_ai':     'admin',
-    'arcing_auto':   'all',
-    'arcing_ai':     'admin',
-    'diag_auto':     'all',
-    'diag_ai':       'admin',
-    'comp_auto':     'all',
-    'comp_ai':       'admin',
-    'comp_sermon':   'admin',
-    'rail_tutor':    'admin',
-    'config_ai_tab': 'admin'
+    // 1. Morfología (4 funciones independientes)
+    'morf_offline':    'all',
+    'morf_complete':   'admin',
+    'morf_auto_all':   'admin',
+    'morf_ai':         'admin',
+    // 2. Estudio Markup — 7 Lentes (5 funciones independientes)
+    'markup_offline':  'all',
+    'markup_complete': 'admin',
+    'markup_premark':  'admin',
+    'markup_mandato':  'admin',
+    'markup_ai':       'admin',
+    // 3. Fraseo DIALS (4 funciones independientes)
+    'fraseo_offline':  'all',
+    'fraseo_complete': 'admin',
+    'fraseo_auto_all': 'admin',
+    'fraseo_ai':       'admin',
+    // 4. Arqueo / Arcing (4 funciones independientes)
+    'arcing_offline':  'all',
+    'arcing_complete': 'admin',
+    'arcing_auto_all': 'admin',
+    'arcing_ai':       'admin',
+    // 5. Diagramming (4 funciones independientes)
+    'diag_offline':    'all',
+    'diag_complete':   'admin',
+    'diag_auto_all':   'admin',
+    'diag_ai':         'admin',
+    // 6. Compendio (3 funciones independientes)
+    'comp_auto':       'all',
+    'comp_ai':         'admin',
+    'comp_sermon':     'admin',
+    // Panel lateral y Configuración (2 funciones independientes)
+    'rail_tutor':      'admin',
+    'config_ai_tab':   'admin'
   }
+});
+
+const LEGACY_AUTO_FALLBACKS = Object.freeze({
+  'morf_offline':    'morf_auto',
+  'morf_complete':   'morf_auto',
+  'morf_auto_all':   'morf_auto',
+  'markup_offline':  'markup_auto',
+  'markup_complete': 'markup_auto',
+  'markup_premark':  'markup_auto',
+  'markup_mandato':  'markup_auto',
+  'fraseo_offline':  'fraseo_auto',
+  'fraseo_complete': 'fraseo_auto',
+  'fraseo_auto_all': 'fraseo_auto',
+  'arcing_offline':  'arcing_auto',
+  'arcing_complete': 'arcing_auto',
+  'arcing_auto_all': 'arcing_auto',
+  'diag_offline':    'diag_auto',
+  'diag_complete':   'diag_auto',
+  'diag_auto_all':   'diag_auto'
 });
 
 function normalizeFeatureScope(val, fallback) {
@@ -496,11 +533,15 @@ function normalizeFeaturesPolicy(raw) {
 
   const automations = {};
   Object.keys(DEFAULT_FEATURES_POLICY.automations).forEach(k => {
-    automations[k] = normalizeFeatureScope(srcAutos[k], DEFAULT_FEATURES_POLICY.automations[k]);
+    let val = srcAutos[k];
+    if (val === undefined && LEGACY_AUTO_FALLBACKS[k] && srcAutos[LEGACY_AUTO_FALLBACKS[k]] !== undefined) {
+      val = srcAutos[LEGACY_AUTO_FALLBACKS[k]];
+    }
+    automations[k] = normalizeFeatureScope(val, DEFAULT_FEATURES_POLICY.automations[k]);
   });
 
   return {
-    schemaVersion: 'ebi-features-v1',
+    schemaVersion: 'ebi-features-v2',
     modules,
     automations,
     updatedAt: src.updatedAt || new Date().toISOString()

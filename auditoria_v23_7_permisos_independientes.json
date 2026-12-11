@@ -1,0 +1,45 @@
+{
+  "package": "EBI v23.7 — Permisos 100 % Independientes por Módulo y Nivel de Asistencia",
+  "generatedAt": "2026-12-11T18:53:25.718654Z",
+  "status": "PASS_ZERO_ERRORS_ZERO_LEAKS",
+  "modulesControlled": 9,
+  "independentFunctionsControlled": 26,
+  "serverClientKeyParity": true,
+  "codeAudit": {
+    "server.js": {
+      "file": "server.js",
+      "bytes": 99523,
+      "lines": 2215,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0,
+        "localStorageWrites": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-access-control.js": {
+      "file": "js/ebi-access-control.js",
+      "bytes": 52655,
+      "lines": 1029,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0,
+        "localStorageWrites": 0
+      },
+      "status": "PASS"
+    },
+    "access-control.css": {
+      "file": "access-control.css",
+      "bytes": 7596,
+      "lines": 325,
+      "bracesOpen": 47,
+      "bracesClose": 47,
+      "parseErrors": [],
+      "status": "PASS"
+    }
+  }
+}

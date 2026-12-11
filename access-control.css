@@ -231,3 +231,95 @@ body.dark-mode .eac-card {
   color: var(--eac-text-sec);
   line-height: 1.5;
 }
+
+
+/* Agrupación visual por taller para funciones independientes (v23.7) */
+.eac-groups-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.eac-group-box {
+  border: 1px solid var(--eac-border);
+  border-radius: 12px;
+  background: var(--eac-bg);
+  overflow: hidden;
+}
+
+.eac-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 13px;
+  background: var(--eac-muted-bg);
+  border-bottom: 1px solid var(--eac-border);
+}
+
+.eac-group-title {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--eac-text);
+}
+
+.eac-group-quick {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.eac-mini-btn {
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--eac-border-strong);
+  background: var(--eac-bg);
+  color: var(--eac-text-sec);
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.eac-mini-btn:hover {
+  border-color: var(--eac-primary);
+  color: var(--eac-primary);
+}
+
+.eac-group-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 9px;
+  padding: 11px 12px;
+}
+
+.eac-kind-badge {
+  display: inline-block;
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+.eac-kind-badge.k-offline  { background: rgba(14, 165, 233, 0.14); color: #0369a1; }
+.eac-kind-badge.k-complete { background: rgba(245, 158, 11, 0.16); color: #b45309; }
+.eac-kind-badge.k-auto_all,
+.eac-kind-badge.k-premark,
+.eac-kind-badge.k-mandato,
+.eac-kind-badge.k-auto     { background: rgba(124, 58, 237, 0.14); color: #6d28d9; }
+.eac-kind-badge.k-ai       { background: rgba(225, 29, 72, 0.14);  color: #be123c; }
+.eac-kind-badge.k-sermon,
+.eac-kind-badge.k-tutor,
+.eac-kind-badge.k-cfg_ai   { background: rgba(100, 116, 139, 0.16); color: #334155; }
+
+body.dark-mode .eac-kind-badge.k-offline  { color: #38bdf8; }
+body.dark-mode .eac-kind-badge.k-complete { color: #fbbf24; }
+body.dark-mode .eac-kind-badge.k-auto_all,
+body.dark-mode .eac-kind-badge.k-premark,
+body.dark-mode .eac-kind-badge.k-mandato,
+body.dark-mode .eac-kind-badge.k-auto     { color: #c4b5fd; }
+body.dark-mode .eac-kind-badge.k-ai       { color: #fb7185; }
+body.dark-mode .eac-kind-badge.k-sermon,
+body.dark-mode .eac-kind-badge.k-tutor,
+body.dark-mode .eac-kind-badge.k-cfg_ai   { color: #cbd5e1; }

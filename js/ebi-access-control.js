@@ -1,19 +1,25 @@
 /* ============================================================================
-   EBI EXÉGESIS — CONTROL DE PERMISOS Y VISIBILIDAD POR ROL (v23.5)
+   EBI EXÉGESIS — CONTROL DE PERMISOS INDEPENDIENTES POR ROL (v23.7)
    ----------------------------------------------------------------------------
    Permite al Administrador decidir desde Configuración -> Acceso y Contraseña
-   qué módulos de la Mesa de Trabajo y qué funciones automáticas (auto-colorear,
-   autocompletar, revisión offline, asistencia IA, Tutor) ven TODOS los usuarios
-   y cuáles aparecen SOLO AL ADMINISTRADOR.
+   qué módulos de la Mesa de Trabajo y qué funciones específicas (separadas de
+   forma 100 % independiente) ven TODOS los usuarios y cuáles aparecen SOLO AL
+   ADMINISTRADOR:
+     • Revisor Offline (ver cómo voy / aciertos y faltantes)
+     • Completar categoría / elemento activo (Completar Verbos, Sustantivos,
+       Adverbios, Frases, Arcos, etc.)
+     • Auto-resolver masivo / Pre-marcar (Auto-colorear Todo, Pre-marcar Lente,
+       Completar Mandato, Auto-frasear, Auto-arquear, Auto-diagramar)
+     • Asistencia / Evaluación IA y Panel Tutor (filtrando internamente Offline
+       e IA cuando Tutor está abierto)
    - Persistencia en servidor Coolify: GET/PUT /api/config/features (.features.json)
    - Respaldo/portabilidad: Exportar / Importar .json (0 escrituras en localStorage)
-   - Valores por defecto: IA (7), Pizarra Libre y Sermón (8) = Solo Administrador.
    Exposición global: window.EBIAccessControl
    ============================================================================ */
 (function (global) {
   'use strict';
 
-  const VERSION = '23.6';
+  const VERSION = '23.7';
   const HIDDEN_CLASS = 'eac-hidden-by-policy';
   const CARD_ID = 'ebiAccessControlCard';
 
@@ -30,27 +36,84 @@
   ];
 
   const AUTOMATION_DEFS = [
-    { id: 'morf_auto',     group: '1. Morfología',   mountId: 'morphologyGuidedStudioMount', kind: 'auto',   defaultScope: 'all',   label: 'Auto-colorear / Motor Offline',        desc: 'Botones de auto-coloreado gramatical y detección offline' },
-    { id: 'morf_ai',       group: '1. Morfología',   mountId: 'morphologyGuidedStudioMount', kind: 'ai',     defaultScope: 'admin', label: 'Revisión / Asistencia IA',             desc: 'Botones de revisión, sugerencias o análisis IA en Morfología' },
-    { id: 'markup_auto',   group: '2. Markup',       mountId: 'markupGuidedStudioMount',     kind: 'auto',   defaultScope: 'all',   label: 'Auto-marcar / Revisión Offline',       desc: 'Autocompletar 7 Lentes y verificador offline' },
-    { id: 'markup_ai',     group: '2. Markup',       mountId: 'markupGuidedStudioMount',     kind: 'ai',     defaultScope: 'admin', label: 'Revisión / Asistencia IA',             desc: 'Botones de análisis o pistas IA en Markup' },
-    { id: 'fraseo_auto',   group: '3. Fraseo DIALS', mountId: 'phrasingGuidedStudioMount',   kind: 'auto',   defaultScope: 'all',   label: 'Auto-frasear / Autocompletar Offline', desc: 'Segmentación automática, autocompletar y revisor offline DIALS' },
-    { id: 'fraseo_ai',     group: '3. Fraseo DIALS', mountId: 'phrasingGuidedStudioMount',   kind: 'ai',     defaultScope: 'admin', label: 'Asistencia / Evaluación IA',           desc: 'Botones de evaluación o pistas con IA en Fraseo' },
-    { id: 'arcing_auto',   group: '4. Arcing',       mountId: 'arcingGuidedStudioMount',     kind: 'auto',   defaultScope: 'all',   label: 'Auto-arquear / Revisión Offline',      desc: 'Detección automática de proposiciones/arcos y revisor offline' },
-    { id: 'arcing_ai',     group: '4. Arcing',       mountId: 'arcingGuidedStudioMount',     kind: 'ai',     defaultScope: 'admin', label: 'Asistencia / Evaluación IA',           desc: 'Botones de análisis o evaluación con IA en Arcing' },
-    { id: 'diag_auto',     group: '5. Diagramming',  mountId: 'diagrammingStudioMount',      kind: 'auto',   defaultScope: 'all',   label: 'Auto-diagramar / Sugerencias Offline', desc: 'Autocompletar diagrama y análisis sintáctico automático' },
-    { id: 'diag_ai',       group: '5. Diagramming',  mountId: 'diagrammingStudioMount',      kind: 'ai',     defaultScope: 'admin', label: 'Asistencia / Evaluación IA',           desc: 'Botones de ayuda o evaluación con IA en Diagramming' },
-    { id: 'comp_auto',     group: '6. Compendio',    mountId: 'compendiumStudioMount',       kind: 'auto',   defaultScope: 'all',   label: 'Auto-generar / Compilar Síntesis',     desc: 'Autocompletar compendio desde los módulos previos' },
-    { id: 'comp_ai',       group: '6. Compendio',    mountId: 'compendiumStudioMount',       kind: 'ai',     defaultScope: 'admin', label: 'Enviar Compendio a IA',                desc: 'Botón para enviar el compendio al Asistente IA' },
-    { id: 'comp_sermon',   group: '6. Compendio',    mountId: 'compendiumStudioMount',       kind: 'sermon', defaultScope: 'admin', label: 'Puente «Llevar a Sermón»',             desc: 'Barra puente en Compendio hacia 8. Sermón y Púlpito' },
-    { id: 'rail_tutor',    group: 'Panel Lateral',   mountId: 'ebiRightRail',                kind: 'tutor',  defaultScope: 'admin', label: 'Pestaña Tutor (Revisor Offline / IA)', desc: 'Acceso al panel lateral derecho de Tutor y Pistas' },
-    { id: 'config_ai_tab', group: 'Configuración',   mountId: 'configGeneral',               kind: 'cfg_ai', defaultScope: 'admin', label: 'Pestaña IA y APIs en Configuración',   desc: 'Configuración de claves API Gemini en Configuración' }
+    // 1. Morfología
+    { id: 'morf_offline',    group: '1. Morfología (9 Colores)',     mountId: 'morphologyGuidedStudioMount', kind: 'offline',  tag: 'Revisor',     defaultScope: 'all',   label: 'Revisor Morfológico Offline',          desc: 'Comprueba cómo vas (aciertos, errores y faltantes) sin marcar por ti' },
+    { id: 'morf_complete',   group: '1. Morfología (9 Colores)',     mountId: 'morphologyGuidedStudioMount', kind: 'complete', tag: 'Parcial',     defaultScope: 'admin', label: 'Completar categoría activa',           desc: 'Botón dinámico «Completar Verbos / Sustantivos / Adverbios / Preposiciones…»' },
+    { id: 'morf_auto_all',   group: '1. Morfología (9 Colores)',     mountId: 'morphologyGuidedStudioMount', kind: 'auto_all', tag: 'Masivo',      defaultScope: 'admin', label: 'Auto-colorear Todo',                   desc: 'Resolución masiva de todas las categorías del pasaje en un clic' },
+    { id: 'morf_ai',         group: '1. Morfología (9 Colores)',     mountId: 'morphologyGuidedStudioMount', kind: 'ai',       tag: 'IA',          defaultScope: 'admin', label: 'Pistas y Evaluación IA',               desc: 'Botones de revisión, sugerencias o evaluación Gemini en Morfología' },
+
+    // 2. Estudio Markup (7 Lentes)
+    { id: 'markup_offline',  group: '2. Estudio Markup (7 Lentes)',  mountId: 'markupGuidedStudioMount',     kind: 'offline',  tag: 'Revisor',     defaultScope: 'all',   label: 'Revisor / Diagnóstico Offline',        desc: 'Verifica avances y faltantes en los 7 Lentes sin pre-marcar' },
+    { id: 'markup_complete', group: '2. Estudio Markup (7 Lentes)',  mountId: 'markupGuidedStudioMount',     kind: 'complete', tag: 'Parcial',     defaultScope: 'admin', label: 'Completar lente / categoría activa',   desc: 'Completa marcas del lente activo (Atención, Tópicos, Transiciones…)' },
+    { id: 'markup_premark',  group: '2. Estudio Markup (7 Lentes)',  mountId: 'markupGuidedStudioMount',     kind: 'premark',  tag: 'Pre-marcar',  defaultScope: 'admin', label: 'Pre-marcar Lente / Auto-marcar',       desc: 'Botones «Pre-marcar Lente», «Auto-marcar 7 Lentes» y «Auto-marcar Todo»' },
+    { id: 'markup_mandato',  group: '2. Estudio Markup (7 Lentes)',  mountId: 'markupGuidedStudioMount',     kind: 'mandato',  tag: 'Mandatos+',   defaultScope: 'admin', label: 'Completar Mandato / Mandatos+',        desc: 'Detección automática de Mandatos, Anclas, Propósitos, Medios y Maneras' },
+    { id: 'markup_ai',       group: '2. Estudio Markup (7 Lentes)',  mountId: 'markupGuidedStudioMount',     kind: 'ai',       tag: 'IA',          defaultScope: 'admin', label: 'Pistas y Evaluación IA',               desc: 'Botones de análisis o evaluación con IA en Markup' },
+
+    // 3. Fraseo DIALS
+    { id: 'fraseo_offline',  group: '3. Fraseo DIALS',               mountId: 'phrasingGuidedStudioMount',   kind: 'offline',  tag: 'Revisor',     defaultScope: 'all',   label: 'Revisor Offline DIALS',                desc: 'Revisa cómo vas en división, sangría, flechas y etiquetas sin autocompletar' },
+    { id: 'fraseo_complete', group: '3. Fraseo DIALS',               mountId: 'phrasingGuidedStudioMount',   kind: 'complete', tag: 'Parcial',     defaultScope: 'admin', label: 'Completar paso / elemento parcial',    desc: 'Botones «Completar Frases / Sangrías / Flechas / Etiquetas / Genitivos»' },
+    { id: 'fraseo_auto_all', group: '3. Fraseo DIALS',               mountId: 'phrasingGuidedStudioMount',   kind: 'auto_all', tag: 'Masivo',      defaultScope: 'admin', label: 'Auto-frasear / Autocompletar DIALS',   desc: 'Segmentación, sangrado y etiquetado automático completo del pasaje' },
+    { id: 'fraseo_ai',       group: '3. Fraseo DIALS',               mountId: 'phrasingGuidedStudioMount',   kind: 'ai',       tag: 'IA',          defaultScope: 'admin', label: 'Pistas y Evaluación IA',               desc: 'Botones de evaluación o pistas con IA en Fraseo' },
+
+    // 4. Arqueo / Arcing
+    { id: 'arcing_offline',  group: '4. Arqueo / Arcing',            mountId: 'arcingGuidedStudioMount',     kind: 'offline',  tag: 'Revisor',     defaultScope: 'all',   label: 'Revisor Offline Arcing',               desc: 'Diagnóstico offline de proposiciones y coherencia de arcos' },
+    { id: 'arcing_complete', group: '4. Arqueo / Arcing',            mountId: 'arcingGuidedStudioMount',     kind: 'complete', tag: 'Parcial',     defaultScope: 'admin', label: 'Completar proposiciones / arcos',      desc: 'Botones «Completar Proposiciones / Arcos / Relaciones»' },
+    { id: 'arcing_auto_all', group: '4. Arqueo / Arcing',            mountId: 'arcingGuidedStudioMount',     kind: 'auto_all', tag: 'Masivo',      defaultScope: 'admin', label: 'Auto-arquear / Autocompletar Todo',    desc: 'División y arqueado automático completo del pasaje' },
+    { id: 'arcing_ai',       group: '4. Arqueo / Arcing',            mountId: 'arcingGuidedStudioMount',     kind: 'ai',       tag: 'IA',          defaultScope: 'admin', label: 'Pistas y Evaluación IA',               desc: 'Botones de análisis o evaluación con IA en Arcing' },
+
+    // 5. Diagramming (Gramática)
+    { id: 'diag_offline',    group: '5. Diagramming (Gramática)',    mountId: 'diagrammingStudioMount',      kind: 'offline',  tag: 'Revisor',     defaultScope: 'all',   label: 'Revisor / Diagnóstico Offline',        desc: 'Verifica el diagrama sintáctico y señala piezas faltantes' },
+    { id: 'diag_complete',   group: '5. Diagramming (Gramática)',    mountId: 'diagrammingStudioMount',      kind: 'complete', tag: 'Parcial',     defaultScope: 'admin', label: 'Completar piezas / elementos',         desc: 'Completa elementos sintácticos parciales (Sujeto, Verbo, Modificadores…)' },
+    { id: 'diag_auto_all',   group: '5. Diagramming (Gramática)',    mountId: 'diagrammingStudioMount',      kind: 'auto_all', tag: 'Masivo',      defaultScope: 'admin', label: 'Auto-diagramar / Autocompletar Todo',  desc: 'Generación automática completa del diagrama Reed-Kellogg' },
+    { id: 'diag_ai',         group: '5. Diagramming (Gramática)',    mountId: 'diagrammingStudioMount',      kind: 'ai',       tag: 'IA',          defaultScope: 'admin', label: 'Pistas y Evaluación IA',               desc: 'Botones de ayuda o evaluación con IA en Diagramming' },
+
+    // 6. Compendio y Bosquejo
+    { id: 'comp_auto',       group: '6. Compendio y Bosquejo',       mountId: 'compendiumStudioMount',       kind: 'auto_all', tag: 'Compilar',    defaultScope: 'all',   label: 'Auto-generar / Compilar Síntesis',     desc: 'Autocompletar compendio recopilando hallazgos de los Pasos 1–5' },
+    { id: 'comp_ai',         group: '6. Compendio y Bosquejo',       mountId: 'compendiumStudioMount',       kind: 'ai',       tag: 'IA',          defaultScope: 'admin', label: 'Enviar Compendio a IA',                desc: 'Botón para enviar el compendio al Asistente Exegético IA' },
+    { id: 'comp_sermon',     group: '6. Compendio y Bosquejo',       mountId: 'compendiumStudioMount',       kind: 'sermon',   tag: 'Puente',      defaultScope: 'admin', label: 'Puente «Llevar a Sermón»',             desc: 'Barra puente en Compendio hacia 8. Sermón y Púlpito' },
+
+    // Panel Lateral y Configuración
+    { id: 'rail_tutor',      group: 'Panel Lateral y Configuración', mountId: 'ebiRightRail',                kind: 'tutor',    tag: 'Panel',       defaultScope: 'admin', label: 'Pestaña Tutor (Panel lateral derecho)', desc: 'Si se activa para Todos, respeta individualmente los permisos de Revisor Offline e IA de cada taller' },
+    { id: 'config_ai_tab',   group: 'Panel Lateral y Configuración', mountId: 'configGeneral',               kind: 'cfg_ai',   tag: 'Config',      defaultScope: 'admin', label: 'Pestaña IA y APIs en Configuración',   desc: 'Configuración de claves API Gemini en Configuración' }
   ];
 
-  // Patrones quirúrgicos (v23.6) para detectar botones de automatización (Completar Verbos/Sustantivos/..., Auto-colorear, Autocompletar, Revisor Offline) e IA sin tocar controles manuales
-  const AUTO_BTN_RE = /(?:\bauto[\s-]*(?:color\w*|marc\w*|fras\w*|complet\w*|arqu\w*|diag\w*|gener\w*|analiz\w*|detect\w*|etiquet\w*|sangr\w*|conect\w*|divid\w*|llen\w*|suger\w*|resolv\w*|clasif\w*|pobl\w*|compil\w*|dials\b|lentes\b|todo\b)|\bcompletar(?:\s+(?:verbos|sustantivos|pronombres|determinantes|preposiciones|genitivos|adjetivos|adverbios|secundarios|todo|pasaje|lente\w*|frases?|dials|arcos?|diagrama\w*|compendio|bosquejo|relaci[oó]n\w*|categor[ií]a\w*|autom[aá]tic\w*|restantes?|faltantes?))?\b|\bpre[\s-]*(?:marcar|llenar|colorear|frasear|arquear|diagramar)\w*|\b(?:llenar|generar|compilar|marcar|colorear|detectar|analizar|sugerir|frasear|arquear|diagramar)\s+autom[aá]tic\w*|\b(?:motor|revis\w*|verific\w*|diagn[oó]st\w*|evalu\w*|suger\w*|asistent\w*|tutor)\s+(?:morfol[oó]g\w*\s+)?offline\b|\brevisor\s+(?:morfol[oó]g\w*|de\s+markup|dials|de\s+fraseo|de\s+arcing|sint[aá]ctic\w*|gramatical)\b|\b(?:autoColor|autoMark|autoPhrase|autoComplete|autoArc|autoDiagram|autoGenerate|autoFill|completeCategory|completeActive|fillCategory|runOfflineReview|checkOffline|offlineReview|offlineCheck)\w*)/i;
-  const AI_BTN_RE = /(?:\b(?:con|por|v[ií]a|de|a)\s+ia\b|\bia\b.{0,24}(?:revis\w*|analiz\w*|evalu\w*|pista\w*|suger\w*|asist\w*|audit\w*|enviar|gener\w*|tutor)|\b(?:revis\w*|analiz\w*|evalu\w*|pista\w*|suger\w*|asist\w*|audit\w*|enviar|gener\w*|tutor)\s+(?:con\s+|por\s+|a\s+)?ia\b|\bgemini\b|sendCompendiumToAiAssistant|auditWithAi|evaluateWithAi|askAi|aiReview|aiHint|runAi)/i;
+  const LEGACY_AUTO_FALLBACKS = {
+    'morf_offline':    'morf_auto',
+    'morf_complete':   'morf_auto',
+    'morf_auto_all':   'morf_auto',
+    'markup_offline':  'markup_auto',
+    'markup_complete': 'markup_auto',
+    'markup_premark':  'markup_auto',
+    'markup_mandato':  'markup_auto',
+    'fraseo_offline':  'fraseo_auto',
+    'fraseo_complete': 'fraseo_auto',
+    'fraseo_auto_all': 'fraseo_auto',
+    'arcing_offline':  'arcing_auto',
+    'arcing_complete': 'arcing_auto',
+    'arcing_auto_all': 'arcing_auto',
+    'diag_offline':    'diag_auto',
+    'diag_complete':   'diag_auto',
+    'diag_auto_all':   'diag_auto'
+  };
+
+  // ============================================================================
+  // CLASIFICADORES QUIRÚRGICOS INDEPENDIENTES (v23.7)
+  // Orden de precedencia: 1. AI -> 2. Safe Exclude -> 3. Offline -> 4. Mandato
+  //                       -> 5. Premark -> 6. Auto-All -> 7. Complete Category
+  // ============================================================================
   const SAFE_EXCLUDE_RE = /\b(guardar|exportar|importar|descargar|pdf|png|svg|json|imprimir|limpiar|borrar|eliminar|deshacer|rehacer|cargar\s+pasaje|cargar\s+a\s+|copiar|cerrar|cancelar|ayuda|curso|lecci[oó]n|tutorial|zoom|solo\s+texto|ver\s+todos|lienzo|opciones)\b/i;
+
+  const AI_BTN_RE = /(?:\b(?:con|por|v[ií]a|de|a)\s+ia\b|\bia\b.{0,24}(?:revis\w*|analiz\w*|evalu\w*|pista\w*|suger\w*|asist\w*|audit\w*|enviar|gener\w*|tutor)|\b(?:revis\w*|analiz\w*|evalu\w*|pista\w*|suger\w*|asist\w*|audit\w*|enviar|gener\w*|tutor)\s+(?:con\s+|por\s+|a\s+)?ia\b|\bgemini\b|sendCompendiumToAiAssistant|auditWithAi|evaluateWithAi|askAi|aiReview|aiHint|runAi)/i;
+
+  const OFFLINE_BTN_RE = /(?:\b(?:motor|revis\w*|verific\w*|diagn[oó]st\w*|evalu\w*|comprob\w*|cheque\w*|suger\w*|asistent\w*|tutor)\s+(?:(?:morfol[oó]g\w*|gramatical|sint[aá]ctic\w*|dials|de\s+\w+)\s+)?offline\b|\brevis(?:ar|or|i[oó]n)\s+(?:morfol[oó]g\w*|de\s+markup|dials|de\s+fraseo|de\s+arcing|sint[aá]ctic\w*|gramatical|r[aá]pid\w*|local)\b|\b(?:verificador|diagn[oó]stico)\s+(?:morfol[oó]g\w*|de\s+markup|dials|de\s+arcing|sint[aá]ctic\w*|local)\b|\b(?:runOfflineReview|checkOffline|offlineReview|offlineCheck|reviewOffline|evaluateOffline)\w*)/i;
+
+  const MANDATO_BTN_RE = /(?:\b(?:completar|auto[\s-]?marcar|pre[\s-]?marcar|detectar)\s+mandato\w*|\bcompleteCommands\w*|\bautoCommands\w*)/i;
+
+  const PREMARK_BTN_RE = /(?:\bpre[\s-]*(?:marcar|llenar)\w*|\bauto[\s-]?marc\w*|\b(?:premarkLens|preMarkLens|autoMark)\w*)/i;
+
+  const AUTO_ALL_BTN_RE = /(?:\bauto[\s-]*(?:color\w*|marc\w*|fras\w*|complet\w*|arqu\w*|diag\w*|gener\w*|analiz\w*|detect\w*|etiquet\w*|sangr\w*|conect\w*|divid\w*|llen\w*|suger\w*|resolv\w*|clasif\w*|pobl\w*|compil\w*|dials\b|lentes\b|todo\b)|\bpre[\s-]*(?:marcar|llenar|colorear|frasear|arquear|diagramar|armar)\w*|\bcompletar\s+(?:todo\b|pasaje\b|7\s+lentes|todos\s+los\s+\w+|autom[aá]tic\w*|dials\b|arcing\b|compendio\b|bosquejo\b)|\b(?:llenar|generar|compilar|marcar|colorear|detectar|analizar|frasear|arquear|diagramar)\s+(?:autom[aá]tic\w*|todo\b)|\b(?:autoColor|autoMark|autoPhrase|autoComplete|autoArc|autoDiagram|autoGenerate|autoFill|completeAll)\w*)/i;
+
+  const COMPLETE_CAT_BTN_RE = /(?:\bcompletar(?:\s+(?:verbos|sustantivos|pronombres|determinantes|art[ií]culos|preposiciones|genitivos|adjetivos|adverbios|conjunciones|secundarios|categor[ií]a\w*|lente\b|atenci[oó]n|preguntas|t[oó]picos|contexto|transiciones|teolog[ií]a|frases?|sangr[ií]as?|flechas?|etiquetas?|arcos?|proposiciones?|relaci[oó]n\w*|diagrama\w*|sujeto|predicado|modificadores?|piezas?|restantes?|faltantes?|paso\s+actual))?\b|\b(?:completeCategory|completeActive|fillCategory|completeStep|completeCurrent)\w*)/i;
 
   function buildDefaultPolicy() {
     const modules = {};
@@ -58,7 +121,7 @@
     const automations = {};
     AUTOMATION_DEFS.forEach(a => { automations[a.id] = a.defaultScope; });
     return {
-      schemaVersion: 'ebi-features-v1',
+      schemaVersion: 'ebi-features-v2',
       modules,
       automations,
       updatedAt: null
@@ -68,7 +131,7 @@
   const state = {
     initialized: false,
     isServer: false,
-    serverIsAdmin: null,   // boolean | null
+    serverIsAdmin: null,
     previewAsStandard: false,
     policy: buildDefaultPolicy(),
     dirty: false,
@@ -116,7 +179,11 @@
       if (v === 'all' || v === 'admin') def.modules[k] = v;
     });
     Object.keys(def.automations).forEach(k => {
-      const v = String(srcA[k] || '').toLowerCase().trim();
+      let rawVal = srcA[k];
+      if (rawVal === undefined && LEGACY_AUTO_FALLBACKS[k] && srcA[LEGACY_AUTO_FALLBACKS[k]] !== undefined) {
+        rawVal = srcA[LEGACY_AUTO_FALLBACKS[k]];
+      }
+      const v = String(rawVal || '').toLowerCase().trim();
       if (v === 'all' || v === 'admin') def.automations[k] = v;
     });
     def.updatedAt = src.updatedAt || null;
@@ -238,7 +305,7 @@
         state.dirty = false;
         state.statusMsg = 'Guardado en Coolify (.features.json)';
         applyPolicy();
-        toast('✅ Permisos de módulos y funciones guardados en el servidor.');
+        toast('✅ Permisos independientes guardados en el servidor.');
       } else {
         toast('❌ ' + ((data && data.error) || 'No se pudieron guardar los permisos.'));
       }
@@ -390,25 +457,64 @@
     });
   }
 
-  function applyAutoAiRulesToContainer(container, allowAuto, allowAi) {
-    if (!container) return;
+  function classifyButtonKind(visibleText, fullLabel, rulesMap) {
+    if (!fullLabel) return '';
+    if (AI_BTN_RE.test(fullLabel)) return 'ai';
+    if (SAFE_EXCLUDE_RE.test(visibleText)) return '';
+    if (OFFLINE_BTN_RE.test(fullLabel)) return 'offline';
+    if (rulesMap.mandato && MANDATO_BTN_RE.test(fullLabel)) return 'mandato';
+    if (rulesMap.premark && PREMARK_BTN_RE.test(fullLabel)) return 'premark';
+    if (AUTO_ALL_BTN_RE.test(fullLabel)) return 'auto_all';
+    if (COMPLETE_CAT_BTN_RE.test(fullLabel)) return 'complete';
+    return '';
+  }
+
+  function applyRulesToContainer(container, rulesMap, isRefPanel) {
+    if (!container || !rulesMap) return;
+
+    const allowOf = (kind) => {
+      const key = rulesMap[kind];
+      if (!key) {
+        // Fallback: si un taller (ej. Compendio) solo define auto_all y no complete, usar auto_all
+        if (kind === 'complete' && rulesMap.auto_all) return canUseAutomation(rulesMap.auto_all);
+        if (kind === 'premark' && rulesMap.auto_all) return canUseAutomation(rulesMap.auto_all);
+        if (kind === 'mandato' && rulesMap.auto_all) return canUseAutomation(rulesMap.auto_all);
+        return true;
+      }
+      return canUseAutomation(key);
+    };
+
+    // 1. Evaluar botones y controles clickeables
     container.querySelectorAll('button, a.st-btn, [role="button"]').forEach(btn => {
       if (btn.closest('.esm-comp-bridge')) return;
       const visibleText = String(btn.textContent || '').replace(/\s+/g, ' ').trim();
-      const label = `${visibleText} ${btn.getAttribute('title') || ''} ${btn.getAttribute('aria-label') || ''} ${btn.getAttribute('onclick') || ''} ${btn.dataset.action || ''} ${btn.id || ''}`.replace(/\s+/g, ' ').trim();
-      if (!label) return;
+      const fullLabel = `${visibleText} ${btn.getAttribute('title') || ''} ${btn.getAttribute('aria-label') || ''} ${btn.getAttribute('onclick') || ''} ${btn.dataset.action || ''} ${btn.id || ''}`.replace(/\s+/g, ' ').trim();
+      const kind = classifyButtonKind(visibleText, fullLabel, rulesMap);
 
-      const isAiBtn = AI_BTN_RE.test(label);
-      const isAutoBtn = !isAiBtn && AUTO_BTN_RE.test(label) && !SAFE_EXCLUDE_RE.test(visibleText);
-
-      if (isAiBtn) {
-        setHidden(btn, !allowAi);
-      } else if (isAutoBtn) {
-        setHidden(btn, !allowAuto);
+      if (kind) {
+        setHidden(btn, !allowOf(kind));
       } else if (btn.classList.contains(HIDDEN_CLASS) && !btn.dataset.eacManual) {
         btn.classList.remove(HIDDEN_CLASS);
       }
     });
+
+    // 2. Dentro del panel Tutor portaleado (#ebiRefPanel), ocultar tarjetas/secciones de IA u Offline si están bloqueadas
+    if (isRefPanel) {
+      const allowOffline = allowOf('offline');
+      const allowAi = allowOf('ai');
+      container.querySelectorAll('section, article, .st-card, .st-tutor-card, .st-box, .st-panel-card').forEach(box => {
+        const head = box.querySelector('h3, h4, h5, strong, .st-card-title');
+        if (!head) return;
+        const hTxt = String(head.textContent || '').trim();
+        if (AI_BTN_RE.test(hTxt)) {
+          setHidden(box, !allowAi);
+        } else if (OFFLINE_BTN_RE.test(hTxt)) {
+          setHidden(box, !allowOffline);
+        } else if (box.classList.contains(HIDDEN_CLASS) && !box.dataset.eacManual) {
+          box.classList.remove(HIDDEN_CLASS);
+        }
+      });
+    }
   }
 
   function detectPortaledMountIdFromRefPanel(refPanel) {
@@ -436,10 +542,10 @@
   }
 
   function applyAutomationsVisibility() {
-    // 1. Botones dentro de los 6 talleres de estudio
+    // 1. Construir mapa por mountId -> { offline, complete, premark, mandato, auto_all, ai }
     const mountRules = {};
     AUTOMATION_DEFS.forEach(def => {
-      if (def.kind === 'auto' || def.kind === 'ai') {
+      if (['offline', 'complete', 'premark', 'mandato', 'auto_all', 'ai'].includes(def.kind)) {
         if (!mountRules[def.mountId]) mountRules[def.mountId] = {};
         mountRules[def.mountId][def.kind] = def.id;
       }
@@ -448,18 +554,14 @@
     Object.keys(mountRules).forEach(mountId => {
       const mount = document.getElementById(mountId);
       if (!mount) return;
-      const autoKey = mountRules[mountId].auto;
-      const aiKey = mountRules[mountId].ai;
-      const allowAuto = autoKey ? canUseAutomation(autoKey) : true;
-      const allowAi = aiKey ? canUseAutomation(aiKey) : true;
-      applyAutoAiRulesToContainer(mount, allowAuto, allowAi);
+      applyRulesToContainer(mount, mountRules[mountId], false);
     });
 
     // 2. Barra puente Compendio -> Sermón
     const allowCompSermon = canUseAutomation('comp_sermon');
     document.querySelectorAll('.esm-comp-bridge').forEach(el => setHidden(el, !allowCompSermon));
 
-    // 3. Pestaña Tutor en barra lateral derecha + cierre real de #ebiRefPanel si Tutor quedó abierto
+    // 3. Pestaña Tutor en barra lateral derecha + cierre real de #ebiRefPanel si Tutor está restringido
     const allowTutor = canUseAutomation('rail_tutor');
     const rail = document.getElementById('ebiRightRail');
     if (rail) {
@@ -475,17 +577,11 @@
         if (refSplit) refSplit.style.display = 'none';
       }
     } else {
-      // Si #ebiRefPanel tiene portaleado un taller (Inspector o Tutor permitido), aplicar reglas auto/IA a sus botones también
+      // Si #ebiRefPanel está abierto (Inspector o Tutor permitido), aplicar las reglas granulares del taller portaleado
       const refPanel = document.getElementById('ebiRefPanel');
       const portaledMountId = detectPortaledMountIdFromRefPanel(refPanel);
       if (refPanel && portaledMountId && mountRules[portaledMountId]) {
-        const autoKey = mountRules[portaledMountId].auto;
-        const aiKey = mountRules[portaledMountId].ai;
-        applyAutoAiRulesToContainer(
-          refPanel,
-          autoKey ? canUseAutomation(autoKey) : true,
-          aiKey ? canUseAutomation(aiKey) : true
-        );
+        applyRulesToContainer(refPanel, mountRules[portaledMountId], true);
       }
     }
 
@@ -597,7 +693,6 @@
       global.EBISideRailPro._eacGuarded = true;
     }
 
-    // Interceptar Alt+T en fase captura cuando Tutor está restringido
     if (!global._eacAltTGuarded) {
       global._eacAltTGuarded = true;
       global.addEventListener('keydown', (ev) => {
@@ -635,13 +730,13 @@
       card.innerHTML = `
         <div class="eac-head">
           <div>
-            <h3 class="eac-title">🛡️ Visibilidad de Módulos y Funciones por Rol</h3>
-            <p class="eac-desc">Controla qué talleres y botones de automatización (auto-colorear, autocompletar, revisor offline e IA) están disponibles para todos o solo para el Administrador.</p>
+            <h3 class="eac-title">🛡️ Visibilidad de Módulos y Funciones Independientes por Rol</h3>
+            <p class="eac-desc">Controla de forma independiente qué talleres y qué herramientas (Revisor Offline, Completar categoría, Auto-colorear Todo, Pre-marcar Lente, Completar Mandato, IA y Tutor) están disponibles para todos o solo para el Administrador.</p>
           </div>
           <span class="eac-pill-status">🔒 Solo Administrador</span>
         </div>
         <div class="eac-locked-box">
-          Desbloquea el <strong>Modo Administrador</strong> en la parte superior para configurar qué módulos (IA, Pizarra, Sermón, etc.) y qué funciones automáticas pueden ver los usuarios estándar.
+          Desbloquea el <strong>Modo Administrador</strong> en la parte superior para configurar los permisos independientes por módulo y función.
         </div>
       `;
       return;
@@ -667,17 +762,44 @@
       `;
     }).join('');
 
-    const autosHtml = AUTOMATION_DEFS.map(a => {
-      const sc = state.policy.automations[a.id] || 'all';
+    // Agrupar las 26 funciones independientes por módulo para una lectura cristalina
+    const groupOrder = [];
+    const groupsMap = {};
+    AUTOMATION_DEFS.forEach(a => {
+      if (!groupsMap[a.group]) {
+        groupsMap[a.group] = [];
+        groupOrder.push(a.group);
+      }
+      groupsMap[a.group].push(a);
+    });
+
+    const groupedAutosHtml = groupOrder.map(gName => {
+      const list = groupsMap[gName];
       return `
-        <div class="eac-item ${sc === 'admin' ? 'is-admin-only' : 'is-all'}">
-          <div class="eac-item-info">
-            <span class="eac-item-name">${esc(a.group)} · ${esc(a.label)}</span>
-            <span class="eac-item-sub">${esc(a.desc)}</span>
+        <div class="eac-group-box">
+          <div class="eac-group-head">
+            <span class="eac-group-title">${esc(gName)} (${list.length})</span>
+            <div class="eac-group-quick">
+              <button type="button" class="eac-mini-btn" data-eac-group="${esc(gName)}" data-scope="all" title="Poner todas las funciones de este grupo en Todos">Todos</button>
+              <button type="button" class="eac-mini-btn" data-eac-group="${esc(gName)}" data-scope="admin" title="Poner todas las funciones de este grupo en Solo Admin">Solo Admin</button>
+            </div>
           </div>
-          <div class="eac-seg" role="group" aria-label="Visibilidad de ${esc(a.label)}">
-            <button type="button" class="eac-seg-btn ${sc === 'all' ? 'active-all' : ''}" data-eac-auto="${esc(a.id)}" data-scope="all">Todos</button>
-            <button type="button" class="eac-seg-btn ${sc === 'admin' ? 'active-admin' : ''}" data-eac-auto="${esc(a.id)}" data-scope="admin">Solo Admin</button>
+          <div class="eac-group-grid">
+            ${list.map(a => {
+              const sc = state.policy.automations[a.id] || 'all';
+              return `
+                <div class="eac-item ${sc === 'admin' ? 'is-admin-only' : 'is-all'}">
+                  <div class="eac-item-info">
+                    <span class="eac-item-name"><span class="eac-kind-badge k-${esc(a.kind)}">${esc(a.tag || a.kind)}</span>${esc(a.label)}</span>
+                    <span class="eac-item-sub">${esc(a.desc)}</span>
+                  </div>
+                  <div class="eac-seg" role="group" aria-label="Visibilidad de ${esc(a.label)}">
+                    <button type="button" class="eac-seg-btn ${sc === 'all' ? 'active-all' : ''}" data-eac-auto="${esc(a.id)}" data-scope="all">Todos</button>
+                    <button type="button" class="eac-seg-btn ${sc === 'admin' ? 'active-admin' : ''}" data-eac-auto="${esc(a.id)}" data-scope="admin">Solo Admin</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
           </div>
         </div>
       `;
@@ -686,22 +808,23 @@
     card.innerHTML = `
       <div class="eac-head">
         <div>
-          <h3 class="eac-title">🛡️ Visibilidad de Módulos y Funciones por Rol (Todos vs. Solo Administrador)</h3>
-          <p class="eac-desc">Elige qué talleres y qué herramientas de auto-colorear, autocompletar, revisión offline e IA aparecen a todos los usuarios y cuáles quedan exclusivas para ti como Administrador.</p>
+          <h3 class="eac-title">🛡️ Visibilidad de Módulos y Funciones Independientes por Rol (v${VERSION})</h3>
+          <p class="eac-desc">Configura individualmente cada módulo y cada nivel de ayuda (<strong>Revisor Offline</strong> vs. <strong>Completar categoría</strong> vs. <strong>Auto-colorear / Pre-marcar / Mandato</strong> vs. <strong>IA</strong>).</p>
         </div>
         ${statusBadge}
       </div>
 
       <div class="eac-toolbar">
         <div class="eac-btn-group">
-          <span style="font-size:0.74rem;font-weight:800;color:var(--eac-muted);text-transform:uppercase;">Perfiles rápidos:</span>
-          <button type="button" class="eac-btn" data-eac-preset="students" title="Oculta IA, Pizarra, Sermón, Tutor y TODAS las funciones automáticas/offline/IA a los usuarios estándar">🎓 Estudio Puro (Estudiantes)</button>
-          <button type="button" class="eac-btn" data-eac-preset="default" title="Oculta IA, Pizarra, Sermón, Tutor y funciones IA; mantiene herramientas offline">⚖️ Predeterminado</button>
+          <span style="font-size:0.74rem;font-weight:800;color:var(--eac-muted);text-transform:uppercase;">Perfiles:</span>
+          <button type="button" class="eac-btn" data-eac-preset="students" title="Oculta IA, Pizarra, Sermón, Tutor y TODAS las funciones automáticas y revisores">🎓 Estudio Puro</button>
+          <button type="button" class="eac-btn" data-eac-preset="autoeval" title="Deja visible Tutor + Revisor Offline para autoevaluarse (ver faltantes); oculta Completar categoría, Auto-colorear Todo, Pre-marcar, Mandato e IA">🧭 Autoevaluación (Solo Offline)</button>
+          <button type="button" class="eac-btn" data-eac-preset="default" title="Oculta IA, Pizarra, Sermón, Tutor, Completar, Auto-resolver e IA; mantiene Revisor Offline y Compilar Compendio">⚖️ Predeterminado</button>
           <button type="button" class="eac-btn" data-eac-preset="open" title="Hace visibles todos los módulos y funciones para todos">🔓 Todo Visible</button>
         </div>
         <div class="eac-btn-group">
           <button type="button" class="eac-btn ${state.previewAsStandard ? 'primary' : ''}" data-eac-action="toggle-preview" title="Simula temporalmente la pantalla tal como la ve un usuario que NO es Administrador">
-            ${state.previewAsStandard ? '👁️ Viendo como Usuario (clic para volver)' : '👁️ Probar vista Usuario'}
+            ${state.previewAsStandard ? '👁️ Viendo como Usuario (volver)' : '👁️ Probar vista Usuario'}
           </button>
           <button type="button" class="eac-btn primary" data-eac-action="save" ${state.saving ? 'disabled' : ''}>${state.saving ? 'Guardando…' : '💾 Guardar Permisos'}</button>
           <button type="button" class="eac-btn" data-eac-action="export" title="Exportar permisos a JSON">⬇️ .json</button>
@@ -716,8 +839,8 @@
       </div>
 
       <div>
-        <h4 class="eac-section-title">2. Funciones de Autocompletar, Auto-colorear, Revisión Offline e IA por Módulo (${AUTOMATION_DEFS.length})</h4>
-        <div class="eac-grid">${autosHtml}</div>
+        <h4 class="eac-section-title">2. Funciones Independientes por Taller (${AUTOMATION_DEFS.length})</h4>
+        <div class="eac-groups-wrap">${groupedAutosHtml}</div>
       </div>
     `;
   }
@@ -729,6 +852,13 @@
       });
       AUTOMATION_DEFS.forEach(a => {
         state.policy.automations[a.id] = 'admin';
+      });
+    } else if (presetId === 'autoeval') {
+      MODULE_DEFS.forEach(m => {
+        state.policy.modules[m.id] = ['mesa-ai', 'mesa-pizarra', 'mesa-sermon'].includes(m.id) ? 'admin' : 'all';
+      });
+      AUTOMATION_DEFS.forEach(a => {
+        state.policy.automations[a.id] = (a.kind === 'offline' || a.id === 'rail_tutor' || a.id === 'comp_auto') ? 'all' : 'admin';
       });
     } else if (presetId === 'open') {
       MODULE_DEFS.forEach(m => { state.policy.modules[m.id] = 'all'; });
@@ -756,6 +886,17 @@
       }
       if (btn.dataset.eacAuto) {
         state.policy.automations[btn.dataset.eacAuto] = btn.dataset.scope === 'admin' ? 'admin' : 'all';
+        state.dirty = true;
+        applyPolicy();
+        renderConfigCard();
+        return;
+      }
+      if (btn.dataset.eacGroup) {
+        const gName = btn.dataset.eacGroup;
+        const sc = btn.dataset.scope === 'admin' ? 'admin' : 'all';
+        AUTOMATION_DEFS.forEach(a => {
+          if (a.group === gName) state.policy.automations[a.id] = sc;
+        });
         state.dirty = true;
         applyPolicy();
         renderConfigCard();
@@ -793,7 +934,6 @@
   function installObservers() {
     if (typeof MutationObserver === 'undefined') return;
 
-    // 1. Vigilar montajes de los 6 talleres + Dock + Rail para aplicar reglas en botones dinámicos
     const targets = [
       'ebiCenterDock',
       'ebiRightRail',
@@ -814,7 +954,6 @@
       obs.observe(el, { childList: true, subtree: true });
     });
 
-    // 2. Vigilar #configSecurityMount para mantener nuestra tarjeta siempre montada
     const secMount = document.getElementById('configSecurityMount');
     if (secMount && secMount.dataset.eacObs !== '1') {
       secMount.dataset.eacObs = '1';
@@ -826,7 +965,6 @@
       obsSec.observe(secMount, { childList: true });
     }
 
-    // 3. Vigilar cambios en el pill de Administrador para reaccionar al instante al login/logout Admin
     const adminPill = document.getElementById('btnAdminSessionToggle');
     if (adminPill && adminPill.dataset.eacObs !== '1') {
       adminPill.dataset.eacObs = '1';
@@ -841,7 +979,6 @@
       obsPill.observe(adminPill, { attributes: true, attributeFilter: ['class', 'style'] });
     }
 
-    // 4. Comprobación ligera periódica por si el cambio de Admin ocurrió vía modal sin mutar el pill
     setInterval(() => {
       const cur = isRealAdmin();
       if (cur !== state.lastAdminSnapshot) {
