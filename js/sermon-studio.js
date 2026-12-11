@@ -1,0 +1,2049 @@
+/* ============================================================================
+   EBI EXÉGESIS — CONSTRUCTOR DE SERMÓN Y PUENTE EXEGÉTICO (v23.1 — FASE 2)
+   ----------------------------------------------------------------------------
+   Módulo visual de la pestaña `mesa-sermon` (8. Sermón y Púlpito):
+     1. Bandeja de Insumos de la Mesa de Trabajo (Pasos 1–6 + Pasaje + Bóveda)
+        con inserción en un clic y trazabilidad (`source`).
+     2. Constructor modular por bloques arrastrables (10 tipos, 10 colores,
+        plantillas homiléticas, huecos [[...]], envío a Bóveda Pastoral).
+     3. Estimador de tiempo de predicación en vivo (palabras habladas / PPM).
+     4. Previsualización de entregables (Bosquejo, Hoja Congregacional con
+        huecos, Diapositivas y Markdown) + persistencia en Coolify/GitHub
+        y respaldo local `.json` (0 escrituras en localStorage).
+   Exposición global: window.SermonStudio
+   ============================================================================ */
+(function (global) {
+  'use strict';
+
+  const VERSION = '23.1-fase2';
+  const MOUNT_ID = 'sermonStudioMount';
+  const TAB_ID = 'mesa-sermon';
+
+  const COLOR_SWATCHES = [
+    { id: 'indigo',  hex: '#4f46e5', label: 'Índigo' },
+    { id: 'violet',  hex: '#7c3aed', label: 'Violeta' },
+    { id: 'blue',    hex: '#2563eb', label: 'Azul' },
+    { id: 'sky',     hex: '#0284c7', label: 'Celeste' },
+    { id: 'slate',   hex: '#475569', label: 'Pizarra' },
+    { id: 'teal',    hex: '#0d9488', label: 'Turquesa' },
+    { id: 'amber',   hex: '#d97706', label: 'Ámbar' },
+    { id: 'orange',  hex: '#ea580c', label: 'Naranja' },
+    { id: 'emerald', hex: '#059669', label: 'Esmeralda' },
+    { id: 'rose',    hex: '#e11d48', label: 'Rosa púlpito' }
+  ];
+
+  const ui = {
+    initialized: false,
+    activeView: 'editor', // 'editor' | 'outline' | 'handout' | 'slides' | 'markdown'
+    trayCollapsed: false,
+    trayFilter: 'all',    // 'all' | 'pasaje' | 'morfologia' | 'markup' | 'fraseo' | 'arcing' | 'diagramming' | 'compendio' | 'boveda'
+    metaOpen: true,
+    coreOpen: true,
+    editorFontSize: 16,
+    handoutFillBlanks: true,
+    mdIncludePrompts: false,
+    collapsedBlocks: new Set(),
+    workbenchItems: [],
+    vaultNotesCache: [],
+    vaultLoadedOnce: false,
+    draggingBlockId: null,
+    saving: false,
+    sermon: null,
+    sermonPath: '',
+    sermonSha: '',
+    dirty: false,
+    env: null,
+    seriesList: [],
+    modal: null,          // null | { type: 'templates' | 'open' | 'drafts', loading, items, filterQ, filterSeries, filterStatus, error }
+    deskMountedSlot: null // 'left' | 'right' | null
+  };
+
+  function store() {
+    return global.EBISermonStore || null;
+  }
+
+  function toast(msg) {
+    if (global.EBIWorkspaceBridge && typeof global.EBIWorkspaceBridge.showToast === 'function') {
+      global.EBIWorkspaceBridge.showToast(msg);
+      return;
+    }
+    const el = document.getElementById('pzStatusToast');
+    if (el) {
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove('show'), 3200);
+    }
+  }
+
+  function esc(str) {
+    return String(str === null || str === undefined ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function countWords(text) {
+    const clean = String(text || '').replace(/<[^>]+>/g, ' ').trim();
+    if (!clean) return 0;
+    return clean.split(/\s+/).filter(Boolean).length;
+  }
+
+  function formatBlockDuration(words, wpm) {
+    if (!words) return '0 s';
+    const secs = Math.round((words / (wpm || 130)) * 60);
+    if (secs < 60) return `${secs} s`;
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    return s > 0 ? `${m}m ${s}s` : `${m}m`;
+  }
+
+  function getBlockDef(type) {
+    const st = store();
+    if (st && st.BLOCK_TYPES && st.BLOCK_TYPES[type]) return st.BLOCK_TYPES[type];
+    return { id: 'explanation', label: 'Explicación', icon: '📝', color: 'slate' };
+  }
+
+  function markDirty() {
+    ui.dirty = true;
+    if (store() && ui.sermon) {
+      store().setCurrentSermon(ui.sermon, { path: ui.sermonPath, sha: ui.sermonSha, dirty: true });
+    }
+    updateLiveHeaderStats();
+  }
+
+  function ensureActiveSermon() {
+    if (ui.sermon) return ui.sermon;
+    const st = store();
+    if (st) {
+      const snap = st.getStateSnapshot();
+      if (snap && snap.currentSermon) {
+        ui.sermon = snap.currentSermon;
+        ui.sermonPath = snap.currentSermonPath || '';
+        ui.sermonSha = snap.currentSermonSha || '';
+        ui.dirty = Boolean(snap.dirtySermon);
+        return ui.sermon;
+      }
+      const pInfo = readActivePassageInfo();
+      ui.sermon = st.createSermonFromTemplate('tpl_expositivo_clasico', {
+        title: pInfo.ref ? `Sermón sobre ${pInfo.ref}` : 'Nuevo sermón expositivo',
+        passage: pInfo.ref || '',
+        passageRefs: pInfo.ref ? [pInfo.ref] : []
+      });
+      st.setCurrentSermon(ui.sermon, { path: '', sha: '', dirty: false });
+      ui.dirty = false;
+      return ui.sermon;
+    }
+    ui.sermon = {
+      schemaVersion: 'ebi-sermon-v1',
+      id: 'sermon_local',
+      meta: { title: 'Nuevo sermón', subtitle: '', series: '', passage: '', passageRefs: [], studyRef: '', preachDate: new Date().toISOString().slice(0, 10), occasion: '', status: 'borrador', targetMinutes: 40, wpm: 130, tags: [] },
+      core: { exegeticalIdea: '', homileticalProposition: '', purpose: '' },
+      blocks: [],
+      deliveryLog: []
+    };
+    return ui.sermon;
+  }
+
+  // ============================================================================
+  // LECTURA DEL PASAJE ACTIVO Y DE TODOS LOS MÓDULOS DE LA MESA (PASOS 1–6)
+  // ============================================================================
+  function readActivePassageInfo() {
+    const versionEl = document.getElementById('phrasingBibleVersion');
+    const bookEl = document.getElementById('bibleBook');
+    const chEl = document.getElementById('bibleChapter');
+    const vsEl = document.getElementById('bibleVerseStart');
+    const veEl = document.getElementById('bibleVerseEnd');
+    const badgeEl = document.getElementById('activePassageLabel');
+
+    const version = versionEl ? String(versionEl.value || 'LBLA').trim() : 'LBLA';
+    let bookName = '';
+    if (bookEl && bookEl.value) {
+      bookName = String(bookEl.value).split('|')[0].trim();
+    }
+    const ch = chEl ? String(chEl.value || '').trim() : '';
+    const vs = vsEl ? String(vsEl.value || '').trim() : '';
+    const ve = veEl ? String(veEl.value || '').trim() : '';
+
+    let ref = '';
+    if (badgeEl && badgeEl.textContent && badgeEl.textContent.trim() && badgeEl.textContent.trim() !== '—') {
+      ref = badgeEl.textContent.trim();
+    } else if (bookName && ch) {
+      ref = vs ? (ve && ve !== vs ? `${bookName} ${ch}:${vs}-${ve}` : `${bookName} ${ch}:${vs}`) : `${bookName} ${ch}`;
+    }
+
+    return { version, bookName, chapter: Number(ch) || 1, vStart: Number(vs) || 1, vEnd: Number(ve) || Number(vs) || 1, ref };
+  }
+
+  function tryResolveLocalBibleText(pInfo) {
+    if (!pInfo || !pInfo.bookName) return '';
+    // 1. Intentar leer texto ya cargado en cualquiera de los talleres activos
+    const studios = [
+      () => global.CompendiumStudio && global.CompendiumStudio.getState && global.CompendiumStudio.getState(),
+      () => global.MorphologyStudio && global.MorphologyStudio.getState && global.MorphologyStudio.getState(),
+      () => global.MarkupStudio && global.MarkupStudio.getState && global.MarkupStudio.getState(),
+      () => global.PhrasingStudio && global.PhrasingStudio.getState && global.PhrasingStudio.getState(),
+      () => global.ArcingStudio && global.ArcingStudio.getState && global.ArcingStudio.getState()
+    ];
+    for (const getter of studios) {
+      try {
+        const s = getter();
+        if (!s) continue;
+        const candidate = s.passageText || s.rawText || s.sourceText || s.text || '';
+        if (typeof candidate === 'string' && candidate.trim().length > 10) {
+          return candidate.trim();
+        }
+      } catch (e) {}
+    }
+
+    // 2. Intentar consultar la Biblia en memoria (window.__EXEGESIS_BIBLES__)
+    try {
+      const bibles = global.__EXEGESIS_BIBLES__ || {};
+      const ver = bibles[pInfo.version] || bibles[String(pInfo.version || '').toUpperCase()] || Object.values(bibles)[0];
+      if (ver && typeof ver === 'object') {
+        const norm = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, '');
+        const targetBook = norm(pInfo.bookName);
+        const bookKey = Object.keys(ver).find(k => norm(k) === targetBook || norm(k).startsWith(targetBook));
+        if (bookKey && ver[bookKey]) {
+          const chData = ver[bookKey][String(pInfo.chapter)] || ver[bookKey][pInfo.chapter];
+          if (chData && typeof chData === 'object') {
+            const lines = [];
+            const start = Math.max(1, pInfo.vStart || 1);
+            const end = Math.max(start, pInfo.vEnd || start);
+            for (let v = start; v <= end; v++) {
+              const vt = chData[String(v)] || chData[v];
+              if (vt) lines.push(`${v} ${String(vt).trim()}`);
+            }
+            if (lines.length) return lines.join('\n');
+          }
+        }
+      }
+    } catch (e) {}
+
+    return '';
+  }
+
+  function collectWorkbenchInputs() {
+    const items = [];
+    const pInfo = readActivePassageInfo();
+    const passageText = tryResolveLocalBibleText(pInfo);
+
+    if (pInfo.ref || passageText) {
+      items.push({
+        uid: 'wb_pasaje_actual',
+        module: 'pasaje',
+        moduleLabel: 'Pasaje Activo',
+        accent: '#4f46e5',
+        blockType: 'scripture',
+        title: pInfo.ref ? `${pInfo.ref} (${pInfo.version})` : `Pasaje actual (${pInfo.version})`,
+        content: passageText || `[Pasaje fijado: ${pInfo.ref} · ${pInfo.version}]`,
+        ref: pInfo.ref
+      });
+    }
+
+    // 1. Morfología (9 Colores)
+    try {
+      if (global.MorphologyStudio && typeof global.MorphologyStudio.getState === 'function') {
+        const ms = global.MorphologyStudio.getState() || {};
+        if (ms.summaryNote && String(ms.summaryNote).trim()) {
+          items.push({
+            uid: 'wb_morf_summary',
+            module: 'morfologia',
+            moduleLabel: '1. Morfología',
+            accent: '#0d9488',
+            blockType: 'exegesis',
+            title: 'Síntesis gramatical (Morfología)',
+            content: String(ms.summaryNote).trim(),
+            ref: ms.passageRef || pInfo.ref
+          });
+        }
+        // Notas en palabras individuales (si existen)
+        const wordNotes = ms.wordNotes || ms.notes || null;
+        if (wordNotes && typeof wordNotes === 'object' && !Array.isArray(wordNotes)) {
+          Object.entries(wordNotes).forEach(([k, val], idx) => {
+            const txt = typeof val === 'string' ? val.trim() : (val && val.text ? String(val.text).trim() : '');
+            if (!txt) return;
+            const strongMatch = txt.match(/\b([HG]\d{1,5}[A-Z]?)\b/i);
+            items.push({
+              uid: `wb_morf_w_${idx}`,
+              module: 'morfologia',
+              moduleLabel: '1. Morfología',
+              accent: '#0d9488',
+              blockType: 'exegesis',
+              title: `Nota de palabra (${(val && val.word) || k})`,
+              content: txt,
+              ref: ms.passageRef || pInfo.ref,
+              strong: strongMatch ? strongMatch[1].toUpperCase() : ''
+            });
+          });
+        }
+      }
+    } catch (e) {}
+
+    // 2. Markup (7 Lentes)
+    try {
+      if (global.MarkupStudio && typeof global.MarkupStudio.getState === 'function') {
+        const mk = global.MarkupStudio.getState() || {};
+        const lensLabels = {
+          attention: 'Lente 1 · Atención',
+          questions: 'Lente 2 · Preguntas',
+          topics: 'Lente 3 · Temas / Tópicos',
+          commands: 'Lente 4 · Mandatos+ y Anclas',
+          context: 'Lente 5 · Contexto',
+          transitions: 'Lente 6 · Transiciones',
+          theology: 'Lente 7 · Teología'
+        };
+        const notes = mk.lensNotes || {};
+        Object.keys(lensLabels).forEach(lid => {
+          const val = notes[lid];
+          if (val && String(val).trim()) {
+            items.push({
+              uid: `wb_mk_${lid}`,
+              module: 'markup',
+              moduleLabel: '2. Markup',
+              accent: '#2563eb',
+              blockType: lid === 'commands' ? 'application' : 'exegesis',
+              title: lensLabels[lid],
+              content: String(val).trim(),
+              ref: mk.passageRef || pInfo.ref
+            });
+          }
+        });
+      }
+    } catch (e) {}
+
+    // 3. Fraseo DIALS (Saborear)
+    try {
+      if (global.PhrasingStudio && typeof global.PhrasingStudio.getState === 'function') {
+        const ph = global.PhrasingStudio.getState() || {};
+        const savor = ph.savor || {};
+        const map = [
+          { k: 'mainIdea', title: 'Idea Central (Fraseo DIALS)', blockType: 'proposition', accent: '#7c3aed' },
+          { k: 'head',     title: 'Saborear · Cabeza (Verdad)',  blockType: 'explanation', accent: '#2563eb' },
+          { k: 'heart',    title: 'Saborear · Corazón (Afectos)', blockType: 'application', accent: '#059669' },
+          { k: 'hands',    title: 'Saborear · Manos (Obediencia)', blockType: 'application', accent: '#059669' }
+        ];
+        map.forEach(m => {
+          if (savor[m.k] && String(savor[m.k]).trim()) {
+            items.push({
+              uid: `wb_ph_${m.k}`,
+              module: 'fraseo',
+              moduleLabel: '3. Fraseo DIALS',
+              accent: m.accent,
+              blockType: m.blockType,
+              title: m.title,
+              content: String(savor[m.k]).trim(),
+              ref: ph.passageRef || pInfo.ref
+            });
+          }
+        });
+      }
+    } catch (e) {}
+
+    // 4. Arcing (Punto Principal y Aplicación)
+    try {
+      if (global.ArcingStudio && typeof global.ArcingStudio.getState === 'function') {
+        const ar = global.ArcingStudio.getState() || {};
+        if (ar.mainSummary && String(ar.mainSummary).trim()) {
+          items.push({
+            uid: 'wb_arc_main',
+            module: 'arcing',
+            moduleLabel: '4. Arcing',
+            accent: '#7c3aed',
+            blockType: 'proposition',
+            title: 'Main Point Summary (Arcing)',
+            content: String(ar.mainSummary).trim(),
+            ref: ar.passageRef || pInfo.ref
+          });
+        }
+        if (ar.application && String(ar.application).trim()) {
+          items.push({
+            uid: 'wb_arc_app',
+            module: 'arcing',
+            moduleLabel: '4. Arcing',
+            accent: '#059669',
+            blockType: 'application',
+            title: 'Aplicación desde Arcing',
+            content: String(ar.application).trim(),
+            ref: ar.passageRef || pInfo.ref
+          });
+        }
+      }
+    } catch (e) {}
+
+    // 5. Diagramming (Síntesis)
+    try {
+      if (global.DiagrammingStudio && typeof global.DiagrammingStudio.getState === 'function') {
+        const dg = global.DiagrammingStudio.getState() || {};
+        if (dg.summaryNote && String(dg.summaryNote).trim()) {
+          items.push({
+            uid: 'wb_diag_sum',
+            module: 'diagramming',
+            moduleLabel: '5. Diagramming',
+            accent: '#0d9488',
+            blockType: 'exegesis',
+            title: 'Síntesis sintáctica (Diagramming)',
+            content: String(dg.summaryNote).trim(),
+            ref: dg.passageRef || pInfo.ref
+          });
+        }
+      }
+    } catch (e) {}
+
+    // 6. Compendio y Bosquejo
+    try {
+      if (global.CompendiumStudio && typeof global.CompendiumStudio.getState === 'function') {
+        const cs = global.CompendiumStudio.getState() || {};
+        const knownFields = [
+          { key: 'mainIdea',         label: 'Idea Central (Compendio)',        blockType: 'proposition' },
+          { key: 'bigIdea',          label: 'Gran Idea (Compendio)',           blockType: 'proposition' },
+          { key: 'exegeticalIdea',   label: 'Idea Exegética (Compendio)',      blockType: 'proposition' },
+          { key: 'outline',          label: 'Bosquejo del Compendio',          blockType: 'heading' },
+          { key: 'homileticOutline', label: 'Bosquejo Homilético (Compendio)', blockType: 'heading' },
+          { key: 'generalNotes',     label: 'Notas Generales del Compendio',   blockType: 'explanation' },
+          { key: 'myBibleNotes',     label: 'Notas My Bible (Compendio)',      blockType: 'exegesis' },
+          { key: 'application',      label: 'Aplicación Final (Compendio)',    blockType: 'application' },
+          { key: 'paraphrase',       label: 'Paráfrasis del Pasaje',           blockType: 'explanation' }
+        ];
+        knownFields.forEach(kf => {
+          const val = cs[kf.key];
+          if (typeof val === 'string' && val.trim()) {
+            items.push({
+              uid: `wb_comp_${kf.key}`,
+              module: 'compendio',
+              moduleLabel: '6. Compendio',
+              accent: '#b45309',
+              blockType: kf.blockType,
+              title: kf.label,
+              content: val.trim(),
+              ref: cs.passageRef || pInfo.ref
+            });
+          }
+        });
+      }
+    } catch (e) {}
+
+    // 7. Bóveda Pastoral (si hay notas cargadas en memoria)
+    (ui.vaultNotesCache || []).forEach(n => {
+      items.push({
+        uid: `wb_vault_${n.id}`,
+        module: 'boveda',
+        moduleLabel: `Bóveda · ${n.category}`,
+        accent: '#d97706',
+        blockType: n.category === 'ilustracion' ? 'illustration' : (n.category === 'cita' ? 'quote' : (n.category === 'aplicacion' ? 'application' : 'exegesis')),
+        title: n.title,
+        content: n.body + (n.authorOrSource ? `\n— ${n.authorOrSource}` : ''),
+        ref: (n.refs && n.refs[0]) || '',
+        strong: (n.strongs && n.strongs[0]) || '',
+        vaultNoteId: n.id
+      });
+    });
+
+    ui.workbenchItems = items;
+    return items;
+  }
+
+  // ============================================================================
+  // ACCIONES SOBRE EL SERMÓN Y SUS BLOQUES
+  // ============================================================================
+  function addBlock(type, insertAfterIndex, overrides) {
+    const s = ensureActiveSermon();
+    const st = store();
+    const blk = st ? st.createBlock(type, overrides) : Object.assign({
+      id: 'blk_' + Date.now().toString(36),
+      type: type || 'explanation',
+      title: getBlockDef(type).label,
+      content: '',
+      color: getBlockDef(type).color,
+      includeInOutline: false,
+      includeInHandout: false,
+      includeInSlides: false
+    }, overrides || {});
+
+    if (typeof insertAfterIndex === 'number' && insertAfterIndex >= 0 && insertAfterIndex < s.blocks.length) {
+      s.blocks.splice(insertAfterIndex + 1, 0, blk);
+    } else {
+      s.blocks.push(blk);
+    }
+    markDirty();
+    ui.activeView = 'editor';
+    render();
+    setTimeout(() => {
+      const card = document.querySelector(`.esm-block[data-block-id="${blk.id}"]`);
+      if (card) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        const titleInput = card.querySelector('.esm-block-title-input');
+        if (titleInput && !overrides) titleInput.focus();
+      }
+    }, 40);
+    return blk;
+  }
+
+  function addWorkbenchItemToSermon(uid) {
+    const item = ui.workbenchItems.find(x => x.uid === uid);
+    if (!item) return;
+    const st = store();
+    const blk = st
+      ? st.buildBlockFromWorkbenchItem({
+          module: item.module,
+          blockType: item.blockType,
+          title: item.title,
+          content: item.content,
+          ref: item.ref,
+          strong: item.strong,
+          vaultNoteId: item.vaultNoteId
+        })
+      : {
+          id: 'blk_' + Date.now().toString(36),
+          type: item.blockType || 'exegesis',
+          title: item.title,
+          content: item.content,
+          color: getBlockDef(item.blockType).color,
+          source: { module: item.module, ref: item.ref || '', strong: item.strong || '' }
+        };
+
+    const s = ensureActiveSermon();
+    if (!s.meta.passage && item.ref) s.meta.passage = item.ref;
+    s.blocks.push(blk);
+    markDirty();
+    ui.activeView = 'editor';
+    render();
+    toast(`✅ Agregado al sermón: ${item.title}`);
+  }
+
+  function sendWorkbenchItemToCore(uid, coreField) {
+    const item = ui.workbenchItems.find(x => x.uid === uid);
+    if (!item) return;
+    const s = ensureActiveSermon();
+    const cur = String(s.core[coreField] || '').trim();
+    s.core[coreField] = cur ? `${cur}\n${item.content}` : item.content;
+    ui.coreOpen = true;
+    markDirty();
+    render();
+    const labels = { exegeticalIdea: 'Idea Exegética', homileticalProposition: 'Proposición Homilética', purpose: 'Propósito Pastoral' };
+    toast(`🎯 Enviado a ${labels[coreField] || coreField}`);
+  }
+
+  function importAllWorkbenchFindings() {
+    collectWorkbenchInputs();
+    const s = ensureActiveSermon();
+    const candidates = ui.workbenchItems.filter(it => it.module !== 'boveda');
+    if (!candidates.length) {
+      toast('ℹ️ No hay notas ni hallazgos activos en los Pasos 1–6 todavía.');
+      return;
+    }
+    const existingContents = new Set(s.blocks.map(b => `${b.title}::${String(b.content || '').trim()}`));
+    let added = 0;
+    candidates.forEach(item => {
+      const sig = `${item.title}::${String(item.content || '').trim()}`;
+      if (existingContents.has(sig)) return;
+      const st = store();
+      const blk = st ? st.buildBlockFromWorkbenchItem(item) : null;
+      if (blk) {
+        s.blocks.push(blk);
+        existingContents.add(sig);
+        added++;
+      }
+      if (!s.meta.passage && item.ref) s.meta.passage = item.ref;
+      if (item.uid === 'wb_arc_main' && !s.core.exegeticalIdea) s.core.exegeticalIdea = item.content;
+      if (item.uid === 'wb_ph_mainIdea' && !s.core.homileticalProposition) s.core.homileticalProposition = item.content;
+    });
+    if (added === 0) {
+      toast('ℹ️ Todos los hallazgos actuales de la Mesa ya estaban en tu sermón.');
+      return;
+    }
+    markDirty();
+    ui.activeView = 'editor';
+    render();
+    toast(`⚡ Se importaron ${added} hallazgo(s) de la Mesa de Trabajo al sermón.`);
+  }
+
+  function captureActivePassageBlock() {
+    const pInfo = readActivePassageInfo();
+    const text = tryResolveLocalBibleText(pInfo);
+    const s = ensureActiveSermon();
+    if (pInfo.ref && !s.meta.passage) {
+      s.meta.passage = pInfo.ref;
+    }
+    addBlock('scripture', -1, {
+      title: pInfo.ref ? `Texto base: ${pInfo.ref} (${pInfo.version})` : `Texto base (${pInfo.version})`,
+      content: text || (pInfo.ref ? `Pasaje seleccionado: ${pInfo.ref} (${pInfo.version}). Pega aquí el texto o cárgalo en un taller.` : ''),
+      source: { module: 'pasaje', ref: pInfo.ref || '' }
+    });
+    toast(text ? `📖 Texto de ${pInfo.ref} capturado en el sermón.` : '📖 Bloque de Texto base creado.');
+  }
+
+  function moveBlock(blockId, delta) {
+    const s = ensureActiveSermon();
+    const idx = s.blocks.findIndex(b => b.id === blockId);
+    if (idx < 0) return;
+    const nextIdx = idx + delta;
+    if (nextIdx < 0 || nextIdx >= s.blocks.length) return;
+    const [moved] = s.blocks.splice(idx, 1);
+    s.blocks.splice(nextIdx, 0, moved);
+    markDirty();
+    render();
+  }
+
+  function reorderBlock(draggedId, targetId) {
+    if (!draggedId || !targetId || draggedId === targetId) return;
+    const s = ensureActiveSermon();
+    const fromIdx = s.blocks.findIndex(b => b.id === draggedId);
+    const toIdx = s.blocks.findIndex(b => b.id === targetId);
+    if (fromIdx < 0 || toIdx < 0) return;
+    const [moved] = s.blocks.splice(fromIdx, 1);
+    s.blocks.splice(toIdx, 0, moved);
+    markDirty();
+    render();
+  }
+
+  function duplicateBlock(blockId) {
+    const s = ensureActiveSermon();
+    const idx = s.blocks.findIndex(b => b.id === blockId);
+    if (idx < 0) return;
+    const orig = s.blocks[idx];
+    const copy = Object.assign({}, orig, {
+      id: 'blk_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
+      title: orig.title ? `${orig.title} (copia)` : 'Copia'
+    });
+    s.blocks.splice(idx + 1, 0, copy);
+    markDirty();
+    render();
+  }
+
+  function deleteBlock(blockId) {
+    const s = ensureActiveSermon();
+    const idx = s.blocks.findIndex(b => b.id === blockId);
+    if (idx < 0) return;
+    s.blocks.splice(idx, 1);
+    ui.collapsedBlocks.delete(blockId);
+    markDirty();
+    render();
+  }
+
+  function changeBlockType(blockId, newType) {
+    const s = ensureActiveSermon();
+    const blk = s.blocks.find(b => b.id === blockId);
+    if (!blk) return;
+    const def = getBlockDef(newType);
+    blk.type = def.id;
+    blk.color = def.color;
+    blk.level = def.id === 'heading' ? 1 : (def.id === 'subheading' ? 2 : undefined);
+    if (def.id === 'prompt') {
+      blk.includeInOutline = false;
+      blk.includeInHandout = false;
+      blk.includeInSlides = false;
+    }
+    markDirty();
+    render();
+  }
+
+  function changeBlockColor(blockId, colorId) {
+    const s = ensureActiveSermon();
+    const blk = s.blocks.find(b => b.id === blockId);
+    if (!blk) return;
+    blk.color = colorId;
+    markDirty();
+    render();
+  }
+
+  function wrapSelectionAsBlank(blockId) {
+    const ta = document.querySelector(`.esm-block[data-block-id="${blockId}"] .esm-block-content-area`);
+    const s = ensureActiveSermon();
+    const blk = s.blocks.find(b => b.id === blockId);
+    if (!ta || !blk) return;
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    const val = ta.value;
+    if (start === end) {
+      const insert = '[[palabra clave]]';
+      ta.value = val.slice(0, start) + insert + val.slice(end);
+      ta.focus();
+      ta.setSelectionRange(start + 2, start + insert.length - 2);
+    } else {
+      const selected = val.slice(start, end);
+      const wrapped = (selected.startsWith('[[') && selected.endsWith(']]'))
+        ? selected.slice(2, -2)
+        : `[[${selected}]]`;
+      ta.value = val.slice(0, start) + wrapped + val.slice(end);
+      ta.focus();
+      ta.setSelectionRange(start, start + wrapped.length);
+    }
+    blk.content = ta.value;
+    markDirty();
+    updateBlockWordBadge(blockId);
+  }
+
+  async function sendBlockToVault(blockId) {
+    const st = store();
+    if (!st) return;
+    const s = ensureActiveSermon();
+    const blk = s.blocks.find(b => b.id === blockId);
+    if (!blk || (!blk.title.trim() && !blk.content.trim())) {
+      toast('⚠️ El bloque está vacío.');
+      return;
+    }
+    const catMap = {
+      illustration: 'ilustracion',
+      quote: 'cita',
+      exegesis: 'exegesis',
+      application: 'aplicacion',
+      heading: 'bosquejo',
+      proposition: 'doctrina'
+    };
+    const res = await st.saveVaultNote({
+      category: catMap[blk.type] || 'personal',
+      title: blk.title || 'Nota desde sermón',
+      body: blk.content || blk.title,
+      refs: s.meta.passage ? [s.meta.passage] : [],
+      strongs: (blk.source && blk.source.strong) ? [blk.source.strong] : [],
+      tags: s.meta.tags || [],
+      usedInSermons: [s.id]
+    });
+    if (res.ok) {
+      blk.vaultNoteId = res.note && res.note.id;
+      toast(res.savedLocally
+        ? '🏛️ Nota guardada en Bóveda en memoria (exporta la bóveda en .json para respaldo local).'
+        : '🏛️ Nota guardada en tu Bóveda Pastoral (GitHub).');
+      await refreshVaultCache(false);
+    } else {
+      toast('❌ ' + (res.error || 'No se pudo guardar en la Bóveda.'));
+    }
+  }
+
+  // ============================================================================
+  // PERSISTENCIA (COOLIFY / GITHUB + LOCAL .JSON + BORRADORES)
+  // ============================================================================
+  async function refreshEnvAndIndexes(force) {
+    const st = store();
+    if (!st) return;
+    ui.env = await st.detectMode(Boolean(force));
+    if (ui.env && ui.env.canUseGithub) {
+      const idxRes = await st.listSermons(null, { refresh: Boolean(force) });
+      if (idxRes && idxRes.ok && Array.isArray(idxRes.series)) {
+        ui.seriesList = idxRes.series.map(x => x.name);
+      }
+      await st.getTemplates();
+    }
+    render();
+  }
+
+  async function refreshVaultCache(force) {
+    const st = store();
+    if (!st) return;
+    const r = await st.getNotesVault(null, { refresh: Boolean(force) });
+    if (r && r.ok && r.vault && Array.isArray(r.vault.notes)) {
+      ui.vaultNotesCache = r.vault.notes;
+      ui.vaultLoadedOnce = true;
+      collectWorkbenchInputs();
+      render();
+    }
+  }
+
+  async function handleSaveSermon() {
+    const st = store();
+    if (!st || ui.saving) return;
+    const s = ensureActiveSermon();
+    ui.saving = true;
+    render();
+    try {
+      const res = await st.saveSermon(s, {
+        path: ui.sermonPath || undefined,
+        sha: ui.sermonSha || undefined,
+        autoDownloadIfLocal: true
+      });
+      if (res.ok) {
+        ui.sermon = res.sermon || s;
+        if (res.path) ui.sermonPath = res.path;
+        if (res.sha) ui.sermonSha = res.sha;
+        ui.dirty = false;
+        if (res.savedLocally) {
+          toast('💾 Sermón descargado en tu PC (.sermon.json).');
+        } else {
+          toast(`☁️ Sermón guardado en GitHub (${res.path}).`);
+          const idxRes = await st.listSermons(null, { refresh: true });
+          if (idxRes && idxRes.ok && Array.isArray(idxRes.series)) {
+            ui.seriesList = idxRes.series.map(x => x.name);
+          }
+        }
+      } else {
+        toast('❌ ' + (res.error || 'Error guardando el sermón.'));
+        if (res.savedDraftLocally) {
+          ui.env = await st.detectMode(true);
+        }
+      }
+    } finally {
+      ui.saving = false;
+      render();
+    }
+  }
+
+  async function handleImportLocalJson() {
+    const st = store();
+    if (!st) return;
+    try {
+      const file = await st.pickJsonFile();
+      if (!file) return;
+      const res = await st.importSermonJsonFile(file);
+      if (res.ok && res.sermon) {
+        ui.sermon = res.sermon;
+        ui.sermonPath = '';
+        ui.sermonSha = '';
+        ui.dirty = true;
+        ui.modal = null;
+        ui.activeView = 'editor';
+        render();
+        toast(`📂 Sermón cargado desde PC: ${ui.sermon.meta.title}`);
+      }
+    } catch (e) {
+      toast('❌ Archivo JSON inválido: ' + e.message);
+    }
+  }
+
+  function handleExportLocalJson() {
+    const st = store();
+    if (!st) return;
+    const r = st.exportSermonJson(ensureActiveSermon());
+    if (r && r.ok) toast(`⬇️ Exportado: ${r.filename}`);
+  }
+
+  // ---- Modales (Nuevo desde plantilla / Abrir de GitHub / Borradores Coolify) ----
+  async function openTemplatesModal() {
+    const st = store();
+    let templates = st ? st.DEFAULT_TEMPLATES : [];
+    if (st) {
+      const res = await st.getTemplates();
+      if (res && res.ok && Array.isArray(res.templates)) templates = res.templates;
+    }
+    ui.modal = { type: 'templates', templates };
+    render();
+  }
+
+  function startNewFromTemplate(tplId) {
+    const st = store();
+    if (!st) return;
+    if (ui.dirty && !global.confirm('Tienes cambios sin guardar en el sermón actual. ¿Crear uno nuevo de todas formas?')) {
+      return;
+    }
+    const pInfo = readActivePassageInfo();
+    if (tplId === '__blank__') {
+      ui.sermon = st.createEmptySermon({
+        meta: {
+          title: pInfo.ref ? `Sermón sobre ${pInfo.ref}` : 'Nuevo sermón en blanco',
+          passage: pInfo.ref || '',
+          passageRefs: pInfo.ref ? [pInfo.ref] : []
+        },
+        blocks: [st.createBlock('scripture', { title: pInfo.ref ? `Texto base: ${pInfo.ref}` : 'Texto base' })]
+      });
+    } else {
+      ui.sermon = st.createSermonFromTemplate(tplId, {
+        title: pInfo.ref ? `Sermón sobre ${pInfo.ref}` : undefined,
+        passage: pInfo.ref || '',
+        passageRefs: pInfo.ref ? [pInfo.ref] : []
+      });
+    }
+    ui.sermonPath = '';
+    ui.sermonSha = '';
+    ui.dirty = true;
+    ui.modal = null;
+    ui.activeView = 'editor';
+    st.setCurrentSermon(ui.sermon, { path: '', sha: '', dirty: true });
+    render();
+    toast('✨ Nuevo sermón creado.');
+  }
+
+  async function openLibraryModal() {
+    const st = store();
+    ui.modal = { type: 'open', loading: true, items: [], series: [], filterQ: '', filterSeries: '', filterStatus: '', error: '' };
+    render();
+    if (!st) return;
+    ui.env = await st.detectMode(false);
+    const res = await st.listSermons(null, { refresh: true });
+    if (res.ok) {
+      ui.modal.loading = false;
+      ui.modal.items = res.items || [];
+      ui.modal.series = res.series || [];
+      ui.seriesList = (res.series || []).map(x => x.name);
+    } else {
+      ui.modal.loading = false;
+      ui.modal.error = res.error || 'No se pudo cargar la biblioteca de sermones.';
+    }
+    render();
+  }
+
+  async function loadSermonFromGithub(pathStr) {
+    const st = store();
+    if (!st) return;
+    if (ui.dirty && !global.confirm('Tienes cambios sin guardar. ¿Abrir el sermón seleccionado y reemplazar el actual?')) {
+      return;
+    }
+    const res = await st.getSermon({ path: pathStr });
+    if (!res.ok) {
+      toast('❌ ' + (res.error || 'No se pudo abrir el sermón.'));
+      return;
+    }
+    ui.sermon = res.sermon;
+    ui.sermonPath = res.path || pathStr;
+    ui.sermonSha = res.sha || '';
+    ui.dirty = false;
+    ui.modal = null;
+    ui.activeView = 'editor';
+    render();
+    toast(`📂 Sermón abierto: ${ui.sermon.meta.title}`);
+  }
+
+  async function deleteSermonFromGithub(pathStr, titleStr) {
+    const st = store();
+    if (!st) return;
+    if (!global.confirm(`¿Eliminar permanentemente el sermón «${titleStr}» de GitHub?`)) return;
+    const res = await st.deleteSermon({ path: pathStr });
+    if (!res.ok) {
+      toast('❌ ' + (res.error || 'No se pudo eliminar.'));
+      return;
+    }
+    toast('🗑️ Sermón eliminado de GitHub.');
+    if (ui.sermonPath === pathStr) {
+      ui.sermonPath = '';
+      ui.sermonSha = '';
+    }
+    await openLibraryModal();
+  }
+
+  async function openDraftsModal() {
+    const st = store();
+    ui.modal = { type: 'drafts', loading: true, drafts: [], error: '' };
+    render();
+    if (!st) return;
+    const res = await st.listServerDrafts();
+    ui.modal.loading = false;
+    if (res.ok) ui.modal.drafts = res.drafts || [];
+    else ui.modal.error = res.error || 'No se pudieron consultar los borradores.';
+    render();
+  }
+
+  async function recoverServerDraft(fileName) {
+    const st = store();
+    if (!st) return;
+    const res = await st.getServerDraft(fileName);
+    if (!res.ok || !res.draft || !res.draft.record) {
+      toast('❌ No se pudo recuperar el borrador.');
+      return;
+    }
+    ui.sermon = st.normalizeSermon(res.draft.record);
+    ui.sermonPath = res.draft._targetPath || '';
+    ui.sermonSha = '';
+    ui.dirty = true;
+    ui.modal = null;
+    ui.activeView = 'editor';
+    st.setCurrentSermon(ui.sermon, { path: ui.sermonPath, sha: '', dirty: true });
+    render();
+    toast('♻️ Borrador recuperado desde Coolify. Pulsa «Guardar» para sincronizarlo en GitHub.');
+  }
+
+  async function discardServerDraft(fileName) {
+    const st = store();
+    if (!st) return;
+    if (!global.confirm(`¿Descartar el borrador local «${fileName}» del servidor Coolify?`)) return;
+    const res = await st.deleteServerDraft(fileName);
+    if (res.ok) {
+      toast('🗑️ Borrador descartado.');
+      ui.env = await st.detectMode(true);
+      await openDraftsModal();
+    }
+  }
+
+  // ============================================================================
+  // ACTUALIZACIONES EN VIVO SIN PERDER EL FOCO AL ESCRIBIR
+  // ============================================================================
+  function updateLiveHeaderStats() {
+    const st = store();
+    const s = ensureActiveSermon();
+    const est = st ? st.estimateSermonTime(s) : { spokenWords: 0, estimatedMinutes: 0, targetMinutes: 40, wpm: 130, status: 'under' };
+    s.meta.wordCount = est.spokenWords;
+    s.meta.estimatedMinutes = est.estimatedMinutes;
+
+    const dirtyEl = document.getElementById('esmDirtyBadge');
+    if (dirtyEl) dirtyEl.style.display = ui.dirty ? 'inline-flex' : 'none';
+
+    const pillEl = document.getElementById('esmPacePill');
+    if (pillEl) {
+      pillEl.className = `esm-pace-pill ${est.status}`;
+      pillEl.innerHTML = `⏱️ <strong>~${est.estimatedMinutes} min</strong> / ${est.targetMinutes} min · ${est.spokenWords} pal. (${est.wpm} ppm)`;
+    }
+    const barFill = document.getElementById('esmPaceBarFill');
+    if (barFill) {
+      const pct = Math.min(100, Math.round((est.estimatedMinutes / Math.max(1, est.targetMinutes)) * 100));
+      barFill.className = `esm-pace-bar-fill ${est.status}`;
+      barFill.style.width = `${pct}%`;
+    }
+  }
+
+  function updateBlockWordBadge(blockId) {
+    const s = ensureActiveSermon();
+    const blk = s.blocks.find(b => b.id === blockId);
+    const el = document.querySelector(`.esm-block[data-block-id="${blockId}"] .esm-block-wc`);
+    if (el && blk) {
+      const w = countWords(blk.title) + countWords(blk.content);
+      const dur = formatBlockDuration(w, s.meta.wpm);
+      el.textContent = blk.type === 'prompt' ? `${w} pal. (no suma tiempo)` : `${w} pal. · ~${dur}`;
+    }
+    updateLiveHeaderStats();
+  }
+
+  // ============================================================================
+  // RENDERIZADO DE INTERFAZ
+  // ============================================================================
+  function renderTopbar(s, est) {
+    const env = ui.env || { mode: 'local-fallback', canUseGithub: false, pendingSermonDrafts: 0 };
+    const envClass = env.canUseGithub ? 'is-github' : 'is-local';
+    const envLabel = env.canUseGithub
+      ? `☁️ GitHub (${env.sermonsFolder || 'sermones'}/)`
+      : (env.mode === 'server-admin-no-token' ? '⚠️ Sin GITHUB_TOKEN' : '💾 Local (.json)');
+
+    const draftsBtn = (env.pendingSermonDrafts > 0)
+      ? `<button type="button" class="esm-btn warning sm" data-action="open-drafts" title="Recuperar borradores protegidos en el volumen Coolify">📌 ${env.pendingSermonDrafts} Borrador(es)</button>`
+      : '';
+
+    const saveLabel = ui.saving
+      ? 'Guardando…'
+      : (env.canUseGithub ? '☁️ Guardar en GitHub' : '💾 Guardar (.json)');
+
+    return `
+      <div class="esm-topbar">
+        <div class="esm-topbar-left">
+          <span class="esm-title-badge">🎤 Constructor de Sermón</span>
+          <span class="esm-env-pill ${envClass}" title="${esc(env.reason || '')}">${esc(envLabel)}</span>
+          <span id="esmDirtyBadge" class="esm-dirty-dot" style="display:${ui.dirty ? 'inline-flex' : 'none'};">● Sin guardar</span>
+          ${draftsBtn}
+        </div>
+        <div class="esm-topbar-right">
+          <button type="button" class="esm-btn sm ${ui.trayCollapsed ? '' : 'active'}" data-action="toggle-tray" title="Mostrar u ocultar la Bandeja de Insumos de la Mesa de Trabajo">◫ Insumos</button>
+          <button type="button" class="esm-btn sm" data-action="font-dec" title="Reducir letra del editor">A−</button>
+          <span style="font-size:0.75rem;font-weight:700;color:var(--esm-text-muted);">${ui.editorFontSize}px</span>
+          <button type="button" class="esm-btn sm" data-action="font-inc" title="Aumentar letra del editor">A+</button>
+          <button type="button" class="esm-btn sm" data-action="open-templates" title="Crear nuevo sermón desde plantilla homilética">➕ Nuevo</button>
+          <button type="button" class="esm-btn sm" data-action="open-library" title="Abrir sermón desde GitHub o desde PC (.json)">📂 Abrir</button>
+          <button type="button" class="esm-btn primary sm" data-action="save-sermon" ${ui.saving ? 'disabled' : ''} title="Guardar cambios (Ctrl+S)">${saveLabel}</button>
+          <button type="button" class="esm-btn sm" data-action="export-json" title="Descargar copia local .sermon.json">⬇️ .json</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderSubbar(s, est) {
+    const pct = Math.min(100, Math.round((est.estimatedMinutes / Math.max(1, est.targetMinutes)) * 100));
+    const tabs = [
+      { id: 'editor',   label: `🧱 Bloques (${s.blocks.length})` },
+      { id: 'outline',  label: '🗂️ Bosquejo' },
+      { id: 'handout',  label: '📄 Hoja Iglesia' },
+      { id: 'slides',   label: '🖥️ Diapositivas' },
+      { id: 'markdown', label: '📝 Markdown' }
+    ];
+    return `
+      <div class="esm-subbar">
+        <div class="esm-view-tabs" role="tablist">
+          ${tabs.map(t => `<button type="button" class="esm-view-tab ${ui.activeView === t.id ? 'active' : ''}" data-view="${t.id}" role="tab" aria-selected="${ui.activeView === t.id}">${t.label}</button>`).join('')}
+        </div>
+        <div class="esm-timer-box">
+          <div id="esmPacePill" class="esm-pace-pill ${est.status}" title="Cálculo en tiempo real excluyendo indicaciones de púlpito (Prompts)">
+            ⏱️ <strong>~${est.estimatedMinutes} min</strong> / ${est.targetMinutes} min · ${est.spokenWords} pal. (${est.wpm} ppm)
+          </div>
+          <div class="esm-pace-bar" title="Progreso respecto a tu tiempo objetivo">
+            <div id="esmPaceBarFill" class="esm-pace-bar-fill ${est.status}" style="width:${pct}%;"></div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderWorkbenchTray() {
+    const filters = [
+      { id: 'all',         label: 'Todos' },
+      { id: 'pasaje',      label: 'Pasaje' },
+      { id: 'morfologia',  label: '1. Morf.' },
+      { id: 'markup',      label: '2. Markup' },
+      { id: 'fraseo',      label: '3. Fraseo' },
+      { id: 'arcing',      label: '4. Arcing' },
+      { id: 'diagramming', label: '5. Diag.' },
+      { id: 'compendio',   label: '6. Comp.' },
+      { id: 'boveda',      label: '🏛️ Bóveda' }
+    ];
+
+    const filtered = ui.trayFilter === 'all'
+      ? ui.workbenchItems
+      : ui.workbenchItems.filter(it => it.module === ui.trayFilter);
+
+    const cardsHtml = filtered.length
+      ? filtered.map(it => `
+          <div class="esm-input-card" style="border-left-color:${esc(it.accent || '#2563eb')};">
+            <div class="esm-input-card-head">
+              <span>${esc(it.moduleLabel)}</span>
+              ${it.strong ? `<span>${esc(it.strong)}</span>` : (it.ref ? `<span>${esc(it.ref)}</span>` : '')}
+            </div>
+            <div class="esm-input-card-title">${esc(it.title)}</div>
+            <div class="esm-input-card-body">${esc(it.content)}</div>
+            <div class="esm-input-card-btns">
+              <button type="button" class="esm-btn primary xs" data-action="wb-add" data-uid="${esc(it.uid)}">➕ Al sermón</button>
+              <button type="button" class="esm-btn xs" data-action="wb-prop" data-uid="${esc(it.uid)}" title="Enviar a Proposición Homilética">🎯 Proposición</button>
+              <button type="button" class="esm-btn xs" data-action="wb-exeg" data-uid="${esc(it.uid)}" title="Enviar a Idea Exegética">📖 Idea Exeg.</button>
+            </div>
+          </div>
+        `).join('')
+      : `<div class="esm-empty-tray">
+           ${ui.trayFilter === 'boveda'
+             ? 'Tu Bóveda Pastoral aún no tiene notas cargadas.<br><br><button type="button" class="esm-btn sm" data-action="load-vault">🔄 Consultar Bóveda</button>'
+             : 'No se detectaron notas en este filtro.<br>Toma apuntes en los Pasos 1–6 de la Mesa o pulsa <strong>🔄 Actualizar</strong>.'}
+         </div>`;
+
+    return `
+      <aside class="esm-tray" aria-label="Bandeja de insumos de la Mesa de Trabajo">
+        <div class="esm-tray-header">
+          <span class="esm-tray-title">📥 Insumos de la Mesa (${ui.workbenchItems.length})</span>
+          <button type="button" class="esm-btn xs" data-action="refresh-wb" title="Leer hallazgos actuales de los Pasos 1–6">🔄</button>
+        </div>
+        <div class="esm-tray-actions">
+          <button type="button" class="esm-btn primary sm" data-action="import-all-wb" title="Trae en un clic todos los hallazgos escritos en los Pasos 1–6 sin duplicados">⚡ Importar hallazgos de la Mesa</button>
+          <button type="button" class="esm-btn sm" data-action="capture-passage" title="Inserta un bloque de Texto base con el pasaje activo">📖 Capturar pasaje activo</button>
+        </div>
+        <div class="esm-tray-filters">
+          ${filters.map(f => `<button type="button" class="esm-filter-chip ${ui.trayFilter === f.id ? 'active' : ''}" data-tray-filter="${f.id}">${f.label}</button>`).join('')}
+        </div>
+        <div class="esm-tray-list">
+          ${cardsHtml}
+        </div>
+      </aside>
+    `;
+  }
+
+  function renderMetaAndCore(s) {
+    const st = store();
+    const statuses = st ? st.SERMON_STATUSES : [
+      { id: 'borrador', label: 'Borrador' },
+      { id: 'en_preparacion', label: 'En preparación' },
+      { id: 'listo', label: 'Listo para púlpito' },
+      { id: 'predicado', label: 'Predicado' },
+      { id: 'archivado', label: 'Archivado' }
+    ];
+    const tagsStr = Array.isArray(s.meta.tags) ? s.meta.tags.join(', ') : '';
+
+    return `
+      <div class="esm-panel-card">
+        <div class="esm-panel-summary" data-action="toggle-meta">
+          <span>📋 Datos del Sermón — <strong>${esc(s.meta.title || 'Sin título')}</strong> ${s.meta.passage ? `(${esc(s.meta.passage)})` : ''}</span>
+          <span>${ui.metaOpen ? '▾ Ocultar' : '▸ Mostrar'}</span>
+        </div>
+        ${ui.metaOpen ? `
+          <div class="esm-meta-grid">
+            <div class="esm-field span-2">
+              <label for="esmFieldTitle">Título del Sermón</label>
+              <input id="esmFieldTitle" class="esm-input" data-meta="title" value="${esc(s.meta.title)}" placeholder="Ej. Trasladados al Reino de su amado Hijo" />
+            </div>
+            <div class="esm-field">
+              <label for="esmFieldPassage">Pasaje Bíblico</label>
+              <input id="esmFieldPassage" class="esm-input" data-meta="passage" value="${esc(s.meta.passage)}" placeholder="Ej. Colosenses 1:13-20" />
+            </div>
+            <div class="esm-field">
+              <label for="esmFieldSeries">Serie</label>
+              <input id="esmFieldSeries" class="esm-input" list="esmSeriesDatalist" data-meta="series" value="${esc(s.meta.series)}" placeholder="Ej. Colosenses" />
+              <datalist id="esmSeriesDatalist">
+                ${ui.seriesList.map(sn => `<option value="${esc(sn)}"></option>`).join('')}
+              </datalist>
+            </div>
+            <div class="esm-field">
+              <label for="esmFieldSubtitle">Subtítulo / Enfoque</label>
+              <input id="esmFieldSubtitle" class="esm-input" data-meta="subtitle" value="${esc(s.meta.subtitle)}" placeholder="Subtítulo opcional" />
+            </div>
+            <div class="esm-field">
+              <label for="esmFieldDate">Fecha de Predicación</label>
+              <input id="esmFieldDate" type="date" class="esm-input" data-meta="preachDate" value="${esc(s.meta.preachDate)}" />
+            </div>
+            <div class="esm-field">
+              <label for="esmFieldStatus">Estado</label>
+              <select id="esmFieldStatus" class="esm-select" data-meta="status">
+                ${statuses.map(o => `<option value="${esc(o.id)}" ${s.meta.status === o.id ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="esm-field">
+              <label for="esmFieldOccasion">Ocasión / Reunión</label>
+              <input id="esmFieldOccasion" class="esm-input" data-meta="occasion" value="${esc(s.meta.occasion)}" placeholder="Culto dominical, Escuela bíblica…" />
+            </div>
+            <div class="esm-field">
+              <label for="esmFieldTargetMin">Meta (min) / Ritmo (ppm)</label>
+              <div style="display:flex;gap:6px;">
+                <input id="esmFieldTargetMin" type="number" min="5" max="180" class="esm-input" data-meta="targetMinutes" value="${esc(s.meta.targetMinutes)}" title="Duración objetivo en minutos" />
+                <input id="esmFieldWpm" type="number" min="80" max="240" class="esm-input" data-meta="wpm" value="${esc(s.meta.wpm)}" title="Palabras por minuto de predicación" />
+              </div>
+            </div>
+            <div class="esm-field span-2">
+              <label for="esmFieldTags">Etiquetas temáticas (separadas por coma)</label>
+              <input id="esmFieldTags" class="esm-input" data-meta="tags" value="${esc(tagsStr)}" placeholder="redencion, cristologia, gracia" />
+            </div>
+            <div class="esm-field">
+              <label for="esmFieldStudyRef">Estudio vinculado (estudios/)</label>
+              <input id="esmFieldStudyRef" class="esm-input" data-meta="studyRef" value="${esc(s.meta.studyRef)}" placeholder="estudios/colosenses-1-13-20.json" />
+            </div>
+          </div>
+        ` : ''}
+      </div>
+
+      <div class="esm-panel-card">
+        <div class="esm-panel-summary" data-action="toggle-core">
+          <span>🎯 Núcleo Homilético (Idea Exegética · Proposición · Propósito)</span>
+          <span>${ui.coreOpen ? '▾ Ocultar' : '▸ Mostrar'}</span>
+        </div>
+        ${ui.coreOpen ? `
+          <div class="esm-core-grid" style="padding-top:12px;">
+            <div class="esm-field">
+              <label for="esmCoreExeg">1. Idea Exegética (Qué dijo el texto)</label>
+              <textarea id="esmCoreExeg" class="esm-textarea" rows="3" data-core="exegeticalIdea" placeholder="Síntesis textual de lo que el autor comunicó a su audiencia original…">${esc(s.core.exegeticalIdea)}</textarea>
+            </div>
+            <div class="esm-field">
+              <label for="esmCoreProp">2. Proposición Homilética (Verdad central hoy)</label>
+              <textarea id="esmCoreProp" class="esm-textarea" rows="3" data-core="homileticalProposition" placeholder="Una sola oración clara, memorable y fiel al texto para la congregación…">${esc(s.core.homileticalProposition)}</textarea>
+            </div>
+            <div class="esm-field">
+              <label for="esmCorePurp">3. Propósito Pastoral (Cabeza, Corazón, Manos)</label>
+              <textarea id="esmCorePurp" class="esm-textarea" rows="3" data-core="purpose" placeholder="¿Qué transformación o respuesta en fe y obediencia busca este sermón?">${esc(s.core.purpose)}</textarea>
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
+
+  function renderAddBar() {
+    const st = store();
+    const types = st ? Object.values(st.BLOCK_TYPES) : [];
+    return `
+      <div class="esm-addbar">
+        <span class="esm-addbar-label">+ Bloque:</span>
+        ${types.map(t => `<button type="button" class="esm-add-chip" data-action="add-block" data-type="${esc(t.id)}" title="Añadir bloque de tipo ${esc(t.label)}">${t.icon} ${esc(t.label)}</button>`).join('')}
+      </div>
+    `;
+  }
+
+  function renderBlockCard(blk, idx, total, wpm) {
+    const st = store();
+    const types = st ? Object.values(st.BLOCK_TYPES) : [];
+    const isCollapsed = ui.collapsedBlocks.has(blk.id);
+    const words = countWords(blk.title) + countWords(blk.content);
+    const dur = formatBlockDuration(words, wpm);
+    const srcTag = blk.source
+      ? `<span class="esm-source-tag" title="Importado desde la Mesa de Trabajo">🔗 ${esc(blk.source.module || 'mesa')}${blk.source.strong ? ' · ' + esc(blk.source.strong) : ''}${blk.source.ref ? ' · ' + esc(blk.source.ref) : ''}</span>`
+      : (blk.vaultNoteId ? `<span class="esm-source-tag">🏛️ Bóveda</span>` : '');
+
+    const classes = [
+      'esm-block',
+      blk.type === 'subheading' ? 'is-subheading' : '',
+      blk.type === 'prompt' ? 'is-prompt' : '',
+      isCollapsed ? 'is-collapsed' : ''
+    ].filter(Boolean).join(' ');
+
+    return `
+      <article class="${classes}" data-block-id="${esc(blk.id)}" data-color="${esc(blk.color || 'slate')}">
+        <div class="esm-block-head">
+          <div class="esm-block-head-left">
+            <span class="esm-drag-handle" data-drag-handle="${esc(blk.id)}" title="Arrastra para reordenar este bloque">⋮⋮</span>
+            <select class="esm-type-select" data-blk-type="${esc(blk.id)}" aria-label="Tipo de bloque">
+              ${types.map(t => `<option value="${esc(t.id)}" ${blk.type === t.id ? 'selected' : ''}>${t.icon} ${esc(t.label)}</option>`).join('')}
+            </select>
+            <div class="esm-color-dots" title="Cambiar color del bloque">
+              ${COLOR_SWATCHES.map(sw => `<button type="button" class="esm-color-dot ${blk.color === sw.id ? 'active' : ''}" style="background:${sw.hex};" data-action="blk-color" data-id="${esc(blk.id)}" data-color="${sw.id}" title="${sw.label}" aria-label="Color ${sw.label}"></button>`).join('')}
+            </div>
+            ${srcTag}
+          </div>
+          <div class="esm-block-head-right">
+            <button type="button" class="esm-btn xs" data-action="blk-up" data-id="${esc(blk.id)}" ${idx === 0 ? 'disabled' : ''} title="Subir bloque">↑</button>
+            <button type="button" class="esm-btn xs" data-action="blk-down" data-id="${esc(blk.id)}" ${idx === total - 1 ? 'disabled' : ''} title="Bajar bloque">↓</button>
+            <button type="button" class="esm-btn xs" data-action="blk-add-below" data-index="${idx}" title="Insertar bloque debajo">＋</button>
+            <button type="button" class="esm-btn xs" data-action="blk-dup" data-id="${esc(blk.id)}" title="Duplicar bloque">⧉</button>
+            <button type="button" class="esm-btn xs" data-action="blk-collapse" data-id="${esc(blk.id)}" title="Plegar o expandir">${isCollapsed ? '▸' : '▾'}</button>
+            <button type="button" class="esm-btn danger xs" data-action="blk-del" data-id="${esc(blk.id)}" title="Eliminar bloque">✕</button>
+          </div>
+        </div>
+        <div class="esm-block-body">
+          <input type="text" class="esm-block-title-input" data-blk-title="${esc(blk.id)}" value="${esc(blk.title)}" placeholder="Encabezado o título del bloque…" />
+          <textarea class="esm-block-content-area" data-blk-content="${esc(blk.id)}" rows="${blk.type === 'heading' || blk.type === 'subheading' ? 2 : 4}" placeholder="${blk.type === 'prompt' ? 'Ej. [Leer despacio v.13 · Hacer pausa de 3 segundos · Minuto 15]' : 'Desarrolla aquí el contenido del bloque… (Usa [[palabra]] para crear un hueco en la Hoja Congregacional)'}">${esc(blk.content)}</textarea>
+        </div>
+        <div class="esm-block-foot">
+          <div class="esm-block-flags">
+            ${blk.type === 'prompt'
+              ? '<span class="esm-prompt-note">⏱️ Solo visible para el predicador (excluido de Bosquejo, Hoja y tiempo)</span>'
+              : `
+                <label class="esm-flag-lbl"><input type="checkbox" data-blk-flag="includeInOutline" data-id="${esc(blk.id)}" ${blk.includeInOutline ? 'checked' : ''} /> Bosquejo</label>
+                <label class="esm-flag-lbl"><input type="checkbox" data-blk-flag="includeInHandout" data-id="${esc(blk.id)}" ${blk.includeInHandout ? 'checked' : ''} /> Hoja</label>
+                <label class="esm-flag-lbl"><input type="checkbox" data-blk-flag="includeInSlides" data-id="${esc(blk.id)}" ${blk.includeInSlides ? 'checked' : ''} /> Diapositivas</label>
+                <button type="button" class="esm-btn xs" data-action="blk-blank" data-id="${esc(blk.id)}" title="Convertir texto seleccionado en [[hueco]] para llenar en la hoja de la iglesia">[[Hueco]]</button>
+                <button type="button" class="esm-btn xs" data-action="blk-to-vault" data-id="${esc(blk.id)}" title="Guardar este bloque en tu Bóveda Pastoral para futuros sermones">🏛️ A Bóveda</button>
+              `}
+          </div>
+          <span class="esm-block-wc">${blk.type === 'prompt' ? `${words} pal. (no suma tiempo)` : `${words} pal. · ~${dur}`}</span>
+        </div>
+      </article>
+    `;
+  }
+
+  function renderEditorView(s) {
+    const blocksHtml = s.blocks.length
+      ? s.blocks.map((b, idx) => renderBlockCard(b, idx, s.blocks.length, s.meta.wpm)).join('')
+      : `<div class="esm-empty-tray">Tu sermón aún no tiene bloques. Añade un bloque arriba o importa hallazgos desde la <strong>Bandeja de Insumos</strong>.</div>`;
+
+    return `
+      ${renderMetaAndCore(s)}
+      ${renderAddBar()}
+      <div class="esm-blocks-list" id="esmBlocksList">
+        ${blocksHtml}
+      </div>
+    `;
+  }
+
+  function renderOutlineView(s) {
+    const st = store();
+    const out = st ? st.buildOutline(s) : { title: s.meta.title, items: [] };
+    return `
+      <div class="esm-preview-sheet">
+        <div class="esm-preview-toolbar">
+          <strong>🗂️ Bosquejo Estructural Automático</strong>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="esm-btn sm" data-action="copy-outline">📋 Copiar texto</button>
+            <button type="button" class="esm-btn sm" data-action="print-preview">🖨️ Imprimir / PDF</button>
+          </div>
+        </div>
+        <h2 style="margin:0 0 4px;">${esc(out.title)}</h2>
+        <p style="margin:0 0 12px;color:var(--esm-text-muted);font-size:0.9em;">
+          ${[out.series ? `Serie: ${esc(out.series)}` : '', out.passage ? `Pasaje: ${esc(out.passage)}` : '', out.preachDate ? `Fecha: ${esc(out.preachDate)}` : ''].filter(Boolean).join(' · ')}
+        </p>
+        ${out.proposition ? `<blockquote style="margin:0 0 14px;padding:10px 14px;border-left:4px solid #7c3aed;background:var(--esm-bg-subtle);border-radius:6px;"><strong>Proposición:</strong> ${esc(out.proposition)}</blockquote>` : ''}
+        ${out.items.length
+          ? out.items.map(it => `
+              <div class="esm-outline-item level-${it.level || 1}">
+                <strong>${esc(it.title)}</strong>
+                ${it.summary ? `<div style="margin-top:3px;color:var(--esm-text-sec);white-space:pre-wrap;">${esc(it.summary)}</div>` : ''}
+              </div>
+            `).join('')
+          : '<p style="color:var(--esm-text-muted);">Marca la casilla «Bosquejo» en los bloques que desees incluir aquí.</p>'}
+      </div>
+    `;
+  }
+
+  function renderHandoutView(s) {
+    const st = store();
+    const h = st ? st.buildHandout(s, { withFillBlanks: ui.handoutFillBlanks }) : { title: s.meta.title, sections: [] };
+    return `
+      <div class="esm-preview-sheet">
+        <div class="esm-preview-toolbar">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <strong>📄 Hoja de Estudio Congregacional</strong>
+            <label class="esm-flag-lbl">
+              <input type="checkbox" data-action="toggle-handout-blanks" ${ui.handoutFillBlanks ? 'checked' : ''} />
+              Mostrar espacios en blanco (<code>[[palabra]]</code> → <code>________</code>)
+            </label>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="esm-btn sm" data-action="print-preview">🖨️ Imprimir / PDF</button>
+          </div>
+        </div>
+        <h2 style="margin:0 0 4px;">${esc(h.title)}</h2>
+        <p style="margin:0 0 14px;color:var(--esm-text-muted);font-size:0.9em;">
+          ${[h.series, h.passage, h.preachDate].filter(Boolean).map(esc).join(' · ')}
+        </p>
+        ${h.proposition ? `<p style="padding:10px 12px;border:1px solid var(--esm-border-strong);border-radius:8px;background:var(--esm-bg-subtle);"><strong>Idea central:</strong> ${esc(h.proposition)}</p>` : ''}
+        ${h.sections.length
+          ? h.sections.map(sec => `
+              <div style="margin:14px 0;">
+                <div style="font-weight:800;font-size:${sec.level === 2 ? '0.98em' : '1.08em'};margin-bottom:4px;">${esc(sec.title)}</div>
+                ${sec.content ? `<div style="white-space:pre-wrap;color:var(--esm-text-sec);">${esc(sec.content)}</div>` : ''}
+              </div>
+            `).join('')
+          : '<p style="color:var(--esm-text-muted);">Marca la casilla «Hoja» en los bloques que deseas entregar a la congregación.</p>'}
+      </div>
+    `;
+  }
+
+  function renderSlidesView(s) {
+    const st = store();
+    const slides = st ? st.buildSlidesData(s) : [];
+    return `
+      <div class="esm-preview-sheet" style="max-width:1100px;">
+        <div class="esm-preview-toolbar">
+          <strong>🖥️ Vista de Diapositivas (${slides.length} láminas)</strong>
+          <span style="font-size:0.78rem;color:var(--esm-text-muted);">Controla qué bloques aparecen activando la casilla «Diapositivas» en cada bloque.</span>
+        </div>
+        <div class="esm-slides-grid">
+          ${slides.map((sl, i) => `
+            <div class="esm-slide-card">
+              <span class="esm-slide-num">${i + 1} / ${slides.length}</span>
+              <div class="esm-slide-kind">${esc(sl.kind)}</div>
+              <div class="esm-slide-title">${esc(sl.title)}</div>
+              ${sl.subtitle ? `<div style="font-size:0.8rem;color:#bfdbfe;font-weight:600;">${esc(sl.subtitle)}</div>` : ''}
+              ${sl.body ? `<div class="esm-slide-body">${esc(sl.body)}</div>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderMarkdownView(s) {
+    const st = store();
+    const md = st ? st.buildSermonMarkdown(s, { includePrompts: ui.mdIncludePrompts }) : '';
+    return `
+      <div class="esm-preview-sheet">
+        <div class="esm-preview-toolbar">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <strong>📝 Exportación Markdown (.md)</strong>
+            <label class="esm-flag-lbl">
+              <input type="checkbox" data-action="toggle-md-prompts" ${ui.mdIncludePrompts ? 'checked' : ''} />
+              Incluir indicaciones de púlpito
+            </label>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="esm-btn sm" data-action="copy-md">📋 Copiar</button>
+            <button type="button" class="esm-btn primary sm" data-action="download-md">⬇️ Descargar .md</button>
+          </div>
+        </div>
+        <textarea class="esm-md-pre" readonly>${esc(md)}</textarea>
+      </div>
+    `;
+  }
+
+  function renderModal() {
+    if (!ui.modal) return '';
+    const m = ui.modal;
+
+    if (m.type === 'templates') {
+      return `
+        <div class="esm-modal-backdrop" data-action="close-modal-backdrop">
+          <div class="esm-modal" role="dialog" aria-modal="true" aria-label="Elegir plantilla de sermón">
+            <div class="esm-modal-head">
+              <strong>✨ Nuevo Sermón — Elige una Plantilla Homilética</strong>
+              <button type="button" class="esm-btn sm" data-action="close-modal">✕</button>
+            </div>
+            <div class="esm-modal-body">
+              <div class="esm-tpl-grid">
+                ${(m.templates || []).map(tpl => `
+                  <div class="esm-tpl-card" data-action="pick-template" data-tpl="${esc(tpl.id)}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                      <strong>${esc(tpl.name)}</strong>
+                      <span class="esm-status-badge">${tpl.targetMinutes || 40} min</span>
+                    </div>
+                    <div style="font-size:0.8rem;color:var(--esm-text-sec);line-height:1.45;">${esc(tpl.description || '')}</div>
+                    <div style="font-size:0.74rem;color:var(--esm-text-muted);">${(tpl.blocks || []).length} bloques preconfigurados</div>
+                  </div>
+                `).join('')}
+                <div class="esm-tpl-card" data-action="pick-template" data-tpl="__blank__">
+                  <strong>📄 Lienzo en blanco</strong>
+                  <div style="font-size:0.8rem;color:var(--esm-text-sec);">Empieza solo con un bloque de Texto base y arma tu propia estructura.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    if (m.type === 'open') {
+      const st = store();
+      const filtered = st
+        ? st.filterSermonIndex(m.items || [], { q: m.filterQ, series: m.filterSeries, status: m.filterStatus })
+        : (m.items || []);
+
+      return `
+        <div class="esm-modal-backdrop" data-action="close-modal-backdrop">
+          <div class="esm-modal" role="dialog" aria-modal="true" aria-label="Abrir sermón">
+            <div class="esm-modal-head">
+              <strong>📂 Biblioteca de Sermones (GitHub y Local)</strong>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="esm-btn sm" data-action="import-local-json">📁 Abrir .json desde PC</button>
+                <button type="button" class="esm-btn sm" data-action="close-modal">✕</button>
+              </div>
+            </div>
+            <div class="esm-modal-body">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <input type="text" class="esm-input" style="flex:2;min-width:180px;" data-modal-filter="q" value="${esc(m.filterQ || '')}" placeholder="🔎 Buscar por título, pasaje, serie o etiqueta…" />
+                <select class="esm-select" style="flex:1;min-width:140px;" data-modal-filter="series">
+                  <option value="">Todas las series</option>
+                  ${(m.series || []).map(sr => `<option value="${esc(sr.name)}" ${m.filterSeries === sr.name ? 'selected' : ''}>${esc(sr.name)} (${sr.count})</option>`).join('')}
+                </select>
+                <select class="esm-select" style="flex:1;min-width:130px;" data-modal-filter="status">
+                  <option value="">Todos los estados</option>
+                  ${(st ? st.SERMON_STATUSES : []).map(o => `<option value="${esc(o.id)}" ${m.filterStatus === o.id ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}
+                </select>
+              </div>
+              ${m.loading ? '<div style="padding:20px;text-align:center;">Consultando índice en GitHub…</div>' : ''}
+              ${m.error ? `<div style="padding:12px;border-radius:8px;background:rgba(220,38,38,0.1);color:#dc2626;font-size:0.84rem;">${esc(m.error)}</div>` : ''}
+              ${!m.loading && !filtered.length
+                ? `<div class="esm-empty-tray">No se encontraron sermones en el índice remoto.<br>Puedes abrir un archivo <code>.sermon.json</code> desde tu PC o guardar tu primer sermón en GitHub.</div>`
+                : filtered.map(it => `
+                    <div class="esm-lib-row">
+                      <div style="min-width:220px;flex:1;">
+                        <div style="font-weight:800;font-size:0.9rem;">${esc(it.title)}</div>
+                        <div style="font-size:0.78rem;color:var(--esm-text-muted);margin-top:2px;">
+                          ${[it.passage, it.series ? `Serie: ${it.series}` : '', it.preachDate, `~${it.estimatedMinutes || 0} min`].filter(Boolean).map(esc).join(' · ')}
+                        </div>
+                      </div>
+                      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                        <span class="esm-status-badge">${esc(it.status || 'borrador')}</span>
+                        <button type="button" class="esm-btn primary sm" data-action="load-gh-sermon" data-path="${esc(it.path)}">Abrir</button>
+                        <button type="button" class="esm-btn danger sm" data-action="del-gh-sermon" data-path="${esc(it.path)}" data-title="${esc(it.title)}">🗑️</button>
+                      </div>
+                    </div>
+                  `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    if (m.type === 'drafts') {
+      return `
+        <div class="esm-modal-backdrop" data-action="close-modal-backdrop">
+          <div class="esm-modal" role="dialog" aria-modal="true" aria-label="Borradores en servidor Coolify">
+            <div class="esm-modal-head">
+              <strong>📌 Borradores Protegidos en Coolify (.drafts/)</strong>
+              <button type="button" class="esm-btn sm" data-action="close-modal">✕</button>
+            </div>
+            <div class="esm-modal-body">
+              <p style="margin:0;font-size:0.82rem;color:var(--esm-text-sec);">
+                Si algún guardado hacia GitHub falló por red o token, tu sermón quedó respaldado aquí en el volumen persistente de Coolify.
+              </p>
+              ${m.loading ? '<div style="padding:18px;text-align:center;">Cargando borradores…</div>' : ''}
+              ${m.error ? `<div style="color:#dc2626;font-size:0.84rem;">${esc(m.error)}</div>` : ''}
+              ${!m.loading && !(m.drafts || []).length
+                ? '<div class="esm-empty-tray">No hay borradores pendientes. Todo está sincronizado con GitHub.</div>'
+                : (m.drafts || []).map(dr => `
+                    <div class="esm-lib-row">
+                      <div style="flex:1;min-width:200px;">
+                        <div style="font-weight:800;font-size:0.88rem;">${esc(dr.title || dr.file)}</div>
+                        <div style="font-size:0.75rem;color:var(--esm-text-muted);">${esc(dr.savedAt)} · ${esc(dr.targetPath || dr.file)}</div>
+                        ${dr.lastError ? `<div style="font-size:0.74rem;color:#dc2626;margin-top:2px;">Último error: ${esc(dr.lastError)}</div>` : ''}
+                      </div>
+                      <div style="display:flex;gap:6px;">
+                        <button type="button" class="esm-btn primary sm" data-action="recover-draft" data-file="${esc(dr.file)}">♻️ Recuperar</button>
+                        <button type="button" class="esm-btn danger sm" data-action="discard-draft" data-file="${esc(dr.file)}">Descartar</button>
+                      </div>
+                    </div>
+                  `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    return '';
+  }
+
+  function render() {
+    const mount = document.getElementById(MOUNT_ID);
+    if (!mount) return;
+    const s = ensureActiveSermon();
+    const st = store();
+    const est = st ? st.estimateSermonTime(s) : { spokenWords: 0, estimatedMinutes: 0, targetMinutes: 40, wpm: 130, status: 'under' };
+
+    let mainCanvasHtml = '';
+    if (ui.activeView === 'outline') mainCanvasHtml = renderOutlineView(s);
+    else if (ui.activeView === 'handout') mainCanvasHtml = renderHandoutView(s);
+    else if (ui.activeView === 'slides') mainCanvasHtml = renderSlidesView(s);
+    else if (ui.activeView === 'markdown') mainCanvasHtml = renderMarkdownView(s);
+    else mainCanvasHtml = renderEditorView(s);
+
+    mount.innerHTML = `
+      <div class="esm-root" style="--esm-font-size:${ui.editorFontSize}px;">
+        ${renderTopbar(s, est)}
+        ${renderSubbar(s, est)}
+        <div class="esm-body ${ui.trayCollapsed ? 'tray-collapsed' : ''}">
+          ${renderWorkbenchTray()}
+          <main class="esm-canvas">
+            ${mainCanvasHtml}
+          </main>
+        </div>
+        ${renderModal()}
+      </div>
+    `;
+  }
+
+  // ============================================================================
+  // EVENTOS DELEGADOS (CLICS, INPUT EN VIVO, DRAG & DROP Y ATAJOS)
+  // ============================================================================
+  function bindEvents() {
+    const mount = document.getElementById(MOUNT_ID);
+    if (!mount || mount.dataset.esmBound === '1') return;
+    mount.dataset.esmBound = '1';
+
+    // Clics delegados
+    mount.addEventListener('click', async (ev) => {
+      const target = ev.target.closest('[data-action], [data-view], [data-tray-filter]');
+      if (!target) return;
+
+      if (target.dataset.view) {
+        ui.activeView = target.dataset.view;
+        render();
+        return;
+      }
+
+      if (target.dataset.trayFilter) {
+        ui.trayFilter = target.dataset.trayFilter;
+        if (ui.trayFilter === 'boveda' && !ui.vaultLoadedOnce) {
+          await refreshVaultCache(false);
+        } else {
+          render();
+        }
+        return;
+      }
+
+      const action = target.dataset.action;
+      if (action === 'close-modal-backdrop') {
+        if (ev.target === target) { ui.modal = null; render(); }
+        return;
+      }
+      if (action === 'close-modal') { ui.modal = null; render(); return; }
+      if (action === 'toggle-tray') { ui.trayCollapsed = !ui.trayCollapsed; render(); return; }
+      if (action === 'toggle-meta') { ui.metaOpen = !ui.metaOpen; render(); return; }
+      if (action === 'toggle-core') { ui.coreOpen = !ui.coreOpen; render(); return; }
+      if (action === 'font-dec') { ui.editorFontSize = Math.max(13, ui.editorFontSize - 1); render(); return; }
+      if (action === 'font-inc') { ui.editorFontSize = Math.min(28, ui.editorFontSize + 1); render(); return; }
+      if (action === 'open-templates') { await openTemplatesModal(); return; }
+      if (action === 'pick-template') { startNewFromTemplate(target.dataset.tpl); return; }
+      if (action === 'open-library') { await openLibraryModal(); return; }
+      if (action === 'open-drafts') { await openDraftsModal(); return; }
+      if (action === 'save-sermon') { await handleSaveSermon(); return; }
+      if (action === 'export-json') { handleExportLocalJson(); return; }
+      if (action === 'import-local-json') { await handleImportLocalJson(); return; }
+      if (action === 'load-gh-sermon') { await loadSermonFromGithub(target.dataset.path); return; }
+      if (action === 'del-gh-sermon') { await deleteSermonFromGithub(target.dataset.path, target.dataset.title); return; }
+      if (action === 'recover-draft') { await recoverServerDraft(target.dataset.file); return; }
+      if (action === 'discard-draft') { await discardServerDraft(target.dataset.file); return; }
+      if (action === 'refresh-wb') { collectWorkbenchInputs(); render(); toast('🔄 Insumos de la Mesa actualizados.'); return; }
+      if (action === 'load-vault') { await refreshVaultCache(true); return; }
+      if (action === 'import-all-wb') { importAllWorkbenchFindings(); return; }
+      if (action === 'capture-passage') { captureActivePassageBlock(); return; }
+      if (action === 'wb-add') { addWorkbenchItemToSermon(target.dataset.uid); return; }
+      if (action === 'wb-prop') { sendWorkbenchItemToCore(target.dataset.uid, 'homileticalProposition'); return; }
+      if (action === 'wb-exeg') { sendWorkbenchItemToCore(target.dataset.uid, 'exegeticalIdea'); return; }
+      if (action === 'add-block') { addBlock(target.dataset.type); return; }
+      if (action === 'blk-up') { moveBlock(target.dataset.id, -1); return; }
+      if (action === 'blk-down') { moveBlock(target.dataset.id, 1); return; }
+      if (action === 'blk-add-below') { addBlock('explanation', Number(target.dataset.index)); return; }
+      if (action === 'blk-dup') { duplicateBlock(target.dataset.id); return; }
+      if (action === 'blk-del') { deleteBlock(target.dataset.id); return; }
+      if (action === 'blk-color') { changeBlockColor(target.dataset.id, target.dataset.color); return; }
+      if (action === 'blk-blank') { wrapSelectionAsBlank(target.dataset.id); return; }
+      if (action === 'blk-to-vault') { await sendBlockToVault(target.dataset.id); return; }
+      if (action === 'blk-collapse') {
+        const bid = target.dataset.id;
+        if (ui.collapsedBlocks.has(bid)) ui.collapsedBlocks.delete(bid);
+        else ui.collapsedBlocks.add(bid);
+        render();
+        return;
+      }
+      if (action === 'print-preview') { global.print(); return; }
+      if (action === 'copy-outline') {
+        const st = store();
+        const out = st ? st.buildOutline(ensureActiveSermon()) : null;
+        if (out && navigator.clipboard) {
+          const txt = [out.title, out.passage, out.proposition ? `Proposición: ${out.proposition}` : '', '', ...out.items.map(i => `${i.level === 2 ? '   - ' : '• '}${i.title}${i.summary ? '\n  ' + i.summary : ''}`)].filter(Boolean).join('\n');
+          navigator.clipboard.writeText(txt).then(() => toast('📋 Bosquejo copiado al portapapeles.'));
+        }
+        return;
+      }
+      if (action === 'copy-md') {
+        const st = store();
+        const md = st ? st.buildSermonMarkdown(ensureActiveSermon(), { includePrompts: ui.mdIncludePrompts }) : '';
+        if (navigator.clipboard) navigator.clipboard.writeText(md).then(() => toast('📋 Markdown copiado al portapapeles.'));
+        return;
+      }
+      if (action === 'download-md') {
+        const st = store();
+        const s = ensureActiveSermon();
+        const md = st ? st.buildSermonMarkdown(s, { includePrompts: ui.mdIncludePrompts }) : '';
+        const blob = new Blob([md], { type: 'text/markdown; charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${(s.meta.preachDate || 'sermon')}_${(s.id || 'ebi')}.md`;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { try { document.body.removeChild(a); URL.revokeObjectURL(url); } catch (e) {} }, 250);
+        toast('⬇️ Archivo Markdown descargado.');
+        return;
+      }
+    });
+
+    // Inputs en vivo (sin re-render destructivo)
+    mount.addEventListener('input', (ev) => {
+      const el = ev.target;
+      const s = ensureActiveSermon();
+
+      if (el.dataset.meta) {
+        const key = el.dataset.meta;
+        if (key === 'tags') {
+          s.meta.tags = String(el.value || '').split(',').map(x => x.trim().toLowerCase().replace(/^#/, '')).filter(Boolean);
+        } else if (key === 'targetMinutes' || key === 'wpm') {
+          s.meta[key] = Number(el.value) || (key === 'wpm' ? 130 : 40);
+        } else {
+          s.meta[key] = el.value;
+          if (key === 'passage') s.meta.passageRefs = el.value.trim() ? [el.value.trim()] : [];
+        }
+        markDirty();
+        return;
+      }
+
+      if (el.dataset.core) {
+        s.core[el.dataset.core] = el.value;
+        markDirty();
+        return;
+      }
+
+      if (el.dataset.blkTitle) {
+        const blk = s.blocks.find(b => b.id === el.dataset.blkTitle);
+        if (blk) {
+          blk.title = el.value;
+          markDirty();
+          updateBlockWordBadge(blk.id);
+        }
+        return;
+      }
+
+      if (el.dataset.blkContent) {
+        const blk = s.blocks.find(b => b.id === el.dataset.blkContent);
+        if (blk) {
+          blk.content = el.value;
+          markDirty();
+          updateBlockWordBadge(blk.id);
+        }
+        return;
+      }
+
+      if (el.dataset.modalFilter && ui.modal && ui.modal.type === 'open') {
+        const k = el.dataset.modalFilter;
+        if (k === 'q') ui.modal.filterQ = el.value;
+        else if (k === 'series') ui.modal.filterSeries = el.value;
+        else if (k === 'status') ui.modal.filterStatus = el.value;
+        const caret = el.selectionStart;
+        render();
+        const refocused = mount.querySelector(`[data-modal-filter="${k}"]`);
+        if (refocused && k === 'q') {
+          refocused.focus();
+          try { refocused.setSelectionRange(caret, caret); } catch (e) {}
+        }
+      }
+    });
+
+    // Cambios en selectores y checkboxes
+    mount.addEventListener('change', (ev) => {
+      const el = ev.target;
+      const s = ensureActiveSermon();
+
+      if (el.dataset.blkType) {
+        changeBlockType(el.dataset.blkType, el.value);
+        return;
+      }
+      if (el.dataset.blkFlag) {
+        const blk = s.blocks.find(b => b.id === el.dataset.id);
+        if (blk) {
+          blk[el.dataset.blkFlag] = Boolean(el.checked);
+          markDirty();
+        }
+        return;
+      }
+      if (el.dataset.action === 'toggle-handout-blanks') {
+        ui.handoutFillBlanks = Boolean(el.checked);
+        render();
+        return;
+      }
+      if (el.dataset.action === 'toggle-md-prompts') {
+        ui.mdIncludePrompts = Boolean(el.checked);
+        render();
+        return;
+      }
+      if (el.dataset.meta === 'status') {
+        s.meta.status = el.value;
+        markDirty();
+        return;
+      }
+      if (el.dataset.modalFilter && ui.modal && ui.modal.type === 'open') {
+        const k = el.dataset.modalFilter;
+        if (k === 'series') ui.modal.filterSeries = el.value;
+        else if (k === 'status') ui.modal.filterStatus = el.value;
+        render();
+      }
+    });
+
+    // Drag & Drop HTML5 activado solo al agarrar el manejador ⋮⋮
+    mount.addEventListener('pointerdown', (ev) => {
+      const handle = ev.target.closest('[data-drag-handle]');
+      if (!handle) return;
+      const card = handle.closest('.esm-block');
+      if (card) card.setAttribute('draggable', 'true');
+    });
+
+    mount.addEventListener('pointerup', () => {
+      mount.querySelectorAll('.esm-block[draggable="true"]').forEach(c => c.removeAttribute('draggable'));
+    });
+
+    mount.addEventListener('dragstart', (ev) => {
+      const card = ev.target.closest('.esm-block');
+      if (!card) return;
+      ui.draggingBlockId = card.dataset.blockId;
+      card.classList.add('is-dragging');
+      if (ev.dataTransfer) {
+        ev.dataTransfer.effectAllowed = 'move';
+        ev.dataTransfer.setData('text/plain', ui.draggingBlockId);
+      }
+    });
+
+    mount.addEventListener('dragover', (ev) => {
+      if (!ui.draggingBlockId) return;
+      const card = ev.target.closest('.esm-block');
+      if (!card || card.dataset.blockId === ui.draggingBlockId) return;
+      ev.preventDefault();
+      mount.querySelectorAll('.esm-block.is-drag-over').forEach(c => c.classList.remove('is-drag-over'));
+      card.classList.add('is-drag-over');
+    });
+
+    mount.addEventListener('drop', (ev) => {
+      if (!ui.draggingBlockId) return;
+      const card = ev.target.closest('.esm-block');
+      ev.preventDefault();
+      const draggedId = ui.draggingBlockId;
+      ui.draggingBlockId = null;
+      mount.querySelectorAll('.esm-block.is-drag-over, .esm-block.is-dragging').forEach(c => {
+        c.classList.remove('is-drag-over', 'is-dragging');
+        c.removeAttribute('draggable');
+      });
+      if (card && card.dataset.blockId && card.dataset.blockId !== draggedId) {
+        reorderBlock(draggedId, card.dataset.blockId);
+      }
+    });
+
+    mount.addEventListener('dragend', () => {
+      ui.draggingBlockId = null;
+      mount.querySelectorAll('.esm-block.is-drag-over, .esm-block.is-dragging').forEach(c => {
+        c.classList.remove('is-drag-over', 'is-dragging');
+        c.removeAttribute('draggable');
+      });
+    });
+
+    // Atajo Ctrl+S / Cmd+S cuando mesa-sermon está visible
+    global.addEventListener('keydown', (ev) => {
+      if ((ev.ctrlKey || ev.metaKey) && String(ev.key || '').toLowerCase() === 's') {
+        const panel = document.getElementById(TAB_ID);
+        if (panel && panel.offsetParent !== null && panel.classList.contains('active')) {
+          ev.preventDefault();
+          handleSaveSermon();
+        }
+      }
+    });
+  }
+
+  // ============================================================================
+  // PUENTE NO INTRUSIVO CON EBIBiblearcDesk (CENTER DOCK + SPLIT PANES)
+  // ============================================================================
+  function parkSermonTabIfNeeded() {
+    const panel = document.getElementById(TAB_ID);
+    const parking = document.getElementById('ebiPaneParking');
+    if (panel && parking && panel.parentElement !== parking) {
+      panel.classList.remove('active');
+      parking.appendChild(panel);
+      ui.deskMountedSlot = null;
+    }
+    const dockBtn = document.querySelector('#ebiCenterDock [data-esm-dock="1"]');
+    if (dockBtn) dockBtn.classList.remove('active', 'is-left', 'is-right');
+  }
+
+  function openInDeskOrTabs() {
+    const mesaSection = document.getElementById('mesaInteractiva');
+    if (mesaSection && mesaSection.style.display === 'none') {
+      if (typeof global.selectMainSection === 'function') {
+        global.selectMainSection('mesaInteractiva');
+      } else {
+        mesaSection.style.display = 'block';
+      }
+    }
+
+    const deskStage = document.getElementById('ebiDeskStage');
+    const panel = document.getElementById(TAB_ID);
+    const parking = document.getElementById('ebiPaneParking');
+
+    if (deskStage && panel && parking && global.getComputedStyle(deskStage).display !== 'none') {
+      const slot = (deskStage.dataset.activeSlot === 'right' && !deskStage.classList.contains('layout-single')) ? 'right' : 'left';
+      const bodyId = slot === 'right' ? 'ebiPaneBodyRight' : 'ebiPaneBodyLeft';
+      const titleId = slot === 'right' ? 'ebiPaneTitleRight' : 'ebiPaneTitleLeft';
+      const paneBody = document.getElementById(bodyId);
+      const paneTitle = document.getElementById(titleId);
+
+      if (paneBody) {
+        // Estacionar el módulo anterior del panel sin perder su DOM
+        Array.from(paneBody.children).forEach(child => {
+          if (child.id !== TAB_ID) {
+            child.classList.remove('active');
+            parking.appendChild(child);
+          }
+        });
+        paneBody.appendChild(panel);
+        panel.classList.add('active');
+        panel.style.display = 'block';
+        ui.deskMountedSlot = slot;
+        if (paneTitle) paneTitle.textContent = '8. Sermón y Púlpito';
+      }
+
+      // Actualizar estado visual del dock y botones de pestaña
+      document.querySelectorAll('#ebiCenterDock button').forEach(b => {
+        if (b.dataset.esmDock === '1') b.classList.add('active');
+        else if (slot === 'left') b.classList.remove('active', 'is-left');
+        else b.classList.remove('is-right');
+      });
+    } else if (panel) {
+      document.querySelectorAll('.mesa-tab-content').forEach(el => el.classList.remove('active'));
+      panel.classList.add('active');
+    }
+
+    document.querySelectorAll('.mesa-tab-btn').forEach(btn => {
+      const onclk = String(btn.getAttribute('onclick') || '');
+      btn.classList.toggle('active', onclk.includes(TAB_ID));
+    });
+
+    collectWorkbenchInputs();
+    render();
+    refreshEnvAndIndexes(false);
+  }
+
+  function ensureCenterDockButton() {
+    const dock = document.getElementById('ebiCenterDock');
+    if (!dock) return;
+    if (dock.querySelector(`[data-tab="${TAB_ID}"], [data-mod="${TAB_ID}"], [data-esm-dock="1"]`)) return;
+
+    // Clonar el estilo de los botones existentes del dock para integración 100% nativa
+    const sampleBtn = dock.querySelector('button');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.dataset.esmDock = '1';
+    btn.dataset.tab = TAB_ID;
+    btn.className = sampleBtn ? sampleBtn.className.replace(/\b(active|is-left|is-right)\b/g, '').trim() : 'ebi-dock-btn';
+    btn.title = '8. Sermón y Púlpito (Constructor por Bloques)';
+    btn.innerHTML = '<span style="font-size:15px;line-height:1;">🎤</span><span style="font-size:10px;font-weight:700;display:block;margin-top:2px;">Sermón</span>';
+    btn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      openInDeskOrTabs();
+    });
+    dock.appendChild(btn);
+  }
+
+  function installDeskIntegration() {
+    // 1. Inyectar botón en el dock central si EBIBiblearcDesk no lo agregó
+    ensureCenterDockButton();
+    const dock = document.getElementById('ebiCenterDock');
+    if (dock && typeof MutationObserver !== 'undefined') {
+      const obs = new MutationObserver(() => ensureCenterDockButton());
+      obs.observe(dock, { childList: true });
+    }
+
+    // 2. Envolver EBIBiblearcDesk.openModule para estacionar mesa-sermon al volver a módulos nativos
+    if (global.EBIBiblearcDesk && typeof global.EBIBiblearcDesk.openModule === 'function' && !global.EBIBiblearcDesk._esmWrapped) {
+      const origOpen = global.EBIBiblearcDesk.openModule.bind(global.EBIBiblearcDesk);
+      global.EBIBiblearcDesk.openModule = function (tabId, slot) {
+        if (tabId === TAB_ID) {
+          openInDeskOrTabs();
+          return;
+        }
+        parkSermonTabIfNeeded();
+        return origOpen(tabId, slot);
+      };
+      global.EBIBiblearcDesk._esmWrapped = true;
+    }
+
+    // 3. Envolver openSubTab para que cualquier botón hacia mesa-sermon use el puente limpio
+    if (typeof global.openSubTab === 'function' && !global.openSubTab._esmWrapped) {
+      const origSubTab = global.openSubTab;
+      const wrappedSubTab = function (evt, tabName, groupPrefix) {
+        if (tabName === TAB_ID) {
+          openInDeskOrTabs();
+          return;
+        }
+        if (groupPrefix === 'mesa-tab') parkSermonTabIfNeeded();
+        return origSubTab.apply(this, arguments);
+      };
+      wrappedSubTab._esmWrapped = true;
+      global.openSubTab = wrappedSubTab;
+    }
+
+    // 4. Envolver goToShortcut para accesos directos (barra lateral, cabecera, accesos rápidos)
+    if (typeof global.goToShortcut === 'function' && !global.goToShortcut._esmWrapped) {
+      const origShortcut = global.goToShortcut;
+      const wrappedShortcut = function (sectionId, subTabId) {
+        if (sectionId === 'mesaInteractiva' && subTabId === TAB_ID) {
+          const res = origShortcut.call(this, sectionId, '');
+          setTimeout(() => openInDeskOrTabs(), 35);
+          return res;
+        }
+        return origShortcut.apply(this, arguments);
+      };
+      wrappedShortcut._esmWrapped = true;
+      global.goToShortcut = wrappedShortcut;
+    }
+
+    // 5. Envolver EBIWorkspaceBridge.sendCurrentPassageTo si el usuario elige "Enviar a -> 8. Sermón"
+    if (global.EBIWorkspaceBridge && typeof global.EBIWorkspaceBridge.sendCurrentPassageTo === 'function' && !global.EBIWorkspaceBridge._esmWrapped) {
+      const origSend = global.EBIWorkspaceBridge.sendCurrentPassageTo.bind(global.EBIWorkspaceBridge);
+      global.EBIWorkspaceBridge.sendCurrentPassageTo = function (targetTab) {
+        if (targetTab === TAB_ID) {
+          openInDeskOrTabs();
+          captureActivePassageBlock();
+          return;
+        }
+        return origSend(targetTab);
+      };
+      global.EBIWorkspaceBridge._esmWrapped = true;
+    }
+  }
+
+  // ============================================================================
+  // INICIALIZACIÓN
+  // ============================================================================
+  function init() {
+    if (ui.initialized) return;
+    ui.initialized = true;
+    ensureActiveSermon();
+    collectWorkbenchInputs();
+    bindEvents();
+    render();
+    installDeskIntegration();
+    refreshEnvAndIndexes(false);
+  }
+
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => setTimeout(init, 60));
+    } else {
+      setTimeout(init, 60);
+    }
+  }
+
+  // ============================================================================
+  // API PÚBLICA
+  // ============================================================================
+  global.SermonStudio = Object.freeze({
+    VERSION,
+    init,
+    render,
+    open: openInDeskOrTabs,
+    refreshWorkbenchInputs: () => { collectWorkbenchInputs(); render(); },
+    addBlock,
+    importAllWorkbenchFindings,
+    captureActivePassageBlock,
+    save: handleSaveSermon,
+    openLibrary: openLibraryModal,
+    openTemplates: openTemplatesModal,
+    openDrafts: openDraftsModal,
+    getState: () => ({
+      sermon: ui.sermon ? JSON.parse(JSON.stringify(ui.sermon)) : null,
+      path: ui.sermonPath,
+      sha: ui.sermonSha,
+      dirty: ui.dirty,
+      activeView: ui.activeView,
+      workbenchCount: ui.workbenchItems.length
+    })
+  });
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="./curso-markup/markup-studio.css">
     <link rel="stylesheet" href="./curso-arcing/arcing-studio.css">
     <link rel="stylesheet" href="./curso-grammar/diagramming-studio.css">
+    <link rel="stylesheet" href="./sermon-studio.css">
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -77,8 +78,8 @@
                 oninput="window.filterQuickJumpsSearch(this.value)" />
         </div>
         <div class="ref-drawer-tabs" role="tablist">
-            <button type="button" class="ref-drawer-tab active" data-qjtab="all" onclick="window.filterQuickJumpsCat('all', this)">Todos (18)</button>
-            <button type="button" class="ref-drawer-tab" data-qjtab="talleres" onclick="window.filterQuickJumpsCat('talleres', this)">Talleres (8)</button>
+            <button type="button" class="ref-drawer-tab active" data-qjtab="all" onclick="window.filterQuickJumpsCat('all', this)">Todos (19)</button>
+            <button type="button" class="ref-drawer-tab" data-qjtab="talleres" onclick="window.filterQuickJumpsCat('talleres', this)">Talleres (9)</button>
             <button type="button" class="ref-drawer-tab" data-qjtab="cursos" onclick="window.filterQuickJumpsCat('cursos', this)">Cursos (4)</button>
             <button type="button" class="ref-drawer-tab" data-qjtab="guias" onclick="window.filterQuickJumpsCat('guias', this)">Guías (6)</button>
         </div>
@@ -92,6 +93,7 @@
                 <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-diagramming'); closeQuickJumps();"><span class="qj-item-main"><i data-ebi-icon="network" data-size="14"></i> <span>5. Diagramming (Gramática)</span></span><span class="qj-badge">Taller 5</span></button>
                 <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-compendio'); closeQuickJumps();"><span class="qj-item-main"><i data-ebi-icon="book-open" data-size="14"></i> <span>6. Compendio y Bosquejo (PDF)</span></span><span class="qj-badge">Taller 6</span></button>
                 <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-ai'); closeQuickJumps();"><span class="qj-item-main"><i data-ebi-icon="sparkles" data-size="14"></i> <span>7. Asistente Exegético IA</span></span><span class="qj-badge">Taller 7</span></button>
+                <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-sermon'); closeQuickJumps();"><span class="qj-item-main"><span>🎤</span> <span>8. Sermón y Púlpito</span></span><span class="qj-badge">Taller 8</span></button>
                 <button type="button" class="quick-jump-item" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra'); closeQuickJumps();"><span class="qj-item-main"><i data-ebi-icon="pen-tool" data-size="14"></i> <span>Pizarra Libre (Biblias/PDF)</span></span><span class="qj-badge accent">Pizarra</span></button>
             </div>
             <div class="qj-group" data-qjcat="cursos">
@@ -141,6 +143,7 @@
                     <button type="button" class="sidebar-sub-btn" data-subtab="mesa-diagramming" onclick="goToShortcut('mesaInteractiva', 'mesa-diagramming')"><i data-ebi-icon="network" data-size="13"></i> 5. Diagramming (Gramática)</button>
                     <button type="button" class="sidebar-sub-btn" data-subtab="mesa-compendio" onclick="goToShortcut('mesaInteractiva', 'mesa-compendio')"><i data-ebi-icon="book-open" data-size="13"></i> 6. Compendio y Bosquejo</button>
                     <button type="button" class="sidebar-sub-btn" data-subtab="mesa-ai" onclick="goToShortcut('mesaInteractiva', 'mesa-ai')"><i data-ebi-icon="sparkles" data-size="13"></i> 7. Asistente Exegético IA</button>
+                    <button type="button" class="sidebar-sub-btn" data-subtab="mesa-sermon" onclick="goToShortcut('mesaInteractiva', 'mesa-sermon')">🎤 8. Sermón y Púlpito</button>
                     <button type="button" class="sidebar-sub-btn" data-subtab="mesa-pizarra" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra')"><i data-ebi-icon="pen-tool" data-size="13"></i> Pizarra Libre (Biblias/PDF)</button>
                 </div>
             </div>
@@ -283,6 +286,7 @@
                 <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-arcing')"><i data-ebi-icon="spline" data-size="13"></i> 4. Arcing</button>
                 <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-diagramming')"><i data-ebi-icon="network" data-size="13"></i> 5. Diagramming</button>
                 <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-compendio')"><i data-ebi-icon="book-open" data-size="13"></i> 6. Compendio</button>
+                <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-sermon')">🎤 8. Sermón</button>
                 <button type="button" class="shortcut-btn" onclick="goToShortcut('mesaInteractiva', 'mesa-pizarra')"><i data-ebi-icon="pen-tool" data-size="13"></i> Pizarra</button>
                 <button type="button" class="shortcut-btn" onclick="openRefDrawer('colores')"><i data-ebi-icon="bookmark" data-size="13"></i> Chuleta de Referencia</button>
             </div>
@@ -360,6 +364,8 @@
                     onclick="openSubTab(event, 'mesa-compendio', 'mesa-tab')"><i data-ebi-icon="book-open" data-size="14"></i> 6. Compendio y Bosquejo</button>
                 <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
                     onclick="openSubTab(event, 'mesa-ai', 'mesa-tab')"><i data-ebi-icon="sparkles" data-size="14"></i> 7. Asistente Exegético IA</button>
+                <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
+                    onclick="openSubTab(event, 'mesa-sermon', 'mesa-tab')">🎤 8. Sermón y Púlpito</button>
                 <button type="button" class="sub-tab-btn mesa-tab-btn mesaInteractiva-btn"
                     onclick="openSubTab(event, 'mesa-pizarra', 'mesa-tab')"><i data-ebi-icon="pen-tool" data-size="14"></i> Pizarra Libre (PDF)</button>
             </div>
@@ -478,6 +484,7 @@
                     <option value="mesa-diagramming">5. Diagramming</option>
                     <option value="mesa-compendio">6. Compendio y Bosquejo</option>
                     <option value="mesa-ai">7. Asistente Exegético IA</option>
+                    <option value="mesa-sermon">8. Sermón y Púlpito</option>
                     <option value="mesa-pizarra">Pizarra Libre (PDF)</option>
                 </select>
 
@@ -758,6 +765,11 @@
                         </div>
                     </div>
                 </div>
+            </div>
+
+            <!-- PESTAÑA 8: CONSTRUCTOR DE SERMÓN Y PUENTE EXEGÉTICO (FASE 2) -->
+            <div id="mesa-sermon" class="sub-tab-content mesa-tab-content mesaInteractiva-content">
+                <div id="sermonStudioMount"></div>
             </div>
             </div><!-- /#ebiPaneParking -->
         </section>
@@ -4782,6 +4794,8 @@
     <script src="./js/ebi-auth-gate.js"></script>
     <!-- MOTOR LINGÜÍSTICO HÍBRIDO (INTERLINEAL + DICCIONARIO ADMIN + SYNC GITHUB) -->
     <script src="./js/ebi-linguistics-hybrid.js"></script>
+    <!-- PASO 8 DE LA MESA: CONSTRUCTOR DE SERMÓN POR BLOQUES Y PUENTE EXEGÉTICO (FASE 2) -->
+    <script src="./js/sermon-studio.js"></script>
 
 </body>
 

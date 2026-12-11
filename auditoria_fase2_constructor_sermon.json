@@ -1,0 +1,69 @@
+{
+  "package": "EBI v23.1 — Fase 2: Constructor de Sermón por Bloques y Puente con la Mesa de Trabajo",
+  "generatedAt": "2026-12-11T16:09:52.654996Z",
+  "status": "PASS_ZERO_ERRORS_ZERO_LEAKS",
+  "baseVersion": "EBI v23.0 (Fase 1)",
+  "codeAudit": {
+    "js/sermon-studio.js": {
+      "file": "js/sermon-studio.js",
+      "bytes": 91753,
+      "lines": 2049,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0,
+        "localStorageWrites": 0
+      },
+      "status": "PASS"
+    },
+    "sermon-studio.css": {
+      "file": "sermon-studio.css",
+      "bytes": 23010,
+      "lines": 1011,
+      "bracesOpen": 157,
+      "bracesClose": 157,
+      "parseErrors": [],
+      "status": "PASS"
+    },
+    "index.html": {
+      "bytes": 380925,
+      "checks": {
+        "cssLinked": true,
+        "phase1StorePreserved": true,
+        "phase2StudioLinked": true,
+        "mountContainerPresent": true,
+        "tabContainerPresent": true,
+        "quickJumpsUpdated": true,
+        "sendPassageOptionPresent": true,
+        "studioLoadsAfterStore": true,
+        "studioLoadsAfterDesk": true
+      },
+      "status": "PASS"
+    }
+  },
+  "features": {
+    "workbenchTrayModules": [
+      "pasaje",
+      "morfologia",
+      "markup",
+      "fraseo",
+      "arcing",
+      "diagramming",
+      "compendio",
+      "boveda"
+    ],
+    "blockTypes": 10,
+    "blockColors": 10,
+    "dragAndDropAndMobileArrows": true,
+    "liveTimeEstimatorExcludingPrompts": true,
+    "deliverablePreviews": [
+      "outline",
+      "handout_with_blanks",
+      "slides",
+      "markdown"
+    ],
+    "coolifyGithubAndLocalJsonParity": true,
+    "localStorageWrites": 0
+  }
+}
