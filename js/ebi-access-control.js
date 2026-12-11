@@ -13,7 +13,7 @@
 (function (global) {
   'use strict';
 
-  const VERSION = '23.5';
+  const VERSION = '23.6';
   const HIDDEN_CLASS = 'eac-hidden-by-policy';
   const CARD_ID = 'ebiAccessControlCard';
 
@@ -47,10 +47,10 @@
     { id: 'config_ai_tab', group: 'Configuración',   mountId: 'configGeneral',               kind: 'cfg_ai', defaultScope: 'admin', label: 'Pestaña IA y APIs en Configuración',   desc: 'Configuración de claves API Gemini en Configuración' }
   ];
 
-  // Patrones quirúrgicos para detectar botones de automatización y de IA sin ocultar botones estándar (cargar, guardar, exportar, limpiar, deshacer)
-  const AUTO_BTN_RE = /\b(auto[\s-]?color|auto[\s-]?marc|auto[\s-]?fras|auto[\s-]?complet|auto[\s-]?arqu|auto[\s-]?diag|auto[\s-]?gener|auto[\s-]?analiz|auto[\s-]?detect|auto[\s-]?etiquet|motor\s*offline|revis(?:ar|or|i[oó]n)\s*offline|verific(?:ar|ador)\s*offline|diagn[oó]stico\s*offline|sugerir\s*offline|auto\s*dials|auto\s*lentes|llenar\s*autom[aá]tic|autollenar)\b/i;
-  const AI_BTN_RE = /(\b(?:con|por|v[ií]a|de)\s+ia\b|\bia\b.*(?:revis|analiz|evalu|pista|suger|asist|audit|enviar|gener)|\b(?:revis|analiz|evalu|pista|suger|asist|audit|enviar|gener)\w*\s+(?:con\s+)?ia\b|\bgemini\b|sendCompendiumToAiAssistant|auditar.*ia|evaluar.*ia|asistente.*ia)/i;
-  const SAFE_EXCLUDE_RE = /\b(guardar|exportar|importar|descargar|pdf|png|svg|json|imprimir|limpiar|borrar|deshacer|rehacer|cargar\s+pasaje|copiar|cerrar|ayuda|curso|lecci[oó]n|tutorial|zoom)\b/i;
+  // Patrones quirúrgicos (v23.6) para detectar botones de automatización (Completar Verbos/Sustantivos/..., Auto-colorear, Autocompletar, Revisor Offline) e IA sin tocar controles manuales
+  const AUTO_BTN_RE = /(?:\bauto[\s-]*(?:color\w*|marc\w*|fras\w*|complet\w*|arqu\w*|diag\w*|gener\w*|analiz\w*|detect\w*|etiquet\w*|sangr\w*|conect\w*|divid\w*|llen\w*|suger\w*|resolv\w*|clasif\w*|pobl\w*|compil\w*|dials\b|lentes\b|todo\b)|\bcompletar(?:\s+(?:verbos|sustantivos|pronombres|determinantes|preposiciones|genitivos|adjetivos|adverbios|secundarios|todo|pasaje|lente\w*|frases?|dials|arcos?|diagrama\w*|compendio|bosquejo|relaci[oó]n\w*|categor[ií]a\w*|autom[aá]tic\w*|restantes?|faltantes?))?\b|\bpre[\s-]*(?:marcar|llenar|colorear|frasear|arquear|diagramar)\w*|\b(?:llenar|generar|compilar|marcar|colorear|detectar|analizar|sugerir|frasear|arquear|diagramar)\s+autom[aá]tic\w*|\b(?:motor|revis\w*|verific\w*|diagn[oó]st\w*|evalu\w*|suger\w*|asistent\w*|tutor)\s+(?:morfol[oó]g\w*\s+)?offline\b|\brevisor\s+(?:morfol[oó]g\w*|de\s+markup|dials|de\s+fraseo|de\s+arcing|sint[aá]ctic\w*|gramatical)\b|\b(?:autoColor|autoMark|autoPhrase|autoComplete|autoArc|autoDiagram|autoGenerate|autoFill|completeCategory|completeActive|fillCategory|runOfflineReview|checkOffline|offlineReview|offlineCheck)\w*)/i;
+  const AI_BTN_RE = /(?:\b(?:con|por|v[ií]a|de|a)\s+ia\b|\bia\b.{0,24}(?:revis\w*|analiz\w*|evalu\w*|pista\w*|suger\w*|asist\w*|audit\w*|enviar|gener\w*|tutor)|\b(?:revis\w*|analiz\w*|evalu\w*|pista\w*|suger\w*|asist\w*|audit\w*|enviar|gener\w*|tutor)\s+(?:con\s+|por\s+|a\s+)?ia\b|\bgemini\b|sendCompendiumToAiAssistant|auditWithAi|evaluateWithAi|askAi|aiReview|aiHint|runAi)/i;
+  const SAFE_EXCLUDE_RE = /\b(guardar|exportar|importar|descargar|pdf|png|svg|json|imprimir|limpiar|borrar|eliminar|deshacer|rehacer|cargar\s+pasaje|cargar\s+a\s+|copiar|cerrar|cancelar|ayuda|curso|lecci[oó]n|tutorial|zoom|solo\s+texto|ver\s+todos|lienzo|opciones)\b/i;
 
   function buildDefaultPolicy() {
     const modules = {};
@@ -390,6 +390,51 @@
     });
   }
 
+  function applyAutoAiRulesToContainer(container, allowAuto, allowAi) {
+    if (!container) return;
+    container.querySelectorAll('button, a.st-btn, [role="button"]').forEach(btn => {
+      if (btn.closest('.esm-comp-bridge')) return;
+      const visibleText = String(btn.textContent || '').replace(/\s+/g, ' ').trim();
+      const label = `${visibleText} ${btn.getAttribute('title') || ''} ${btn.getAttribute('aria-label') || ''} ${btn.getAttribute('onclick') || ''} ${btn.dataset.action || ''} ${btn.id || ''}`.replace(/\s+/g, ' ').trim();
+      if (!label) return;
+
+      const isAiBtn = AI_BTN_RE.test(label);
+      const isAutoBtn = !isAiBtn && AUTO_BTN_RE.test(label) && !SAFE_EXCLUDE_RE.test(visibleText);
+
+      if (isAiBtn) {
+        setHidden(btn, !allowAi);
+      } else if (isAutoBtn) {
+        setHidden(btn, !allowAuto);
+      } else if (btn.classList.contains(HIDDEN_CLASS) && !btn.dataset.eacManual) {
+        btn.classList.remove(HIDDEN_CLASS);
+      }
+    });
+  }
+
+  function detectPortaledMountIdFromRefPanel(refPanel) {
+    if (!refPanel) return '';
+    const badge = refPanel.querySelector('.ebi-portal-mod-badge');
+    const txt = badge ? String(badge.textContent || '').trim() : '';
+    if (!txt) return '';
+    if (/morf/i.test(txt)) return 'morphologyGuidedStudioMount';
+    if (/mark/i.test(txt)) return 'markupGuidedStudioMount';
+    if (/fraseo|dials/i.test(txt)) return 'phrasingGuidedStudioMount';
+    if (/arc/i.test(txt)) return 'arcingGuidedStudioMount';
+    if (/diag/i.test(txt)) return 'diagrammingStudioMount';
+    if (/comp/i.test(txt)) return 'compendiumStudioMount';
+    return '';
+  }
+
+  function isTutorPanelCurrentlyOpen() {
+    const rail = document.getElementById('ebiRightRail');
+    if (rail && rail.querySelector('.rail-tutor.active')) return true;
+    const refPanel = document.getElementById('ebiRefPanel');
+    if (!refPanel || global.getComputedStyle(refPanel).display === 'none') return false;
+    const ctxTitle = refPanel.querySelector('.ebi-ref-ctx-title');
+    if (ctxTitle && /^\s*tutor\s*$/i.test(String(ctxTitle.textContent || ''))) return true;
+    return false;
+  }
+
   function applyAutomationsVisibility() {
     // 1. Botones dentro de los 6 talleres de estudio
     const mountRules = {};
@@ -407,42 +452,41 @@
       const aiKey = mountRules[mountId].ai;
       const allowAuto = autoKey ? canUseAutomation(autoKey) : true;
       const allowAi = aiKey ? canUseAutomation(aiKey) : true;
-
-      mount.querySelectorAll('button, a.st-btn, [role="button"]').forEach(btn => {
-        if (btn.closest('.esm-comp-bridge')) return;
-        const label = `${btn.textContent || ''} ${btn.getAttribute('title') || ''} ${btn.getAttribute('aria-label') || ''} ${btn.getAttribute('onclick') || ''} ${btn.dataset.action || ''} ${btn.id || ''}`.replace(/\s+/g, ' ').trim();
-        if (!label) return;
-
-        const isAiBtn = AI_BTN_RE.test(label);
-        const isAutoBtn = !isAiBtn && AUTO_BTN_RE.test(label) && !SAFE_EXCLUDE_RE.test(btn.textContent || '');
-
-        if (isAiBtn) {
-          setHidden(btn, !allowAi);
-        } else if (isAutoBtn) {
-          setHidden(btn, !allowAuto);
-        } else if (btn.classList.contains(HIDDEN_CLASS) && !btn.dataset.eacManual) {
-          btn.classList.remove(HIDDEN_CLASS);
-        }
-      });
+      applyAutoAiRulesToContainer(mount, allowAuto, allowAi);
     });
 
     // 2. Barra puente Compendio -> Sermón
     const allowCompSermon = canUseAutomation('comp_sermon');
     document.querySelectorAll('.esm-comp-bridge').forEach(el => setHidden(el, !allowCompSermon));
 
-    // 3. Pestaña Tutor en barra lateral derecha
+    // 3. Pestaña Tutor en barra lateral derecha + cierre real de #ebiRefPanel si Tutor quedó abierto
     const allowTutor = canUseAutomation('rail_tutor');
     const rail = document.getElementById('ebiRightRail');
     if (rail) {
       rail.querySelectorAll('.rail-tutor, button[onclick*="tutor" i]').forEach(el => setHidden(el, !allowTutor));
     }
-    if (!allowTutor && global.EBISideRailPro && typeof global.EBISideRailPro.getState === 'function') {
-      try {
-        const rs = global.EBISideRailPro.getState();
-        if (rs && rs.openTab === 'tutor' && typeof global.EBISideRailPro.closePanel === 'function') {
-          global.EBISideRailPro.closePanel();
-        }
-      } catch (e) {}
+    if (!allowTutor && isTutorPanelCurrentlyOpen()) {
+      if (global.EBISideRailPro && typeof global.EBISideRailPro.closePanel === 'function') {
+        try { global.EBISideRailPro.closePanel(); } catch (e) {}
+      } else {
+        const refPanel = document.getElementById('ebiRefPanel');
+        const refSplit = document.getElementById('ebiRefSplitter');
+        if (refPanel) refPanel.style.display = 'none';
+        if (refSplit) refSplit.style.display = 'none';
+      }
+    } else {
+      // Si #ebiRefPanel tiene portaleado un taller (Inspector o Tutor permitido), aplicar reglas auto/IA a sus botones también
+      const refPanel = document.getElementById('ebiRefPanel');
+      const portaledMountId = detectPortaledMountIdFromRefPanel(refPanel);
+      if (refPanel && portaledMountId && mountRules[portaledMountId]) {
+        const autoKey = mountRules[portaledMountId].auto;
+        const aiKey = mountRules[portaledMountId].ai;
+        applyAutoAiRulesToContainer(
+          refPanel,
+          autoKey ? canUseAutomation(autoKey) : true,
+          aiKey ? canUseAutomation(aiKey) : true
+        );
+      }
     }
 
     // 4. Pestaña IA y APIs dentro de Configuración
@@ -459,6 +503,7 @@
   }
 
   function applyPolicy() {
+    installRouteGuards();
     applyModulesVisibility();
     applyAutomationsVisibility();
   }
@@ -524,16 +569,46 @@
       global.goToShortcut = wrappedShortcut;
     }
 
-    if (global.EBISideRailPro && typeof global.EBISideRailPro.openTab === 'function' && !global.EBISideRailPro._eacGuarded) {
-      const origRail = global.EBISideRailPro.openTab.bind(global.EBISideRailPro);
-      global.EBISideRailPro.openTab = function (tabId) {
-        if (tabId === 'tutor' && !canUseAutomation('rail_tutor')) {
-          toast('🔒 El panel Tutor está reservado al Administrador.');
-          return;
-        }
-        return origRail(tabId);
-      };
+    if (global.EBISideRailPro && !global.EBISideRailPro._eacGuarded) {
+      if (typeof global.EBISideRailPro.openTab === 'function') {
+        const origRailOpen = global.EBISideRailPro.openTab.bind(global.EBISideRailPro);
+        global.EBISideRailPro.openTab = function (tabId) {
+          if (tabId === 'tutor' && !canUseAutomation('rail_tutor')) {
+            toast('🔒 El panel Tutor está reservado al Administrador.');
+            return;
+          }
+          const r = origRailOpen(tabId);
+          scheduleApply();
+          return r;
+        };
+      }
+      if (typeof global.EBISideRailPro.toggleTab === 'function') {
+        const origRailToggle = global.EBISideRailPro.toggleTab.bind(global.EBISideRailPro);
+        global.EBISideRailPro.toggleTab = function (tabId) {
+          if (tabId === 'tutor' && !canUseAutomation('rail_tutor')) {
+            toast('🔒 El panel Tutor está reservado al Administrador.');
+            return;
+          }
+          const r = origRailToggle(tabId);
+          scheduleApply();
+          return r;
+        };
+      }
       global.EBISideRailPro._eacGuarded = true;
+    }
+
+    // Interceptar Alt+T en fase captura cuando Tutor está restringido
+    if (!global._eacAltTGuarded) {
+      global._eacAltTGuarded = true;
+      global.addEventListener('keydown', (ev) => {
+        if (ev.altKey && !ev.ctrlKey && !ev.metaKey && String(ev.key || '').toLowerCase() === 't') {
+          if (!canUseAutomation('rail_tutor')) {
+            ev.preventDefault();
+            ev.stopImmediatePropagation();
+            toast('🔒 El panel Tutor está reservado al Administrador.');
+          }
+        }
+      }, true);
     }
   }
 
@@ -722,6 +797,8 @@
     const targets = [
       'ebiCenterDock',
       'ebiRightRail',
+      'ebiRefPanel',
+      'ebiDeskStage',
       'morphologyGuidedStudioMount',
       'markupGuidedStudioMount',
       'phrasingGuidedStudioMount',
