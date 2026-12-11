@@ -388,3 +388,15 @@ body.dark-mode .env-badge.strong {
     grid-template-columns: 1fr;
   }
 }
+
+.env-overlay .ebi-rn-bar,
+.env-overlay .ebi-rn-preview { display: none !important; }
+.env-overlay .ebi-rn-wrap { border: none !important; background: transparent !important; }
+.env-overlay .ebi-rn-wrap > textarea {
+  display: block !important;
+  border: 1px solid var(--env-border-strong) !important;
+  border-radius: 7px !important;
+  padding: 7px 10px !important;
+  background: var(--env-bg) !important;
+  color: var(--env-text) !important;
+}

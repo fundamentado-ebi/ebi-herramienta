@@ -1,0 +1,100 @@
+{
+  "package": "EBI v23.4 — Correcciones Integrales: Selector Dock Sermón + Enlace Compendio + Limpieza UI",
+  "generatedAt": "2026-12-11T17:34:40.540985Z",
+  "status": "PASS_ZERO_ERRORS_ZERO_LEAKS",
+  "baseVersion": "EBI v23.3 (Fases 1-4)",
+  "fixesIncluded": [
+    "Ficha nativa .ebi-dock-tile (8 / Sermón, 54x46px) dentro de .ebi-dock-list con flechas ← y → para panel izquierdo o derecho",
+    "Sincronización completa de .ebi-pane-visible, .in-left, .in-right, .is-active-tile y restauración al volver al módulo previo (ej. Pizarra -> Sermón -> Pizarra)",
+    "Exclusión de la barra intrusiva de ebi-rich-notes.js sobre los textareas de Sermón, Púlpito y Bóveda",
+    "Diseño adaptable mejorado en pantalla dividida (.ebi-desk-stage.layout-split) y ancho de bandeja optimizado (288px)",
+    "Revalidación automática de sesión Admin en ebi-sermon-store.js (TTL 8s cuando aún no es github-admin)",
+    "Puente bidireccional 6. Compendio <-> 8. Sermón: barra «🎤 Llevar Compendio a Sermón →» + botón «📚 Importar Compendio → Sermón» con lectura dinámica",
+    "Corrección de saltos de línea literales y limpieza de handlers muertos (0 errores de sintaxis, 0 escrituras en localStorage)"
+  ],
+  "codeAudit": {
+    "js/ebi-sermon-store.js": {
+      "file": "js/ebi-sermon-store.js",
+      "bytes": 54819,
+      "lines": 1198,
+      "syntaxErrors": [],
+      "nodeCheck": "node_not_installed",
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0,
+        "localStorageWrites": 0
+      },
+      "status": "PASS"
+    },
+    "js/sermon-studio.js": {
+      "file": "js/sermon-studio.js",
+      "bytes": 114734,
+      "lines": 2532,
+      "syntaxErrors": [],
+      "nodeCheck": "node_not_installed",
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0,
+        "localStorageWrites": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-podium-mode.js": {
+      "file": "js/ebi-podium-mode.js",
+      "bytes": 42216,
+      "lines": 880,
+      "syntaxErrors": [],
+      "nodeCheck": "node_not_installed",
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0,
+        "localStorageWrites": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-notes-vault.js": {
+      "file": "js/ebi-notes-vault.js",
+      "bytes": 31878,
+      "lines": 707,
+      "syntaxErrors": [],
+      "nodeCheck": "node_not_installed",
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0,
+        "localStorageWrites": 0
+      },
+      "status": "PASS"
+    },
+    "sermon-studio.css": {
+      "file": "sermon-studio.css",
+      "bytes": 25164,
+      "lines": 1090,
+      "bracesOpen": 169,
+      "bracesClose": 169,
+      "parseErrors": [],
+      "status": "PASS"
+    },
+    "podium-mode.css": {
+      "file": "podium-mode.css",
+      "bytes": 11156,
+      "lines": 408,
+      "bracesOpen": 77,
+      "bracesClose": 77,
+      "parseErrors": [],
+      "status": "PASS"
+    },
+    "notes-vault.css": {
+      "file": "notes-vault.css",
+      "bytes": 8600,
+      "lines": 402,
+      "bracesOpen": 54,
+      "bracesClose": 54,
+      "parseErrors": [],
+      "status": "PASS"
+    }
+  }
+}

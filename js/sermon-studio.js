@@ -15,7 +15,7 @@
 (function (global) {
   'use strict';
 
-  const VERSION = '23.3-fase4';
+  const VERSION = '23.4-sync';
   const MOUNT_ID = 'sermonStudioMount';
   const TAB_ID = 'mesa-sermon';
 
@@ -392,7 +392,7 @@
       }
     } catch (e) {}
 
-    // 6. Compendio y Bosquejo
+    // 6. Compendio y Bosquejo (lectura inteligente conocida + dinámica de cualquier campo textual/lista)
     try {
       if (global.CompendiumStudio && typeof global.CompendiumStudio.getState === 'function') {
         const cs = global.CompendiumStudio.getState() || {};
@@ -400,14 +400,25 @@
           { key: 'mainIdea',         label: 'Idea Central (Compendio)',        blockType: 'proposition' },
           { key: 'bigIdea',          label: 'Gran Idea (Compendio)',           blockType: 'proposition' },
           { key: 'exegeticalIdea',   label: 'Idea Exegética (Compendio)',      blockType: 'proposition' },
+          { key: 'centralTruth',     label: 'Verdad Central (Compendio)',      blockType: 'proposition' },
+          { key: 'thesis',           label: 'Tesis Exegética (Compendio)',     blockType: 'proposition' },
           { key: 'outline',          label: 'Bosquejo del Compendio',          blockType: 'heading' },
           { key: 'homileticOutline', label: 'Bosquejo Homilético (Compendio)', blockType: 'heading' },
+          { key: 'sermonOutline',    label: 'Bosquejo de Enseñanza (Compendio)', blockType: 'heading' },
           { key: 'generalNotes',     label: 'Notas Generales del Compendio',   blockType: 'explanation' },
           { key: 'myBibleNotes',     label: 'Notas My Bible (Compendio)',      blockType: 'exegesis' },
+          { key: 'savorHead',        label: 'Savor · Cabeza (Compendio)',      blockType: 'explanation' },
+          { key: 'savorHeart',       label: 'Savor · Corazón (Compendio)',     blockType: 'application' },
+          { key: 'savorHands',       label: 'Savor · Manos (Compendio)',       blockType: 'application' },
           { key: 'application',      label: 'Aplicación Final (Compendio)',    blockType: 'application' },
           { key: 'paraphrase',       label: 'Paráfrasis del Pasaje',           blockType: 'explanation' }
         ];
+        const consumedKeys = new Set([
+          'passageRef', 'passageText', 'rawText', 'sourceText', 'text', 'version', 'bibleVersion',
+          'activeTab', 'subTab', 'viewMode', 'rightTab', 'updatedAt', 'createdAt', 'id', 'book', 'chapter'
+        ]);
         knownFields.forEach(kf => {
+          consumedKeys.add(kf.key);
           const val = cs[kf.key];
           if (typeof val === 'string' && val.trim()) {
             items.push({
@@ -416,10 +427,49 @@
               moduleLabel: '6. Compendio',
               accent: '#b45309',
               blockType: kf.blockType,
+              compField: kf.key,
               title: kf.label,
               content: val.trim(),
               ref: cs.passageRef || pInfo.ref
             });
+          }
+        });
+        // Captura dinámica de cualquier otro campo textual o lista de puntos que tenga CompendiumStudio
+        Object.keys(cs).forEach(k => {
+          if (consumedKeys.has(k) || k.startsWith('_')) return;
+          const val = cs[k];
+          if (typeof val === 'string' && val.trim().length >= 6) {
+            const niceLabel = k.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase());
+            const bType = /idea|tesis|propos|truth/i.test(k) ? 'proposition'
+              : (/outline|bosquejo|punto/i.test(k) ? 'heading'
+              : (/aplic|savor|mano|coraz/i.test(k) ? 'application' : 'exegesis'));
+            items.push({
+              uid: `wb_comp_dyn_${k}`,
+              module: 'compendio',
+              moduleLabel: '6. Compendio',
+              accent: '#b45309',
+              blockType: bType,
+              compField: k,
+              title: `${niceLabel} (Compendio)`,
+              content: val.trim(),
+              ref: cs.passageRef || pInfo.ref
+            });
+          } else if (Array.isArray(val) && val.length) {
+            const lines = val.map(x => (typeof x === 'string' ? x : (x && (x.title || x.text || x.label || x.content) ? `${x.title || x.label || ''}${x.text || x.content ? ': ' + (x.text || x.content) : ''}` : ''))).map(x => String(x || '').trim()).filter(Boolean);
+            if (lines.length) {
+              const niceLabel = k.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase());
+              items.push({
+                uid: `wb_comp_arr_${k}`,
+                module: 'compendio',
+                moduleLabel: '6. Compendio',
+                accent: '#b45309',
+                blockType: /outline|bosquejo|point|punto/i.test(k) ? 'heading' : 'explanation',
+                compField: k,
+                title: `${niceLabel} (Compendio)`,
+                content: lines.join('\n'),
+                ref: cs.passageRef || pInfo.ref
+              });
+            }
           }
         });
       }
@@ -558,6 +608,79 @@
     ui.activeView = 'editor';
     render();
     toast(`⚡ Se importaron ${added} hallazgo(s) de la Mesa de Trabajo al sermón.`);
+  }
+
+  function importCompendiumToSermon() {
+    collectWorkbenchInputs();
+    const s = ensureActiveSermon();
+    const compItems = ui.workbenchItems.filter(it => it.module === 'compendio');
+    if (!compItems.length) {
+      toast('ℹ️ 6. Compendio aún no tiene notas escritas. Escribe tu síntesis en Compendio o usa «⚡ Importar hallazgos de la Mesa».');
+      return;
+    }
+
+    const existingSigs = new Set(s.blocks.map(b => `${b.title}::${String(b.content || '').trim()}`));
+    let addedBlocks = 0;
+    let filledCore = 0;
+
+    compItems.forEach(item => {
+      if (!s.meta.passage && item.ref) s.meta.passage = item.ref;
+      const cf = String(item.compField || '').toLowerCase();
+      // Alimentar directamente el Núcleo Homilético si corresponde
+      if ((cf === 'exegeticalidea' || cf === 'thesis' || cf === 'mainidea') && !s.core.exegeticalIdea) {
+        s.core.exegeticalIdea = item.content;
+        filledCore++;
+      } else if ((cf === 'bigidea' || cf === 'centraltruth') && !s.core.homileticalProposition) {
+        s.core.homileticalProposition = item.content;
+        filledCore++;
+      } else if ((cf === 'application' || cf === 'savorhands') && !s.core.purpose) {
+        s.core.purpose = item.content;
+        filledCore++;
+      }
+
+      // Si es un bosquejo multilínea, convertir cada punto numerado/romano en un bloque de encabezado o subpunto
+      if (item.blockType === 'heading' && item.content.includes('\n')) {
+        const lines = item.content.split('\n').map(l => l.trim()).filter(Boolean);
+        lines.forEach(ln => {
+          const isSub = /^([-•*]|\s*[a-z]\)|\s*\d+\.\d+)/i.test(ln);
+          const cleanTitle = ln.replace(/^[-•*]\s*/, '');
+          const sig = `${cleanTitle}::`;
+          if (existingSigs.has(sig)) return;
+          const st = store();
+          const blk = st ? st.createBlock(isSub ? 'subheading' : 'heading', {
+            title: cleanTitle,
+            content: '',
+            source: { module: 'compendio', ref: item.ref || '' }
+          }) : null;
+          if (blk) {
+            s.blocks.push(blk);
+            existingSigs.add(sig);
+            addedBlocks++;
+          }
+        });
+        return;
+      }
+
+      const sig = `${item.title}::${String(item.content || '').trim()}`;
+      if (existingSigs.has(sig)) return;
+      const st = store();
+      const blk = st ? st.buildBlockFromWorkbenchItem(item) : null;
+      if (blk) {
+        s.blocks.push(blk);
+        existingSigs.add(sig);
+        addedBlocks++;
+      }
+    });
+
+    if (addedBlocks === 0 && filledCore === 0) {
+      toast('ℹ️ Todo el contenido actual del Compendio ya estaba importado en este sermón.');
+      return;
+    }
+    ui.coreOpen = true;
+    markDirty();
+    ui.activeView = 'editor';
+    render();
+    toast(`📚 Compendio importado: ${addedBlocks} bloque(s) y ${filledCore} campo(s) del núcleo.`);
   }
 
   function captureActivePassageBlock() {
@@ -1107,7 +1230,8 @@
           <button type="button" class="esm-btn xs" data-action="refresh-wb" title="Leer hallazgos actuales de los Pasos 1–6">🔄</button>
         </div>
         <div class="esm-tray-actions">
-          <button type="button" class="esm-btn primary sm" data-action="import-all-wb" title="Trae en un clic todos los hallazgos escritos en los Pasos 1–6 sin duplicados">⚡ Importar hallazgos de la Mesa</button>
+          <button type="button" class="esm-btn primary sm" data-action="import-compendium" title="Trae tu Compendio (Idea, Bosquejo y Notas My Bible) estructurado en bloques del sermón">📚 Importar Compendio → Sermón</button>
+          <button type="button" class="esm-btn sm" data-action="import-all-wb" title="Trae en un clic todos los hallazgos escritos en los Pasos 1–6 sin duplicados">⚡ Importar toda la Mesa (1–6)</button>
           <button type="button" class="esm-btn sm" data-action="capture-passage" title="Inserta un bloque de Texto base con el pasaje activo">📖 Capturar pasaje activo</button>
         </div>
         <div class="esm-tray-filters">
@@ -1206,15 +1330,15 @@
           <div class="esm-core-grid" style="padding-top:12px;">
             <div class="esm-field">
               <label for="esmCoreExeg">1. Idea Exegética (Qué dijo el texto)</label>
-              <textarea id="esmCoreExeg" class="esm-textarea" rows="3" data-core="exegeticalIdea" placeholder="Síntesis textual de lo que el autor comunicó a su audiencia original…">${esc(s.core.exegeticalIdea)}</textarea>
+              <textarea id="esmCoreExeg" class="esm-textarea" data-ebi-no-rich="1" data-no-rich-notes="1" rows="3" data-core="exegeticalIdea" placeholder="Síntesis textual de lo que el autor comunicó a su audiencia original…">${esc(s.core.exegeticalIdea)}</textarea>
             </div>
             <div class="esm-field">
               <label for="esmCoreProp">2. Proposición Homilética (Verdad central hoy)</label>
-              <textarea id="esmCoreProp" class="esm-textarea" rows="3" data-core="homileticalProposition" placeholder="Una sola oración clara, memorable y fiel al texto para la congregación…">${esc(s.core.homileticalProposition)}</textarea>
+              <textarea id="esmCoreProp" class="esm-textarea" data-ebi-no-rich="1" data-no-rich-notes="1" rows="3" data-core="homileticalProposition" placeholder="Una sola oración clara, memorable y fiel al texto para la congregación…">${esc(s.core.homileticalProposition)}</textarea>
             </div>
             <div class="esm-field">
               <label for="esmCorePurp">3. Propósito Pastoral (Cabeza, Corazón, Manos)</label>
-              <textarea id="esmCorePurp" class="esm-textarea" rows="3" data-core="purpose" placeholder="¿Qué transformación o respuesta en fe y obediencia busca este sermón?">${esc(s.core.purpose)}</textarea>
+              <textarea id="esmCorePurp" class="esm-textarea" data-ebi-no-rich="1" data-no-rich-notes="1" rows="3" data-core="purpose" placeholder="¿Qué transformación o respuesta en fe y obediencia busca este sermón?">${esc(s.core.purpose)}</textarea>
             </div>
           </div>
         ` : ''}
@@ -1274,7 +1398,7 @@
         </div>
         <div class="esm-block-body">
           <input type="text" class="esm-block-title-input" data-blk-title="${esc(blk.id)}" value="${esc(blk.title)}" placeholder="Encabezado o título del bloque…" />
-          <textarea class="esm-block-content-area" data-blk-content="${esc(blk.id)}" rows="${blk.type === 'heading' || blk.type === 'subheading' ? 2 : 4}" placeholder="${blk.type === 'prompt' ? 'Ej. [Leer despacio v.13 · Hacer pausa de 3 segundos · Minuto 15]' : 'Desarrolla aquí el contenido del bloque… (Usa [[palabra]] para crear un hueco en la Hoja Congregacional)'}">${esc(blk.content)}</textarea>
+          <textarea class="esm-block-content-area" data-ebi-no-rich="1" data-no-rich-notes="1" data-blk-content="${esc(blk.id)}" rows="${blk.type === 'heading' || blk.type === 'subheading' ? 2 : 4}" placeholder="${blk.type === 'prompt' ? 'Ej. [Leer despacio v.13 · Hacer pausa de 3 segundos · Minuto 15]' : 'Desarrolla aquí el contenido del bloque… (Usa [[palabra]] para crear un hueco en la Hoja Congregacional)'}">${esc(blk.content)}</textarea>
         </div>
         <div class="esm-block-foot">
           <div class="esm-block-flags">
@@ -1417,7 +1541,7 @@
             <button type="button" class="esm-btn primary sm" data-action="download-md">⬇️ Descargar .md</button>
           </div>
         </div>
-        <textarea class="esm-md-pre" readonly>${esc(md)}</textarea>
+        <textarea class="esm-md-pre" data-ebi-no-rich="1" data-no-rich-notes="1" readonly>${esc(md)}</textarea>
       </div>
     `;
   }
@@ -1639,6 +1763,7 @@
       if (action === 'discard-draft') { await discardServerDraft(target.dataset.file); return; }
       if (action === 'refresh-wb') { collectWorkbenchInputs(); render(); toast('🔄 Insumos de la Mesa actualizados.'); return; }
       if (action === 'load-vault') { await refreshVaultCache(true); return; }
+      if (action === 'import-compendium') { importCompendiumToSermon(); return; }
       if (action === 'import-all-wb') { importAllWorkbenchFindings(); return; }
       if (action === 'capture-passage') { captureActivePassageBlock(); return; }
       if (action === 'wb-add') { addWorkbenchItemToSermon(target.dataset.uid); return; }
@@ -1687,7 +1812,6 @@
         if (global.EBIPodiumMode) global.EBIPodiumMode.openPrintableDeliverable(ensureActiveSermon(), 'slides', { download: true });
         return;
       }
-      if (action === 'print-preview') { global.print(); return; }
       if (action === 'copy-outline') {
         const st = store();
         const out = st ? st.buildOutline(ensureActiveSermon()) : null;
@@ -1895,27 +2019,141 @@
   }
 
   // ============================================================================
-  // PUENTE NO INTRUSIVO CON EBIBiblearcDesk (CENTER DOCK + SPLIT PANES)
+  // PUENTE NATIVO CON EBIBiblearcDesk (CENTER DOCK + SPLIT PANES + COMPENDIO)
   // ============================================================================
-  function parkSermonTabIfNeeded() {
-    const panel = document.getElementById(TAB_ID);
-    const parking = document.getElementById('ebiPaneParking');
-    if (panel && parking && panel.parentElement !== parking) {
-      panel.classList.remove('active');
-      parking.appendChild(panel);
-      ui.deskMountedSlot = null;
+  let _dockObserver = null;
+  let _compObserver = null;
+  let _dockMutating = false;
+
+  function getDeskStateSafe() {
+    if (global.EBIBiblearcDesk && typeof global.EBIBiblearcDesk.getState === 'function') {
+      try { return global.EBIBiblearcDesk.getState() || {}; } catch (e) {}
     }
-    const dockBtn = document.querySelector('#ebiCenterDock [data-esm-dock="1"]');
-    if (dockBtn) dockBtn.classList.remove('active', 'is-left', 'is-right');
+    const stage = document.getElementById('ebiDeskStage');
+    return {
+      layout: (stage && !stage.classList.contains('layout-single')) ? 'split' : 'single',
+      activeSlot: (stage && stage.dataset.activeSlot === 'right') ? 'right' : 'left',
+      leftTab: '',
+      rightTab: ''
+    };
   }
 
-  function openInDeskOrTabs() {
-    const mesaSection = document.getElementById('mesaInteractiva');
-    if (mesaSection && mesaSection.style.display === 'none') {
-      if (typeof global.selectMainSection === 'function') {
-        global.selectMainSection('mesaInteractiva');
-      } else {
-        mesaSection.style.display = 'block';
+  function getMountedPanelIdInSlot(slot) {
+    const body = document.getElementById(slot === 'right' ? 'ebiPaneBodyRight' : 'ebiPaneBodyLeft');
+    if (!body) return '';
+    const child = Array.from(body.children).find(el => el.classList && el.classList.contains('mesa-tab-content'));
+    return child ? child.id : '';
+  }
+
+  function parkSermonTabIfNeeded(onlyIfInSlot) {
+    if (onlyIfInSlot && ui.deskMountedSlot && ui.deskMountedSlot !== onlyIfInSlot) {
+      return false;
+    }
+    const panel = document.getElementById(TAB_ID);
+    const parking = document.getElementById('ebiPaneParking');
+    let parked = false;
+    if (panel && parking && panel.parentElement !== parking) {
+      panel.classList.remove('active', 'ebi-pane-visible');
+      panel.style.display = '';
+      parking.appendChild(panel);
+      parked = true;
+    }
+    ui.deskMountedSlot = null;
+    syncDeskVisualState();
+    return parked;
+  }
+
+  function ensureNativePanelVisibleInSlot(tabId, slot) {
+    if (!tabId || tabId === TAB_ID) return;
+    const body = document.getElementById(slot === 'right' ? 'ebiPaneBodyRight' : 'ebiPaneBodyLeft');
+    const targetPanel = document.getElementById(tabId);
+    const parking = document.getElementById('ebiPaneParking');
+    if (!body || !targetPanel || !parking) return;
+
+    Array.from(body.children).forEach(ch => {
+      if (ch.id !== tabId) {
+        ch.classList.remove('active', 'ebi-pane-visible');
+        ch.style.display = '';
+        parking.appendChild(ch);
+      }
+    });
+    if (targetPanel.parentElement !== body) {
+      body.appendChild(targetPanel);
+    }
+    targetPanel.classList.add('active', 'ebi-pane-visible');
+    targetPanel.style.display = '';
+  }
+
+  function syncDeskVisualState() {
+    const dock = document.getElementById('ebiCenterDock');
+    if (!dock) return;
+    const st = getDeskStateSafe();
+    const isSplit = st.layout === 'split';
+    const sermonSlot = ui.deskMountedSlot; // 'left' | 'right' | null
+
+    const sermonTile = dock.querySelector('.ebi-dock-tile[data-esm-dock="1"]');
+    const allTiles = Array.from(dock.querySelectorAll('.ebi-dock-tile'));
+
+    if (sermonSlot) {
+      allTiles.forEach(tile => {
+        const isSermon = tile.dataset.esmDock === '1';
+        const leftArr = tile.querySelector('.ebi-dock-arr.left');
+        const rightArr = tile.querySelector('.ebi-dock-arr.right');
+
+        if (isSermon) {
+          tile.classList.toggle('in-left', sermonSlot === 'left');
+          tile.classList.toggle('in-right', isSplit && sermonSlot === 'right');
+          tile.classList.toggle('is-active-tile', st.activeSlot === sermonSlot || !isSplit);
+          if (leftArr) leftArr.classList.toggle('on', sermonSlot === 'left');
+          if (rightArr) rightArr.classList.toggle('on', isSplit && sermonSlot === 'right');
+        } else {
+          if (sermonSlot === 'left') {
+            tile.classList.remove('in-left');
+            if (leftArr) leftArr.classList.remove('on');
+            if (st.activeSlot === 'left' || !isSplit) tile.classList.remove('is-active-tile');
+          }
+          if (sermonSlot === 'right') {
+            tile.classList.remove('in-right');
+            if (rightArr) rightArr.classList.remove('on');
+            if (st.activeSlot === 'right') tile.classList.remove('is-active-tile');
+          }
+        }
+      });
+
+      // Actualizar encabezado del panel ocupado por Sermón
+      const titleEl = document.getElementById(sermonSlot === 'right' ? 'ebiPaneTitleRight' : 'ebiPaneTitleLeft');
+      if (titleEl) titleEl.textContent = '8. Sermón y Púlpito';
+    } else if (sermonTile) {
+      sermonTile.classList.remove('in-left', 'in-right', 'is-active-tile');
+      const la = sermonTile.querySelector('.ebi-dock-arr.left');
+      const ra = sermonTile.querySelector('.ebi-dock-arr.right');
+      if (la) la.classList.remove('on');
+      if (ra) ra.classList.remove('on');
+    }
+
+    // Sincronizar pestañas horizontales y sidebar
+    document.querySelectorAll('.mesa-tab-btn').forEach(btn => {
+      const onclk = String(btn.getAttribute('onclick') || '');
+      if (sermonSlot) {
+        btn.classList.toggle('active', onclk.includes(TAB_ID));
+      } else if (onclk.includes(TAB_ID)) {
+        btn.classList.remove('active');
+      }
+    });
+    document.querySelectorAll('.sidebar-sub-btn[data-subtab="mesa-sermon"]').forEach(btn => {
+      btn.classList.toggle('active-sub', Boolean(sermonSlot));
+    });
+  }
+
+  function openInDeskOrTabs(preferredSlot) {
+    // 1. Asegurar que estamos en la vista Mesa de Trabajo (no en Cursos)
+    if (global.EBIBiblearcDesk && typeof global.EBIBiblearcDesk.openMesaView === 'function') {
+      try { global.EBIBiblearcDesk.openMesaView(); } catch (e) {}
+    } else {
+      const mesaSection = document.getElementById('mesaInteractiva');
+      if (mesaSection && mesaSection.style.display === 'none') {
+        if (typeof global.selectMainSection === 'function') global.selectMainSection('mesaInteractiva');
+        else mesaSection.style.display = 'block';
       }
     }
 
@@ -1924,94 +2162,234 @@
     const parking = document.getElementById('ebiPaneParking');
 
     if (deskStage && panel && parking && global.getComputedStyle(deskStage).display !== 'none') {
-      const slot = (deskStage.dataset.activeSlot === 'right' && !deskStage.classList.contains('layout-single')) ? 'right' : 'left';
+      // Si el usuario pidió abrir en panel derecho (flecha →) y estamos en single, dividir pantalla
+      if (preferredSlot === 'right' && deskStage.classList.contains('layout-single')) {
+        if (global.EBIBiblearcDesk && typeof global.EBIBiblearcDesk.setLayoutMode === 'function') {
+          try { global.EBIBiblearcDesk.setLayoutMode('split'); } catch (e) {}
+        }
+      }
+
+      const isSplit = !deskStage.classList.contains('layout-single');
+      let slot = 'left';
+      if (preferredSlot === 'left') slot = 'left';
+      else if (preferredSlot === 'right' && isSplit) slot = 'right';
+      else slot = (deskStage.dataset.activeSlot === 'right' && isSplit) ? 'right' : 'left';
+
+      // Fijar foco visual en el panel destino
+      deskStage.dataset.activeSlot = slot;
+      const paneLeft = document.getElementById('ebiPaneLeft');
+      const paneRight = document.getElementById('ebiPaneRight');
+      if (paneLeft) paneLeft.classList.toggle('is-focused', slot === 'left');
+      if (paneRight) paneRight.classList.toggle('is-focused', slot === 'right');
+
       const bodyId = slot === 'right' ? 'ebiPaneBodyRight' : 'ebiPaneBodyLeft';
-      const titleId = slot === 'right' ? 'ebiPaneTitleRight' : 'ebiPaneTitleLeft';
       const paneBody = document.getElementById(bodyId);
-      const paneTitle = document.getElementById(titleId);
 
       if (paneBody) {
-        // Estacionar el módulo anterior del panel sin perder su DOM
+        // Estacionar el módulo anterior del panel destino sin destruir su estado ni DOM
         Array.from(paneBody.children).forEach(child => {
           if (child.id !== TAB_ID) {
-            child.classList.remove('active');
+            child.classList.remove('active', 'ebi-pane-visible');
+            child.style.display = '';
             parking.appendChild(child);
           }
         });
         paneBody.appendChild(panel);
-        panel.classList.add('active');
+        panel.classList.add('active', 'ebi-pane-visible');
         panel.style.display = 'block';
         ui.deskMountedSlot = slot;
-        if (paneTitle) paneTitle.textContent = '8. Sermón y Púlpito';
       }
 
-      // Actualizar estado visual del dock y botones de pestaña
-      document.querySelectorAll('#ebiCenterDock button').forEach(b => {
-        if (b.dataset.esmDock === '1') b.classList.add('active');
-        else if (slot === 'left') b.classList.remove('active', 'is-left');
-        else b.classList.remove('is-right');
-      });
+      ensureCenterDockButton();
+      syncDeskVisualState();
     } else if (panel) {
-      document.querySelectorAll('.mesa-tab-content').forEach(el => el.classList.remove('active'));
-      panel.classList.add('active');
+      document.querySelectorAll('.mesa-tab-content').forEach(el => {
+        el.classList.remove('active', 'ebi-pane-visible');
+      });
+      panel.classList.add('active', 'ebi-pane-visible');
+      panel.style.display = 'block';
     }
-
-    document.querySelectorAll('.mesa-tab-btn').forEach(btn => {
-      const onclk = String(btn.getAttribute('onclick') || '');
-      btn.classList.toggle('active', onclk.includes(TAB_ID));
-    });
 
     collectWorkbenchInputs();
     render();
-    refreshEnvAndIndexes(false);
+    refreshEnvAndIndexes(true);
   }
 
   function ensureCenterDockButton() {
     const dock = document.getElementById('ebiCenterDock');
     if (!dock) return;
-    if (dock.querySelector(`[data-tab="${TAB_ID}"], [data-mod="${TAB_ID}"], [data-esm-dock="1"]`)) return;
+    const listContainer = dock.querySelector('.ebi-dock-list') || dock;
+    const existing = dock.querySelector('.ebi-dock-tile[data-esm-dock="1"]');
+    if (existing) {
+      if (existing.parentElement !== listContainer) {
+        _dockMutating = true;
+        listContainer.appendChild(existing);
+        _dockMutating = false;
+      }
+      return;
+    }
 
-    // Clonar el estilo de los botones existentes del dock para integración 100% nativa
-    const sampleBtn = dock.querySelector('button');
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.dataset.esmDock = '1';
-    btn.dataset.tab = TAB_ID;
-    btn.className = sampleBtn ? sampleBtn.className.replace(/\b(active|is-left|is-right)\b/g, '').trim() : 'ebi-dock-btn';
-    btn.title = '8. Sermón y Púlpito (Constructor por Bloques)';
-    btn.innerHTML = '<span style="font-size:15px;line-height:1;">🎤</span><span style="font-size:10px;font-weight:700;display:block;margin-top:2px;">Sermón</span>';
-    btn.addEventListener('click', (ev) => {
-      ev.preventDefault();
-      ev.stopPropagation();
+    _dockMutating = true;
+    try {
+      const tile = document.createElement('div');
+      tile.className = 'ebi-dock-tile';
+      tile.dataset.esmDock = '1';
+      tile.dataset.tab = TAB_ID;
+      tile.style.setProperty('--tile-bg', '#ffe4e6');
+      tile.style.setProperty('--tile-bd', '#e11d48');
+      tile.style.setProperty('--tile-bg-dk', '#4c0519');
+      tile.style.setProperty('--tile-bd-dk', '#fb7185');
+      tile.innerHTML = `
+        <button type="button" class="ebi-dock-arr left" data-esm-slot="left" title="Abrir 8. Sermón en panel izquierdo">←</button>
+        <button type="button" class="ebi-dock-core" data-esm-slot="active" title="8. Sermón y Púlpito (Constructor por Bloques)">
+          <span class="ebi-dock-num">8</span>
+          <span class="ebi-dock-short">Sermón</span>
+        </button>
+        <button type="button" class="ebi-dock-arr right" data-esm-slot="right" title="Abrir 8. Sermón en panel derecho (pantalla dividida)">→</button>
+      `;
+
+      tile.addEventListener('click', (ev) => {
+        const btn = ev.target.closest('button[data-esm-slot]');
+        if (!btn) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        const mode = btn.dataset.esmSlot;
+        openInDeskOrTabs(mode === 'active' ? undefined : mode);
+      });
+
+      listContainer.appendChild(tile);
+    } finally {
+      _dockMutating = false;
+    }
+    syncDeskVisualState();
+  }
+
+  function ensureCompendiumBridgeButton() {
+    const compMount = document.getElementById('compendiumStudioMount');
+    if (!compMount || !compMount.firstElementChild) return;
+    if (compMount.querySelector('.esm-comp-bridge')) return;
+
+    const bar = document.createElement('div');
+    bar.className = 'esm-comp-bridge';
+    bar.innerHTML = `
+      <div style="font-size:0.82rem;line-height:1.4;">
+        <strong>🎤 ¿Listo para llevar esta síntesis exegética al púlpito?</strong>
+        <span style="opacity:0.82;display:block;">Pasa tu Idea Central, Bosquejo y Notas del Compendio al Constructor de Sermón en un clic (sin duplicados).</span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="esm-comp-bridge-btn" data-comp-to-sermon="import">🎤 Llevar Compendio a Sermón →</button>
+      </div>
+    `;
+    bar.addEventListener('click', (ev) => {
+      if (!ev.target.closest('[data-comp-to-sermon]')) return;
       openInDeskOrTabs();
+      setTimeout(() => importCompendiumToSermon(), 60);
     });
-    dock.appendChild(btn);
+    compMount.insertBefore(bar, compMount.firstChild);
   }
 
   function installDeskIntegration() {
-    // 1. Inyectar botón en el dock central si EBIBiblearcDesk no lo agregó
+    // 1. Inyectar ficha nativa .ebi-dock-tile dentro de .ebi-dock-list y vigilar re-renders del dock
     ensureCenterDockButton();
     const dock = document.getElementById('ebiCenterDock');
-    if (dock && typeof MutationObserver !== 'undefined') {
-      const obs = new MutationObserver(() => ensureCenterDockButton());
-      obs.observe(dock, { childList: true });
+    if (dock && typeof MutationObserver !== 'undefined' && !_dockObserver) {
+      _dockObserver = new MutationObserver(() => {
+        if (_dockMutating) return;
+        ensureCenterDockButton();
+        syncDeskVisualState();
+      });
+      _dockObserver.observe(dock, { childList: true, subtree: true });
     }
 
-    // 2. Envolver EBIBiblearcDesk.openModule para estacionar mesa-sermon al volver a módulos nativos
-    if (global.EBIBiblearcDesk && typeof global.EBIBiblearcDesk.openModule === 'function' && !global.EBIBiblearcDesk._esmWrapped) {
-      const origOpen = global.EBIBiblearcDesk.openModule.bind(global.EBIBiblearcDesk);
-      global.EBIBiblearcDesk.openModule = function (tabId, slot) {
-        if (tabId === TAB_ID) {
-          openInDeskOrTabs();
-          return;
+    // 2. Interceptar clics en CUALQUIER OTRO tile nativo del dock (fase captura)
+    //    para restaurar limpiamente el módulo incluso si EBIBiblearcDesk creía que ya estaba abierto (ej. Pizarra -> Sermón -> Pizarra)
+    if (dock && dock.dataset.esmCaptureBound !== '1') {
+      dock.dataset.esmCaptureBound = '1';
+      dock.addEventListener('click', (ev) => {
+        if (!ui.deskMountedSlot) return;
+        const otherTile = ev.target.closest('.ebi-dock-tile:not([data-esm-dock="1"])');
+        if (!otherTile) return;
+
+        const clickedLeft = Boolean(ev.target.closest('.ebi-dock-arr.left'));
+        const clickedRight = Boolean(ev.target.closest('.ebi-dock-arr.right'));
+        const st = getDeskStateSafe();
+        const targetSlot = clickedLeft ? 'left' : (clickedRight ? 'right' : (st.layout === 'split' && st.activeSlot === 'right' ? 'right' : 'left'));
+        const targetTabId = otherTile.dataset.tab || otherTile.dataset.mod || otherTile.getAttribute('data-tab-id') || '';
+
+        if (ui.deskMountedSlot === targetSlot) {
+          parkSermonTabIfNeeded(targetSlot);
+          // Tras ejecutarse el handler nativo de EBIBiblearcDesk, garantizar que el panel destino quedó montado y visible
+          setTimeout(() => {
+            const mountedNow = getMountedPanelIdInSlot(targetSlot);
+            const fallbackId = targetTabId || (targetSlot === 'right' ? st.rightTab : st.leftTab);
+            if (!mountedNow && fallbackId && fallbackId !== TAB_ID) {
+              ensureNativePanelVisibleInSlot(fallbackId, targetSlot);
+            }
+            syncDeskVisualState();
+          }, 25);
+        } else {
+          // El usuario abrió otro módulo en el panel opuesto -> conservar Sermón en su panel y sincronizar visuales
+          setTimeout(() => syncDeskVisualState(), 30);
         }
-        parkSermonTabIfNeeded();
-        return origOpen(tabId, slot);
-      };
+      }, true);
+    }
+
+    // 3. Envolver métodos de EBIBiblearcDesk
+    if (global.EBIBiblearcDesk && !global.EBIBiblearcDesk._esmWrapped) {
+      if (typeof global.EBIBiblearcDesk.openModule === 'function') {
+        const origOpen = global.EBIBiblearcDesk.openModule.bind(global.EBIBiblearcDesk);
+        global.EBIBiblearcDesk.openModule = function (tabId, slot) {
+          if (tabId === TAB_ID) {
+            openInDeskOrTabs(slot);
+            return;
+          }
+          const st = getDeskStateSafe();
+          const effectiveSlot = slot || (st.layout === 'split' && st.activeSlot === 'right' ? 'right' : 'left');
+          if (ui.deskMountedSlot === effectiveSlot) {
+            parkSermonTabIfNeeded(effectiveSlot);
+          }
+          const res = origOpen(tabId, slot);
+          setTimeout(() => {
+            if (!getMountedPanelIdInSlot(effectiveSlot) && tabId && tabId !== TAB_ID) {
+              ensureNativePanelVisibleInSlot(tabId, effectiveSlot);
+            }
+            syncDeskVisualState();
+          }, 20);
+          return res;
+        };
+      }
+
+      if (typeof global.EBIBiblearcDesk.swapPanes === 'function') {
+        const origSwap = global.EBIBiblearcDesk.swapPanes.bind(global.EBIBiblearcDesk);
+        global.EBIBiblearcDesk.swapPanes = function () {
+          const prevSlot = ui.deskMountedSlot;
+          if (prevSlot) parkSermonTabIfNeeded(prevSlot);
+          const res = origSwap();
+          if (prevSlot) {
+            const nextSlot = prevSlot === 'left' ? 'right' : 'left';
+            setTimeout(() => openInDeskOrTabs(nextSlot), 25);
+          }
+          return res;
+        };
+      }
+
+      if (typeof global.EBIBiblearcDesk.setLayoutMode === 'function') {
+        const origLayout = global.EBIBiblearcDesk.setLayoutMode.bind(global.EBIBiblearcDesk);
+        global.EBIBiblearcDesk.setLayoutMode = function (mode) {
+          const prevSlot = ui.deskMountedSlot;
+          if (mode === 'single' && prevSlot === 'right') {
+            parkSermonTabIfNeeded('right');
+          }
+          const res = origLayout(mode);
+          setTimeout(() => syncDeskVisualState(), 30);
+          return res;
+        };
+      }
+
       global.EBIBiblearcDesk._esmWrapped = true;
     }
 
-    // 3. Envolver openSubTab para que cualquier botón hacia mesa-sermon use el puente limpio
+    // 4. Envolver openSubTab para que cualquier botón hacia mesa-sermon use el puente limpio
     if (typeof global.openSubTab === 'function' && !global.openSubTab._esmWrapped) {
       const origSubTab = global.openSubTab;
       const wrappedSubTab = function (evt, tabName, groupPrefix) {
@@ -2026,7 +2404,7 @@
       global.openSubTab = wrappedSubTab;
     }
 
-    // 4. Envolver goToShortcut para accesos directos (barra lateral, cabecera, accesos rápidos)
+    // 5. Envolver goToShortcut para accesos directos (barra lateral, cabecera, accesos rápidos)
     if (typeof global.goToShortcut === 'function' && !global.goToShortcut._esmWrapped) {
       const origShortcut = global.goToShortcut;
       const wrappedShortcut = function (sectionId, subTabId) {
@@ -2041,7 +2419,7 @@
       global.goToShortcut = wrappedShortcut;
     }
 
-    // 5. Envolver EBIWorkspaceBridge.sendCurrentPassageTo si el usuario elige "Enviar a -> 8. Sermón"
+    // 6. Envolver EBIWorkspaceBridge.sendCurrentPassageTo si el usuario elige "Enviar a -> 8. Sermón"
     if (global.EBIWorkspaceBridge && typeof global.EBIWorkspaceBridge.sendCurrentPassageTo === 'function' && !global.EBIWorkspaceBridge._esmWrapped) {
       const origSend = global.EBIWorkspaceBridge.sendCurrentPassageTo.bind(global.EBIWorkspaceBridge);
       global.EBIWorkspaceBridge.sendCurrentPassageTo = function (targetTab) {
@@ -2053,6 +2431,14 @@
         return origSend(targetTab);
       };
       global.EBIWorkspaceBridge._esmWrapped = true;
+    }
+
+    // 7. Inyectar botón puente en 6. Compendio (#compendiumStudioMount) sin modificar compendium-studio.js
+    ensureCompendiumBridgeButton();
+    const compMount = document.getElementById('compendiumStudioMount');
+    if (compMount && typeof MutationObserver !== 'undefined' && !_compObserver) {
+      _compObserver = new MutationObserver(() => ensureCompendiumBridgeButton());
+      _compObserver.observe(compMount, { childList: true });
     }
   }
 
@@ -2089,6 +2475,7 @@
     refreshWorkbenchInputs: () => { collectWorkbenchInputs(); render(); },
     addBlock,
     importAllWorkbenchFindings,
+    importCompendiumToSermon,
     captureActivePassageBlock,
     save: handleSaveSermon,
     openLibrary: openLibraryModal,

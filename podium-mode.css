@@ -394,3 +394,15 @@
     margin-left: 10px;
   }
 }
+
+.epm-overlay .ebi-rn-bar,
+.epm-overlay .ebi-rn-preview { display: none !important; }
+.epm-overlay .ebi-rn-wrap { border: none !important; background: transparent !important; }
+.epm-overlay .ebi-rn-wrap > textarea {
+  display: block !important;
+  border: 1px solid var(--epm-border) !important;
+  border-radius: 7px !important;
+  padding: 7px 10px !important;
+  background: var(--epm-bg) !important;
+  color: var(--epm-text) !important;
+}

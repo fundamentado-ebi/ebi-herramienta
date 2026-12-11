@@ -14,7 +14,7 @@
 (function (global) {
   'use strict';
 
-  const VERSION = '23.0-fase1';
+  const VERSION = '23.4-sync';
   const SCHEMA_SERMON = 'ebi-sermon-v1';
   const SCHEMA_VAULT = 'ebi-notes-vault-v1';
 
@@ -436,8 +436,15 @@
     return { status: res.status, ok: res.ok && Boolean(data && data.ok), data: data || {} };
   }
 
+  let lastEnvCheckAt = 0;
   async function detectMode(forceRefresh) {
-    if (state.env && !forceRefresh) return deepClone(state.env);
+    const now = Date.now();
+    // Si estamos en servidor y aún no somos github-admin, revalidar cada 8s para detectar desbloqueo Admin al instante
+    const ttl = (state.env && state.env.isServer && !state.env.canUseGithub) ? 8000 : 45000;
+    if (state.env && !forceRefresh && (now - lastEnvCheckAt) < ttl) {
+      return deepClone(state.env);
+    }
+    lastEnvCheckAt = now;
     if (isLocalFileProtocol()) {
       state.env = {
         mode: 'local-file',

@@ -18,7 +18,7 @@
 (function (global) {
   'use strict';
 
-  const VERSION = '23.3-fase4';
+  const VERSION = '23.4-sync';
   const OVERLAY_ID = 'ebiNotesVaultOverlay';
 
   const ui = {
@@ -93,7 +93,7 @@
     ui.loadingVault = true;
     render();
     try {
-      ui.env = await st.detectMode(Boolean(force));
+      ui.env = await st.detectMode(true);
       const res = await st.getNotesVault(null, { refresh: Boolean(force) });
       if (res && res.ok && res.vault && Array.isArray(res.vault.notes)) {
         ui.notes = res.vault.notes;
@@ -110,7 +110,7 @@
     ui.loadingSeries = true;
     render();
     try {
-      ui.env = await st.detectMode(Boolean(force));
+      ui.env = await st.detectMode(true);
       const res = await st.listSermons(null, { refresh: Boolean(force) });
       if (res && res.ok) {
         ui.sermons = Array.isArray(res.items) ? res.items : [];
@@ -403,7 +403,7 @@
         </div>
         <div class="env-field">
           <label for="envNoteBody">Contenido</label>
-          <textarea id="envNoteBody" class="env-textarea" rows="4" placeholder="Escribe aquí la ilustración, cita, apunte exegético o doctrinal…">${esc(ui.editingNote.body || '')}</textarea>
+          <textarea id="envNoteBody" class="env-textarea" rows="4" data-ebi-no-rich="1" data-no-rich-notes="1" placeholder="Escribe aquí la ilustración, cita, apunte exegético o doctrinal…">${esc(ui.editingNote.body || '')}</textarea>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.82rem;font-weight:700;cursor:pointer;">

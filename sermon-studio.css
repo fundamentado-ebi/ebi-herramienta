@@ -281,7 +281,7 @@ body.dark-mode .esm-pace-pill.over { color: #f87171; }
 /* ---- LAYOUT PRINCIPAL (BANDEJA DE INSUMOS + LIENZO DE SERMÓN) ---- */
 .esm-body {
   display: grid;
-  grid-template-columns: 325px minmax(0, 1fr);
+  grid-template-columns: 288px minmax(0, 1fr);
   flex: 1;
   min-height: 540px;
 }
@@ -501,7 +501,7 @@ body.dark-mode .esm-pace-pill.over { color: #f87171; }
 
 .esm-core-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
   gap: 10px;
   padding: 0 14px 14px;
 }
@@ -1008,4 +1008,83 @@ body.dark-mode .esm-status-badge {
     box-shadow: none !important;
     padding: 0 !important;
   }
+}
+
+
+/* ---- PROTECCIÓN CONTRA BARRA INTRUSIVA DE ebi-rich-notes.js ---- */
+.esm-root .ebi-rn-wrap {
+  border: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+}
+.esm-root .ebi-rn-bar,
+.esm-root .ebi-rn-preview {
+  display: none !important;
+}
+.esm-root .ebi-rn-wrap > textarea {
+  display: block !important;
+  border: 1px solid var(--esm-border-strong) !important;
+  border-radius: 7px !important;
+  padding: 8px 10px !important;
+  background: var(--esm-bg) !important;
+  color: var(--esm-text) !important;
+  font-size: var(--esm-font-size) !important;
+}
+.esm-root .esm-core-grid .ebi-rn-wrap > textarea {
+  font-size: 0.86rem !important;
+  min-height: 78px !important;
+}
+
+/* ---- AJUSTE EN PANTALLA DIVIDIDA (2 PANELES EN PARALELO) ---- */
+.ebi-desk-stage.layout-split .esm-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ebi-desk-stage.layout-split .esm-tray {
+  position: static;
+  max-height: 290px;
+  border-right: none;
+  border-bottom: 1px solid var(--esm-border);
+}
+.ebi-desk-stage.layout-split .esm-meta-grid,
+.ebi-desk-stage.layout-split .esm-core-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ebi-desk-stage.layout-split .esm-field.span-2 {
+  grid-column: span 1;
+}
+
+/* ---- BOTÓN PUENTE EN 6. COMPENDIO -> 8. SERMÓN ---- */
+.esm-comp-bridge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(225, 29, 72, 0.32);
+  background: linear-gradient(135deg, rgba(225, 29, 72, 0.08) 0%, rgba(30, 58, 138, 0.08) 100%);
+}
+body.dark-mode .esm-comp-bridge {
+  border-color: rgba(251, 113, 133, 0.36);
+  background: linear-gradient(135deg, rgba(225, 29, 72, 0.16) 0%, rgba(30, 58, 138, 0.18) 100%);
+}
+.esm-comp-bridge-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 8px;
+  border: 1px solid #e11d48;
+  background: #e11d48;
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.esm-comp-bridge-btn:hover {
+  background: #be123c;
+  border-color: #be123c;
 }

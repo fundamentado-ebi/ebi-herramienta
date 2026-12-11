@@ -346,7 +346,7 @@
         </div>
         <div class="epm-log-field">
           <label for="epmLogNotes">Observaciones post-predicación</label>
-          <textarea id="epmLogNotes" rows="2" placeholder="¿Qué resonó más? ¿Qué ajustar para una futura ocasión?"></textarea>
+          <textarea id="epmLogNotes" rows="2" data-ebi-no-rich="1" data-no-rich-notes="1" placeholder="¿Qué resonó más? ¿Qué ajustar para una futura ocasión?"></textarea>
         </div>
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
           <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.84rem;font-weight:700;cursor:pointer;">
