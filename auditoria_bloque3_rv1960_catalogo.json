@@ -1,0 +1,168 @@
+{
+  "package": "EBI v22.2 — Bloque 3: RV1960+ Depurada + CAMR_AF Reparado + Unificación Catálogo/Servidor",
+  "generatedAt": "2026-12-11T14:49:18.249429Z",
+  "status": "PASS_ZERO_ERRORS_ZERO_LEAKS",
+  "codeAudit": {
+    "biblias/catalogo.js": {
+      "file": "biblias/catalogo.js",
+      "bytes": 18477,
+      "lines": 367,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "biblias/catalogo_custom.js": {
+      "file": "biblias/catalogo_custom.js",
+      "bytes": 6400,
+      "lines": 192,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "biblias/actualizar_catalogo.js": {
+      "file": "biblias/actualizar_catalogo.js",
+      "bytes": 8911,
+      "lines": 176,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "server.js": {
+      "file": "server.js",
+      "bytes": 44014,
+      "lines": 995,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-concordance.js": {
+      "file": "js/ebi-concordance.js",
+      "bytes": 263045,
+      "lines": 4801,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-linguistics-hybrid.js": {
+      "file": "js/ebi-linguistics-hybrid.js",
+      "bytes": 87709,
+      "lines": 1937,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    }
+  },
+  "offlineParity": {
+    "RV1960_SM": {
+      "jsonBytes": 23327815,
+      "jsBytes": 23327929,
+      "wrapperPrefix": "window.__EXEGESIS_INTERLINEAR__=window.__EXEGESIS_INTERLINEAR__||{};window.__EXEGESIS_INTERLINEAR__[\"RV1960_SM\"]=",
+      "wrapperSuffix": ";",
+      "prefixOk": true,
+      "suffixOk": true,
+      "exactPayloadMatch": true,
+      "jsonParseOk": true,
+      "status": "PASS"
+    },
+    "CAMR_AF": {
+      "jsonBytes": 342414,
+      "jsBytes": 342523,
+      "wrapperPrefix": "window.__EXEGESIS_MORPH_DICT__=window.__EXEGESIS_MORPH_DICT__||{};window.__EXEGESIS_MORPH_DICT__[\"CAMR_AF\"]=",
+      "wrapperSuffix": ";",
+      "prefixOk": true,
+      "suffixOk": true,
+      "exactPayloadMatch": true,
+      "jsonParseOk": true,
+      "status": "PASS"
+    }
+  },
+  "catalogClassificationCheck": {
+    "scriptsUpdated": [
+      "biblias/catalogo.js",
+      "biblias/catalogo_custom.js",
+      "biblias/actualizar_catalogo.js",
+      "server.js"
+    ],
+    "tbeshClassifiedAsLexicon": true,
+    "tbesgClassifiedAsLexicon": true,
+    "extendedFlagsPreserved": [
+      "hasExtendedStrong",
+      "hasSegmentation",
+      "hasKetivQere",
+      "hasVariants",
+      "isExtendedStrong"
+    ],
+    "status": "PASS"
+  },
+  "rv1960Metrics": {
+    "verseCount": 31102,
+    "totalTokens": 395032,
+    "versesCleaned": 2919,
+    "tokensCleaned": 3712,
+    "rtfEscapesRemoved": 29,
+    "editorialMarkVersesCleaned": 2429,
+    "openPunctSpacesFixed": 558,
+    "orphanMorphCodesRemoved": 2,
+    "wordPreservationPct": 100.0,
+    "residualEditorialOrFormatErrors": 0,
+    "strongResolutionInTbeshTbesg": {
+      "hebrewResolved": 294837,
+      "greekResolved": 140751,
+      "unresolved": 0,
+      "resolutionRatePct": 100.0
+    },
+    "morphologyResolutionInCamrAf": {
+      "totalMorphOccurrences": 397934,
+      "resolvedExact": 397934,
+      "dualTildeOccurrences": 144,
+      "distinctDualTildeCodes": 47,
+      "unresolved": 0,
+      "resolutionRatePct": 100.0
+    }
+  },
+  "camrAfMetrics": {
+    "totalEntries": 3144,
+    "entriesAdded": 66,
+    "schemes": {
+      "RMAC": 1099,
+      "AF_HEB": 1216,
+      "GR_COMPACT": 829
+    },
+    "fixesApplied": {
+      "schemeReclassified": 918,
+      "pronounNeutroToNominativo": 49,
+      "verbDescPrecisionFixed": 38,
+      "typoImPerfectoFixed": 35,
+      "duplicateHLocativoFixed": 21,
+      "vappActivoToPasivoFixed": 2,
+      "vpS3pSegundaToTerceraFixed": 1,
+      "missingGrCompactAdded": 15,
+      "missingAfHebAdded": 4,
+      "dualTildeEntriesAdded": 47
+    }
+  }
+}

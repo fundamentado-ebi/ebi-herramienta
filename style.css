@@ -9884,3 +9884,410 @@ body.dark-mode .ebi-br-word.is-active-word {
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+
+
+/* ============================================================================
+   EBI v22.0 — BLOQUE 1 AT: TAHOT+ v2 (MORFEMAS, KETIV/QERE) + TBESH (BDB)
+   ============================================================================ */
+.ebi-qs-word-card.has-kq {
+    position: relative;
+}
+.ebi-kq-corner {
+    position: absolute;
+    top: 3px;
+    left: 4px;
+    font-size: 0.56rem;
+    font-weight: 800;
+    line-height: 1.15;
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: rgba(217, 119, 6, 0.16);
+    color: #b45309;
+    border: 1px solid rgba(217, 119, 6, 0.35);
+    pointer-events: none;
+}
+.ebi-kq-corner.is-major {
+    background: rgba(220, 38, 38, 0.14);
+    color: #b91c1c;
+    border-color: rgba(220, 38, 38, 0.38);
+}
+body.dark-mode .ebi-kq-corner {
+    background: rgba(251, 191, 36, 0.18);
+    color: #fde68a;
+    border-color: rgba(251, 191, 36, 0.4);
+}
+body.dark-mode .ebi-kq-corner.is-major {
+    background: rgba(248, 113, 113, 0.2);
+    color: #fecaca;
+    border-color: rgba(248, 113, 113, 0.45);
+}
+.ebi-str-tag.is-ext {
+    background: rgba(15, 118, 110, 0.12);
+    border-color: rgba(15, 118, 110, 0.35);
+    color: #0f766e;
+}
+body.dark-mode .ebi-str-tag.is-ext {
+    background: rgba(45, 212, 191, 0.15);
+    border-color: rgba(45, 212, 191, 0.4);
+    color: #5eead4;
+}
+
+/* Cápsula de desambiguación TBESH (BDB) dentro del Léxico */
+.ebi-tbesh-box {
+    margin: 7px 0 9px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: rgba(15, 118, 110, 0.07);
+    border: 1px solid rgba(15, 118, 110, 0.28);
+    border-left: 3.5px solid #0f766e;
+}
+body.dark-mode .ebi-tbesh-box {
+    background: rgba(20, 184, 166, 0.1);
+    border-color: rgba(45, 212, 191, 0.3);
+    border-left-color: #2dd4bf;
+}
+.ebi-tbesh-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+}
+.ebi-tbesh-title {
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: #0f766e;
+}
+body.dark-mode .ebi-tbesh-title { color: #5eead4; }
+.ebi-tbesh-badge {
+    font-size: 0.67rem;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 99px;
+    background: rgba(15, 118, 110, 0.14);
+    color: #115e59;
+}
+body.dark-mode .ebi-tbesh-badge {
+    background: rgba(45, 212, 191, 0.18);
+    color: #99f6e4;
+}
+.ebi-tbesh-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    flex-wrap: wrap;
+    font-size: 0.8rem;
+    margin-bottom: 4px;
+}
+.ebi-tbesh-gloss { color: #0f172a; }
+body.dark-mode .ebi-tbesh-gloss { color: #f8fafc; }
+.ebi-tbesh-rel {
+    font-size: 0.72rem;
+    opacity: 0.82;
+}
+.ebi-tbesh-body {
+    font-size: 0.77rem;
+    line-height: 1.46;
+    color: #334155;
+    max-height: 160px;
+    overflow-y: auto;
+}
+body.dark-mode .ebi-tbesh-body { color: #cbd5e1; }
+
+/* Caja de Segmentación de Morfemas y Caja Ketiv/Qere en pestaña Morfología */
+.ebi-morph-seg-box,
+.ebi-kq-box {
+    margin-bottom: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+}
+body.dark-mode .ebi-morph-seg-box,
+body.dark-mode .ebi-kq-box {
+    background: #162033;
+    border-color: #334155;
+}
+.ebi-morph-seg-head,
+.ebi-kq-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: #1e3a8a;
+    margin-bottom: 6px;
+}
+body.dark-mode .ebi-morph-seg-head,
+body.dark-mode .ebi-kq-head { color: #93c5fd; }
+.ebi-morph-seg-chips {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+}
+.ebi-morph-seg-chip {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 8px;
+    border-radius: 7px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+}
+.ebi-morph-seg-chip code {
+    font-size: 0.66rem;
+    color: #7e22ce;
+    background: rgba(147, 51, 234, 0.1);
+    padding: 0 5px;
+    border-radius: 4px;
+}
+body.dark-mode .ebi-morph-seg-chip {
+    background: #0f172a;
+    border-color: #334155;
+}
+body.dark-mode .ebi-morph-seg-chip code {
+    color: #e9d5ff;
+    background: rgba(168, 85, 247, 0.2);
+}
+.ebi-morph-seg-sep {
+    font-weight: 800;
+    color: #94a3b8;
+    font-size: 0.8rem;
+}
+.ebi-kq-box.is-major {
+    border-left: 3.5px solid #dc2626;
+    background: rgba(220, 38, 38, 0.05);
+}
+.ebi-kq-box.is-ortho {
+    border-left: 3.5px solid #d97706;
+    background: rgba(217, 119, 6, 0.05);
+}
+body.dark-mode .ebi-kq-box.is-major {
+    background: rgba(220, 38, 38, 0.11);
+    border-left-color: #f87171;
+}
+body.dark-mode .ebi-kq-box.is-ortho {
+    background: rgba(217, 119, 6, 0.11);
+    border-left-color: #fbbf24;
+}
+.ebi-kq-tag {
+    font-size: 0.66rem;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 99px;
+    background: rgba(217, 119, 6, 0.16);
+    color: #92400e;
+}
+body.dark-mode .ebi-kq-tag {
+    background: rgba(251, 191, 36, 0.2);
+    color: #fde68a;
+}
+.ebi-kq-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.8rem;
+}
+.ebi-kq-row {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    flex-wrap: wrap;
+}
+.ebi-kq-lbl {
+    font-size: 0.74rem;
+    font-weight: 700;
+    min-width: 122px;
+    color: #475569;
+}
+body.dark-mode .ebi-kq-lbl { color: #94a3b8; }
+.ebi-kq-morph-note {
+    font-size: 0.74rem;
+    margin-top: 2px;
+    padding-top: 4px;
+    border-top: 1px dashed rgba(148, 163, 184, 0.35);
+    color: #334155;
+}
+body.dark-mode .ebi-kq-morph-note { color: #cbd5e1; }
+
+/* ==========================================================================
+   BLOQUE 2 (NT v22.1): TBESG (Abbott-Smith), TAGNT+ Aparato Crítico y TGNT+
+   ========================================================================== */
+.ebi-tbesh-box.is-greek {
+    border-left-color: #2563eb;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.06), rgba(99, 102, 241, 0.04));
+}
+body.dark-mode .ebi-tbesh-box.is-greek {
+    border-left-color: #60a5fa;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.14), rgba(99, 102, 241, 0.09));
+}
+.ebi-tbesh-box.is-greek .ebi-tbesh-title {
+    color: #1d4ed8;
+}
+body.dark-mode .ebi-tbesh-box.is-greek .ebi-tbesh-title {
+    color: #93c5fd;
+}
+.ebi-grk-tok {
+    font-family: "Gentium Plus", "SBL Greek", "Times New Roman", serif;
+    font-size: 1.04rem;
+    font-weight: 700;
+    color: #1e3a8a;
+}
+body.dark-mode .ebi-grk-tok {
+    color: #bfdbfe;
+}
+.ebi-qs-orig.ebi-grk-only {
+    font-size: 1.02rem;
+    margin-bottom: 2px;
+}
+.ebi-qs-word-card.has-var {
+    position: relative;
+}
+.ebi-var-corner {
+    position: absolute;
+    top: 3px;
+    right: 4px;
+    font-size: 0.58rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    padding: 0 4px;
+    border-radius: 4px;
+    line-height: 1.35;
+    pointer-events: none;
+}
+.ebi-var-corner.is-k {
+    background: rgba(217, 119, 6, 0.16);
+    color: #92400e;
+    border: 1px solid rgba(217, 119, 6, 0.35);
+}
+.ebi-var-corner.is-n {
+    background: rgba(37, 99, 235, 0.14);
+    color: #1e40af;
+    border: 1px solid rgba(37, 99, 235, 0.32);
+}
+.ebi-var-corner.is-v {
+    background: rgba(147, 51, 234, 0.14);
+    color: #6b21a8;
+    border: 1px solid rgba(147, 51, 234, 0.32);
+}
+.ebi-var-corner.is-o {
+    background: rgba(100, 116, 139, 0.16);
+    color: #334155;
+    border: 1px solid rgba(100, 116, 139, 0.32);
+}
+body.dark-mode .ebi-var-corner.is-k {
+    background: rgba(251, 191, 36, 0.2);
+    color: #fde68a;
+    border-color: rgba(251, 191, 36, 0.4);
+}
+body.dark-mode .ebi-var-corner.is-n {
+    background: rgba(96, 165, 250, 0.22);
+    color: #bfdbfe;
+    border-color: rgba(96, 165, 250, 0.42);
+}
+body.dark-mode .ebi-var-corner.is-v {
+    background: rgba(192, 132, 252, 0.22);
+    color: #e9d5ff;
+    border-color: rgba(192, 132, 252, 0.42);
+}
+body.dark-mode .ebi-var-corner.is-o {
+    background: rgba(148, 163, 184, 0.22);
+    color: #e2e8f0;
+    border-color: rgba(148, 163, 184, 0.4);
+}
+.ebi-var-box {
+    border: 1px solid #cbd5e1;
+    border-left: 3.5px solid #6366f1;
+    border-radius: 9px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    background: rgba(99, 102, 241, 0.05);
+}
+.ebi-var-box.is-k {
+    border-left-color: #d97706;
+    background: rgba(217, 119, 6, 0.06);
+}
+.ebi-var-box.is-n {
+    border-left-color: #2563eb;
+    background: rgba(37, 99, 235, 0.06);
+}
+.ebi-var-box.is-v {
+    border-left-color: #9333ea;
+    background: rgba(147, 51, 234, 0.06);
+}
+body.dark-mode .ebi-var-box {
+    border-color: #334155;
+    background: rgba(99, 102, 241, 0.12);
+}
+body.dark-mode .ebi-var-box.is-k {
+    border-left-color: #fbbf24;
+    background: rgba(217, 119, 6, 0.12);
+}
+body.dark-mode .ebi-var-box.is-n {
+    border-left-color: #60a5fa;
+    background: rgba(37, 99, 235, 0.13);
+}
+body.dark-mode .ebi-var-box.is-v {
+    border-left-color: #c084fc;
+    background: rgba(147, 51, 234, 0.13);
+}
+.ebi-var-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 5px;
+    font-size: 0.78rem;
+}
+.ebi-var-tag {
+    font-size: 0.66rem;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 99px;
+    background: rgba(99, 102, 241, 0.16);
+    color: #3730a3;
+}
+.ebi-var-tag.is-k { background: rgba(217, 119, 6, 0.18); color: #92400e; }
+.ebi-var-tag.is-n { background: rgba(37, 99, 235, 0.16); color: #1e40af; }
+.ebi-var-tag.is-v { background: rgba(147, 51, 234, 0.16); color: #6b21a8; }
+body.dark-mode .ebi-var-tag { background: rgba(129, 140, 248, 0.24); color: #c7d2fe; }
+body.dark-mode .ebi-var-tag.is-k { background: rgba(251, 191, 36, 0.22); color: #fde68a; }
+body.dark-mode .ebi-var-tag.is-n { background: rgba(96, 165, 250, 0.22); color: #bfdbfe; }
+body.dark-mode .ebi-var-tag.is-v { background: rgba(192, 132, 252, 0.22); color: #e9d5ff; }
+.ebi-var-sub {
+    font-size: 0.73rem;
+    color: #475569;
+}
+body.dark-mode .ebi-var-sub { color: #cbd5e1; }
+.ebi-var-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.78rem;
+}
+.ebi-var-row {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.ebi-var-lbl {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #475569;
+    min-width: 92px;
+}
+body.dark-mode .ebi-var-lbl { color: #94a3b8; }
+.ebi-var-note {
+    margin-top: 3px;
+    padding-top: 5px;
+    border-top: 1px dashed rgba(148, 163, 184, 0.35);
+    font-size: 0.75rem;
+    line-height: 1.42;
+    color: #334155;
+}
+body.dark-mode .ebi-var-note { color: #e2e8f0; }

@@ -31,6 +31,9 @@
                 name: 'La Santa Biblia Reina-Valera 1960 con Strong y Morfología (AT/NT)',
                 type: 'tagged_es',
                 scope: 'FULL',
+                lang: 'es',
+                dir: 'ltr',
+                r2l: false,
                 hasStrong: true,
                 hasMorph: true,
                 isInterlinear: false,
@@ -150,6 +153,11 @@
                 merged.lang = prev.lang || 'he';
             }
             if (prev.hasHebrewRef && norm.hasHebrewRef === undefined) merged.hasHebrewRef = true;
+            if (prev.hasExtendedStrong && norm.hasExtendedStrong === undefined) merged.hasExtendedStrong = true;
+            if (prev.hasSegmentation && norm.hasSegmentation === undefined) merged.hasSegmentation = true;
+            if (prev.hasKetivQere && norm.hasKetivQere === undefined) merged.hasKetivQere = true;
+            if (prev.hasVariants && norm.hasVariants === undefined) merged.hasVariants = true;
+            if (prev.isExtendedStrong && norm.isExtendedStrong === undefined) merged.isExtendedStrong = true;
             if (prev.isInterlinear && norm.isInterlinear === undefined) merged.isInterlinear = true;
             if (prev.scope && (!norm.scope || (prev.scope === 'OT' && norm.scope === 'FULL'))) merged.scope = prev.scope;
             list[idx] = merged;
@@ -223,7 +231,11 @@
                     dir: meta.dir || (isHeb ? 'rtl' : undefined),
                     r2l: isHeb ? true : (meta.r2l !== undefined ? !!meta.r2l : undefined),
                     hasStrong: meta.hasStrong !== undefined ? !!meta.hasStrong : (meta.hasStrongs !== undefined ? !!meta.hasStrongs : true),
+                    hasExtendedStrong: meta.hasExtendedStrong !== undefined ? !!meta.hasExtendedStrong : undefined,
                     hasMorph: meta.hasMorph !== undefined ? !!meta.hasMorph : Boolean(meta.morphSchemes || tLow.includes('morf') || tLow.includes('interlinear') || t === 'tagged_es'),
+                    hasSegmentation: meta.hasSegmentation !== undefined ? !!meta.hasSegmentation : undefined,
+                    hasKetivQere: meta.hasKetivQere !== undefined ? !!meta.hasKetivQere : undefined,
+                    hasVariants: meta.hasVariants !== undefined ? !!meta.hasVariants : undefined,
                     hasHebrewRef: meta.hasHebrewRef !== undefined ? !!meta.hasHebrewRef : undefined,
                     isInterlinear: Boolean(meta.isInterlinear || tLow.includes('interlinear') || isHeb),
                     format: 'tokenized',
@@ -246,6 +258,7 @@
                     name: meta.name || meta.shortTitle || id,
                     type: meta.type || 'strong_lexicon',
                     isMultilexicon: Boolean(meta.dictionaries || meta.type === 'strong_multilexicon'),
+                    isExtendedStrong: meta.isExtendedStrong !== undefined ? !!meta.isExtendedStrong : String(meta.type || '').toLowerCase().includes('strong_extended'),
                     dictionaries: meta.dictionaries || null,
                     globalNs: '__EXEGESIS_LEXICONS__',
                     globalKey: k

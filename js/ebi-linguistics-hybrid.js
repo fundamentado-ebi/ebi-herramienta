@@ -401,10 +401,14 @@
     if (test === 'NT') {
       const chosen = findById(prefs.ntBibleId);
       if (chosen && (!requireMorph || chosen.hasMorph)) return chosen.id;
-      // Familia textual NT: RVR1960/RVC -> iBY+ (Bizantino); LBLA/NBLA/NVI/NTV/... -> iNA27+ (Crítico)
-      const preferOrder = isByzantineReadingVersion(readingVer)
-        ? ['IBY', 'INA27', 'RV1960_SM']
-        : ['INA27', 'IBY', 'RV1960_SM'];
+      // Familia textual NT: para morfología/auto-coloreado prioriza 1:1 (iBY+/iNA27+); para vista interlineal prioriza TAGNT+
+      const preferOrder = requireMorph
+        ? (isByzantineReadingVersion(readingVer)
+            ? ['IBY', 'INA27', 'TAGNT_SM', 'TGNT_SM', 'RV1960_SM']
+            : ['INA27', 'TAGNT_SM', 'IBY', 'TGNT_SM', 'RV1960_SM'])
+        : (isByzantineReadingVersion(readingVer)
+            ? ['TAGNT_SM', 'IBY', 'INA27', 'TGNT_SM', 'RV1960_SM']
+            : ['TAGNT_SM', 'INA27', 'IBY', 'TGNT_SM', 'RV1960_SM']);
       for (let i = 0; i < preferOrder.length; i++) {
         const hit = findById(preferOrder[i]);
         if (hit && (!requireMorph || hit.hasMorph)) return hit.id;
@@ -445,20 +449,29 @@
     const code = String(morphCode || '').trim();
     if (!code) return null;
 
+    // Si es código dual RV60+ (~), resolver sobre la opción primaria preservando resumen dual completo
+    const isDual = code.includes('~');
+    const primaryCode = isDual ? code.split('~')[0].trim() : code;
+
     let decoded = null;
+    let primaryDecoded = null;
     if (window.EBIConcordance && typeof window.EBIConcordance.decodeMorphCode === 'function') {
       try { decoded = window.EBIConcordance.decodeMorphCode(code); } catch (e) {}
+      if (isDual && primaryCode) {
+        try { primaryDecoded = window.EBIConcordance.decodeMorphCode(primaryCode); } catch (e) {}
+      }
     }
 
+    const refDec = primaryDecoded || decoded;
     const descPool = [
-      decoded && decoded.rows && decoded.rows[0] ? decoded.rows[0].value : '',
-      decoded && decoded.rows && decoded.rows[0] ? decoded.rows[0].note : '',
-      decoded && decoded.summary ? decoded.summary : ''
+      refDec && refDec.rows && refDec.rows[0] ? refDec.rows[0].value : '',
+      refDec && refDec.rows && refDec.rows[0] ? refDec.rows[0].note : '',
+      refDec && refDec.summary ? refDec.summary : ''
     ].join(' ');
     const dNorm = normPhrase(descPool);
-    const up = code.toUpperCase();
+    const up = (primaryCode || code).toUpperCase();
 
-    let catId = (decoded && decoded.ebiCat) ? String(decoded.ebiCat) : '';
+    let catId = (refDec && refDec.ebiCat) ? String(refDec.ebiCat) : '';
     // 1) Por descripción decodificada (CAMR_AF / Robinson / Andersen-Forbes / TAHOT)
     if (!catId && dNorm) {
       if (/\b(verbo|participio|infinitivo)\b/.test(dNorm)) catId = 'verbo';
@@ -468,19 +481,19 @@
       else if (/\b(articulo|determinante)\b/.test(dNorm)) catId = 'determinante';
       else if (/\b(preposicion)\b/.test(dNorm)) catId = 'preposicion';
       else if (/\b(conjuncion|adverbio)\b/.test(dNorm)) catId = 'adverbio';
-      else if (/\b(particula|interjeccion|auxiliar)\b/.test(dNorm)) catId = 'secundario';
+      else if (/\b(particula|interjeccion|auxiliar|indeclinable)\b/.test(dNorm)) catId = 'secundario';
     }
 
-    // 2) Respaldo directo por código RMAC / AF / OSHB / TAHOT (hebreo H y arameo A)
+    // 2) Respaldo directo por código RMAC / AF / GR_COMPACT / OSHB / TAHOT (hebreo H y arameo A)
     if (!catId) {
       if (/^V[-A-Z0-9]?/.test(up) || /^[HA](?:[^/]*\/)*V/.test(up)) catId = 'verbo';
       else if (/^N[-A-Z0-9]?/.test(up) || /^[HA](?:[^/]*\/)*N/.test(up)) catId = 'sustantivo';
-      else if (/^A[-A-Z0-9]?/.test(up) || /^[HA](?:[^/]*\/)*A[ACO]/.test(up)) catId = 'adjetivo';
-      else if (/^(P-|R-|D-|C-|F-|S-|I-|K-|Q-|X-|PR)/.test(up) || /^[HA](?:[^/]*\/)*(?:P[PI]|TR)/.test(up)) catId = 'pronombre';
-      else if (/^T-/.test(up) || /^[HA](?:[^/]*\/)*T[DAM]/.test(up)) catId = 'determinante';
-      else if (/^(PREP|R\b)/.test(up) || /^[HA](?:[^/]*\/)*R/.test(up)) catId = 'preposicion';
-      else if (/^(CONJ|ADV)/.test(up) || /^[HA](?:[^/]*\/)*(?:C|D|T[CN])/.test(up)) catId = 'adverbio';
-      else if (/^(PRT|INJ|COND|HEB|ARAM)/.test(up) || /^[HA](?:[^/]*\/)*T[OJI]/.test(up)) catId = 'secundario';
+      else if (/^(?:A[-A-Z0-9]?|J[NGDAV][SP][MFN])/.test(up) || /^[HA](?:[^/]*\/)*A[ACO]/.test(up)) catId = 'adjetivo';
+      else if (/^(P-|R[CDFIKPRS]|R-|D-|C-|F-|S-|I-|K-|Q-|X-|PR)/.test(up) || /^[HA](?:[^/]*\/)*(?:P[PI]|TR)/.test(up)) catId = 'pronombre';
+      else if (/^(?:T-|D[NGDAV][SP][MFN]|XD$)/.test(up) || /^[HA](?:[^/]*\/)*T[DAM]/.test(up)) catId = 'determinante';
+      else if (/^(PREP|P$|R\b)/.test(up) || /^[HA](?:[^/]*\/)*R/.test(up)) catId = 'preposicion';
+      else if (/^(CONJ|ADV|B$|C$)/.test(up) || /^[HA](?:[^/]*\/)*(?:C|D|T[CN])/.test(up)) catId = 'adverbio';
+      else if (/^(PRT|INJ|COND|HEB|ARAM|T$|I$|X[FLOP]$)/.test(up) || /^[HA](?:[^/]*\/)*T[OJI]/.test(up)) catId = 'secundario';
     }
 
     if (!catId) return null;

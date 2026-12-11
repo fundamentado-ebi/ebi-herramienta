@@ -862,7 +862,7 @@ window.EBISideRailPro = (function () {
     const ver = String(readingVersion || 'LBLA').toUpperCase();
     if (nt) {
       const isByz = ver === 'RVR1960' || ver === 'RVC' || ver === 'RV1960' || ver === 'RV1909';
-      const order = isByz ? ['IBY', 'INA27', 'RV1960_SM'] : ['INA27', 'IBY', 'RV1960_SM'];
+      const order = isByz ? ['TAGNT_SM', 'IBY', 'INA27', 'TGNT_SM', 'RV1960_SM'] : ['TAGNT_SM', 'INA27', 'IBY', 'TGNT_SM', 'RV1960_SM'];
       for (let i = 0; i < order.length; i++) {
         const hit = findId(order[i]);
         if (hit) return hit.id;
@@ -909,6 +909,7 @@ window.EBISideRailPro = (function () {
       selectedTokenIdx: -1,
       matchedTokenIndices: [],
       strongCode: '',
+      dStrongCode: '',
       morphCode: '',
       subDict: 'ALL',
       loading: true,
@@ -964,6 +965,8 @@ window.EBISideRailPro = (function () {
               p.selectedTokenWord = cleanWord(selTok.text || selTok.orig || '');
               p.selectedTokenGloss = (p.hebrewGlosses[p.selectedTokenIdx] || '').trim();
               if (!p.strongCode && selTok.strongs && selTok.strongs.length) p.strongCode = selTok.strongs[0];
+              if (!p.dStrongCode && selTok.dStrongs && selTok.dStrongs.length) p.dStrongCode = selTok.dStrongs[0];
+              if (!p.strongCode && p.dStrongCode) p.strongCode = p.dStrongCode;
               if (!p.morphCode && selTok.morphs && selTok.morphs.length) p.morphCode = selTok.morphs[0];
             }
             if (!p.strongCode && res && res.suggestedCodes && res.suggestedCodes.length) {
@@ -1016,6 +1019,7 @@ window.EBISideRailPro = (function () {
     popState.selectedTokenIdx = -1;
     popState.matchedTokenIndices = [];
     popState.strongCode = '';
+    popState.dStrongCode = '';
     popState.morphCode = '';
     loadPopoverData();
   }
@@ -1039,7 +1043,8 @@ window.EBISideRailPro = (function () {
     } else if (cleanTokText) {
       popState.word = cleanTokText;
     }
-    popState.strongCode = (tok.strongs && tok.strongs[0]) ? tok.strongs[0] : '';
+    popState.dStrongCode = (tok.dStrongs && tok.dStrongs[0]) ? tok.dStrongs[0] : '';
+    popState.strongCode = (tok.strongs && tok.strongs[0]) ? tok.strongs[0] : (popState.dStrongCode || '');
     popState.morphCode = (tok.morphs && tok.morphs[0]) ? tok.morphs[0] : '';
     popState.subDict = 'ALL';
   }
@@ -1085,7 +1090,8 @@ window.EBISideRailPro = (function () {
       const selTok = (m.primaryTokenIndex >= 0 && vObj.tokens[m.primaryTokenIndex]) ? vObj.tokens[m.primaryTokenIndex] : null;
       popState.selectedTokenWord = selTok ? cleanWord(selTok.text || selTok.orig || '') : '';
       popState.selectedTokenGloss = (m.primaryTokenIndex >= 0 && popState.hebrewGlosses && popState.hebrewGlosses[m.primaryTokenIndex]) ? popState.hebrewGlosses[m.primaryTokenIndex] : '';
-      popState.strongCode = (selTok && selTok.strongs && selTok.strongs[0]) || (m.matchedCodes && m.matchedCodes[0]) || '';
+      popState.dStrongCode = (selTok && selTok.dStrongs && selTok.dStrongs[0]) || '';
+      popState.strongCode = (selTok && selTok.strongs && selTok.strongs[0]) || (m.matchedCodes && m.matchedCodes[0]) || popState.dStrongCode || '';
       popState.morphCode = (selTok && selTok.morphs && selTok.morphs[0]) || (m.matchedMorphs && m.matchedMorphs[0]) || '';
     }
     popState.tab = 'interlinear';
@@ -1290,7 +1296,7 @@ window.EBISideRailPro = (function () {
     });
     const isByzVer = ['RVR1960', 'RVC', 'RV1960', 'RV1909'].includes(String(p.readingVersion || '').toUpperCase());
     const preferredOrder = p.testament === 'NT'
-      ? (isByzVer ? ['IBY', 'INA27', 'RV1960_SM', 'RV1909'] : ['INA27', 'IBY', 'RV1960_SM', 'RV1909'])
+      ? (isByzVer ? ['TAGNT_SM', 'IBY', 'INA27', 'TGNT_SM', 'RV1960_SM', 'RV1909'] : ['TAGNT_SM', 'INA27', 'IBY', 'TGNT_SM', 'RV1960_SM', 'RV1909'])
       : ['TAHOT_SM', 'WLC_SM', 'BHS_SM', 'RV1960_SM', 'RV1909'];
     eligibleTagged.sort((a, b) => {
       const ia = preferredOrder.indexOf(String(a.id).toUpperCase());
@@ -1341,7 +1347,11 @@ window.EBISideRailPro = (function () {
                     title="${esc(ed.name || ed.shortTitle)}"
                     onclick="EBISideRailPro.setPopoverTagged('${esc(ed.id)}')">${esc(ed.shortTitle.split(' ')[0])}</button>
           `).join('')}
-          <span class="ebi-qs-ed-tip">${isRtlEdition ? (p.taggedId === 'TAHOT_SM' ? 'Hebreo/Arameo ← · Morfología nativa TAHOT' : 'Lectura hebrea ← (der. a izq.)') : 'Clic en cualquier tarjeta para cambiar de palabra'}</span>
+          <span class="ebi-qs-ed-tip">${isRtlEdition
+            ? (p.taggedId === 'TAHOT_SM' ? 'Hebreo/Arameo ← · Morfología nativa TAHOT' : 'Lectura hebrea ← (der. a izq.)')
+            : (p.taggedId === 'TAGNT_SM'
+                ? 'Griego politónico · Variantes NA28/TR/Byz · TBESG'
+                : (p.taggedId === 'TGNT_SM' ? 'Tischendorf 8.ª ed. (Sinaítico) · Strong + RMAC' : 'Clic en cualquier tarjeta para cambiar de palabra'))}</span>
         </div>
         ${vObj && vObj.tokens && vObj.tokens.length ? `
           <div class="ebi-qs-inter-grid ${isRtlEdition ? 'is-rtl' : ''}" ${isRtlEdition ? 'dir="rtl"' : ''}>
@@ -1349,26 +1359,60 @@ window.EBISideRailPro = (function () {
               const isSelected = p.selectedTokenIdx === idx;
               const isMatch = isSelected || hitSet.has(idx);
               const firstStrong = (tok.strongs && tok.strongs[0]) ? tok.strongs[0] : '';
-              const heMeta = (isRtlEdition && firstStrong && window.EBIConcordance && typeof window.EBIConcordance.getStrongMeta === 'function')
+              const strongMeta = (firstStrong && window.EBIConcordance && typeof window.EBIConcordance.getStrongMeta === 'function')
                 ? window.EBIConcordance.getStrongMeta(firstStrong)
                 : null;
+              const tokTranslit = (tok.tr || (strongMeta && strongMeta.translit) || '').trim();
               const heGloss = isRtlEdition && p.hebrewGlosses && p.hebrewGlosses[idx] ? String(p.hebrewGlosses[idx]).trim() : '';
+              const hasKq = Boolean(tok.kq && tok.kq.k);
+              const hasVar = Boolean(!isRtlEdition && (tok.ed || tok.mv || tok.vn));
+              let varBadge = '', varCls = '', varTip = '';
+              if (hasVar) {
+                const ed = String(tok.ed || '');
+                if (/^K(\([oO]\))?$/.test(ed) || ed === 'k' || ed === 'KO' || ed === 'ko') {
+                  varBadge = 'TR'; varCls = 'is-k'; varTip = `Solo Texto Tradicional (${tok.src || ed})`;
+                } else if (/^[Nn][Oo]?$/.test(ed) || /^N\([oO]\)$/.test(ed)) {
+                  varBadge = 'NA'; varCls = 'is-n'; varTip = `Solo Texto Crítico (${tok.src || ed})`;
+                } else if (/^[Oo]$/.test(ed)) {
+                  varBadge = 'O'; varCls = 'is-o'; varTip = `Otras ediciones (${tok.src || ed})`;
+                } else {
+                  varBadge = 'Var'; varCls = 'is-v'; varTip = tok.mv ? `Variante: ${tok.mv}` : `Variante textual (${ed || tok.src || 'MSS'})`;
+                }
+                if (tok.vn) varTip += ` · ${tok.vn}`;
+              }
+              const kqTip = hasKq ? ` · Ketiv/Qere (escrito en L: ${tok.kq.k})` : '';
+              const segTip = tok.seg ? ` · Morfemas: ${tok.seg}` : '';
               const cardTitle = isRtlEdition
-                ? `Clic para seleccionar${heGloss ? ` «${heGloss}»` : ''}${heMeta && heMeta.translit ? ` (${heMeta.translit})` : ''} y actualizar Léxico, Morf. y destino de Nota`
-                : `Clic para seleccionar «${tok.text || tok.orig || ''}» y actualizar Léxico, Morf. y destino de Nota`;
+                ? `Clic para seleccionar${heGloss ? ` «${heGloss}»` : ''}${tokTranslit ? ` (${tokTranslit})` : ''}${segTip}${kqTip}`
+                : `Clic para seleccionar «${tok.text || tok.orig || ''}»${tokTranslit ? ` (${tokTranslit})` : ''}${varTip ? ` · ${varTip}` : ''}`;
+              const strongBtns = (tok.strongs && tok.strongs.length)
+                ? tok.strongs.map((c) => {
+                    const normBase = String(c || '').replace(/^([HAG])0*(\d+)[A-Za-z]?$/i, (_, pfx, num) => pfx.toUpperCase() + String(parseInt(num, 10)));
+                    const matchedDs = (tok.dStrongs && tok.dStrongs.length)
+                      ? tok.dStrongs.find(d => String(d || '').replace(/^([HAG])0*(\d+)[A-Za-z]?$/i, (_, pfx, num) => pfx.toUpperCase() + String(parseInt(num, 10))) === normBase)
+                      : '';
+                    const dsLabel = matchedDs || c;
+                    return `<button type="button" class="ebi-str-tag ${isSelected && p.strongCode === c ? 'active' : ''}" data-str-code="${esc(c)}" title="Strong ${esc(dsLabel)}" onclick="event.stopPropagation(); EBISideRailPro.selectPopoverStrong('${esc(c)}', ${idx})">${esc(c)}</button>`;
+                  }).join('')
+                : (tok.dStrongs && tok.dStrongs.length
+                    ? `<button type="button" class="ebi-str-tag is-ext ${isSelected && p.strongCode === tok.dStrongs[0] ? 'active' : ''}" data-str-code="${esc(tok.dStrongs[0])}" title="Strong extendido ${String(tok.dStrongs[0]).startsWith('G') ? 'TBESG' : 'TBESH'} (${esc(tok.dStrongs.join(' + '))})" onclick="event.stopPropagation(); EBISideRailPro.selectPopoverStrong('${esc(tok.dStrongs[0])}', ${idx})">${esc(tok.dStrongs[0])}</button>`
+                    : '');
               return `
-                <div class="ebi-qs-word-card ${isRtlEdition ? 'is-hebrew' : ''} ${isMatch ? 'is-hit' : ''} ${isSelected ? 'is-selected' : ''}"
+                <div class="ebi-qs-word-card ${isRtlEdition ? 'is-hebrew' : ''} ${hasKq ? 'has-kq' : ''} ${hasVar ? 'has-var ' + varCls : ''} ${isMatch ? 'is-hit' : ''} ${isSelected ? 'is-selected' : ''}"
                      onclick="EBISideRailPro.selectPopoverToken(${idx})"
                      title="${esc(cardTitle)}">
+                  ${hasKq ? `<span class="ebi-kq-corner ${tok.kq.t === 'K' ? 'is-major' : ''}" dir="ltr" title="Ketiv (escrito en L): ${esc(tok.kq.k)}">K/Q</span>` : ''}
+                  ${hasVar ? `<span class="ebi-var-corner ${varCls}" title="${esc(varTip)}">${esc(varBadge)}</span>` : ''}
                   ${isRtlEdition
                     ? `<div class="ebi-qs-orig ebi-heb-word" dir="rtl" lang="he">${esc(tok.text || tok.orig || '—')}</div>
                        ${heGloss ? `<div class="ebi-qs-es-gloss" dir="ltr">${esc(heGloss)}</div>` : ''}
-                       ${heMeta && heMeta.translit ? `<div class="ebi-qs-translit" dir="ltr">${esc(heMeta.translit)}</div>` : ''}`
-                    : `${tok.orig ? `<div class="ebi-qs-orig">${esc(tok.orig)}</div>` : ''}
-                       <div class="ebi-qs-gloss">${esc(tok.text || '—')}</div>`
+                       ${tokTranslit ? `<div class="ebi-qs-translit" dir="ltr">${esc(tokTranslit)}</div>` : ''}`
+                    : `${tok.orig ? `<div class="ebi-qs-orig ${!tok.text ? 'ebi-grk-only' : ''}" lang="el">${esc(tok.orig)}</div>` : ''}
+                       ${tok.text ? `<div class="ebi-qs-gloss">${esc(tok.text)}</div>` : ''}
+                       ${tokTranslit ? `<div class="ebi-qs-translit">${esc(tokTranslit)}</div>` : ''}`
                   }
                   <div class="ebi-qs-codes" dir="ltr">
-                    ${(tok.strongs || []).map(c => `<button type="button" class="ebi-str-tag ${isSelected && p.strongCode === c ? 'active' : ''}" data-str-code="${esc(c)}" onclick="event.stopPropagation(); EBISideRailPro.selectPopoverStrong('${esc(c)}', ${idx})">${esc(c)}</button>`).join('')}
+                    ${strongBtns}
                     ${(tok.morphs || []).map(m => `<button type="button" class="ebi-morph-tag ${isSelected && p.morphCode === m ? 'active' : ''}" data-morph-code="${esc(m)}" onclick="event.stopPropagation(); EBISideRailPro.selectPopoverMorph('${esc(m)}', ${idx})">${esc(m)}</button>`).join('')}
                   </div>
                 </div>
@@ -1378,11 +1422,19 @@ window.EBISideRailPro = (function () {
         ` : `<div class="ebi-ref-empty">Este versículo no tiene tokens en la edición seleccionada. Prueba otra edición arriba.</div>`}
       `;
     } else if (p.tab === 'lexicon') {
+      const selTokLex = (p.interData && p.interData.vObj && Array.isArray(p.interData.vObj.tokens) && p.selectedTokenIdx >= 0)
+        ? p.interData.vObj.tokens[p.selectedTokenIdx]
+        : null;
+      const activeDStrongs = (selTokLex && selTokLex.dStrongs && selTokLex.dStrongs.length)
+        ? selTokLex.dStrongs
+        : (p.dStrongCode ? [p.dStrongCode] : []);
       if (p.strongCode && window.EBIConcordance && typeof window.EBIConcordance.renderStrongCardHtml === 'function') {
         bodyHtml = window.EBIConcordance.renderStrongCardHtml(p.strongCode, {
           compact: true,
           subDict: p.subDict,
           bibleId: p.taggedId,
+          dStrong: activeDStrongs,
+          tokenObj: selTokLex,
           wordHint: p.word || '',
           verseHint: String(p.verse || ''),
           altWord: altW,
@@ -1394,8 +1446,12 @@ window.EBISideRailPro = (function () {
         bodyHtml = `<div class="ebi-ref-empty">Haz clic en cualquier código <strong>Strong</strong> en la pestaña <em>Interlineal</em> para leer su Multiléxico completo.</div>`;
       }
     } else if (p.tab === 'morph') {
+      const selTokMorph = (p.interData && p.interData.vObj && Array.isArray(p.interData.vObj.tokens) && p.selectedTokenIdx >= 0)
+        ? p.interData.vObj.tokens[p.selectedTokenIdx]
+        : null;
       if (p.morphCode && window.EBIConcordance && typeof window.EBIConcordance.renderMorphCardHtml === 'function') {
         bodyHtml = window.EBIConcordance.renderMorphCardHtml(p.morphCode, {
+          tokenObj: selTokMorph,
           wordHint: p.word || '',
           verseHint: String(p.verse || ''),
           altWord: altW,

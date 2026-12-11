@@ -1,0 +1,140 @@
+{
+  "package": "EBI v22.1 — Bloque 2 (NT): TAGNT+ + TBESG + TGNT+ (Tischendorf 8ª ed.)",
+  "generatedAt": "2026-12-11T14:05:54.841657Z",
+  "status": "PASS_ZERO_ERRORS_ZERO_LEAKS",
+  "attribution": "TAGNT & TBESG: Data created by www.STEPBible.org based on work at Tyndale House Cambridge (CC BY 4.0). Source: https://STEPBible.github.io/STEPBible-Data | TGNT: Tischendorf 8th ed. (Ulrik Petersen / Robert Hommel).",
+  "codeAudit": {
+    "javascript": {
+      "biblias/catalogo_custom.js": {
+        "file": "biblias/catalogo_custom.js",
+        "bytes": 6400,
+        "lines": 192,
+        "syntaxErrors": [],
+        "leaks": {
+          "mergeConflicts": 0,
+          "debuggerStatements": 0,
+          "tmpPaths": 0,
+          "consoleLogDebug": 0
+        },
+        "status": "PASS"
+      },
+      "js/ebi-concordance.js": {
+        "file": "js/ebi-concordance.js",
+        "bytes": 261386,
+        "lines": 4772,
+        "syntaxErrors": [],
+        "leaks": {
+          "mergeConflicts": 0,
+          "debuggerStatements": 0,
+          "tmpPaths": 0,
+          "consoleLogDebug": 0
+        },
+        "status": "PASS"
+      },
+      "js/ebi-side-rail-pro.js": {
+        "file": "js/ebi-side-rail-pro.js",
+        "bytes": 120392,
+        "lines": 2665,
+        "syntaxErrors": [],
+        "leaks": {
+          "mergeConflicts": 0,
+          "debuggerStatements": 0,
+          "tmpPaths": 0,
+          "consoleLogDebug": 0
+        },
+        "status": "PASS"
+      },
+      "js/ebi-linguistics-hybrid.js": {
+        "file": "js/ebi-linguistics-hybrid.js",
+        "bytes": 87165,
+        "lines": 1928,
+        "syntaxErrors": [],
+        "leaks": {
+          "mergeConflicts": 0,
+          "debuggerStatements": 0,
+          "tmpPaths": 0,
+          "consoleLogDebug": 0
+        },
+        "status": "PASS"
+      }
+    },
+    "css": {
+      "file": "style.css",
+      "bytes": 278350,
+      "lines": 10293,
+      "bracesOpen": 1860,
+      "bracesClose": 1860,
+      "parseErrors": 0,
+      "status": "PASS"
+    }
+  },
+  "offlineParity": {
+    "TAGNT_SM": {
+      "jsonBytes": 12847255,
+      "jsBytes": 12847368,
+      "wrapperPrefix": "window.__EXEGESIS_INTERLINEAR__=window.__EXEGESIS_INTERLINEAR__||{};window.__EXEGESIS_INTERLINEAR__[\"TAGNT_SM\"]=",
+      "wrapperSuffix": ";",
+      "prefixOk": true,
+      "suffixOk": true,
+      "exactPayloadMatch": true,
+      "status": "PASS"
+    },
+    "TBESG": {
+      "jsonBytes": 3596589,
+      "jsBytes": 3596690,
+      "wrapperPrefix": "window.__EXEGESIS_LEXICONS__=window.__EXEGESIS_LEXICONS__||{};window.__EXEGESIS_LEXICONS__[\"TBESG\"]=",
+      "wrapperSuffix": ";",
+      "prefixOk": true,
+      "suffixOk": true,
+      "exactPayloadMatch": true,
+      "status": "PASS"
+    },
+    "TGNT_SM": {
+      "jsonBytes": 7867291,
+      "jsBytes": 7867403,
+      "wrapperPrefix": "window.__EXEGESIS_INTERLINEAR__=window.__EXEGESIS_INTERLINEAR__||{};window.__EXEGESIS_INTERLINEAR__[\"TGNT_SM\"]=",
+      "wrapperSuffix": ";",
+      "prefixOk": true,
+      "suffixOk": true,
+      "exactPayloadMatch": true,
+      "status": "PASS"
+    }
+  },
+  "tagntMetrics": {
+    "verseCount": 7957,
+    "emptyVerses": 0,
+    "firstKey": "mateo|1|1",
+    "lastKey": "apocalipsis|22|21",
+    "totalTokens": 142095,
+    "tokensWithSpanishGlossPct": 100.0,
+    "tokensWithTransliterationPct": 100.0,
+    "distinctMorphCodes": 1136,
+    "morphDecoderSuccessPct": 100.0,
+    "meaningVariantTokens": 3866,
+    "spellingVariantTokens": 2424,
+    "htmlTagResidue": 0
+  },
+  "tbesgMetrics": {
+    "totalEntries": 11035,
+    "distinctBaseStrongs": 10847,
+    "disambiguatedSenses": 295,
+    "extraLxxVariantEntries": 5326,
+    "htmlTagLeaks": 0,
+    "crossResolutionFromTagnt": {
+      "exactMatches": 142037,
+      "baseFallbackMatches": 317,
+      "unresolvedRefs": 0,
+      "resolutionRatePct": 100.0
+    }
+  },
+  "tgntMetrics": {
+    "verseCount": 7957,
+    "totalTokens": 137506,
+    "repairedFragmentedStrongTokens": 102215,
+    "residualBrokenStrongTags": 0,
+    "omittedVersesMarked": 21,
+    "distinctMorphCodes": 1030,
+    "morphDecoderSuccessPct": 100.0,
+    "tbesgResolutionRatePct": 100.0
+  }
+}

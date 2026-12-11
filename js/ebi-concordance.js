@@ -39,9 +39,19 @@
     }
 
     function normalizeStrongCode(raw) {
-        const m = String(raw || '').trim().toUpperCase().match(/^([HG])0*(\d+)$/);
+        const m = String(raw || '').trim().match(/^([HGhg])0*(\d+)([A-Za-z])?$/);
         if (!m) return '';
-        return m[1] + String(parseInt(m[2], 10));
+        return m[1].toUpperCase() + String(parseInt(m[2], 10));
+    }
+
+    function normalizeExtendedStrongCode(raw) {
+        const m = String(raw || '').trim().match(/^([HAGhag])0*(\d+)([A-Za-z])?$/);
+        if (!m) return '';
+        const p = m[1].toUpperCase();
+        const n = parseInt(m[2], 10);
+        const suf = m[3] || '';
+        const pad = n < 10000 ? String(n).padStart(4, '0') : String(n);
+        return p + pad + suf;
     }
 
     function highlightNormalized(text, query, wholeWord) {
@@ -395,7 +405,9 @@
 
         if (test === 'NT') {
             const isByz = activeVer === 'RVR1960' || activeVer === 'RVC' || activeVer === 'RV1960' || activeVer === 'RV1909';
-            const order = isByz ? ['IBY', 'INA27', 'RV1960_SM'] : ['INA27', 'IBY', 'RV1960_SM'];
+            const order = o.requireMorph
+                ? (isByz ? ['IBY', 'INA27', 'TAGNT_SM', 'TGNT_SM', 'RV1960_SM'] : ['INA27', 'TAGNT_SM', 'IBY', 'TGNT_SM', 'RV1960_SM'])
+                : (isByz ? ['TAGNT_SM', 'IBY', 'INA27', 'TGNT_SM', 'RV1960_SM'] : ['TAGNT_SM', 'INA27', 'IBY', 'TGNT_SM', 'RV1960_SM']);
             for (let i = 0; i < order.length; i++) {
                 const hit = findById(order[i]);
                 if (hit && (!o.requireMorph || hit.hasMorph)) return hit.id;
@@ -515,10 +527,22 @@
         const text = String(tok.t ?? tok.es ?? tok.gloss ?? tok.text ?? tok.w ?? '').trim();
         const orig = String(tok.g ?? tok.grk ?? tok.heb ?? tok.orig ?? tok.w_orig ?? tok.lemma ?? '').trim();
         const rawS = Array.isArray(tok.s) ? tok.s : (tok.s ? [tok.s] : (Array.isArray(tok.strongs) ? tok.strongs : (tok.strong ? [tok.strong] : [])));
+        const rawDs = Array.isArray(tok.ds) ? tok.ds : (tok.ds ? [tok.ds] : []);
         const rawM = Array.isArray(tok.m) ? tok.m : (tok.m ? [tok.m] : (Array.isArray(tok.morphs) ? tok.morphs : (tok.morph ? [tok.morph] : [])));
         const strongs = rawS.map(normalizeStrongCode).filter(Boolean);
+        const dStrongs = rawDs.map(normalizeExtendedStrongCode).filter(Boolean);
         const morphs = rawM.map(x => String(x || '').trim()).filter(Boolean);
-        return { text, orig, strongs, morphs };
+        const out = { text, orig, strongs, morphs };
+        if (dStrongs.length) out.dStrongs = dStrongs;
+        if (tok.seg) out.seg = String(tok.seg).trim();
+        if (tok.tr) out.tr = String(tok.tr).trim();
+        if (tok.kq && typeof tok.kq === 'object') out.kq = tok.kq;
+        if (tok.ed) out.ed = String(tok.ed).trim();
+        if (tok.src) out.src = String(tok.src).trim();
+        if (tok.mv) out.mv = String(tok.mv).trim();
+        if (tok.sv) out.sv = String(tok.sv).trim();
+        if (tok.vn) out.vn = String(tok.vn).trim();
+        return out;
     }
 
     async function ensureTaggedBibleLoaded(bibleId) {
@@ -711,15 +735,45 @@
                 const meta = Object.assign({}, entry, (raw && !Array.isArray(raw) && raw.metadata) ? raw.metadata : {});
                 const entriesMap = new Map();
                 const isMulti = Boolean(meta.isMultilexicon || meta.dictionaries || meta.type === 'strong_multilexicon');
+                const isExtended = Boolean(meta.isExtendedStrong || meta.type === 'strong_extended_he' || meta.type === 'strong_extended_gr');
+                const extEntriesMap = isExtended ? new Map() : null;
+                const extBaseMap = isExtended ? new Map() : null;
 
                 if (raw && !Array.isArray(raw) && raw.entries && typeof raw.entries === 'object' && !Array.isArray(raw.entries)) {
-                    // Formato objeto por clave Strong ("H1": { l, t, d: {...} } o similar)
+                    // Formato objeto por clave Strong ("H1": { l, t, d: {...} } o extendido TBESH "H0430G")
                     const keys = Object.keys(raw.entries);
                     for (let i = 0; i < keys.length; i++) {
-                        const code = normalizeStrongCode(keys[i]);
-                        if (!code) continue;
-                        const it = raw.entries[keys[i]];
+                        const rawKey = keys[i];
+                        const it = raw.entries[rawKey];
                         if (!it) continue;
+                        if (isExtended) {
+                            const extCode = normalizeExtendedStrongCode(rawKey);
+                            const baseCode = normalizeStrongCode(rawKey);
+                            if (!extCode || !baseCode) continue;
+                            const rec = {
+                                code: extCode,
+                                baseCode,
+                                lemma: decodeHtmlEntities(it.l || ''),
+                                translit: decodeHtmlEntities(it.t || ''),
+                                pron: '',
+                                morph: String(it.m || '').trim(),
+                                gloss: String(it.g || '').trim(),
+                                uStrong: String(it.u || '').trim(),
+                                relation: String(it.r || '').trim(),
+                                entry: decodeHtmlEntities(String(it.d || '').trim()),
+                                dicts: null
+                            };
+                            extEntriesMap.set(extCode, rec);
+                            let grp = extBaseMap.get(baseCode);
+                            if (!grp) { grp = []; extBaseMap.set(baseCode, grp); }
+                            grp.push(rec);
+                            if (!entriesMap.has(baseCode)) {
+                                entriesMap.set(baseCode, rec);
+                            }
+                            continue;
+                        }
+                        const code = normalizeStrongCode(rawKey);
+                        if (!code) continue;
                         if (typeof it === 'string') {
                             entriesMap.set(code, { code, lemma: '', translit: '', pron: '', entry: it, dicts: null });
                         } else if (it.d && typeof it.d === 'object') {
@@ -766,8 +820,11 @@
                     meta,
                     shortTitle: meta.shortTitle || meta.name || key,
                     isMultilexicon: isMulti,
+                    isExtendedStrong: isExtended,
                     dictionaries: meta.dictionaries || null,
-                    entriesMap
+                    entriesMap,
+                    extEntriesMap,
+                    extBaseMap
                 };
                 lexiconCache.set(key, store);
                 return { ok: true, store };
@@ -825,11 +882,26 @@
     }
 
     async function ensureStrongResources(taggedBibleId, lexId, morphDictId) {
-        const [bRes, lRes] = await Promise.all([
-            ensureTaggedBibleLoaded(taggedBibleId || getDefaultTaggedBibleId()),
-            ensureLexiconLoaded(lexId || getDefaultLexiconId()),
+        const tId = taggedBibleId || getDefaultTaggedBibleId();
+        const lId = lexId || getDefaultLexiconId();
+        const jobs = [
+            ensureTaggedBibleLoaded(tId),
+            ensureLexiconLoaded(lId),
             ensureMorphDictLoaded(morphDictId || getDefaultMorphDictId()).catch(() => ({ ok: false }))
-        ]);
+        ];
+        // Precargar TBESH (AT) y TBESG (NT) automáticamente en paralelo para Strongs extendidos
+        const lexCat = getLexiconCatalog();
+        const tUpper = String(tId).toUpperCase();
+        const lUpper = String(lId).toUpperCase();
+        const hasTbesh = lexCat.some(x => String(x.id).toUpperCase() === 'TBESH');
+        if (hasTbesh && lUpper !== 'TBESH' && (tUpper === 'TAHOT_SM' || tUpper === 'WLC_SM' || tUpper === 'BHS_SM')) {
+            jobs.push(ensureLexiconLoaded('TBESH').catch(() => ({ ok: false })));
+        }
+        const hasTbesg = lexCat.some(x => String(x.id).toUpperCase() === 'TBESG');
+        if (hasTbesg && lUpper !== 'TBESG' && (tUpper === 'TAGNT_SM' || tUpper === 'TGNT_SM' || tUpper === 'INA27' || tUpper === 'IBY')) {
+            jobs.push(ensureLexiconLoaded('TBESG').catch(() => ({ ok: false })));
+        }
+        const [bRes, lRes] = await Promise.all(jobs);
         return {
             ok: Boolean(bRes.ok),
             bibleStore: bRes.ok ? bRes.store : null,
@@ -1730,10 +1802,180 @@
         return sendMeaningToNotebook(line);
     }
 
+    function getExtendedLexiconEntry(dCodeRaw, lexKey) {
+        const ext = normalizeExtendedStrongCode(dCodeRaw);
+        const base = normalizeStrongCode(dCodeRaw);
+        const targetKey = lexKey || ((ext || base).startsWith('G') ? 'TBESG' : 'TBESH');
+        const tStore = lexiconCache.get(targetKey);
+        if (!tStore || !tStore.extEntriesMap) return { exact: null, siblings: [], lexKey: targetKey };
+        let exact = ext ? (tStore.extEntriesMap.get(ext) || null) : null;
+        if (!exact && ext && /[a-z]$/.test(ext)) {
+            exact = tStore.extEntriesMap.get(ext.slice(0, -1) + ext.slice(-1).toUpperCase()) || null;
+        }
+        const siblings = base && tStore.extBaseMap ? (tStore.extBaseMap.get(base) || []) : [];
+        if (!exact && siblings.length === 1) exact = siblings[0];
+        return { exact, siblings, lexKey: targetKey };
+    }
+
+    function getTbeshEntry(dCodeRaw) {
+        return getExtendedLexiconEntry(dCodeRaw, 'TBESH');
+    }
+
+    function getTbesgEntry(dCodeRaw) {
+        return getExtendedLexiconEntry(dCodeRaw, 'TBESG');
+    }
+
+    function renderExtendedDisambigBox(dCodeRaw, opts) {
+        const dList = Array.isArray(dCodeRaw) ? dCodeRaw : (dCodeRaw ? [dCodeRaw] : []);
+        const cleanList = dList.map(normalizeExtendedStrongCode).filter(Boolean);
+        if (!cleanList.length) return '';
+
+        const blocks = [];
+        const seen = new Set();
+        cleanList.forEach(dc => {
+            if (seen.has(dc)) return;
+            seen.add(dc);
+            const isGrk = dc.startsWith('G');
+            const lexKey = isGrk ? 'TBESG' : 'TBESH';
+            const tStore = lexiconCache.get(lexKey);
+            if (!tStore || !tStore.extEntriesMap) return;
+            const { exact, siblings } = getExtendedLexiconEntry(dc, lexKey);
+            const rec = exact || (siblings && siblings[0]) || null;
+            if (!rec) return;
+            const totalSenses = siblings.length;
+            const titleLabel = isGrk ? '🎯 Desambiguación TBESG (Abbott-Smith)' : '🎯 Desambiguación TBESH (BDB)';
+            const relHtml = rec.relation ? `<span class="ebi-tbesh-rel">${escHtml(rec.relation)}${rec.uStrong ? ` → <code>${escHtml(rec.uStrong)}</code>` : ''}</span>` : '';
+            const senseBadge = totalSenses > 1
+                ? `<span class="ebi-tbesh-badge" title="${lexKey} desambigua ${totalSenses} sentidos/homógrafos para ${escHtml(rec.baseCode)}">${escHtml(rec.code)} · sentido específico (${totalSenses} acepciones)</span>`
+                : `<span class="ebi-tbesh-badge">${escHtml(rec.code)}</span>`;
+            const lemmaHtml = rec.lemma
+                ? (isGrk
+                    ? `<span class="ebi-grk-tok" lang="el">${escHtml(rec.lemma)}</span>`
+                    : `<span class="ebi-heb-tok" dir="rtl" lang="he">${escHtml(rec.lemma)}</span>`)
+                : '';
+            const bodyPreview = rec.entry
+                ? `<div class="ebi-tbesh-body">${formatDictBodyHtml(rec.entry)}</div>`
+                : '';
+            blocks.push(`
+                <div class="ebi-tbesh-box ${isGrk ? 'is-greek' : ''}">
+                    <div class="ebi-tbesh-head">
+                        <span class="ebi-tbesh-title">${titleLabel}</span>
+                        ${senseBadge}
+                        ${rec.morph ? `<span class="ebi-conc-badge muted">${escHtml(rec.morph)}</span>` : ''}
+                    </div>
+                    <div class="ebi-tbesh-meta">
+                        ${lemmaHtml}
+                        ${rec.translit ? `<em class="ebi-str-translit">${escHtml(rec.translit)}</em>` : ''}
+                        ${rec.gloss ? `<strong class="ebi-tbesh-gloss">«${escHtml(rec.gloss)}»</strong>` : ''}
+                        ${relHtml}
+                    </div>
+                    ${bodyPreview}
+                </div>
+            `);
+        });
+        return blocks.join('');
+    }
+
+    function renderTbeshDisambigBox(dCodeRaw, opts) {
+        return renderExtendedDisambigBox(dCodeRaw, opts);
+    }
+
+    function renderTbesgDisambigBox(dCodeRaw, opts) {
+        return renderExtendedDisambigBox(dCodeRaw, opts);
+    }
+
+    function describeTagntEditionCode(edRaw) {
+        const ed = String(edRaw || '').trim();
+        if (!ed || ed === 'NKO') return { badge: 'NKO', label: 'Presente en todas las ediciones principales', cls: 'is-all' };
+        if (/^K(\([oO]\))?$/.test(ed) || ed === 'k' || ed === 'KO' || ed === 'ko') {
+            return { badge: ed, label: 'Texto Tradicional / Bizantino (TR / Byz · KJV / RVR)', cls: 'is-k' };
+        }
+        if (/^[Nn][Oo]?$/.test(ed) || /^N\([oO]\)$/.test(ed)) {
+            return { badge: ed, label: 'Texto Crítico Antiguo (NA28 / NA27 · sin TR)', cls: 'is-n' };
+        }
+        if (/^[Oo]$/.test(ed)) {
+            return { badge: ed, label: 'Otras ediciones / manuscritos (SBL / WH / Treg / Byz)', cls: 'is-o' };
+        }
+        return { badge: ed, label: 'Variante entre ediciones críticas (NA) y tradicionales (TR/Byz)', cls: 'is-v' };
+    }
+
+    function renderMorphemeAndKqCardHtml(tok) {
+        if (!tok || typeof tok !== 'object') return '';
+        let html = '';
+        if (tok.seg && tok.seg.includes('/')) {
+            const parts = tok.seg.split('/').filter(Boolean);
+            const mParts = (tok.morphs && tok.morphs[0]) ? tok.morphs[0].slice(1).split(/\/+/).filter(Boolean) : [];
+            html += `
+                <div class="ebi-morph-seg-box">
+                    <div class="ebi-morph-seg-head">
+                        <span>🧩 Segmentación de morfemas (TAHOT)</span>
+                        ${tok.tr ? `<em class="ebi-str-translit">${escHtml(tok.tr)}</em>` : ''}
+                    </div>
+                    <div class="ebi-morph-seg-chips" dir="rtl" lang="he">
+                        ${parts.map((p, idx) => `
+                            <span class="ebi-morph-seg-chip">
+                                <span class="ebi-heb-tok">${escHtml(p)}</span>
+                                ${mParts[idx] ? `<code dir="ltr">${escHtml(mParts[idx])}</code>` : ''}
+                            </span>
+                        `).join('<span class="ebi-morph-seg-sep">+</span>')}
+                    </div>
+                </div>
+            `;
+        }
+        if (tok.kq && tok.kq.k) {
+            const isMajor = tok.kq.t === 'K';
+            const kMorphDec = tok.kq.m ? decodeMorphCode(tok.kq.m) : null;
+            html += `
+                <div class="ebi-kq-box ${isMajor ? 'is-major' : 'is-ortho'}">
+                    <div class="ebi-kq-head">
+                        <strong>📜 Ketiv / Qere (${isMajor ? 'variante léxico-morfológica' : 'variante ortográfica'})</strong>
+                        <span class="ebi-kq-tag">${isMajor ? 'K/Q mayor' : 'k/q ort.'}</span>
+                    </div>
+                    <div class="ebi-kq-grid">
+                        <div class="ebi-kq-row">
+                            <span class="ebi-kq-lbl">Qere (leído):</span>
+                            <span class="ebi-heb-tok" dir="rtl" lang="he">${escHtml(tok.seg || tok.text || '')}</span>
+                            ${tok.tr ? `<em>(${escHtml(tok.tr)})</em>` : ''}
+                            ${tok.morphs && tok.morphs[0] ? `<code>${escHtml(tok.morphs[0])}</code>` : ''}
+                        </div>
+                        <div class="ebi-kq-row">
+                            <span class="ebi-kq-lbl">Ketiv (escrito en L):</span>
+                            <span class="ebi-heb-tok" dir="rtl" lang="he">${escHtml(tok.kq.k)}</span>
+                            ${tok.kq.tr ? `<em>(${escHtml(tok.kq.tr)})</em>` : ''}
+                            ${tok.kq.m ? `<code>${escHtml(tok.kq.m)}</code>` : ''}
+                        </div>
+                        ${kMorphDec && kMorphDec.valid ? `<div class="ebi-kq-morph-note">Morfología del Ketiv: <strong>${escHtml(kMorphDec.summary)}</strong></div>` : ''}
+                    </div>
+                </div>
+            `;
+        }
+        if (tok.ed || tok.mv || tok.sv || tok.vn) {
+            const edInfo = describeTagntEditionCode(tok.ed || 'NKO');
+            html += `
+                <div class="ebi-var-box ${edInfo.cls}">
+                    <div class="ebi-var-head">
+                        <strong>⚖️ Aparato Crítico TAGNT</strong>
+                        <span class="ebi-var-tag ${edInfo.cls}">${escHtml(edInfo.badge)}</span>
+                        <span class="ebi-var-sub">${escHtml(edInfo.label)}</span>
+                    </div>
+                    <div class="ebi-var-grid">
+                        ${tok.src ? `<div class="ebi-var-row"><span class="ebi-var-lbl">Ediciones:</span><code>${escHtml(tok.src)}</code></div>` : ''}
+                        ${tok.mv ? `<div class="ebi-var-row"><span class="ebi-var-lbl">Variante léxica:</span><span>${escHtml(tok.mv)}</span></div>` : ''}
+                        ${tok.sv ? `<div class="ebi-var-row"><span class="ebi-var-lbl">Ortografía:</span><span>${escHtml(tok.sv)}</span></div>` : ''}
+                        ${tok.vn ? `<div class="ebi-var-note">${escHtml(tok.vn)}</div>` : ''}
+                    </div>
+                </div>
+            `;
+        }
+        return html;
+    }
+
     function renderStrongDefinitionCard(code, opts) {
-        const normCode = normalizeStrongCode(code);
-        if (!normCode) return '';
+        const rawCodeStr = String(code || '').trim();
         const o = (typeof opts === 'boolean') ? { compact: opts } : (opts || {});
+        const dStrongParam = o.dStrong || (/[A-Za-z]$/.test(rawCodeStr) ? rawCodeStr : '');
+        const normCode = normalizeStrongCode(rawCodeStr) || normalizeStrongCode(Array.isArray(dStrongParam) ? dStrongParam[0] : dStrongParam);
+        if (!normCode) return '';
         const compact = Boolean(o.compact);
         const lexId = o.lexId || getDefaultLexiconId();
         const subDict = o.subDict || 'ALL';
@@ -1745,14 +1987,34 @@
         const bLabel = bStore ? bStore.shortTitle : bibleId;
         const { entry: def, lexStore } = getLexiconEntryWithFallback(lexId, normCode);
         const isHeb = normCode.startsWith('H');
+        const isGrk = normCode.startsWith('G');
+        const isExtSelected = Boolean(lexStore && lexStore.isExtendedStrong);
+        const extLookupCode = dStrongParam || (isGrk && /^G(?:[6-9]\d{3}|\d{5})/.test(normCode) ? normCode : '');
+        const tbeshDisambHtml = (!isExtSelected && (isHeb || isGrk) && extLookupCode)
+            ? renderExtendedDisambigBox(extLookupCode)
+            : '';
+        const tagntApparatusHtml = (o.tokenObj && (o.tokenObj.ed || o.tokenObj.mv || o.tokenObj.vn))
+            ? renderMorphemeAndKqCardHtml(o.tokenObj)
+            : '';
 
-        if (!def && !occList.length) {
+        if (!def && !occList.length && !tbeshDisambHtml) {
             return `<div class="ebi-conc-empty">No se encontró el código <strong>${escHtml(normCode)}</strong> en el diccionario seleccionado.</div>`;
         }
 
         let bodyContent = '';
         let subTabsHtml = '';
-        if (def && def.dicts && typeof def.dicts === 'object') {
+        if (isExtSelected && lexStore && lexStore.extBaseMap) {
+            const activeExtLex = String(lexStore.id || '').toUpperCase() || (isGrk ? 'TBESG' : 'TBESH');
+            const { exact, siblings } = getExtendedLexiconEntry(Array.isArray(dStrongParam) ? dStrongParam[0] : (dStrongParam || rawCodeStr), activeExtLex);
+            const listToRender = exact ? [exact] : (siblings.length ? siblings : (def ? [def] : []));
+            bodyContent = listToRender.map(rec => `
+                <div class="ebi-lex-section">
+                    <div class="ebi-lex-section-title">🎯 ${escHtml(rec.code)}${rec.gloss ? ` — «${escHtml(rec.gloss)}»` : ''}${rec.morph ? ` <span class="ebi-conc-badge muted">${escHtml(rec.morph)}</span>` : ''}</div>
+                    ${rec.relation ? `<div style="font-size:0.74rem;opacity:0.8;margin-bottom:4px;">${escHtml(rec.relation)}${rec.uStrong ? ` → <code>${escHtml(rec.uStrong)}</code>` : ''}</div>` : ''}
+                    <div class="ebi-str-entry">${formatDictBodyHtml(rec.entry || rec.gloss || '')}</div>
+                </div>
+            `).join('');
+        } else if (def && def.dicts && typeof def.dicts === 'object') {
             const availKeys = Object.keys(def.dicts).filter(k => def.dicts[k] && String(def.dicts[k]).trim());
             const dictLabels = (lexStore && lexStore.dictionaries) || {
                 strong: 'Strong', chavez: 'Chávez', tuggy: 'Tuggy', vine: 'Vine', swanson: 'Swanson'
@@ -1823,6 +2085,8 @@
                         `;
                     })()}
                 </div>
+                ${tagntApparatusHtml}
+                ${tbeshDisambHtml}
                 ${subTabsHtml}
                 ${bodyContent}
             </div>
@@ -1839,7 +2103,9 @@
         if (!res.valid) {
             return `<div class="ebi-morph-inline-card"><div class="ebi-morph-inline-head"><span>🏷️ <code>${escHtml(c)}</code> — ${escHtml(res.error)}</span>${closeBtn}</div></div>`;
         }
+        const extraTokHtml = o.tokenObj ? renderMorphemeAndKqCardHtml(o.tokenObj) : '';
         return `
+            ${extraTokHtml}
             <div class="ebi-morph-inline-card">
                 <div class="ebi-morph-inline-head">
                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -3002,9 +3268,10 @@
         const code = normalizeStrongCode(q);
         if (code) {
             cfg.activeCode = code;
+            const extQ = /[A-Za-z]$/.test(q) || /^H0*9\d{3}$/i.test(q) || /^G0*(?:[6-9]\d{3}|\d{5})$/i.test(q) ? normalizeExtendedStrongCode(q) : '';
             const list = bStore.byCodeIndex.get(code) || [];
             cfg.results = list;
-            if (defBox) defBox.innerHTML = renderStrongDefinitionCard(code, defOpts);
+            if (defBox) defBox.innerHTML = renderStrongDefinitionCard(code, Object.assign({}, defOpts, extQ ? { dStrong: extQ } : {}));
             if (statusEl) statusEl.innerHTML = `✅ Código <strong>${escHtml(code)}</strong> encontrado en <strong>${list.length.toLocaleString()}</strong> versículos (${escHtml(bStore.shortTitle)}).`;
             renderFullStrongResults();
             return;
@@ -3160,10 +3427,15 @@
         I: ['Imperfecto', 'Acción continua o repetida en tiempo pasado.'],
         F: ['Futuro', 'Acción que ocurrirá o expectativa futura.'],
         A: ['Aoristo', 'Aspecto perfectivo/puntual: contempla la acción como un todo completo sin enfatizar su duración.'],
+        R: ['Perfecto', 'Acción completada en el pasado cuyos efectos o estado permanecen en el presente.'],
+        L: ['Pluscuamperfecto', 'Acción completada en el pasado con resultados en un punto pasado.'],
         X: ['Perfecto', 'Acción completada en el pasado cuyos efectos o estado permanecen en el presente.'],
         Y: ['Pluscuamperfecto', 'Acción completada en el pasado con resultados en un punto pasado.'],
+        '2P': ['Segundo Presente', 'Forma temática/irregular de Presente; mismo valor aspectual.'],
         '2A': ['Segundo Aoristo', 'Mismo valor aspectual que el Aoristo (raíz irregular).'],
         '2F': ['Segundo Futuro', 'Forma irregular de Futuro; mismo valor temporal.'],
+        '2R': ['Segundo Perfecto', 'Mismo valor que el Perfecto (raíz irregular).'],
+        '2L': ['Segundo Pluscuamperfecto', 'Mismo valor que el Pluscuamperfecto (raíz irregular).'],
         '2X': ['Segundo Perfecto', 'Mismo valor que el Perfecto.'],
         '2Y': ['Segundo Pluscuamperfecto', 'Mismo valor que el Pluscuamperfecto.']
     };
@@ -3206,7 +3478,17 @@
         K: ['Crasis', 'Fusión de dos palabras (ej. κἀγώ = καί + ἐγώ).'],
         ATT: ['Forma Ática', 'Variante dialectal del griego ático.'],
         ABB: ['Abreviada', 'Forma abreviada.'],
-        P: ['Forma enclítica / partícula', 'Matiz enfático o partícula asociada.']
+        P: ['Persona / Enclítica', 'Nombre de persona (TAGNT) o forma enclítica/partícula (RMAC).'],
+        L: ['Lugar (Topónimo)', 'Nombre propio de lugar geográfico (TAGNT).'],
+        T: ['Título / Epíteto', 'Título honorífico, oficio o epíteto (TAGNT).'],
+        LG: ['Gentilicio / Pueblo', 'Pueblo, región o habitante de un lugar (TAGNT).'],
+        PG: ['Grupo / Linaje', 'Colectivo o descendencia asociada a una persona (TAGNT).'],
+        LI: ['Letra indeclinable', 'Letra del alfabeto usada como sustantivo indeclinable.'],
+        PRI: ['Nombre propio indeclinable', 'Nombre propio sin flexión de caso.'],
+        NUI: ['Numeral indeclinable', 'Número cardinal indeclinable.'],
+        OI: ['Préstamo indeclinable', 'Sustantivo extranjero/semítico indeclinable.'],
+        ARAM: ['Forma Aramea', 'Término o flexión aramea transliterada en el NT.'],
+        HEB: ['Forma Hebrea', 'Término o flexión hebrea transliterada en el NT.']
     };
 
     const HEBREW_BINYAN = {
@@ -3517,10 +3799,11 @@
                 if (col > 0) {
                     const field = line.slice(0, col).trim();
                     const value = line.slice(col + 1).trim();
-                    const colorNote = (idx === 0) ? inferEbiColorFromText(value) : '';
+                    const colorNote = (idx === 0 || (idx === 1 && /^opci[oó]n\s+1/i.test(field))) ? inferEbiColorFromText(value) : '';
                     rows.push({ token: code, field, value, note: colorNote ? `Color EBI sugerido: ${colorNote}` : '' });
                 } else {
-                    rows.push({ token: code, field: 'Rasgo', value: line, note: '' });
+                    const isDualHeader = /^an[aá]lisis\s+dual/i.test(line);
+                    rows.push({ token: code, field: isDualHeader ? 'Ambigüedad (~)' : 'Rasgo', value: line, note: '' });
                 }
             });
         } else {
@@ -3591,6 +3874,34 @@
             if (upperHit) return upperHit;
         }
 
+        // 3b. Operador de análisis dual (~) de RV1960+ NT (ej. P~RI-ASN, VPAI2P~VPAM2P)
+        if (origRaw.includes('~')) {
+            const altCodes = origRaw.split('~').map(x => x.trim()).filter(Boolean);
+            if (altCodes.length >= 2) {
+                const decodedAlts = altCodes.map(ac => decodeMorphCode(ac, preferredDictId)).filter(r => r && r.valid);
+                if (decodedAlts.length) {
+                    const rows = [{ token: origRaw, field: 'Ambigüedad (~)', value: 'Análisis dual (el texto griego admite dos análisis morfológicos)', note: '' }];
+                    decodedAlts.forEach((alt, i) => {
+                        const firstColor = (alt.rows && alt.rows[0] && alt.rows[0].note) ? alt.rows[0].note : '';
+                        rows.push({
+                            token: alt.code,
+                            field: `Opción ${i + 1} (${alt.code})`,
+                            value: alt.summary || alt.code,
+                            note: i === 0 ? firstColor : ''
+                        });
+                    });
+                    return {
+                        valid: true,
+                        isDual: true,
+                        code: origRaw,
+                        lang: 'Griego NT Compacto (RV60+ · Dual ~)',
+                        summary: decodedAlts.map((a, i) => `Opción ${i + 1} (${a.code}): ${a.summary}`).join(' | '),
+                        rows
+                    };
+                }
+            }
+        }
+
         if (/^(NC|NP|VQ|VN|VP|VH|VT)/i.test(origRaw) && !origRaw.includes('-') && origRaw.length >= 4) {
             const up = origRaw.toUpperCase();
             const isNoun = up.startsWith('N');
@@ -3627,7 +3938,9 @@
             const tvm = parts[1];
             let tenseKey = tvm[0], idx = 1;
             if (tvm[0] === '2' && tvm.length >= 2) { tenseKey = tvm.slice(0, 2); idx = 2; }
-            const voiceKey = tvm[idx] || '', moodKey = tvm[idx + 1] || '';
+            const voiceKey = tvm[idx] || '';
+            let moodKey = tvm[idx + 1] || '';
+            if (moodKey === 'R' && tenseKey === 'R') moodKey = 'P';
             if (GREEK_TENSE[tenseKey]) rows.push({ token: tenseKey, field: 'Tiempo / Aspecto', value: GREEK_TENSE[tenseKey][0], note: GREEK_TENSE[tenseKey][1] });
             if (GREEK_VOICE[voiceKey]) rows.push({ token: voiceKey, field: 'Voz', value: GREEK_VOICE[voiceKey][0], note: GREEK_VOICE[voiceKey][1] });
             if (GREEK_MOOD[moodKey]) rows.push({ token: moodKey, field: 'Modo', value: GREEK_MOOD[moodKey][0], note: GREEK_MOOD[moodKey][1] });
@@ -3637,11 +3950,21 @@
                 else if (/^[123][SP]$/.test(p3)) {
                     rows.push({ token: p3[0], field: 'Persona', value: `${p3[0]}.ª persona`, note: '' });
                     rows.push({ token: p3[1], field: 'Número', value: GREEK_NUM[p3[1]] || p3[1], note: '' });
+                } else if (GREEK_EXTRA[p3]) {
+                    rows.push({ token: p3, field: 'Matiz / Forma', value: GREEK_EXTRA[p3][0], note: GREEK_EXTRA[p3][1] });
                 } else parseCaseNumGen(p3, rows);
+            }
+            if (parts[3] && GREEK_EXTRA[parts[3]]) {
+                rows.push({ token: parts[3], field: 'Origen / Dialecto', value: GREEK_EXTRA[parts[3]][0], note: GREEK_EXTRA[parts[3]][1] });
             }
         } else if (parts.length >= 2) {
             let p2 = parts[1];
-            if (/^[123][NGDAV][SP][MFN]?$/.test(p2)) {
+            const possMatch = p2.match(/^([123])([SP])([NGDAV][SP][MFN]?)$/);
+            if (possMatch) {
+                rows.push({ token: possMatch[1], field: 'Persona (poseedor)', value: `${possMatch[1]}.ª persona`, note: '' });
+                rows.push({ token: possMatch[2], field: 'Número (poseedor)', value: GREEK_NUM[possMatch[2]] || possMatch[2], note: 'Número del poseedor en pronombre posesivo.' });
+                p2 = possMatch[3];
+            } else if (/^[123][NGDAV][SP][MFN]?$/.test(p2)) {
                 rows.push({ token: p2[0], field: 'Persona', value: `${p2[0]}.ª persona`, note: '' });
                 p2 = p2.slice(1);
             }
@@ -4406,6 +4729,14 @@
         getBookCatalog,
         getRecommendedTaggedBibleId,
         getStrongMeta,
+        normalizeExtendedStrongCode,
+        getExtendedLexiconEntry,
+        getTbeshEntry,
+        getTbesgEntry,
+        renderExtendedDisambigBox,
+        renderTbeshDisambigBox,
+        renderTbesgDisambigBox,
+        renderMorphemeAndKqCardHtml,
         getVerseInterlinearData,
         renderStrongCardHtml,
         renderMorphCardHtml,

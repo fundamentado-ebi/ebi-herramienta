@@ -1,4 +1,4 @@
-// Catálogo personalizado offline (AT: TAHOT+ v2 + TBESH, WLC+, BHS+ | NT: iNA27+ e iBY+ Griego-Español)
+// Catálogo personalizado offline (AT: TAHOT+ v2 + TBESH, WLC+, BHS+ | NT: TAGNT+ + TBESG, TGNT+, iNA27+, iBY+)
 window.__EXEGESIS_CUSTOM_CATALOG__ = {
   "plainBibles": [],
   "taggedBibles": [
@@ -69,6 +69,30 @@ window.__EXEGESIS_CUSTOM_CATALOG__ = {
       "jsPath": "./biblias/js/bhs_strong.js"
     },
     {
+      "id": "TAGNT_SM",
+      "slug": "tagnt_interlineal",
+      "shortTitle": "TAGNT+ (Griego Politónico + Variantes)",
+      "name": "Translators Amalgamated Greek NT (TAGNT · NA28/NA27/TR/Byz/SBL/WH/Treg/Tyn) con Español, Strongs Extendidos TBESG, Morfología y Aparato de Variantes",
+      "type": "interlinear_gr_es",
+      "scope": "NT",
+      "lang": "el",
+      "dir": "ltr",
+      "r2l": false,
+      "hasStrong": true,
+      "hasExtendedStrong": true,
+      "hasMorph": true,
+      "hasVariants": true,
+      "isInterlinear": true,
+      "format": "tokenized",
+      "globalNs": "__EXEGESIS_INTERLINEAR__",
+      "globalKey": "TAGNT_SM",
+      "jsonPath": "./biblias/tagnt_interlineal.json",
+      "jsPath": "./biblias/js/tagnt_interlineal.js",
+      "morphSchemes": {
+        "NT": "Robinson / Tyndale TAGNT"
+      }
+    },
+    {
       "id": "INA27",
       "slug": "ina27_interlineal",
       "shortTitle": "iNA27+ (Interlineal NA27)",
@@ -111,13 +135,35 @@ window.__EXEGESIS_CUSTOM_CATALOG__ = {
       "morphSchemes": {
         "NT": "Robinson RMAC"
       }
+    },
+    {
+      "id": "TGNT_SM",
+      "slug": "tgnt_interlineal",
+      "shortTitle": "TGNT+ (Tischendorf 8.ª ed.)",
+      "name": "Tischendorf 8th Edition Greek New Testament (TGNT · Códice Sinaítico) con Strong reparado y Morfología RMAC",
+      "type": "tagged_gr",
+      "scope": "NT",
+      "lang": "el",
+      "dir": "ltr",
+      "r2l": false,
+      "hasStrong": true,
+      "hasMorph": true,
+      "isInterlinear": true,
+      "format": "tokenized",
+      "globalNs": "__EXEGESIS_INTERLINEAR__",
+      "globalKey": "TGNT_SM",
+      "jsonPath": "./biblias/tgnt_interlineal.json",
+      "jsPath": "./biblias/js/tgnt_interlineal.js",
+      "morphSchemes": {
+        "NT": "Robinson RMAC"
+      }
     }
   ],
   "lexicons": [
     {
       "id": "TBESH",
       "slug": "tbesh_lexicon",
-      "shortTitle": "TBESH (BDB + Strongs Extendidos)",
+      "shortTitle": "TBESH (BDB + Strongs Extendidos AT)",
       "name": "Translators Brief Lexicon of Extended Strongs for Hebrew (STEPBible / Tyndale House · BDB Abreviado)",
       "type": "strong_extended_he",
       "isMultilexicon": false,
@@ -126,6 +172,19 @@ window.__EXEGESIS_CUSTOM_CATALOG__ = {
       "globalKey": "TBESH",
       "jsonPath": "./biblias/tbesh_lexicon.json",
       "jsPath": "./biblias/js/tbesh_lexicon.js"
+    },
+    {
+      "id": "TBESG",
+      "slug": "tbesg_lexicon",
+      "shortTitle": "TBESG (Abbott-Smith + Strongs Extendidos NT)",
+      "name": "Translators Brief Lexicon of Extended Strongs for Greek (STEPBible / Tyndale House · Abbott-Smith)",
+      "type": "strong_extended_gr",
+      "isMultilexicon": false,
+      "isExtendedStrong": true,
+      "globalNs": "__EXEGESIS_LEXICONS__",
+      "globalKey": "TBESG",
+      "jsonPath": "./biblias/tbesg_lexicon.json",
+      "jsPath": "./biblias/js/tbesg_lexicon.js"
     }
   ],
   "morphDicts": []

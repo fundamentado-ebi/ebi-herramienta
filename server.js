@@ -858,18 +858,22 @@ function scanBibliasCatalog() {
           jsonPath, jsPath,
           schemes: meta.schemes ? Object.keys(meta.schemes) : []
         });
-      } else if (t.includes('lexicon') || t.includes('strong_dict') || t.includes('dict')) {
-        catalog.lexicons.push({
+      } else if (t.includes('lexicon') || t.includes('strong_extended') || t.includes('strong_dict') || t.includes('dict') || meta.isExtendedStrong === true) {
+        const lexObj = {
           id: meta.id || slug.toUpperCase(), slug,
           shortTitle: meta.shortTitle || meta.name || slug,
           name: meta.name || meta.shortTitle || slug,
           type: meta.type,
           isMultilexicon: Boolean(meta.dictionaries || t.includes('multilexicon')),
-          dictionaries: meta.dictionaries || null,
           globalNs: nsInfo ? nsInfo.globalNs : '__EXEGESIS_LEXICONS__',
           globalKey: nsInfo ? nsInfo.globalKey : (meta.id || slug.toUpperCase()),
           jsonPath, jsPath
-        });
+        };
+        if (meta.isExtendedStrong === true || t.includes('strong_extended')) {
+          lexObj.isExtendedStrong = true;
+        }
+        if (meta.dictionaries) lexObj.dictionaries = meta.dictionaries;
+        catalog.lexicons.push(lexObj);
       } else if (t.includes('tagged') || t.includes('interlinear') || t.includes('strong')) {
         const isHeb = t === 'tagged_he' || String(meta.lang || '').toLowerCase() === 'he' || meta.r2l === true || String(meta.dir || '').toLowerCase() === 'rtl';
         const entryObj = {
@@ -886,6 +890,10 @@ function scanBibliasCatalog() {
           globalKey: nsInfo ? nsInfo.globalKey : (meta.id || slug.toUpperCase()),
           jsonPath, jsPath
         };
+        if (meta.hasExtendedStrong !== undefined) entryObj.hasExtendedStrong = !!meta.hasExtendedStrong;
+        if (meta.hasSegmentation !== undefined) entryObj.hasSegmentation = !!meta.hasSegmentation;
+        if (meta.hasKetivQere !== undefined) entryObj.hasKetivQere = !!meta.hasKetivQere;
+        if (meta.hasVariants !== undefined) entryObj.hasVariants = !!meta.hasVariants;
         if (isHeb) {
           entryObj.lang = meta.lang || 'he';
           entryObj.dir = meta.dir || 'rtl';

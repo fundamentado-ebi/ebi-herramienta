@@ -1,0 +1,141 @@
+{
+  "package": "EBI v22.0 — Bloque 1 (AT): TAHOT+ v2 + TBESH",
+  "generatedAt": "2026-12-11T13:11:05.896289Z",
+  "status": "PASS_ZERO_ERRORS_ZERO_LEAKS",
+  "attribution": "Data created by www.STEPBible.org based on work at Tyndale House Cambridge (CC BY 4.0). Source: https://STEPBible.github.io/STEPBible-Data",
+  "codeAudit": {
+    "javascript": {
+      "biblias/catalogo_custom.js": {
+        "file": "biblias/catalogo_custom.js",
+        "bytes": 4320,
+        "lines": 134,
+        "syntaxErrors": [],
+        "leaks": {
+          "mergeConflicts": 0,
+          "debuggerStatements": 0,
+          "tmpPaths": 0,
+          "consoleLogDebug": 0
+        },
+        "status": "PASS"
+      },
+      "js/ebi-concordance.js": {
+        "file": "js/ebi-concordance.js",
+        "bytes": 254367,
+        "lines": 4663,
+        "syntaxErrors": [],
+        "leaks": {
+          "mergeConflicts": 0,
+          "debuggerStatements": 0,
+          "tmpPaths": 0,
+          "consoleLogDebug": 0
+        },
+        "status": "PASS"
+      },
+      "js/ebi-side-rail-pro.js": {
+        "file": "js/ebi-side-rail-pro.js",
+        "bytes": 118632,
+        "lines": 2644,
+        "syntaxErrors": [],
+        "leaks": {
+          "mergeConflicts": 0,
+          "debuggerStatements": 0,
+          "tmpPaths": 0,
+          "consoleLogDebug": 0
+        },
+        "status": "PASS"
+      },
+      "js/ebi-linguistics-hybrid.js": {
+        "file": "js/ebi-linguistics-hybrid.js",
+        "bytes": 86879,
+        "lines": 1925,
+        "syntaxErrors": [],
+        "leaks": {
+          "mergeConflicts": 0,
+          "debuggerStatements": 0,
+          "tmpPaths": 0,
+          "consoleLogDebug": 0
+        },
+        "status": "PASS"
+      }
+    },
+    "css": {
+      "file": "style.css",
+      "bytes": 273431,
+      "lines": 10116,
+      "topLevelRules": 1771,
+      "parseErrors": 0,
+      "status": "PASS"
+    },
+    "tooltipAlignmentPatch": {
+      "file": "js/ebi-side-rail-pro.js",
+      "applied": true,
+      "description": "Alineación del tooltip de Strong extendido por código base normalizado en lugar de índice posicional (corrige 4 casos con desfase s/ds en TAHOT+)."
+    }
+  },
+  "offlineParity": {
+    "TAHOT_SM": {
+      "jsonBytes": 33024521,
+      "jsBytes": 33024634,
+      "wrapperPrefix": "window.__EXEGESIS_INTERLINEAR__=window.__EXEGESIS_INTERLINEAR__||{};window.__EXEGESIS_INTERLINEAR__[\"TAHOT_SM\"]=",
+      "wrapperSuffix": ";",
+      "namespaceOk": true,
+      "globalKeyOk": true,
+      "suffixOk": true,
+      "exactPayloadMatch": true,
+      "semanticMatch": true,
+      "status": "PASS"
+    },
+    "TBESH": {
+      "jsonBytes": 3431677,
+      "jsBytes": 3431778,
+      "wrapperPrefix": "window.__EXEGESIS_LEXICONS__=window.__EXEGESIS_LEXICONS__||{};window.__EXEGESIS_LEXICONS__[\"TBESH\"]=",
+      "wrapperSuffix": ";",
+      "namespaceOk": true,
+      "globalKeyOk": true,
+      "suffixOk": true,
+      "exactPayloadMatch": true,
+      "semanticMatch": true,
+      "status": "PASS"
+    }
+  },
+  "tahotV2Metrics": {
+    "verseCount": 23145,
+    "emptyVerses": 0,
+    "firstKey": "genesis|1|1",
+    "lastKey": "malaquias|4|6",
+    "totalTokens": 305482,
+    "tokensWithBaseStrong": 299403,
+    "baseStrongCoveragePct": 98.01,
+    "distinctBaseStrongs": 8513,
+    "tokensWithExtendedStrong": 146627,
+    "tokensOnlyExtendedStrongAffixes": 6079,
+    "distinctExtendedStrongs": 4304,
+    "tokensWithTransliteration": 305482,
+    "transliterationCoveragePct": 100.0,
+    "tokensWithMorphemeSegmentation": 145588,
+    "tokensWithMorphology": 305482,
+    "morphologyCoveragePct": 100.0,
+    "distinctMorphCodes": 3076,
+    "ketivQereTotal": 1309,
+    "ketivQereMajor": 999,
+    "ketivQereOrthographic": 310,
+    "htmlTagResidueInHebrew": 0,
+    "latinCharResidueInHebrew": 0
+  },
+  "tbeshMetrics": {
+    "totalEntries": 11682,
+    "distinctBaseStrongs": 8723,
+    "disambiguatedSenses": 4350,
+    "prefixSuffixH9000Plus": 49,
+    "emptyEntries": 0,
+    "metadataHtmlLeaks": 0,
+    "crossResolutionFromTahot": {
+      "totalExtendedRefs": 152827,
+      "exactMatches": 152553,
+      "caseFallbackMatches": 0,
+      "baseFallbackMatches": 274,
+      "unresolvedRefs": 0,
+      "resolutionRatePct": 100.0
+    }
+  }
+}
