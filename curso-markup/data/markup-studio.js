@@ -2262,6 +2262,15 @@ ${cleanLine}` : cleanLine;
         out.push('');
       }
     });
+    if (window.EBIVerseNotes && typeof window.EBIVerseNotes.listNotesForPassage === 'function') {
+      const bm = state.bibleMeta || {};
+      const vns = window.EBIVerseNotes.listNotesForPassage(bm.bookName, bm.chapter, state.passageRef);
+      if (vns.length) {
+        out.push('📖 ANOTACIONES POR VERSÍCULO (COMPARTIDAS):');
+        vns.forEach(vn => out.push(`  • [${vn.ref}]: ${vn.note}`));
+        out.push('');
+      }
+    }
     if (Array.isArray(state.arrows) && state.arrows.length) {
       out.push('🔗 CONEXIONES Y FLECHAS:');
       state.arrows.forEach(a => {
@@ -2953,9 +2962,16 @@ ${cleanLine}` : cleanLine;
           oncontextmenu="MarkupStudio.onWordContextMenu(event, ${vIdx}, ${wIdx}, '${esc(v.verse)}', '${esc(rawW)}')">${leadBadge}${esc(rawW)}${warnMsg ? `<sup class="ebi-warn-dot" title="${esc(warnMsg)}">!</sup>` : ''}${multiDots}${note ? '<sup class="st-note-dot">✦</sup>' : ''}</span>`;
       }).join(' ');
 
+      const vNoteRec = (window.EBIVerseNotes && typeof window.EBIVerseNotes.getNoteForStudioVerse === 'function')
+        ? window.EBIVerseNotes.getNoteForStudioVerse('markup', v.verse)
+        : null;
+      const hasVNote = Boolean(vNoteRec && vNoteRec.note);
+      const vTip = hasVNote
+        ? `📝 Nota guardada en v.${v.verse} (clic para ver/editar y sincronizar en Biblia)`
+        : `📖 v.${v.verse} · Clic para anotar este versículo y sincronizar en Biblia`;
       return `
         <div class="mk-verse-row">
-          <span class="st-v-tag mk-v-num">v.${esc(v.verse)}</span>
+          <button type="button" class="st-v-tag mk-v-num ebi-v-pill ${hasVNote ? 'has-vnote' : ''}" data-ebi-verse="${esc(v.verse)}" data-ebi-studio="markup" title="${esc(vTip)}" onclick="window.EBIVerseNotes && EBIVerseNotes.onVerseClick(event, { studioId: 'markup', verse: '${esc(v.verse)}' })">v.${esc(v.verse)}${hasVNote ? '<span class="ebi-vn-dot" aria-hidden="true"></span>' : ''}</button>
           <div class="mk-verse-text">${tokensHtml}</div>
         </div>
       `;

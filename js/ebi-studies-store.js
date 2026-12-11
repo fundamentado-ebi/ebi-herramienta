@@ -239,12 +239,13 @@ window.EBIStudiesStore = (function () {
     const dg = window.DiagrammingStudio?.getState ? JSON.parse(JSON.stringify(window.DiagrammingStudio.getState())) : null;
     const cp = window.CompendiumStudio?.getState ? JSON.parse(JSON.stringify(window.CompendiumStudio.getState())) : null;
     const pz = captureModuleSnapshot('pizarra').data;
+    const vn = (window.EBIVerseNotes && typeof window.EBIVerseNotes.exportData === 'function') ? window.EBIVerseNotes.exportData() : null;
     const curMod = tabIdToModule(getActiveMesaTabId());
     const curSnap = curMod !== 'packs' ? captureModuleSnapshot(curMod) : null;
     const ref = (curSnap && curSnap.passageRef) || (shared && shared.ref) || (cp && cp.passageRef) || (dg && dg.passageRef) || (ar && ar.passageRef) || (ph && ph.passageRef) || (mk && mk.passageRef) || (mp && mp.passageRef) || 'Estudio Completo';
     return {
       passageRef: ref,
-      data: { sharedPassage: shared, morphology: mp, pizarra: pz, markup: mk, phrasing: ph, arcing: ar, diagramming: dg, compendium: cp }
+      data: { sharedPassage: shared, morphology: mp, pizarra: pz, markup: mk, phrasing: ph, arcing: ar, diagramming: dg, compendium: cp, verseNotes: vn }
     };
   }
 
@@ -304,6 +305,9 @@ window.EBIStudiesStore = (function () {
       applySingle('diagramming', d.diagramming);
       applySingle('compendium', d.compendium);
       applySingle('pizarra', d.pizarra);
+      if (window.EBIVerseNotes && typeof window.EBIVerseNotes.importData === 'function') {
+        window.EBIVerseNotes.importData(d.verseNotes || {});
+      }
       if (window.CompendiumStudio?.render) window.CompendiumStudio.render();
       toast(`📦 Estudio «${study.title || study.passageRef || 'Completo'}» restaurado desde ${srcTxt}`);
     } else {
@@ -914,6 +918,9 @@ window.EBIStudiesStore = (function () {
     if (d.pizarra && Array.isArray(d.pizarra.verses) && d.pizarra.verses.length) {
       parts.push(`Pizarra (${d.pizarra.verses.length})`);
     }
+    if (d.verseNotes && d.verseNotes.notes && Object.keys(d.verseNotes.notes).length) {
+      parts.push(`Notas Versos (${Object.keys(d.verseNotes.notes).length})`);
+    }
     return parts.join(' · ') || 'Borrador activo';
   }
 
@@ -926,7 +933,8 @@ window.EBIStudiesStore = (function () {
       (d.arcing && Array.isArray(d.arcing.propositions) && d.arcing.propositions.length > 0 && d.arcing.rawText) ||
       (d.diagramming && Array.isArray(d.diagramming.nodes) && d.diagramming.nodes.length > 0) ||
       (d.compendium && (d.compendium.paraphrase || d.compendium.myBibleNotes || (d.compendium.outline && d.compendium.outline.length))) ||
-      (d.pizarra && Array.isArray(d.pizarra.verses) && d.pizarra.verses.length > 0)
+      (d.pizarra && Array.isArray(d.pizarra.verses) && d.pizarra.verses.length > 0) ||
+      (d.verseNotes && d.verseNotes.notes && Object.keys(d.verseNotes.notes).length > 0)
     );
   }
 
@@ -1134,6 +1142,7 @@ window.EBIStudiesStore = (function () {
     if (!confirm('⚠️ ¿Borrar TODA la Mesa de Trabajo activa (Morfología, Markup, Fraseo DIALS, Arcing, Diagramming, Compendio, Asistente IA y Pizarra) para empezar un pasaje desde cero?\n\n🛡️ Se guardará un respaldo automático en «🕒 Recuperar» por si fue un accidente.\n✅ Tus archivos guardados en GitHub y en tu PC permanecerán intactos.')) return;
     createProvisionalSnapshot('pre-clear-all', 'Antes de borrar TODA la Mesa');
     ['mesa-morfologia', 'mesa-markup', 'mesa-herramientas', 'mesa-arcing', 'mesa-diagramming', 'mesa-compendio', 'mesa-ai', 'mesa-pizarra'].forEach(resetSingleModule);
+    if (window.EBIVerseNotes && typeof window.EBIVerseNotes.clearAll === 'function') window.EBIVerseNotes.clearAll();
     try {
       localStorage.removeItem('ebi_shared_passage_v1');
       localStorage.removeItem('activeBibleRef');

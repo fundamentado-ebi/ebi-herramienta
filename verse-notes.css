@@ -1,0 +1,287 @@
+/* ============================================================================
+   EBI EXÉGESIS — ANOTACIONES COMPARTIDAS POR VERSÍCULO + SYNC BIBLIA (v23.9)
+   ----------------------------------------------------------------------------
+   Estilos para píldoras interactivas de versículo (.ebi-v-pill) y modal
+   flotante (.evn-*) compatibles con Modo Claro y body.dark-mode.
+   ============================================================================ */
+
+.ebi-v-pill {
+  cursor: pointer !important;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-family: inherit;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+  user-select: none;
+}
+
+.ebi-v-pill:hover {
+  border-color: #3b82f6 !important;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+  transform: translateY(-1px);
+}
+
+.ebi-v-pill.has-vnote {
+  background: rgba(245, 158, 11, 0.18) !important;
+  border-color: #f59e0b !important;
+  color: #b45309 !important;
+  font-weight: 800;
+}
+
+body.dark-mode .ebi-v-pill.has-vnote {
+  background: rgba(245, 158, 11, 0.22) !important;
+  border-color: #fbbf24 !important;
+  color: #fde68a !important;
+}
+
+.ebi-v-pill.is-active-verse {
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.55) !important;
+  border-color: #2563eb !important;
+}
+
+.ebi-vn-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f59e0b;
+  flex-shrink: 0;
+}
+
+/* Botón en fila de verso de Morfología / Markup */
+button.st-v-tag.mk-v-num.ebi-v-pill {
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(148, 163, 184, 0.12);
+  color: inherit;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.3;
+  align-self: flex-start;
+  margin-top: 3px;
+}
+
+/* ---- MODAL FLOTANTE DE ANOTACIÓN DE VERSÍCULO ---- */
+.evn-backdrop {
+  --evn-bg: #ffffff;
+  --evn-subtle: #f8fafc;
+  --evn-muted-bg: #f1f5f9;
+  --evn-border: #e2e8f0;
+  --evn-border-strong: #cbd5e1;
+  --evn-text: #0f172a;
+  --evn-text-sec: #334155;
+  --evn-muted: #64748b;
+  --evn-primary: #1e3a8a;
+  --evn-primary-hover: #1d4ed8;
+  --evn-accent: #d97706;
+
+  position: fixed;
+  inset: 0;
+  z-index: 9750;
+  background: rgba(15, 23, 42, 0.54);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  font-family: var(--ui-font-sans, 'Inter', system-ui, sans-serif);
+}
+
+body.dark-mode .evn-backdrop {
+  --evn-bg: #0f172a;
+  --evn-subtle: #111c33;
+  --evn-muted-bg: #1e293b;
+  --evn-border: #263449;
+  --evn-border-strong: #3b4c68;
+  --evn-text: #f1f5f9;
+  --evn-text-sec: #cbd5e1;
+  --evn-muted: #94a3b8;
+  --evn-primary: #3b82f6;
+  --evn-primary-hover: #60a5fa;
+  --evn-accent: #fbbf24;
+}
+
+.evn-modal {
+  width: min(600px, 96vw);
+  max-height: 88vh;
+  background: var(--evn-bg);
+  color: var(--evn-text);
+  border: 1px solid var(--evn-border-strong);
+  border-radius: 14px;
+  box-shadow: 0 24px 52px rgba(0, 0, 0, 0.34);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.evn-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 16px;
+  background: var(--evn-subtle);
+  border-bottom: 1px solid var(--evn-border);
+}
+
+.evn-title-grp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.evn-ref-title {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--evn-text);
+}
+
+.evn-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: var(--evn-muted-bg);
+  color: var(--evn-text-sec);
+  border: 1px solid var(--evn-border);
+}
+.evn-badge.shared {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.42);
+  color: var(--evn-accent);
+}
+.evn-badge.bible-sync {
+  background: rgba(22, 163, 74, 0.14);
+  border-color: rgba(22, 163, 74, 0.4);
+  color: #15803d;
+}
+body.dark-mode .evn-badge.bible-sync {
+  color: #4ade80;
+}
+
+.evn-body {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+}
+
+.evn-verse-quote {
+  padding: 10px 13px;
+  border-left: 4px solid var(--evn-primary);
+  border-radius: 8px;
+  background: var(--evn-subtle);
+  font-family: var(--ui-font-serif, 'Lora', Georgia, serif);
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--evn-text-sec);
+  max-height: 115px;
+  overflow-y: auto;
+}
+
+.evn-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--evn-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.evn-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 130px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--evn-border-strong);
+  background: var(--evn-subtle);
+  color: var(--evn-text);
+  font-family: var(--ui-font-serif, 'Lora', Georgia, serif);
+  font-size: 0.96rem;
+  line-height: 1.6;
+  resize: vertical;
+}
+.evn-textarea:focus {
+  outline: none;
+  border-color: var(--evn-primary);
+  background: var(--evn-bg);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+.evn-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 16px;
+  background: var(--evn-subtle);
+  border-top: 1px solid var(--evn-border);
+}
+
+.evn-btn-grp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.evn-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--evn-border-strong);
+  background: var(--evn-bg);
+  color: var(--evn-text);
+  font-size: 0.79rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.evn-btn:hover {
+  border-color: var(--evn-primary);
+  background: var(--evn-muted-bg);
+}
+.evn-btn.primary {
+  background: var(--evn-primary);
+  border-color: var(--evn-primary);
+  color: #ffffff;
+}
+.evn-btn.primary:hover {
+  background: var(--evn-primary-hover);
+}
+.evn-btn.success {
+  background: #15803d;
+  border-color: #15803d;
+  color: #ffffff;
+}
+.evn-btn.danger {
+  color: #dc2626;
+  border-color: rgba(220, 38, 38, 0.35);
+}
+
+/* Protección contra barra intrusiva de ebi-rich-notes.js */
+.evn-backdrop .ebi-rn-bar,
+.evn-backdrop .ebi-rn-preview { display: none !important; }
+.evn-backdrop .ebi-rn-wrap { border: none !important; background: transparent !important; }
+.evn-backdrop .ebi-rn-wrap > textarea {
+  display: block !important;
+  border: 1px solid var(--evn-border-strong) !important;
+  border-radius: 9px !important;
+  padding: 10px 12px !important;
+  background: var(--evn-subtle) !important;
+  color: var(--evn-text) !important;
+}

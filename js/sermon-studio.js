@@ -475,6 +475,25 @@
       }
     } catch (e) {}
 
+    // 6.5 Notas compartidas por Versículo (EBIVerseNotes)
+    try {
+      if (global.EBIVerseNotes && typeof global.EBIVerseNotes.getAllNotes === 'function') {
+        global.EBIVerseNotes.getAllNotes().forEach((vn, idx) => {
+          if (!vn || !vn.note) return;
+          items.push({
+            uid: `wb_vnote_${idx}_${vn.key}`,
+            module: 'pasaje',
+            moduleLabel: '📖 Nota Versículo',
+            accent: '#d97706',
+            blockType: 'exegesis',
+            title: `Nota de versículo · ${vn.ref}`,
+            content: vn.note,
+            ref: vn.ref
+          });
+        });
+      }
+    } catch (e) {}
+
     // 7. Bóveda Pastoral (si hay notas cargadas en memoria)
     (ui.vaultNotesCache || []).forEach(n => {
       items.push({

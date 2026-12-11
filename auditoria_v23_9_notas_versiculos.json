@@ -1,0 +1,103 @@
+{
+  "package": "EBI v23.9 — Anotaciones Compartidas por Versículo (Opción A) + Sincronización con Biblia",
+  "generatedAt": "2026-12-11T20:26:43.955374Z",
+  "status": "PASS_ZERO_ERRORS_ZERO_LEAKS",
+  "codeAudit": {
+    "js/ebi-verse-notes.js": {
+      "file": "js/ebi-verse-notes.js",
+      "bytes": 26137,
+      "lines": 658,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0,
+        "localStorageWrites": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-access-control.js": {
+      "file": "js/ebi-access-control.js",
+      "bytes": 52694,
+      "lines": 1029,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0,
+        "localStorageWrites": 0
+      },
+      "status": "PASS"
+    },
+    "js/sermon-studio.js": {
+      "file": "js/sermon-studio.js",
+      "bytes": 140649,
+      "lines": 3049,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0,
+        "localStorageWrites": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-side-rail-pro.js": {
+      "file": "js/ebi-side-rail-pro.js",
+      "bytes": 122557,
+      "lines": 2719,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-studies-store.js": {
+      "file": "js/ebi-studies-store.js",
+      "bytes": 71870,
+      "lines": 1402,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "js/morphology-studio.js": {
+      "file": "js/morphology-studio.js",
+      "bytes": 126434,
+      "lines": 2448,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "curso-markup/data/markup-studio.js": {
+      "file": "curso-markup/data/markup-studio.js",
+      "bytes": 202038,
+      "lines": 3973,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "verse-notes.css": {
+      "file": "verse-notes.css",
+      "bytes": 6765,
+      "lines": 287,
+      "bracesOpen": 33,
+      "bracesClose": 33,
+      "parseErrors": [],
+      "status": "PASS"
+    }
+  }
+}

@@ -835,6 +835,39 @@ window.EBISideRailPro = (function () {
     applyPanelLayout();
   }
 
+  function syncVerseIfBibleOpen(bookName, chapter, verse, versionOverride) {
+    if (st.openTab !== 'biblia') return false;
+    const bt = getActiveBibleTab();
+    if (!bt || !bookName) return false;
+
+    const targetChap = Number(chapter) || 1;
+    const targetVerse = Number(verse) || null;
+    const normB = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const sameChap = normB(bt.bookName) === normB(bookName) && Number(bt.chapter) === targetChap && (!versionOverride || bt.version === versionOverride);
+
+    bt.bookName = bookName;
+    bt.chapter = targetChap;
+    if (versionOverride) bt.version = versionOverride;
+    st.highlightVerse = targetVerse;
+    saveState();
+
+    const panel = document.getElementById('ebiRefPanel');
+    if (sameChap && panel && targetVerse) {
+      const targetEl = panel.querySelector(`[data-br-verse="${targetVerse}"]`);
+      if (targetEl) {
+        panel.querySelectorAll('.ebi-br-verse.is-hl').forEach(el => el.classList.remove('is-hl'));
+        targetEl.classList.add('is-hl');
+        setTimeout(() => targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' }), 25);
+        return true;
+      }
+    }
+
+    renderRail();
+    ensureChapterLoaded(bt.version, bt.bookName, bt.chapter);
+    renderPanelContent();
+    return true;
+  }
+
   function sendReaderChapterToMesa() {
     const bt = getActiveBibleTab();
     if (!bt) return;
@@ -1618,7 +1651,7 @@ window.EBISideRailPro = (function () {
 
   function appendLineToActiveNotes(line) {
     if (!line) return;
-    if (st.activeNoteTabId === '__live__') {
+    if (st.activeNoteTabId === '__live__' || st.activeNoteTabId === '__all__') {
       const bridge = getActiveStudioNotebookBridge();
       if (bridge) {
         const cur = String(bridge.value || '');
@@ -1940,6 +1973,24 @@ window.EBISideRailPro = (function () {
       }
     }
 
+    // 6. NOTAS POR VERSÍCULO (COMPARTIDAS EN TODA LA MESA)
+    if (want('verses') && window.EBIVerseNotes && typeof window.EBIVerseNotes.getAllNotes === 'function') {
+      const vNotes = window.EBIVerseNotes.getAllNotes();
+      if (vNotes.length) {
+        blocks.push({
+          id: 'all_shared_verses',
+          modKey: 'verses',
+          tabId: 'mesa-markup',
+          subField: '',
+          modLabel: '📖 Versículos',
+          accent: '#d97706',
+          title: `Anotaciones por Versículo (${vNotes.length})`,
+          ref: '',
+          body: vNotes.map(vn => `• [${vn.ref}] ${vn.note}`).join('\n')
+        });
+      }
+    }
+
     return blocks;
   }
 
@@ -1969,11 +2020,12 @@ window.EBISideRailPro = (function () {
       ? allBlocks
       : allBlocks.filter(b => b.modKey === st.allNotesFilter);
 
-    const counts = { all: allBlocks.length, morf: 0, markup: 0, fraseo: 0, arcing: 0, diagram: 0 };
+    const counts = { all: allBlocks.length, verses: 0, morf: 0, markup: 0, fraseo: 0, arcing: 0, diagram: 0 };
     allBlocks.forEach(b => { if (counts[b.modKey] !== undefined) counts[b.modKey]++; });
 
     const filters = [
       { id: 'all',     label: `Todos (${counts.all})` },
+      { id: 'verses',  label: `📖 Versos (${counts.verses})` },
       { id: 'morf',    label: `1. Morf (${counts.morf})` },
       { id: 'markup',  label: `2. Mark (${counts.markup})` },
       { id: 'fraseo',  label: `3. DIALS (${counts.fraseo})` },
@@ -2623,6 +2675,8 @@ window.EBISideRailPro = (function () {
     stepFont,
     syncReaderWithActivePassage,
     jumpToVerseInReader,
+    syncVerseIfBibleOpen,
+    isBibleOpen: () => st.openTab === 'biblia',
     sendReaderChapterToMesa,
     openWordPopover,
     closePopover,
