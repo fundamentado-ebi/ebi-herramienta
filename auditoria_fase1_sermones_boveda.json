@@ -1,0 +1,73 @@
+{
+  "package": "EBI v23.0 — Fase 1: Cimientos de Sermones y Bóveda Pastoral (Coolify + GitHub + Respaldo Local .json)",
+  "generatedAt": "2026-12-11T15:46:58.617855Z",
+  "status": "PASS_ZERO_ERRORS_ZERO_LEAKS",
+  "baseVersion": "EBI v22.2 (Bloque 3)",
+  "files": [
+    {
+      "path": "server.js",
+      "bytes": 93163,
+      "lines": 2040,
+      "status": "PASS"
+    },
+    {
+      "path": "js/ebi-sermon-store.js",
+      "bytes": 54480,
+      "lines": 1191,
+      "localStorageWrites": 0,
+      "status": "PASS"
+    },
+    {
+      "path": "index.html",
+      "bytes": 379588,
+      "scriptRegistered": "./js/ebi-sermon-store.js",
+      "visualChanges": 0,
+      "status": "PASS"
+    }
+  ],
+  "apiParity": {
+    "sermonsEndpoints": [
+      "GET /api/sermones/health",
+      "GET /api/sermones",
+      "GET /api/sermones/item",
+      "POST /api/sermones",
+      "PUT /api/sermones/item",
+      "DELETE /api/sermones/item",
+      "GET /api/sermones/templates",
+      "PUT /api/sermones/templates",
+      "GET /api/sermones/drafts",
+      "DELETE /api/sermones/drafts"
+    ],
+    "notesVaultEndpoints": [
+      "GET /api/notas/index",
+      "GET /api/notas",
+      "POST /api/notas/item",
+      "PUT /api/notas/item",
+      "PUT /api/notas",
+      "DELETE /api/notas/item",
+      "GET /api/notas/draft"
+    ],
+    "clientMissingInServer": [],
+    "parityPct": 100.0,
+    "status": "PASS"
+  },
+  "securityAndResilience": {
+    "githubAccessRestrictedToAdmin": true,
+    "staticRoutesBlocked": [
+      "/sermones",
+      "/sermones/",
+      "/notas",
+      "/notas/"
+    ],
+    "atomicCoolifyDraftsDir": "DATA_DIR/.drafts/{sermones,notas}",
+    "sha409AutoRetry": true,
+    "ramIndexCacheTtlMs": 60000,
+    "retrocompatibleEndpointsPreserved": [
+      "/api/auth/*",
+      "/api/biblias/catalogo",
+      "/api/estudios/*",
+      "/api/github/*"
+    ],
+    "status": "PASS"
+  }
+}
