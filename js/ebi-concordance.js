@@ -967,200 +967,45 @@
         ['guarden', 'guardar', 'protejan', 'proteger', 'preservar', 'conservar']
     ];
 
-    const BIBLE_ES_STRONG_HINTS = {
-        // Cuantificadores y cópula verbal (claves para TAGNT+ / TAHOT+)
-        todo: { AT: ['H3605'], NT: ['G3956', 'G537', 'G3650'] },
-        toda: { AT: ['H3605'], NT: ['G3956', 'G537', 'G3650'] },
-        todos: { AT: ['H3605'], NT: ['G3956', 'G537', 'G3650'] },
-        todas: { AT: ['H3605'], NT: ['G3956', 'G537', 'G3650'] },
-        cada: { AT: ['H3605'], NT: ['G3956', 'G1538'] },
-        es: { AT: ['H1961', 'H3426'], NT: ['G1510'] },
-        son: { AT: ['H1961', 'H3426'], NT: ['G1510'] },
-        soy: { AT: ['H1961'], NT: ['G1510'] },
-        eres: { AT: ['H1961'], NT: ['G1510'] },
-        somos: { AT: ['H1961'], NT: ['G1510'] },
-        sois: { AT: ['H1961'], NT: ['G1510'] },
-        era: { AT: ['H1961'], NT: ['G1510'] },
-        eran: { AT: ['H1961'], NT: ['G1510'] },
-        sera: { AT: ['H1961'], NT: ['G1510'] },
-        seran: { AT: ['H1961'], NT: ['G1510'] },
-        ser: { AT: ['H1961'], NT: ['G1510', 'G1096'] },
-        sea: { AT: ['H1961'], NT: ['G1510', 'G1096', 'G1535'] },
-        sean: { AT: ['H1961'], NT: ['G1510', 'G1096', 'G1535'] },
-        // Conectores y preposiciones con glosas literales divergentes en TAGNT+
-        y: { AT: ['H9001'], NT: ['G2532', 'G1161', 'G5037'] },
-        e: { AT: ['H9001'], NT: ['G2532'] },
-        o: { AT: ['H176'], NT: ['G2228', 'G1535'] },
-        u: { AT: ['H176'], NT: ['G2228', 'G1535'] },
-        en: { AT: ['H9003', 'H7130'], NT: ['G1722', 'G1519', 'G1909'] },
-        a: { AT: ['H413', 'H9005'], NT: ['G1519', 'G4314'] },
-        con: { AT: ['H5973', 'H854'], NT: ['G3326', 'G4862'] },
-        por: { AT: ['H5921', 'H4480'], NT: ['G1223', 'G5259', 'G5228', 'G1722', 'G2596'] },
-        para: { AT: ['H4616', 'H9005'], NT: ['G1519', 'G2443', 'G4314', 'G5228'] },
-        porque: { AT: ['H3588'], NT: ['G3754', 'G1063', 'G1360'] },
-        pero: { AT: ['H3588', 'H389'], NT: ['G235', 'G1161', 'G4133'] },
-        sino: { AT: ['H3588'], NT: ['G235'] },
-        no: { AT: ['H3808', 'H408', 'H369'], NT: ['G3756', 'G3361'] },
-        ni: { AT: ['H3808'], NT: ['G3761', 'G3777', 'G3366', 'G3383'] },
-        antes: { AT: ['H6440', 'H2962'], NT: ['G4253'] },
-        entre: { AT: ['H996', 'H7130'], NT: ['G1722', 'G1537', 'G3319'] },
-        tambien: { AT: ['H1571', 'H637'], NT: ['G2532'] },
-        quien: { AT: ['H834', 'H4310'], NT: ['G3739', 'G5101', 'G3748'] },
-        cual: { AT: ['H834'], NT: ['G3739', 'G3748'] },
-        // Vocabulario teológico y estructural frecuente
-        senor: { AT: ['H3068', 'H3069', 'H136', 'H113'], NT: ['G2962'] },
-        jehova: { AT: ['H3068', 'H3069'], NT: ['G2962'] },
-        yahveh: { AT: ['H3068', 'H3069'], NT: ['G2962'] },
-        dios: { AT: ['H430', 'H410', 'H433'], NT: ['G2316'] },
-        padre: { AT: ['H1'], NT: ['G3962'] },
-        hijo: { AT: ['H1121'], NT: ['G5207'] },
-        hijos: { AT: ['H1121'], NT: ['G5207', 'G5043'] },
-        cristo: { AT: ['H4899'], NT: ['G5547'] },
-        ungido: { AT: ['H4899'], NT: ['G5547'] },
-        espiritu: { AT: ['H7307'], NT: ['G4151'] },
-        ley: { AT: ['H8451'], NT: ['G3551'] },
-        principio: { AT: ['H7225'], NT: ['G746'] },
-        primogenito: { AT: ['H1060'], NT: ['G4416'] },
-        primacia: { AT: [], NT: ['G4409'] },
-        preeminencia: { AT: [], NT: ['G4409'] },
-        cielos: { AT: ['H8064'], NT: ['G3772'] },
-        cielo: { AT: ['H8064'], NT: ['G3772'] },
-        tierra: { AT: ['H776', 'H127'], NT: ['G1093'] },
-        alma: { AT: ['H5315'], NT: ['G5590'] },
-        corazon: { AT: ['H3820', 'H3824'], NT: ['G2588'] },
-        luz: { AT: ['H216'], NT: ['G5457'] },
-        tinieblas: { AT: ['H2822'], NT: ['G4655', 'G4653'] },
-        paz: { AT: ['H7965'], NT: ['G1515'] },
-        pacto: { AT: ['H1285'], NT: ['G1242'] },
-        misericordia: { AT: ['H2617', 'H7356'], NT: ['G1656'] },
-        gracia: { AT: ['H2580', 'H2617'], NT: ['G5485'] },
-        justicia: { AT: ['H6664', 'H6666'], NT: ['G1343'] },
-        verdad: { AT: ['H571'], NT: ['G225'] },
-        camino: { AT: ['H1870', 'H734'], NT: ['G3598'] },
-        palabra: { AT: ['H1697', 'H565'], NT: ['G3056', 'G4487'] },
-        nombre: { AT: ['H8034'], NT: ['G3686'] },
-        gloria: { AT: ['H3519'], NT: ['G1391'] },
-        reino: { AT: ['H4467', 'H4438'], NT: ['G932'] },
-        redencion: { AT: ['H6304', 'H1353'], NT: ['G629', 'G3085'] },
-        perdon: { AT: ['H5547'], NT: ['G859'] },
-        imagen: { AT: ['H6754'], NT: ['G1504'] },
-        cabeza: { AT: ['H7218'], NT: ['G2776'] },
-        cuerpo: { AT: ['H1472'], NT: ['G4983'] },
-        iglesia: { AT: ['H6951'], NT: ['G1577'] },
-        sangre: { AT: ['H1818'], NT: ['G129'] },
-        cruz: { AT: [], NT: ['G4716'] },
-        plenitud: { AT: ['H4393'], NT: ['G4138'] },
-        muertos: { AT: ['H4191'], NT: ['G3498'] },
-        muerto: { AT: ['H4191'], NT: ['G3498'] },
-        santo: { AT: ['H6918', 'H6944'], NT: ['G40'] },
-        santos: { AT: ['H6918', 'H6944'], NT: ['G40'] },
-        santa: { AT: ['H6918', 'H6944'], NT: ['G40'] },
-        santas: { AT: ['H6918', 'H6944'], NT: ['G40'] },
-        temor: { AT: ['H3374', 'H3372'], NT: ['G5401'] },
-        precepto: { AT: ['H6490'], NT: ['G1785'] },
-        preceptos: { AT: ['H6490'], NT: ['G1785'] },
-        mandamiento: { AT: ['H4687'], NT: ['G1785'] },
-        mandamientos: { AT: ['H4687'], NT: ['G1785'] },
-        testimonio: { AT: ['H5715'], NT: ['G3142'] },
-        juicios: { AT: ['H4941'], NT: ['G2917'] },
-        pecado: { AT: ['H2403', 'H2398', 'H5771', 'H6588'], NT: ['G266'] },
-        pecados: { AT: ['H2403', 'H2398', 'H5771', 'H6588'], NT: ['G266'] },
-        permanecen: { AT: ['H5975'], NT: ['G4921', 'G3306'] },
-        reconciliar: { AT: [], NT: ['G604', 'G2644'] },
-        libro: { AT: ['H5337'], NT: ['G4506', 'G1807'] },
-        traslado: { AT: [], NT: ['G3179'] }
-    };
-
-    // Palabras funcionales o meta-palabras de diccionario que NO deben disparar falsos aciertos en prosa léxica
+    // =========================================================================
+    // SELECTOR CANÓNICO DE STRONG PRINCIPAL (v23.14 — MODO MANUAL EXACTO)
+    // Prioriza el lema léxico de contenido sobre prefijos hebreos (H9001–H9009,
+    // H853) cuando una tarjeta hebrea o mixta trae múltiples códigos Strong.
+    // =========================================================================
+    // Palabras funcionales breves en español (usado al ubicar el destino en Notas de palabra)
     const ES_STOPWORDS_MATCH = new Set([
         'el', 'la', 'los', 'las', 'lo', 'un', 'una', 'unos', 'unas',
         'de', 'del', 'al', 'a', 'en', 'y', 'e', 'o', 'u', 'ni', 'que',
         'es', 'son', 'era', 'fue', 'ser', 'sea', 'sean', 'sido', 'por', 'para',
         'con', 'sin', 'su', 'sus', 'mi', 'tu', 'se', 'le', 'les', 'me', 'te', 'nos',
-        'como', 'mas', 'pero', 'sino', 'si', 'ya', 'muy', 'tan', 'asi', 'bien',
-        'cosa', 'cosas', 'algo', 'alguien', 'parte', 'modo', 'forma', 'sentido',
-        'verbo', 'sustantivo', 'adjetivo', 'raiz', 'griego', 'hebreo', 'usado', 'hacer', 'tener', 'estar', 'dar', 'ir'
+        'como', 'mas', 'pero', 'sino', 'si', 'ya', 'muy', 'tan', 'asi', 'bien'
     ]);
 
-    // Reglas diacríticas estrictas (ej. «Él» pronombre ≠ «el» artículo; «sí» ≠ «si»; «más» ≠ «mas»)
-    const ES_DIACRITIC_RULES = {
-        'él':  { preferStrongs: ['G846', 'H1931', 'G1565'], rejectStrongs: ['G3588', 'H9009'], rawMatch: 'él' },
-        'el':  { preferStrongs: ['G3588', 'H9009'], rejectStrongs: ['G846', 'H1931'], rawMatch: 'el' },
-        'sí':  { preferStrongs: ['G1438', 'G846', 'G3483'], rejectStrongs: ['G1487', 'G1437', 'H518'], rawMatch: 'sí' },
-        'si':  { preferStrongs: ['G1487', 'G1437', 'G1535', 'H518'], rejectStrongs: ['G1438', 'G846', 'G3483'], rawMatch: 'si' },
-        'más': { preferStrongs: ['G3123', 'G4119', 'G4053', 'H3254', 'H5750'], rejectStrongs: ['G235', 'G1161'], rawMatch: 'más' },
-        'mas': { preferStrongs: ['G235', 'G1161'], rejectStrongs: ['G3123', 'G4119'], rawMatch: 'mas' },
-        'mí':  { preferStrongs: ['G1473', 'G1698', 'G1700', 'H589', 'H595'], rejectStrongs: [], rawMatch: 'mí' },
-        'tú':  { preferStrongs: ['G4771', 'H859'], rejectStrongs: [], rawMatch: 'tú' },
-        'sé':  { preferStrongs: ['G1492', 'G1097', 'H3045'], rejectStrongs: ['G1438'], rawMatch: 'sé' },
-        'dé':  { preferStrongs: ['G1325', 'H5414'], rejectStrongs: ['G1537', 'G575'], rawMatch: 'dé' }
-    };
+    const HEB_PREFIX_OR_MARKER_STRONGS = new Set([
+        'H853', 'H9001', 'H9002', 'H9003', 'H9004', 'H9005', 'H9006', 'H9007', 'H9008', 'H9009'
+    ]);
 
-    function detectSpanishIdiomHints(words, wordIdx, isAT) {
-        if (!Array.isArray(words) || typeof wordIdx !== 'number' || wordIdx < 0 || wordIdx >= words.length) {
-            return null;
-        }
-        const at = (offset) => {
-            const i = wordIdx + offset;
-            if (i < 0 || i >= words.length) return '';
-            return normSearch(cleanTokenWord(words[i]));
+    function isHebrewPrefixStrong(code) {
+        const c = normalizeStrongCode(code);
+        if (!c) return false;
+        return HEB_PREFIX_OR_MARKER_STRONGS.has(c) || /^H90\d\d$/.test(c);
+    }
+
+    function selectPrimaryStrongForToken(tok) {
+        if (!tok || typeof tok !== 'object') return '';
+        const candidates = [];
+        const pushList = (arr) => {
+            if (!Array.isArray(arr)) return;
+            arr.forEach(raw => {
+                const c = normalizeStrongCode(raw);
+                if (c && !candidates.includes(c)) candidates.push(c);
+            });
         };
-        const cur = at(0);
-        const p1 = at(-1), p2 = at(-2);
-        const n1 = at(1), n2 = at(2);
-
-        // «por medio de» -> G1223 διά (NT) / H3027 (AT)
-        if ((cur === 'medio' && p1 === 'por') || (cur === 'por' && n1 === 'medio' && n2 === 'de')) {
-            return { strongs: isAT ? ['H3027', 'H5921'] : ['G1223'], strict: true, label: 'por medio de' };
-        }
-        // «en medio de» -> G3319 μέσος / H8432 תָּוֶךְ
-        if (cur === 'medio' && p1 === 'en') {
-            return { strongs: isAT ? ['H8432', 'H7130'] : ['G3319'], strict: true, label: 'en medio de' };
-        }
-        // «a fin de que» / «con el fin de» -> G2443 ἵνα / G3704 ὅπως
-        if ((cur === 'fin' && (p1 === 'a' || p1 === 'el') && n1 === 'de') || (cur === 'a' && n1 === 'fin' && n2 === 'de')) {
-            return { strongs: isAT ? ['H4616', 'H5668'] : ['G2443', 'G3704', 'G1519'], strict: true, label: 'a fin de que' };
-        }
-        // «de entre» -> G1537 ἐκ
-        if ((cur === 'entre' && p1 === 'de') || (cur === 'de' && n1 === 'entre')) {
-            return { strongs: isAT ? ['H4480'] : ['G1537'], strict: false, label: 'de entre' };
-        }
-        // «ya sean» / «ya sea» -> G1535 εἴτε
-        if ((cur === 'sean' || cur === 'sea') && p1 === 'ya') {
-            return { strongs: isAT ? ['H518'] : ['G1535'], strict: true, label: 'ya sean' };
-        }
-        if (cur === 'ya' && (n1 === 'sean' || n1 === 'sea')) {
-            return { strongs: isAT ? ['H518'] : ['G1535'], strict: true, label: 'ya sean' };
-        }
-        // «sin embargo» / «no obstante» -> G235 ἀλλά / G1161 δέ / G3570 νυνί / G4133 πλήν
-        if ((cur === 'embargo' && p1 === 'sin') || (cur === 'sin' && n1 === 'embargo') || (cur === 'obstante' && p1 === 'no')) {
-            return { strongs: isAT ? ['H389', 'H7535', 'H199'] : ['G235', 'G1161', 'G3570', 'G4133'], strict: true, label: 'sin embargo' };
-        }
-        // «por tanto» / «por lo tanto» / «así que» -> G3767 οὖν / G1352 διό / G5620 ὥστε
-        if ((cur === 'tanto' && (p1 === 'por' || (p2 === 'por' && p1 === 'lo'))) || (cur === 'asi' && n1 === 'que')) {
-            return { strongs: isAT ? ['H3651'] : ['G3767', 'G1352', 'G5620', 'G686'], strict: false, label: 'por tanto' };
-        }
-        // «para siempre» -> G165 αἰών / H5769 עוֹלָם
-        if (cur === 'siempre' && p1 === 'para') {
-            return { strongs: isAT ? ['H5769', 'H5703', 'H5331'] : ['G165', 'G166'], strict: false, label: 'para siempre' };
-        }
-        // «por causa de» / «a causa de» -> G1223 διά / G5484 / G1752
-        if (cur === 'causa' && (p1 === 'por' || p1 === 'a') && n1 === 'de') {
-            return { strongs: isAT ? ['H4616', 'H5668'] : ['G1223', 'G5484', 'G1752'], strict: true, label: 'por causa de' };
-        }
-        // «acerca de» -> G4012 περί / G5228 ὑπέρ
-        if (cur === 'acerca' && n1 === 'de') {
-            return { strongs: isAT ? ['H5921', 'H413'] : ['G4012', 'G5228'], strict: true, label: 'acerca de' };
-        }
-        // «delante de» -> G1799 ἐνώπιον / H6440 פָּנִים
-        if (cur === 'delante' && n1 === 'de') {
-            return { strongs: isAT ? ['H6440'] : ['G1799', 'G1715', 'G2714'], strict: false, label: 'delante de' };
-        }
-        // «he aquí» -> G2400 ἰδού / H2009 הִנֵּה
-        if ((cur === 'he' && n1 === 'aqui') || (cur === 'aqui' && p1 === 'he')) {
-            return { strongs: isAT ? ['H2009', 'H2005'] : ['G2400', 'G2396', 'G3708'], strict: true, label: 'he aquí' };
-        }
-        return null;
+        pushList(tok.strongs);
+        pushList(tok.dStrongs);
+        if (!candidates.length) return '';
+        const contentHit = candidates.find(c => !isHebrewPrefixStrong(c));
+        return contentHit || candidates[0];
     }
 
     function getSpanishEquivalents(normW) {
@@ -1194,42 +1039,6 @@
             pron: def.pron || '',
             gloss: rawBody
         };
-    }
-
-    function scoreSpanishWordAgainstStrongLexicon(tokStrongs, wNorm, eqWords, stem) {
-        if (!Array.isArray(tokStrongs) || !tokStrongs.length) return null;
-        if (!wNorm || wNorm.length < 4 || ES_STOPWORDS_MATCH.has(wNorm)) return null;
-        const cleanEq = (eqWords || []).filter(w => w && w.length >= 4 && !ES_STOPWORDS_MATCH.has(w));
-        const flexW = computeSpanishFlexRoot(wNorm);
-
-        let best = null;
-        for (let i = 0; i < tokStrongs.length; i++) {
-            const meta = getStrongMeta(tokStrongs[i]);
-            if (!meta.gloss) continue;
-
-            // La parte tras ":-" en Strong en español lista las traducciones bíblicas directas (máxima precisión)
-            const dashIdx = meta.gloss.indexOf(':-');
-            const transPart = dashIdx >= 0 ? normSearch(meta.gloss.slice(dashIdx + 2, dashIdx + 260)) : '';
-            const transWords = transPart ? transPart.split(/[^a-z0-9]+/).filter(w => w.length >= 3) : [];
-            const headPart = normSearch(meta.gloss.slice(0, dashIdx >= 0 ? Math.min(dashIdx, 220) : 240));
-            const headWords = headPart.split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !ES_STOPWORDS_MATCH.has(w));
-
-            if (transWords.includes(wNorm)) {
-                return { baseScore: 82, kind: 'lexicon_gloss' };
-            }
-            if (flexW.length >= 3 && transWords.some(tw => tw.length >= 4 && computeSpanishFlexRoot(tw) === flexW)) {
-                if (!best || best.baseScore < 76) best = { baseScore: 76, kind: 'lexicon_flex_gloss' };
-            } else if (cleanEq.length && transWords.some(tw => cleanEq.includes(tw))) {
-                if (!best || best.baseScore < 72) best = { baseScore: 72, kind: 'lexicon_syn_gloss' };
-            } else if (headWords.includes(wNorm)) {
-                if (!best || best.baseScore < 64) best = { baseScore: 64, kind: 'lexicon_def' };
-            } else if (stem.length >= 4 && transWords.some(tw => tw.length >= 4 && (tw.startsWith(stem) || wNorm.startsWith(computeSpanishStem(tw))))) {
-                if (!best || best.baseScore < 58) best = { baseScore: 58, kind: 'lexicon_stem' };
-            } else if (cleanEq.length && headWords.some(hw => cleanEq.includes(hw))) {
-                if (!best || best.baseScore < 50) best = { baseScore: 50, kind: 'lexicon_syn_def' };
-            }
-        }
-        return best;
     }
 
     const HEB_CORE_PRIMARY_GLOSS = {
@@ -1442,8 +1251,11 @@
                 if (!ss.length) return;
                 const txt = cleanRvAlignedGloss(rt.text);
                 if (!txt) return;
-                ss.forEach((sc, idxS) => {
-                    if (idxS > 0 && ss.length > 1) return;
+                // v23.14: NO descartar códigos secundarios en tokens multi-Strong de RV1960_SM (11.6 % en AT).
+                // Priorizar los códigos de contenido (no prefijos ni fijos) cuando coexisten varios códigos.
+                const contentCodes = ss.filter(sc => !HEB_FIXED_EXACT_GLOSS[sc] && !isHebrewPrefixStrong(sc));
+                const targetCodes = contentCodes.length ? contentCodes : ss;
+                targetCodes.forEach(sc => {
                     if (!queueMap.has(sc)) queueMap.set(sc, []);
                     if (!allMap.has(sc)) allMap.set(sc, []);
                     queueMap.get(sc).push(txt);
@@ -1452,25 +1264,28 @@
             });
         }
         return vObj.tokens.map(tok => {
-            const codes = Array.isArray(tok.strongs) ? tok.strongs : [];
+            const codes = Array.isArray(tok.strongs) ? tok.strongs.filter(Boolean) : [];
+            const contentCodes = codes.filter(c => !isHebrewPrefixStrong(c));
+            const orderedCodes = contentCodes.length ? contentCodes : codes;
+
             // Priorizar glosa exacta inambigua para marcador de objeto directo, tetragramatón y negación
-            for (let i = 0; i < codes.length; i++) {
-                if (HEB_FIXED_EXACT_GLOSS[codes[i]]) {
-                    const q = queueMap.get(codes[i]);
+            for (let i = 0; i < orderedCodes.length; i++) {
+                if (HEB_FIXED_EXACT_GLOSS[orderedCodes[i]]) {
+                    const q = queueMap.get(orderedCodes[i]);
                     if (q && q.length) q.shift();
-                    return HEB_FIXED_EXACT_GLOSS[codes[i]];
+                    return HEB_FIXED_EXACT_GLOSS[orderedCodes[i]];
                 }
             }
-            for (let i = 0; i < codes.length; i++) {
-                const q = queueMap.get(codes[i]);
+            for (let i = 0; i < orderedCodes.length; i++) {
+                const q = queueMap.get(orderedCodes[i]);
                 if (q && q.length) return q.shift();
             }
-            for (let i = 0; i < codes.length; i++) {
-                const a = allMap.get(codes[i]);
+            for (let i = 0; i < orderedCodes.length; i++) {
+                const a = allMap.get(orderedCodes[i]);
                 if (a && a.length) return a[0];
             }
-            for (let i = 0; i < codes.length; i++) {
-                const lg = extractShortSpanishGlossFromLexicon(codes[i], lexId);
+            for (let i = 0; i < orderedCodes.length; i++) {
+                const lg = extractShortSpanishGlossFromLexicon(orderedCodes[i], lexId);
                 if (lg) return lg;
             }
             if (!codes.length && Array.isArray(tok.morphs) && tok.morphs.length) {
@@ -1481,168 +1296,20 @@
         });
     }
 
-    function computeSpanishFlexRoot(wNorm) {
-        if (!wNorm || wNorm.length < 4) return wNorm;
-        // Normalizar género y número regular en español (ej. todo/toda/todos/todas -> tod; santo/santas -> sant)
-        const gn = wNorm.replace(/(os|as|es|o|a|s)$/i, '');
-        if (gn.length >= 3) return gn;
-        return wNorm;
-    }
-
-    function computeSpanishStem(wNorm) {
-        if (!wNorm || wNorm.length < 4) return wNorm;
-        const stripped = wNorm.replace(/(ando|iendo|ados|idos|adas|idas|ado|ido|ada|ida|aron|ieron|aban|ian|amos|emos|imos|aran|eran|iran)$/i, '');
-        if (stripped.length >= 3) return stripped;
-        return computeSpanishFlexRoot(wNorm);
-    }
-
-    function splitGlossParts(rawText, extraEs) {
-        const combined = (String(rawText || '') + (extraEs ? ' ' + String(extraEs) : '')).trim();
-        // Separar palabras principales (fuera de paréntesis) de palabras implícitas entre paréntesis, ej. "todas (cosas)"
-        const mainRaw = combined.replace(/\([^)]*\)/g, ' ');
-        const parenMatches = combined.match(/\(([^)]+)\)/g) || [];
-        const parenRaw = parenMatches.map(m => m.slice(1, -1)).join(' ');
-
-        const toRawTokens = (s) => String(s || '').toLowerCase().split(/[^a-záéíóúüñ0-9\u0370-\u03ff\u0590-\u05ff]+/i).filter(Boolean);
-        const toNormTokens = (s) => normSearch(s).split(/[^a-z0-9\u0370-\u03ff\u0590-\u05ff]+/i).filter(Boolean);
-
-        return {
-            mainRawWords: toRawTokens(mainRaw),
-            mainNormWords: toNormTokens(mainRaw),
-            parenNormWords: toNormTokens(parenRaw),
-            allNormWords: toNormTokens(combined)
-        };
-    }
-
+    // MODO INTERLINEAL 100 % MANUAL EXACTO (v23.14):
+    // Cero emparejamiento heurístico sobre texto plano en español -> 0 % falsos positivos.
+    // El usuario selecciona directamente la tarjeta griega/hebrea exacta en el Interlineal.
     function matchInterlinearTokens(vObj, targetWord, relPos, isAT, spanishGlosses, context) {
-        const result = {
+        return {
             matchedTokenIndices: [],
             primaryTokenIndex: -1,
             matchedCodes: [],
             matchedMorphs: [],
-            matchKind: 'none'
+            matchKind: 'manual'
         };
-        if (!vObj || !Array.isArray(vObj.tokens) || !vObj.tokens.length) return result;
-
-        const rawClean = cleanTokenWord(targetWord);
-        const rawLow = rawClean.toLowerCase();
-        const wNorm = normSearch(rawClean);
-        if (!wNorm) return result;
-
-        const hasRelPos = typeof relPos === 'number' && !Number.isNaN(relPos) && relPos >= 0 && relPos <= 1;
-        const totalToks = Math.max(1, vObj.tokens.length - 1);
-        const isLatinQuery = /^[a-z0-9]+$/i.test(wNorm);
-        const glossList = Array.isArray(spanishGlosses) ? spanishGlosses : [];
-
-        // 1. Reglas de contexto de locuciones (ej. «por medio de», «a fin de que», «ya sean», «de entre»)
-        const ctxWords = (context && Array.isArray(context.words)) ? context.words : null;
-        const ctxIdx = (context && typeof context.wordIdx === 'number') ? context.wordIdx : -1;
-        const idiomHint = detectSpanishIdiomHints(ctxWords, ctxIdx, isAT);
-
-        // 2. Reglas diacríticas estrictas (ej. «Él» pronombre ≠ «el» artículo; «sí» ≠ «si»; «más» ≠ «mas»)
-        const diacRule = Object.prototype.hasOwnProperty.call(ES_DIACRITIC_RULES, rawLow) ? ES_DIACRITIC_RULES[rawLow] : null;
-
-        const flexRoot = computeSpanishFlexRoot(wNorm);
-        const stem = computeSpanishStem(wNorm);
-        const eqWords = wNorm.length >= 2 ? getSpanishEquivalents(wNorm).filter(x => x !== wNorm) : [];
-        const strongHintsObj = BIBLE_ES_STRONG_HINTS[wNorm];
-        const strongHints = strongHintsObj ? (isAT ? strongHintsObj.AT : strongHintsObj.NT) : [];
-
-        const scored = [];
-        vObj.tokens.forEach((tok, idx) => {
-            if (!tok.strongs.length && !tok.morphs.length) return;
-
-            // Filtro diacrítico duro: impedir que «el» (artículo) se pegue a G846 (él) o «Él» (pronombre) a G3588 (el)
-            if (diacRule && diacRule.rejectStrongs.length && tok.strongs.length) {
-                const allRejected = tok.strongs.every(c => diacRule.rejectStrongs.includes(c));
-                if (allRejected) return;
-            }
-
-            const extraEs = glossList[idx] || '';
-            const gp = splitGlossParts((tok.text || '') + ' ' + (tok.orig || ''), extraEs);
-            const mainWords = gp.mainNormWords;
-            const parenWords = gp.parenNormWords;
-            const allWords = gp.allNormWords;
-
-            let baseScore = 0;
-            let kind = '';
-
-            // Prioridad 0: Locución multi-palabra detectada en el versículo español (ej. «por medio de» -> G1223 διά)
-            if (idiomHint && idiomHint.strongs.length && tok.strongs.some(c => idiomHint.strongs.includes(c))) {
-                baseScore = 104;
-                kind = 'idiom_strong';
-            } else if (idiomHint && idiomHint.strict) {
-                // Si la palabra es parte de una locución estricta (ej. «fin» en «a fin de que» o «medio» en «por medio de»),
-                // no permitir que coincida con palabras no relacionadas si no está el Strong de la locución.
-                return;
-            } else if (diacRule && (gp.mainRawWords.includes(diacRule.rawMatch) || tok.strongs.some(c => diacRule.preferStrongs.includes(c)))) {
-                baseScore = gp.mainRawWords.includes(diacRule.rawMatch) ? 102 : 94;
-                kind = 'diacritic_exact';
-            } else if (!diacRule && mainWords.includes(wNorm)) {
-                baseScore = 100;
-                kind = 'exact';
-            } else if (strongHints.length && tok.strongs.some(c => strongHints.includes(c))) {
-                baseScore = 92;
-                kind = 'strong_hint';
-            } else if (wNorm.length >= 4 && flexRoot.length >= 3 && mainWords.some(sw => sw.length >= 4 && computeSpanishFlexRoot(sw) === flexRoot)) {
-                baseScore = 88;
-                kind = 'flex_exact';
-            } else if (eqWords.length && mainWords.some(sw => eqWords.includes(sw))) {
-                baseScore = 82;
-                kind = 'synonym';
-            } else if (!diacRule && parenWords.includes(wNorm)) {
-                // Coincidencia con palabra implícita entre paréntesis, ej. «todas (cosas)»
-                baseScore = 76;
-                kind = 'paren_exact';
-            } else if (wNorm.length >= 4 && stem.length >= 4 && mainWords.some(sw => sw.length >= 4 && (sw.startsWith(stem) || wNorm.startsWith(computeSpanishStem(sw))))) {
-                baseScore = 68;
-                kind = 'stem';
-            } else if (eqWords.length && allWords.some(sw => sw.length >= 4 && eqWords.some(ew => ew.length >= 4 && (computeSpanishFlexRoot(sw) === computeSpanishFlexRoot(ew) || sw.startsWith(computeSpanishStem(ew)) || ew.startsWith(computeSpanishStem(sw)))))) {
-                baseScore = 58;
-                kind = 'synonym_stem';
-            } else if (isLatinQuery && wNorm.length >= 4 && !ES_STOPWORDS_MATCH.has(wNorm)) {
-                // Respaldo semántico sobre el diccionario Strong/Multiléxico (habilitado para NT Griego y AT Hebreo)
-                const lexHit = scoreSpanishWordAgainstStrongLexicon(tok.strongs, wNorm, eqWords, stem);
-                if (lexHit) {
-                    baseScore = lexHit.baseScore;
-                    kind = lexHit.kind;
-                }
-            }
-
-            if (baseScore > 0) {
-                const tokPos = idx / totalToks;
-                // relPos se usa ÚNICAMENTE como desempate suave entre coincidencias léxicas reales (nunca inventa coincidencias)
-                const posPenalty = hasRelPos ? Math.abs(relPos - tokPos) * 14 : (idx * 0.01);
-                scored.push({ idx, tok, score: baseScore - posPenalty, baseScore, kind });
-            }
-        });
-
-        if (scored.length) {
-            scored.sort((a, b) => b.score - a.score);
-            const topBase = scored[0].baseScore;
-            const bestGroup = scored.filter(s => s.baseScore >= topBase - 10);
-            result.primaryTokenIndex = scored[0].idx;
-            result.matchedTokenIndices = bestGroup.map(s => s.idx);
-            result.matchKind = scored[0].kind;
-
-            const seenC = new Set();
-            const seenM = new Set();
-            scored[0].tok.strongs.forEach(c => { if (!seenC.has(c)) { seenC.add(c); result.matchedCodes.push(c); } });
-            scored[0].tok.morphs.forEach(m => { if (!seenM.has(m)) { seenM.add(m); result.matchedMorphs.push(m); } });
-            bestGroup.slice(1).forEach(s => {
-                s.tok.strongs.forEach(c => { if (!seenC.has(c)) { seenC.add(c); result.matchedCodes.push(c); } });
-                s.tok.morphs.forEach(m => { if (!seenM.has(m)) { seenM.add(m); result.matchedMorphs.push(m); } });
-            });
-            return result;
-        }
-
-        // REGLA DE FIDELIDAD TEXTUAL (v23.13):
-        // Si ningún token del texto original coincidió léxicamente con la palabra española,
-        // NUNCA asignar un token vecino por posición ciega. Devolver matchKind='none' honestamente.
-        return result;
     }
 
-    // Dado un versículo y una palabra, encuentra los Strong y códigos morfológicos asociados en la Biblia elegida
+    // Carga el versículo completo en la Biblia etiquetada / interlineal (Modo Manual Exacto v23.14)
     async function lookupVerseStrongForWord(bookName, chapter, verse, targetWord, taggedBibleId, lexId, extraOpts) {
         const effectiveTaggedId = taggedBibleId || getDefaultTaggedBibleId(bookName);
         const res = await ensureStrongResources(effectiveTaggedId, lexId);
@@ -1651,10 +1318,9 @@
 
         const bookEntry = window.ExegesisBibleStore && window.ExegesisBibleStore.resolveBookEntry(bookName);
         const bookId = bookEntry ? bookEntry.id : normSearch(bookName);
-        const isAT = bookEntry ? (bookEntry.testament === 'AT' || (bookEntry.num && bookEntry.num <= 39)) : false;
         const vObj = bStore.verseByRef.get(`${bookId}|${Number(chapter)}|${Number(verse)}`);
         if (!vObj) {
-            return { ok: true, foundVerse: false, vObj: null, matchedCodes: [], matchedMorphs: [], matchedTokenIndices: [], primaryTokenIndex: -1, matchKind: 'none', suggestedCodes: [], bibleStore: bStore, lexStore: res.lexStore };
+            return { ok: true, foundVerse: false, vObj: null, matchedCodes: [], matchedMorphs: [], matchedTokenIndices: [], primaryTokenIndex: -1, matchKind: 'manual', suggestedCodes: [], bibleStore: bStore, lexStore: res.lexStore };
         }
 
         let hebrewGlosses = [];
@@ -1669,23 +1335,17 @@
             hebrewGlosses = buildHebrewVerseSpanishGlosses(vObj, rvVerseObj, lexId);
         }
 
-        const relPos = (extraOpts && typeof extraOpts.relPos === 'number') ? extraOpts.relPos : null;
-        const ctx = (extraOpts && Array.isArray(extraOpts.verseWords))
-            ? { words: extraOpts.verseWords, wordIdx: typeof extraOpts.wordIdx === 'number' ? extraOpts.wordIdx : -1 }
-            : null;
-        const match = matchInterlinearTokens(vObj, targetWord, relPos, isAT, hebrewGlosses, ctx);
-        const fallbackCodes = match.matchedCodes.length > 0 ? match.matchedCodes : vObj.codes.slice(0, 8);
         return {
             ok: true,
             foundVerse: true,
             vObj,
             hebrewGlosses,
-            matchedCodes: match.matchedCodes,
-            matchedMorphs: match.matchedMorphs,
-            matchedTokenIndices: match.matchedTokenIndices,
-            primaryTokenIndex: match.primaryTokenIndex,
-            matchKind: match.matchKind,
-            suggestedCodes: fallbackCodes,
+            matchedCodes: [],
+            matchedMorphs: [],
+            matchedTokenIndices: [],
+            primaryTokenIndex: -1,
+            matchKind: 'manual',
+            suggestedCodes: [],
             bibleStore: bStore,
             lexStore: res.lexStore
         };
@@ -2801,17 +2461,8 @@
                                 st.strongError = res.error || 'No se pudo cargar la Biblia Strong.';
                                 st.verseStrongData = null;
                             } else {
+                                // v23.14 (Modo Manual Exacto): mostrar el interlineal completo sin preseleccionar un Strong adivinado
                                 st.verseStrongData = res;
-                                if (!st.strongCode && res) {
-                                    if (res.matchedCodes && res.matchedCodes.length) {
-                                        st.strongCode = res.matchedCodes[0];
-                                    } else if (!st.word && res.suggestedCodes && res.suggestedCodes.length) {
-                                        st.strongCode = res.suggestedCodes[0];
-                                    }
-                                }
-                                if (!st.morphCode && res && res.matchedMorphs && res.matchedMorphs.length) {
-                                    st.morphCode = res.matchedMorphs[0];
-                                }
                             }
                         })
                         .catch(err => { st.strongError = err?.message || 'Error Strong.'; })
@@ -2823,25 +2474,14 @@
                         st.strongError = r.error || 'No se pudo cargar Strong local.';
                         return;
                     }
-                    let matchedInCurrentVerse = false;
                     if (st.bookName && st.chapter && st.verse) {
                         const vRes = await lookupVerseStrongForWord(st.bookName, st.chapter, st.verse, st.word, st.taggedBibleId, st.lexId);
-                        if (vRes && vRes.foundVerse && vRes.matchedCodes && vRes.matchedCodes.length > 0) {
-                            st.verseStrongData = vRes;
-                            st.strongCode = vRes.matchedCodes[0];
-                            if (vRes.matchedMorphs && vRes.matchedMorphs.length) st.morphCode = vRes.matchedMorphs[0];
-                            st.topWordCodes = [];
-                            matchedInCurrentVerse = true;
-                        }
-                    }
-                    if (!matchedInCurrentVerse) {
+                        st.verseStrongData = (vRes && vRes.foundVerse) ? vRes : null;
+                    } else {
                         st.verseStrongData = null;
-                        const topRes = await findTopStrongCodesForWord(st.word, 8, st.taggedBibleId, st.lexId);
-                        st.topWordCodes = (topRes && topRes.topCodes) || [];
-                        if (!st.strongCode && st.topWordCodes.length) {
-                            st.strongCode = st.topWordCodes[0][0];
-                        }
                     }
+                    const topRes = await findTopStrongCodesForWord(st.word, 8, st.taggedBibleId, st.lexId);
+                    st.topWordCodes = (topRes && topRes.topCodes) || [];
                 })());
             }
 
@@ -2925,6 +2565,7 @@
                             ${st.strongCode ? `<button type="button" class="st-link-btn" onclick="event.preventDefault();event.stopPropagation();EBIConcordance.openStrongCode('${escHtml(st.strongCode)}')" title="Abrir vista completa">↗ Completo</button>` : ''}
                         </summary>
                         <div class="ebi-sub-body">
+                            ${(!st.strongCode && !st.morphCode) ? `<div style="margin:0 0 7px;padding:6px 9px;border-radius:7px;font-size:0.76rem;line-height:1.4;background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.32);color:inherit;">🎯 ${st.word ? `Referencia: <strong>«${escHtml(st.word)}»</strong> — ` : ''}Modo exacto: haz clic en cualquier código <strong>Strong</strong> o etiqueta <strong>morfológica</strong> del versículo para abrir su análisis.</div>` : ''}
                             <div class="ebi-str-verse-box ${vObj.isRtl ? 'ebi-rtl-verse' : ''}" ${vObj.isRtl ? 'dir="rtl" lang="he"' : ''}>${vTaggedHtml}</div>
                         </div>
                     </details>
@@ -4391,9 +4032,11 @@
                 const idx = parseInt(strBtn.getAttribute('data-conc-strong-verse'), 10);
                 const item = resEl._currentSlice && resEl._currentSlice[idx];
                 if (item) {
-                    const info = await lookupVerseStrongForWord(item.entry.bookDisplay, item.entry.chapter, item.entry.verse, concState.query);
-                    const pick = info && info.suggestedCodes && info.suggestedCodes[0] ? info.suggestedCodes[0] : concState.query;
-                    openStrongSearch(pick);
+                    if (window.EBISideRailPro && typeof window.EBISideRailPro.openVerseQuickStudy === 'function') {
+                        window.EBISideRailPro.openVerseQuickStudy(e, item.entry.bookDisplay, item.entry.chapter, item.entry.verse, 'interlinear', concState.version);
+                    } else {
+                        openStrongSearch(concState.query);
+                    }
                 }
                 return;
             }
@@ -4968,6 +4611,7 @@
         getActiveWordNoteTarget,
         resolveWordNoteTargetForHint,
         matchInterlinearTokens,
+        selectPrimaryStrongForToken,
         getSpanishEquivalents,
         formatStrongMeaningSnippet,
         formatMorphMeaningSnippet,

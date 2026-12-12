@@ -1,0 +1,132 @@
+{
+  "package": "EBI v23.14 — Opción A: Modo Interlineal 100 % Manual Exacto (0 % Falsos Positivos)",
+  "generatedAt": "2026-12-12T02:50:29.741211Z",
+  "status": "PASS_ZERO_ERRORS_ZERO_LEAKS",
+  "mode": "manual_exact",
+  "summaryChanges": [
+    "Eliminado por completo el emparejamiento heurístico automático español <-> griego/hebreo (matchInterlinearTokens devuelve matchKind='manual', 0 % falsos positivos en las 66 libros y todas las versiones).",
+    "Popover de la Biblia (js/ebi-side-rail-pro.js): al hacer clic en cualquier palabra o versículo, abre la pestaña Interlineal limpia mostrando la palabra de referencia y todas las tarjetas originales para elegir con 1 clic exacto.",
+    "Priorización de raíz léxica hebrea (selectPrimaryStrongForToken): al hacer clic en una tarjeta de TAHOT+ con prefijos inseparables (H9001–H9009, H853), abre directamente el lema principal en el Multiléxico.",
+    "Reparación de glosas hebreas en buildHebrewVerseSpanishGlosses (js/ebi-concordance.js): deja de descartar códigos secundarios en tokens multi-Strong de RV1960_SM, recuperando cobertura real en el AT.",
+    "Panel 🔎 Léxico inline y Concordancia completa: muestran el interlineal exacto del versículo sin autoseleccionar códigos Strong adivinados; el botón 'Strong del verso' abre directamente el Interlineal de ese versículo.",
+    "Eliminado el respaldo inseguro includes() sin límites de palabra al enviar al cuaderno/notas desde el popover.",
+    "Talleres Markup y Morfología (js/ebi-original-matcher.js, curso-markup/data/markup-studio.js, js/morphology-studio.js): operan en modo exacto fiel al texto marcado, sin precarga heurística ni insignias Strong inventadas; botón '⊕ Unir' en Markup unifica manualmente de forma directa."
+  ],
+  "hebrewGlossVerification": {
+    "versesSampled": 504,
+    "tokensEvaluated": 6341,
+    "v23_13_rvGlossHits": 5325,
+    "v23_14_rvGlossHits": 5963,
+    "recoveredTokens": 638
+  },
+  "codeAudit": {
+    "curso-markup/data/markup-studio.js": {
+      "file": "curso-markup/data/markup-studio.js",
+      "bytes": 218528,
+      "lines": 4303,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-access-control.js": {
+      "file": "js/ebi-access-control.js",
+      "bytes": 54232,
+      "lines": 1060,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-concordance.js": {
+      "file": "js/ebi-concordance.js",
+      "bytes": 256067,
+      "lines": 4669,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-original-matcher.js": {
+      "file": "js/ebi-original-matcher.js",
+      "bytes": 8001,
+      "lines": 222,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-side-rail-pro.js": {
+      "file": "js/ebi-side-rail-pro.js",
+      "bytes": 123913,
+      "lines": 2778,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-studies-store.js": {
+      "file": "js/ebi-studies-store.js",
+      "bytes": 72222,
+      "lines": 1410,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-verse-notes.js": {
+      "file": "js/ebi-verse-notes.js",
+      "bytes": 37054,
+      "lines": 939,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "js/morphology-studio.js": {
+      "file": "js/morphology-studio.js",
+      "bytes": 133806,
+      "lines": 2583,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "js/sermon-studio.js": {
+      "file": "js/sermon-studio.js",
+      "bytes": 140649,
+      "lines": 3049,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    }
+  }
+}

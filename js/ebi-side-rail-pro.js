@@ -1041,44 +1041,19 @@ window.EBISideRailPro = (function () {
       if (popState === p) p.versionsRows = rows.filter(r => r.text);
     }));
 
-    // 2. Cargar interlineal / Strong + Morfología del versículo (con equivalencias entre versiones y posición relativa)
+    // 2. Cargar interlineal completo del versículo (Modo Manual Exacto v23.14: 0 % falsos positivos)
     if (window.EBIConcordance && typeof window.EBIConcordance.getVerseInterlinearData === 'function') {
       tasks.push(
-        window.EBIConcordance.getVerseInterlinearData(p.bookName, p.chapter, p.verse, p.word, p.taggedId, null, { relPos: p.relPos, verseWords: p.verseWords, wordIdx: p.originWordIdx })
+        window.EBIConcordance.getVerseInterlinearData(p.bookName, p.chapter, p.verse, '', p.taggedId, null, {})
           .then(res => {
             if (popState !== p) return;
             p.interData = res;
-            p.matchKind = (res && res.matchKind) || 'none';
-            const tokens = (res && res.vObj && Array.isArray(res.vObj.tokens)) ? res.vObj.tokens : [];
-            const isPosFallback = p.matchKind === 'positional' || p.matchKind === 'none';
-            p.matchedTokenIndices = (!isPosFallback && Array.isArray(res && res.matchedTokenIndices)) ? res.matchedTokenIndices.slice() : [];
-            p.selectedTokenIdx = (!isPosFallback && typeof (res && res.primaryTokenIndex) === 'number' && res.primaryTokenIndex >= 0)
-              ? res.primaryTokenIndex
-              : (p.matchedTokenIndices.length ? p.matchedTokenIndices[0] : -1);
-
+            p.matchKind = 'manual';
+            p.matchedTokenIndices = [];
+            p.selectedTokenIdx = -1;
             p.hebrewGlosses = Array.isArray(res && res.hebrewGlosses) ? res.hebrewGlosses.slice() : [];
-            const selTok = (p.selectedTokenIdx >= 0 && tokens[p.selectedTokenIdx]) ? tokens[p.selectedTokenIdx] : null;
-            if (selTok) {
-              p.selectedTokenWord = cleanWord(selTok.text || selTok.orig || '');
-              p.selectedTokenGloss = (p.hebrewGlosses[p.selectedTokenIdx] || '').trim();
-              if (!p.strongCode && selTok.strongs && selTok.strongs.length) p.strongCode = selTok.strongs[0];
-              if (!p.dStrongCode && selTok.dStrongs && selTok.dStrongs.length) p.dStrongCode = selTok.dStrongs[0];
-              if (!p.strongCode && p.dStrongCode) p.strongCode = p.dStrongCode;
-              if (!p.morphCode && selTok.morphs && selTok.morphs.length) p.morphCode = selTok.morphs[0];
-            }
-            if (!p.morphCode && !isPosFallback && res && res.matchedMorphs && res.matchedMorphs.length) {
-              p.morphCode = res.matchedMorphs[0];
-            }
-            // Solo sugerir el primer token del versículo si el usuario abrió el versículo completo (sin palabra específica)
-            if (!p.word) {
-              if (!p.strongCode && res && res.suggestedCodes && res.suggestedCodes.length) {
-                p.strongCode = res.suggestedCodes[0];
-              }
-              if (!p.morphCode && tokens.length) {
-                const firstM = tokens.find(t => t.morphs && t.morphs.length);
-                if (firstM) p.morphCode = firstM.morphs[0];
-              }
-            }
+            p.selectedTokenWord = '';
+            p.selectedTokenGloss = '';
           })
           .catch(() => {})
       );
@@ -1124,6 +1099,18 @@ window.EBISideRailPro = (function () {
     loadPopoverData();
   }
 
+  function pickPrimaryStrongForToken(tok) {
+    if (!tok || typeof tok !== 'object') return '';
+    if (window.EBIConcordance && typeof window.EBIConcordance.selectPrimaryStrongForToken === 'function') {
+      const picked = window.EBIConcordance.selectPrimaryStrongForToken(tok);
+      if (picked) return picked;
+    }
+    const list = Array.isArray(tok.strongs) ? tok.strongs.filter(Boolean) : [];
+    if (!list.length) return (tok.dStrongs && tok.dStrongs[0]) ? tok.dStrongs[0] : '';
+    const isPrefix = (c) => /^H0*(?:853|90\d\d)$/i.test(String(c || '').trim());
+    return list.find(c => !isPrefix(c)) || list[0];
+  }
+
   function applyTokenSelectionToPopState(tokIdx) {
     if (!popState) return;
     const vObj = popState.interData && popState.interData.vObj;
@@ -1143,8 +1130,13 @@ window.EBISideRailPro = (function () {
     } else if (cleanTokText) {
       popState.word = cleanTokText;
     }
-    popState.dStrongCode = (tok.dStrongs && tok.dStrongs[0]) ? tok.dStrongs[0] : '';
-    popState.strongCode = (tok.strongs && tok.strongs[0]) ? tok.strongs[0] : (popState.dStrongCode || '');
+    const primaryStrong = pickPrimaryStrongForToken(tok);
+    const normBase = (c) => String(c || '').replace(/^([HAG])0*(\d+)[A-Za-z]?$/i, (_, pfx, num) => pfx.toUpperCase() + String(parseInt(num, 10)));
+    const matchedDs = (primaryStrong && Array.isArray(tok.dStrongs) && tok.dStrongs.length)
+      ? (tok.dStrongs.find(d => normBase(d) === normBase(primaryStrong)) || tok.dStrongs[0])
+      : ((tok.dStrongs && tok.dStrongs[0]) ? tok.dStrongs[0] : '');
+    popState.dStrongCode = matchedDs;
+    popState.strongCode = primaryStrong || popState.dStrongCode || '';
     popState.morphCode = (tok.morphs && tok.morphs[0]) ? tok.morphs[0] : '';
     popState.subDict = 'ALL';
   }
@@ -1183,22 +1175,17 @@ window.EBISideRailPro = (function () {
       ? Math.max(0, Math.min(1, wordIdx / (totalWords - 1)))
       : null;
     const verRow = verCode && Array.isArray(popState.versionsRows) ? popState.versionsRows.find(r => r.ver === verCode) : null;
-    popState.verseWords = verRow ? String(verRow.text || '').trim().split(/\s+/).filter(Boolean) : popState.verseWords;
+    popState.verseWords = verRow ? String(verRow.text || '').trim().split(/\s+/).filter(Boolean) : null;
 
-    const vObj = popState.interData && popState.interData.vObj;
-    if (vObj && window.EBIConcordance && typeof window.EBIConcordance.matchInterlinearTokens === 'function') {
-      const ctx = Array.isArray(popState.verseWords) ? { words: popState.verseWords, wordIdx: popState.originWordIdx } : null;
-      const m = window.EBIConcordance.matchInterlinearTokens(vObj, cw, popState.relPos, popState.testament === 'AT', popState.hebrewGlosses, ctx);
-      popState.matchKind = m.matchKind || 'none';
-      popState.matchedTokenIndices = m.matchedTokenIndices || [];
-      popState.selectedTokenIdx = m.primaryTokenIndex;
-      const selTok = (m.primaryTokenIndex >= 0 && vObj.tokens[m.primaryTokenIndex]) ? vObj.tokens[m.primaryTokenIndex] : null;
-      popState.selectedTokenWord = selTok ? cleanWord(selTok.text || selTok.orig || '') : '';
-      popState.selectedTokenGloss = (m.primaryTokenIndex >= 0 && popState.hebrewGlosses && popState.hebrewGlosses[m.primaryTokenIndex]) ? popState.hebrewGlosses[m.primaryTokenIndex] : '';
-      popState.dStrongCode = (selTok && selTok.dStrongs && selTok.dStrongs[0]) || '';
-      popState.strongCode = (selTok && selTok.strongs && selTok.strongs[0]) || (m.matchedCodes && m.matchedCodes[0]) || popState.dStrongCode || '';
-      popState.morphCode = (selTok && selTok.morphs && selTok.morphs[0]) || (m.matchedMorphs && m.matchedMorphs[0]) || '';
-    }
+    // v23.14 (Modo Manual Exacto): mostrar el interlineal limpio para elegir la tarjeta original exacta
+    popState.matchKind = 'manual';
+    popState.matchedTokenIndices = [];
+    popState.selectedTokenIdx = -1;
+    popState.selectedTokenWord = '';
+    popState.selectedTokenGloss = '';
+    popState.dStrongCode = '';
+    popState.strongCode = '';
+    popState.morphCode = '';
     popState.tab = 'interlinear';
     renderPopover();
   }
@@ -1250,15 +1237,8 @@ window.EBISideRailPro = (function () {
 
     if (p.tab === 'interlinear' && p.interData && p.interData.vObj && p.interData.vObj.tokens) {
       const tokens = p.interData.vObj.tokens;
-      let hitTok = (typeof p.selectedTokenIdx === 'number' && p.selectedTokenIdx >= 0 && tokens[p.selectedTokenIdx])
+      const hitTok = (typeof p.selectedTokenIdx === 'number' && p.selectedTokenIdx >= 0 && tokens[p.selectedTokenIdx])
         ? tokens[p.selectedTokenIdx] : null;
-      if (!hitTok) {
-        const wNorm = p.word ? p.word.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() : '';
-        hitTok = tokens.find(tok => {
-          const tNorm = String((tok.text || '') + ' ' + (tok.orig || '')).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-          return wNorm && tNorm.includes(wNorm);
-        });
-      }
       if (hitTok) {
         const parts = [];
         if (hitTok.orig) parts.push(hitTok.orig);
@@ -1458,9 +1438,9 @@ window.EBISideRailPro = (function () {
                 ? 'Griego politónico · Variantes NA28/TR/Byz · TBESG'
                 : (p.taggedId === 'TGNT_SM' ? 'Tischendorf 8.ª ed. (Sinaítico) · Strong + RMAC' : 'Clic en cualquier tarjeta para cambiar de palabra'))}</span>
         </div>
-        ${(p.word && p.selectedTokenIdx < 0 && vObj && vObj.tokens && vObj.tokens.length) ? `
-          <div class="ebi-qs-unmatched-bar" style="margin:6px 0 8px;padding:7px 10px;border-radius:8px;font-size:0.78rem;line-height:1.4;background:rgba(245,158,11,0.14);border:1px solid rgba(217,119,6,0.45);color:#fbbf24;">
-            ℹ️ <strong>«${esc(p.word)}»</strong> no tiene una coincidencia literal 1:1 en esta edición (traducción implícita o giro distinto). Haz clic directamente en la tarjeta original correspondiente para ver su Strong y Morfología.
+        ${(p.selectedTokenIdx < 0 && vObj && vObj.tokens && vObj.tokens.length) ? `
+          <div class="ebi-qs-unmatched-bar" style="margin:6px 0 8px;padding:7px 10px;border-radius:8px;font-size:0.78rem;line-height:1.4;background:rgba(59,130,246,0.13);border:1px solid rgba(59,130,246,0.38);color:#93c5fd;">
+            🎯 ${p.word ? `Referencia: <strong>«${esc(p.word)}»</strong> — ` : ''}<strong>Modo Interlineal Exacto:</strong> haz clic directamente en la tarjeta original para abrir su Strong, Multiléxico y Morfología.
           </div>
         ` : ''}
         ${vObj && vObj.tokens && vObj.tokens.length ? `
@@ -1468,7 +1448,7 @@ window.EBISideRailPro = (function () {
             ${vObj.tokens.map((tok, idx) => {
               const isSelected = p.selectedTokenIdx === idx;
               const isMatch = isSelected || hitSet.has(idx);
-              const firstStrong = (tok.strongs && tok.strongs[0]) ? tok.strongs[0] : '';
+              const firstStrong = pickPrimaryStrongForToken(tok);
               const strongMeta = (firstStrong && window.EBIConcordance && typeof window.EBIConcordance.getStrongMeta === 'function')
                 ? window.EBIConcordance.getStrongMeta(firstStrong)
                 : null;

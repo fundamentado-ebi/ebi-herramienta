@@ -60,7 +60,7 @@ window.MorphologyStudio = (function () {
   let pinShowAll = false;       // true = mantiene "Ver todos" fijo aunque cambies de pincel
   let hideAllColors = false;    // true = oculta SOLO los colores en el texto (sin borrar ni ocultar flechas/notas)
   let filterCatId = 'all';
-  let registryViewMode = 'original'; // 'original' (Strong) | 'exact' (Palabra+Strong) | 'linear' (Orden del texto)
+  let registryViewMode = 'grouped'; // 'grouped' (Agrupado por palabra) | 'linear' (Orden del texto)
 
   function getActiveFilterCat() {
     if (!pinShowAll && brushFilterMode === 'only' && activeBrushId && activeBrushId !== 'eraser') {
@@ -357,11 +357,7 @@ window.MorphologyStudio = (function () {
   }
 
   function warmOriginalMatcher() {
-    if (window.EBIOriginalMatcher && typeof window.EBIOriginalMatcher.preparePassage === 'function' && state.verses && state.verses.length) {
-      window.EBIOriginalMatcher.preparePassage(state.verses, state.bibleMeta, state.passageRef, () => {
-        render();
-      }).catch(() => {});
-    }
+    // v23.14 (Modo Manual Exacto): sin precarga heurística automática
   }
 
   async function prepareHybridInterlinearIfReady() {
@@ -1068,18 +1064,13 @@ ${cleanLine}` : cleanLine;
     const pal = getPalette();
     const groups = new Map();
     pal.forEach(c => groups.set(c.id, []));
-    const matcher = window.EBIOriginalMatcher || null;
 
     (state.verses || []).forEach((v, vIdx) => {
       const words = String(v.text || '').trim().split(/\s+/).filter(Boolean);
-      const totalWords = words.length;
       words.forEach((rw, wIdx) => {
         const key = `${vIdx}:${wIdx}`;
         const mk = state.wordColors[key];
         if (mk && groups.has(mk.catId)) {
-          const orig = matcher
-            ? matcher.resolveWordSync(v.verse, wIdx, rw, totalWords, state.bibleMeta, state.passageRef, words)
-            : { status: 'pending', strong: '', lemma: '', orig: '', translit: '', morph: '' };
           groups.get(mk.catId).push({
             key,
             vIdx,
@@ -1088,7 +1079,7 @@ ${cleanLine}` : cleanLine;
             word: cleanWord(rw) || rw,
             detail: mk.detail || '',
             note: state.wordNotes[key] || '',
-            orig
+            orig: null
           });
         }
       });
@@ -1102,10 +1093,11 @@ ${cleanLine}` : cleanLine;
         forms: [x.word],
         count: 1,
         verses: [String(x.verse)],
-        strong: (x.orig && x.orig.strong) || '',
-        lemma: (x.orig && x.orig.lemma) || '',
-        translit: (x.orig && x.orig.translit) || '',
-        origStatus: (x.orig && x.orig.status) || 'pending',
+        versesFormatted: String(x.verse || ''),
+        strong: '',
+        lemma: '',
+        translit: '',
+        origStatus: 'manual',
         items: [x]
       }));
     }
@@ -1114,16 +1106,8 @@ ${cleanLine}` : cleanLine;
     const normEs = (w) => String(w || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 
     arr.forEach(x => {
-      const strong = (x.orig && x.orig.status === 'matched' && x.orig.strong) ? x.orig.strong : '';
       const esKey = normEs(x.word);
-      // PRIORIDAD AL IDIOMA ORIGINAL:
-      // - Modo 'original': agrupa por código Strong canónico (ej. toda/todas/todo -> G3956);
-      //   si dos palabras tienen Strong distinto, NUNCA se mezclan aunque en español sean idénticas.
-      // - Modo 'exact': agrupa solo cuando coincide palabra española Y el mismo Strong (separa si Strong difiere).
-      // - Sin equivalencia directa en interlineal: se agrupa solo consigo misma por español sin mezclarse con Strong.
-      const bucketKey = strong
-        ? (mode === 'exact' ? `ES:${esKey}|S:${strong}` : `S:${strong}`)
-        : `U:${esKey}`;
+      const bucketKey = `ES:${esKey}`;
 
       if (!map.has(bucketKey)) {
         const entry = {
@@ -1132,10 +1116,6 @@ ${cleanLine}` : cleanLine;
           formsNorm: new Set(),
           count: 0,
           verses: [],
-          strong,
-          lemma: (x.orig && x.orig.lemma) || '',
-          translit: (x.orig && x.orig.translit) || '',
-          origStatus: strong ? 'matched' : ((x.orig && x.orig.status) || 'unmatched'),
           items: []
         };
         map.set(bucketKey, entry);
@@ -1159,10 +1139,10 @@ ${cleanLine}` : cleanLine;
       versesFormatted: window.EBIOriginalMatcher
         ? window.EBIOriginalMatcher.formatVerseList(e.verses)
         : e.verses.join(', '),
-      strong: e.strong,
-      lemma: e.lemma,
-      translit: e.translit,
-      origStatus: e.origStatus,
+      strong: '',
+      lemma: '',
+      translit: '',
+      origStatus: 'manual',
       items: e.items
     }));
   }
@@ -1782,8 +1762,7 @@ ${cleanLine}` : cleanLine;
                   ${aggregated.map(g => {
                     const formsTxt = g.forms.join(' / ');
                     const tipParts = [
-                      `«${formsTxt}» (${g.count}×) · v.${g.versesFormatted}`,
-                      g.strong ? `Idioma original: ${g.strong}${g.lemma ? ' ' + g.lemma : ''}${g.translit ? ' (' + g.translit + ')' : ''}` : 'Sin equivalencia directa 1:1 en interlineal (traducción implícita en español)'
+                      `«${formsTxt}» (${g.count}×) · v.${g.versesFormatted}`
                     ];
                     return `
                       <span class="mp-grp-chip ${g.strong ? 'has-orig' : ''}" title="${esc(tipParts.join(' · '))}">
@@ -1910,14 +1889,13 @@ ${cleanLine}` : cleanLine;
       <div class="st-card mk-registry-card">
         <div class="mk-registry-head">
           <div>
-            <h4 style="margin:0;">📌 Registro Vivo de las 9 Categorías Gramaticales <span class="st-meta-chip">${visibleMarkedWords}${effFilter !== 'all' && totalMarkedWords !== visibleMarkedWords ? ` / ${totalMarkedWords}` : ''} palabra(s)</span>${effFilterMeta ? ` <span class="st-meta-chip" style="border-color:${effFilterMeta.hex}88;color:${effFilterMeta.hex};">${effFilterMeta.icon} ${esc(effFilterMeta.label)}</span>` : ''}${origStatusInfo.ready ? ` <span class="st-meta-chip ok" title="Agrupación verificada con el texto original (${esc(origStatusInfo.taggedId)})">🏛️ Original (${esc(origStatusInfo.taggedId.replace(/_SM$/i, '+'))})</span>` : (origStatusInfo.loading ? ` <span class="st-meta-chip" title="Cargando interlineal original…">⏳ Cargando original…</span>` : '')}</h4>
-            <div style="font-size:0.76rem;opacity:0.78;margin-top:2px;">Prioridad al idioma original: palabras con distinto Strong permanecen separadas aunque se parezcan en español.</div>
+            <h4 style="margin:0;">📌 Registro Vivo de las 9 Categorías Gramaticales <span class="st-meta-chip">${visibleMarkedWords}${effFilter !== 'all' && totalMarkedWords !== visibleMarkedWords ? ` / ${totalMarkedWords}` : ''} palabra(s)</span>${effFilterMeta ? ` <span class="st-meta-chip" style="border-color:${effFilterMeta.hex}88;color:${effFilterMeta.hex};">${effFilterMeta.icon} ${esc(effFilterMeta.label)}</span>` : ''}</h4>
+            <div style="font-size:0.76rem;opacity:0.78;margin-top:2px;">Registro fiel al texto marcado · Consulta el griego o hebreo exacto directamente en el Interlineal.</div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-            <div class="mp-reg-mode-bar" role="group" aria-label="Modo de agrupación">
-              <button type="button" class="mp-reg-mode-btn ${registryViewMode === 'original' ? 'active' : ''}" onclick="MorphologyStudio.setRegistryViewMode('original')" title="Agrupa por lema original Strong (ej. toda/todas/todo → G3956; separa distintos lemas)">🏛️ Por Original</button>
-              <button type="button" class="mp-reg-mode-btn ${registryViewMode === 'exact' ? 'active' : ''}" onclick="MorphologyStudio.setRegistryViewMode('exact')" title="Agrupa solo misma palabra española + mismo Strong">🔤 Palabra + Strong</button>
-              <button type="button" class="mp-reg-mode-btn ${registryViewMode === 'linear' ? 'active' : ''}" onclick="MorphologyStudio.setRegistryViewMode('linear')" title="Muestra cada aparición en orden del texto">📋 Orden</button>
+            <div class="mp-reg-mode-bar" role="group" aria-label="Modo de visualización">
+              <button type="button" class="mp-reg-mode-btn ${registryViewMode !== 'linear' ? 'active' : ''}" onclick="MorphologyStudio.setRegistryViewMode('grouped')" title="Agrupa las apariciones repetidas de cada palabra en el pasaje">🔤 Agrupado</button>
+              <button type="button" class="mp-reg-mode-btn ${registryViewMode === 'linear' ? 'active' : ''}" onclick="MorphologyStudio.setRegistryViewMode('linear')" title="Muestra cada aparición en el orden del texto">📋 Orden</button>
             </div>
             ${effFilter !== 'all' ? `<button type="button" class="st-btn secondary st-xs" onclick="MorphologyStudio.showAllBrushes()">👁️ Ver todos (${totalMarkedWords})</button>` : ''}
             <button type="button" class="st-btn primary st-xs" onclick="MorphologyStudio.addManualEntry()">+ Añadir apunte manual</button>
@@ -2498,9 +2476,11 @@ ${cleanLine}` : cleanLine;
       render();
     },
     setRegistryViewMode: m => {
-      if (['original', 'exact', 'linear'].includes(m)) {
-        registryViewMode = m;
-        warmOriginalMatcher();
+      if (m === 'linear') {
+        registryViewMode = 'linear';
+        render();
+      } else if (['grouped', 'original', 'exact'].includes(m)) {
+        registryViewMode = 'grouped';
         render();
       }
     },
