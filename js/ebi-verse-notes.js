@@ -825,9 +825,21 @@
     Object.keys(MOUNT_META).forEach(refreshBadgesInMount);
   }
 
-  function scheduleRefreshBadges() {
+  const dirtyBadgeMounts = new Set();
+
+  function scheduleRefreshBadges(mountId) {
+    if (mountId) dirtyBadgeMounts.add(mountId);
+    else dirtyBadgeMounts.clear();
     clearTimeout(refreshTimer);
-    refreshTimer = setTimeout(refreshAllBadges, 40);
+    refreshTimer = setTimeout(() => {
+      if (dirtyBadgeMounts.size > 0) {
+        const list = Array.from(dirtyBadgeMounts);
+        dirtyBadgeMounts.clear();
+        list.forEach(refreshBadgesInMount);
+      } else {
+        refreshAllBadges();
+      }
+    }, 40);
   }
 
   function installObserversAndDelegation() {
@@ -859,7 +871,7 @@
       }, true);
 
       if (typeof MutationObserver !== 'undefined') {
-        const obs = new MutationObserver(() => scheduleRefreshBadges());
+        const obs = new MutationObserver(() => scheduleRefreshBadges(mountId));
         obs.observe(mount, { childList: true, subtree: true });
       }
     });

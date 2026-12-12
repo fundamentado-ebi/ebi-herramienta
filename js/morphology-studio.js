@@ -1389,7 +1389,12 @@ ${cleanLine}` : cleanLine;
     getPalette().forEach(c => {
       const arr = groups.get(c.id) || [];
       if (arr.length) {
-        out.push(`${c.icon} ${c.label} (${arr.length}): ${arr.map(x => `«${x.word}» (v.${x.verse}${x.note ? ' · ' + x.note : ''})`).join(', ')}`);
+        if (registryViewMode === 'linear') {
+          out.push(`${c.icon} ${c.label} (${arr.length}): ${arr.map(x => `«${x.word}»${x.orig && x.orig.strong ? ' [' + x.orig.strong + ']' : ''} (v.${x.verse}${x.note ? ' · ' + x.note : ''})`).join(', ')}`);
+        } else {
+          const agg = aggregateCategoryTokens(arr, registryViewMode);
+          out.push(`${c.icon} ${c.label} (${agg.length} grupos · ${arr.length}×): ${agg.map(g => `«${g.forms.join(' / ')}»${g.count > 1 ? ` (${g.count}×)` : ''}${g.strong ? ` [${g.strong}${g.lemma ? ' ' + g.lemma : ''}]` : ''} v.${g.versesFormatted}`).join(' | ')}`);
+        }
       }
     });
     if (Array.isArray(state.arrows) && state.arrows.length) {
@@ -1443,6 +1448,8 @@ ${cleanLine}` : cleanLine;
         if (d && Array.isArray(d.verses)) {
           state = Object.assign(state, d);
           if (!Array.isArray(state.arrows)) state.arrows = [];
+          reviewErrors = {};
+          warmOriginalMatcher();
           saveStorage();
           render();
         }
@@ -1477,8 +1484,12 @@ ${cleanLine}` : cleanLine;
     const groupsHtml = pal.map(c => {
       const arr = groups.get(c.id) || [];
       if (!arr.length) return '';
+      const agg = aggregateCategoryTokens(arr, registryViewMode);
+      const bodyStr = registryViewMode === 'linear'
+        ? arr.map(x => `«${esc(x.word)}»${x.orig && x.orig.strong ? ` <small style="color:#1d4ed8;">${esc(x.orig.strong)}</small>` : ''} <small>v.${esc(x.verse)}</small>`).join(', ')
+        : agg.map(g => `«<strong>${esc(g.forms.join(' / '))}</strong>»${g.count > 1 ? ` (${g.count}×)` : ''}${g.strong ? ` <small style="color:#1d4ed8;">${esc(g.strong)}${g.lemma ? ' ' + esc(g.lemma) : ''}</small>` : ''} <small>v.${esc(g.versesFormatted)}</small>`).join(' · ');
       return `<div style="padding:7px 10px;border-left:4px solid ${c.hex};background:#f8fafc;border-radius:6px;font-size:12.5px;">
-        <strong style="color:${c.hex};">${esc(c.label)} (${arr.length}):</strong> ${arr.map(x => `«${esc(x.word)}» <small>v.${esc(x.verse)}</small>`).join(', ')}
+        <strong style="color:${c.hex};">${esc(c.label)} (${arr.length}):</strong> ${bodyStr}
       </div>`;
     }).filter(Boolean).join('');
 
@@ -1532,6 +1543,9 @@ ${cleanLine}` : cleanLine;
     const found = getSavedList().find(x => x.id === id);
     if (!found || !found.data) return;
     state = Object.assign(state, found.data, { savedModalOpen: false });
+    if (!Array.isArray(state.arrows)) state.arrows = [];
+    reviewErrors = {};
+    warmOriginalMatcher();
     saveStorage();
     render();
   }
@@ -1644,11 +1658,11 @@ ${cleanLine}` : cleanLine;
     `;
   }
 
-  function renderCanvasAndRegistry() {
+  function renderCanvasAndRegistry(sharedGroups) {
     const pal = getPalette();
     const byId = {};
     pal.forEach(c => { byId[c.id] = c; });
-    const groups = collectGroupedTokens();
+    const groups = sharedGroups || collectGroupedTokens();
     const aiReady = getGlobalAiSettings().ready;
 
     const effFilter = getActiveFilterCat();
@@ -1896,7 +1910,7 @@ ${cleanLine}` : cleanLine;
       <div class="st-card mk-registry-card">
         <div class="mk-registry-head">
           <div>
-            <h4 style="margin:0;">📌 Registro Vivo de las 9 Categorías Gramaticales <span class="st-meta-chip">${visibleMarkedWords}${effFilter !== 'all' && totalMarkedWords !== visibleMarkedWords ? ` / ${totalMarkedWords}` : ''} palabra(s)</span>${effFilterMeta ? ` <span class="st-meta-chip" style="border-color:${effFilterMeta.hex}88;color:${effFilterMeta.hex};">${effFilterMeta.icon} ${esc(effFilterMeta.label)}</span>` : ''}${origStatusInfo.ready ? ` <span class="st-meta-chip ok" title="Agrupación verificada con el texto original (${esc(origStatusInfo.taggedId)})">🏛️ Original (${esc(origStatusInfo.taggedId.replace(/_SM$/i, '+'))})</span>` : ''}</h4>
+            <h4 style="margin:0;">📌 Registro Vivo de las 9 Categorías Gramaticales <span class="st-meta-chip">${visibleMarkedWords}${effFilter !== 'all' && totalMarkedWords !== visibleMarkedWords ? ` / ${totalMarkedWords}` : ''} palabra(s)</span>${effFilterMeta ? ` <span class="st-meta-chip" style="border-color:${effFilterMeta.hex}88;color:${effFilterMeta.hex};">${effFilterMeta.icon} ${esc(effFilterMeta.label)}</span>` : ''}${origStatusInfo.ready ? ` <span class="st-meta-chip ok" title="Agrupación verificada con el texto original (${esc(origStatusInfo.taggedId)})">🏛️ Original (${esc(origStatusInfo.taggedId.replace(/_SM$/i, '+'))})</span>` : (origStatusInfo.loading ? ` <span class="st-meta-chip" title="Cargando interlineal original…">⏳ Cargando original…</span>` : '')}</h4>
             <div style="font-size:0.76rem;opacity:0.78;margin-top:2px;">Prioridad al idioma original: palabras con distinto Strong permanecen separadas aunque se parezcan en español.</div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
@@ -1930,9 +1944,9 @@ ${cleanLine}` : cleanLine;
     `;
   }
 
-  function renderRightPanel() {
+  function renderRightPanel(sharedGroups) {
     const pal = getPalette();
-    const groups = collectGroupedTokens();
+    const groups = sharedGroups || collectGroupedTokens();
     const selVerse = state.selectedToken ? state.selectedToken.verse : (state.verses[0] ? state.verses[0].verse : '1');
     const vObj = state.verses.find(x => x.verse === selVerse) || state.verses[0];
 
@@ -2109,7 +2123,7 @@ ${cleanLine}` : cleanLine;
     const colorCount = Object.keys(state.wordColors).length;
     const aiReady = getGlobalAiSettings().ready;
 
-    const mpGroupsRibbon = collectGroupedTokens();
+    const mpGroupsRibbon = state.currentStep === 0 ? new Map() : collectGroupedTokens();
     const mpTotalCount = Object.keys(state.wordColors).length;
     const mpShowingAll = getActiveFilterCat() === 'all';
     const ribbonHtml = state.currentStep === 0 ? `
@@ -2209,7 +2223,7 @@ ${cleanLine}` : cleanLine;
 
         <div class="st-workspace">
           <div class="st-main-col">
-            ${state.currentStep === 0 ? renderStep0Setup() : renderCanvasAndRegistry()}
+            ${state.currentStep === 0 ? renderStep0Setup() : renderCanvasAndRegistry(mpGroupsRibbon)}
             ${state.currentStep === 1 ? `
               <div class="st-footer-nav">
                 <button type="button" class="st-btn secondary" onclick="MorphologyStudio.goToStep(0)">← Cambiar pasaje</button>
@@ -2217,7 +2231,7 @@ ${cleanLine}` : cleanLine;
               </div>
             ` : ''}
           </div>
-          <aside class="st-side-col">${renderRightPanel()}</aside>
+          <aside class="st-side-col">${renderRightPanel(mpGroupsRibbon)}</aside>
         </div>
         ${renderCtxMenu()}
         ${renderNoteModal()}
@@ -2413,13 +2427,17 @@ ${cleanLine}` : cleanLine;
   loadStorage();
   document.addEventListener('DOMContentLoaded', () => {
     render();
+    if (window.EBIOriginalMatcher && typeof window.EBIOriginalMatcher.onCatalogReady === 'function') {
+      window.EBIOriginalMatcher.onCatalogReady(() => warmOriginalMatcher());
+    }
     if (state.verses && state.verses.length) {
-      setTimeout(() => prepareHybridInterlinearIfReady(), 220);
+      setTimeout(() => prepareHybridInterlinearIfReady(), 180);
     }
   });
 
   return {
     render,
+    warmOriginalMatcher,
     resetModule,
     undo,
     goToStep: n => { state.currentStep = n ? 1 : 0; lastScanNotice = null; saveStorage(); render(); },

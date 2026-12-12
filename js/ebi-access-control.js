@@ -541,7 +541,7 @@
     return false;
   }
 
-  function applyAutomationsVisibility() {
+  function applyAutomationsVisibility(scopedIds) {
     // 1. Construir mapa por mountId -> { offline, complete, premark, mandato, auto_all, ai }
     const mountRules = {};
     AUTOMATION_DEFS.forEach(def => {
@@ -552,6 +552,7 @@
     });
 
     Object.keys(mountRules).forEach(mountId => {
+      if (scopedIds && !scopedIds.has(mountId)) return;
       const mount = document.getElementById(mountId);
       if (!mount) return;
       applyRulesToContainer(mount, mountRules[mountId], false);
@@ -598,15 +599,45 @@
     }
   }
 
-  function applyPolicy() {
+  const dirtyMounts = new Set();
+
+  function applyPolicy(scopedIds) {
     installRouteGuards();
+    // Atajo ultrarrápido: cuando el usuario es Administrador efectivo, NINGÚN módulo ni botón
+    // está oculto por política -> evitar escanear cientos de botones con 7 regex en cada clic.
+    if (isEffectiveAdmin()) {
+      const hiddenEls = document.querySelectorAll('.' + HIDDEN_CLASS);
+      if (hiddenEls.length) {
+        hiddenEls.forEach(el => el.classList.remove(HIDDEN_CLASS));
+      }
+      document.querySelectorAll('select option[disabled][hidden]').forEach(opt => {
+        if (state.policy.modules[opt.value] !== undefined) {
+          opt.hidden = false;
+          opt.disabled = false;
+        }
+      });
+      return;
+    }
+    if (scopedIds && scopedIds.size > 0) {
+      applyAutomationsVisibility(scopedIds);
+      if (scopedIds.has('ebiCenterDock') || scopedIds.has('ebiDeskStage')) {
+        applyModulesVisibility();
+      }
+      return;
+    }
     applyModulesVisibility();
-    applyAutomationsVisibility();
+    applyAutomationsVisibility(null);
   }
 
-  function scheduleApply() {
+  function scheduleApply(targetId) {
+    if (targetId) dirtyMounts.add(targetId);
+    else dirtyMounts.clear();
     clearTimeout(state.applyTimer);
-    state.applyTimer = setTimeout(applyPolicy, 45);
+    state.applyTimer = setTimeout(() => {
+      const snap = dirtyMounts.size > 0 ? new Set(dirtyMounts) : null;
+      dirtyMounts.clear();
+      applyPolicy(snap);
+    }, 60);
   }
 
   // ============================================================================
@@ -950,7 +981,7 @@
       const el = document.getElementById(id);
       if (!el || el.dataset.eacObs === '1') return;
       el.dataset.eacObs = '1';
-      const obs = new MutationObserver(() => scheduleApply());
+      const obs = new MutationObserver(() => scheduleApply(id));
       obs.observe(el, { childList: true, subtree: true });
     });
 

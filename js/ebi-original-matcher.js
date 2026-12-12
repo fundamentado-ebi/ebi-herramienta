@@ -1,27 +1,66 @@
 /* ============================================================================
-   EBI EXÉGESIS — MOTOR DE PRIORIDAD A IDIOMAS ORIGINALES (v23.11)
+   EBI EXÉGESIS — MOTOR DE PRIORIDAD A IDIOMAS ORIGINALES (v23.12)
    ----------------------------------------------------------------------------
    Resuelve y compara palabras en griego y hebreo/arameo directamente desde los
    interlineales locales (TAGNT+ / TAHOT+ / iNA27+ / iBY+ / WLC_SM / RV1960+)
    vía EBIConcordance, con prioridad absoluta al lema Strong original sobre las
    traducciones en español.
 
-   • Caché 100 % en memoria (0 escrituras en localStorage).
-   • Usado por 1. Morfología (agrupación por lema original) y 2. Markup
-     (protección contra falsos homónimos en español y verificación al unir
-     líneas como «toda» v.19 + «todas» v.16 → G3956 πᾶς).
+   Mejoras v23.12 (auditoría de exactitud y rendimiento):
+   • Caché O(1) en memoria por palabra (wordCache), metadatos Strong
+     (strongMetaCache) y contexto de libro/edición (0 escrituras en localStorage).
+   • Nunca cachea fallos de carga de versículo de forma permanente (reintenta si
+     el catálogo aún estaba inicializándose).
+   • Escucha `ebi:catalog-updated` para invalidar caché y re-sincronizar los
+     talleres automáticamente cuando llegan TAGNT+ / TAHOT+.
+   • En hebreo/griego prioriza el lema léxico de contenido sobre prefijos
+     hebreos (H9001–H9009, H853) o artículos (G3588) cuando la palabra española
+     es de contenido; y evita falsas coincidencias al comparar frases que solo
+     comparten un artículo («la tierra» vs «la cruz»).
+   • Rechaza fallbacks puramente posicionales cuando no hay coincidencia real.
+   • Limpia el listener `keydown` del modal en todos los cierres (0 fugas).
+   • Clic en insignia Strong abre directamente el panel lateral 🔎 Léxico sin
+     sacar al usuario de la Mesa de Trabajo.
    Exposición global: window.EBIOriginalMatcher
    ============================================================================ */
 (function (global) {
   'use strict';
 
-  const VERSION = '23.11';
+  const VERSION = '23.12';
   const MODAL_ID = 'ebiOrigMergeModal';
 
-  // Caché por versículo: "bookNorm|chapter|verse|taggedId" -> { vObj, hebrewGlosses, isOT, taggedId, ready }
-  const verseCache = new Map();
-  const inflightVerse = new Map();
-  const preparedPassages = new Set();
+  // Cachés 100 % en memoria
+  const verseCache = new Map();      // "book|ch|v|taggedId" -> { ready: true, vObj, hebrewGlosses, isOT, taggedId }
+  const inflightVerse = new Map();   // "book|ch|v|taggedId" -> Promise
+  const wordCache = new Map();       // "verseKey|wIdx|total|cw" -> resolvedWordObj
+  const strongMetaCache = new Map(); // "G3956" -> { code, lemma, translit, gloss }
+  const catalogListeners = new Set();
+  let activeModalKeyHandler = null;
+  let lastCatalogSig = '';
+
+  // Palabras funcionales breves en español (artículos, preposiciones, conjunciones básicas)
+  const ES_FUNCTION_WORDS = new Set([
+    'el', 'la', 'los', 'las', 'lo', 'al', 'del', 'de', 'un', 'una', 'unos', 'unas',
+    'y', 'e', 'o', 'u', 'ni', 'en', 'a', 'con', 'por', 'para', 'hacia', 'desde',
+    'hasta', 'sin', 'sobre', 'bajo', 'entre', 'ante', 'tras', 'que', 'como'
+  ]);
+
+  // Códigos Strong puramente funcionales/artículos/prefijos que NO deben generar falsos
+  // positivos al comparar frases multi-palabra de contenido (ej. "la tierra" vs "la cruz")
+  const FUNCTION_STRONGS = new Set([
+    'G3588', // ὁ, ἡ, τό (artículo definido)
+    'G2532', // καί (y)
+    'G1161', // δέ (y/pero partícula)
+    'G5037', // τέ (y)
+    'H853',  // אֵת (marcador de objeto directo)
+    'H9001', 'H9002', 'H9003', 'H9004', 'H9005', 'H9006', 'H9007', 'H9008', 'H9009'
+  ]);
+
+  function isFunctionStrong(code) {
+    if (!code) return false;
+    if (FUNCTION_STRONGS.has(code)) return true;
+    return /^H90\d\d$/.test(code);
+  }
 
   function esc(s) {
     return String(s === null || s === undefined ? '' : s)
@@ -121,11 +160,20 @@
 
   function getStrongLemmaInfo(strongCode, fallbackOrig) {
     const code = normalizeStrong(strongCode);
+    if (!code) {
+      return { code: '', lemma: String(fallbackOrig || '').trim(), translit: '', gloss: '' };
+    }
+    if (strongMetaCache.has(code)) {
+      const hit = strongMetaCache.get(code);
+      if (hit.lemma || !fallbackOrig) return hit;
+      return Object.assign({}, hit, { lemma: String(fallbackOrig || '').trim() });
+    }
+
     let lemma = '';
     let translit = '';
     let gloss = '';
     const conc = global.EBIConcordance;
-    if (code && conc) {
+    if (conc) {
       if (typeof conc.getStrongMeta === 'function') {
         try {
           const meta = conc.getStrongMeta(code);
@@ -147,12 +195,40 @@
         } catch (e) {}
       }
     }
-    return {
+
+    const res = {
       code,
       lemma: lemma || String(fallbackOrig || '').trim(),
       translit,
       gloss
     };
+    if (lemma || translit || gloss) {
+      strongMetaCache.set(code, res);
+    }
+    return res;
+  }
+
+  function selectPrimaryStrongForToken(tok, cw, matchRes) {
+    const candidates = [];
+    const pushList = (arr) => {
+      if (!Array.isArray(arr)) return;
+      arr.forEach(raw => {
+        const c = normalizeStrong(raw);
+        if (c && !candidates.includes(c)) candidates.push(c);
+      });
+    };
+    pushList(tok && tok.strongs);
+    pushList(tok && tok.dStrongs);
+    pushList(matchRes && matchRes.matchedCodes);
+    if (!candidates.length) return '';
+
+    const esNorm = normSpanish(cw);
+    const wordIsFunction = ES_FUNCTION_WORDS.has(esNorm);
+    if (!wordIsFunction) {
+      const contentHit = candidates.find(c => !isFunctionStrong(c));
+      if (contentHit) return contentHit;
+    }
+    return candidates[0];
   }
 
   async function ensureVerseLoaded(bookName, chapter, verse, taggedId, isOT) {
@@ -167,19 +243,21 @@
     const prom = (async () => {
       try {
         const res = await conc.getVerseInterlinearData(bookName, Number(chapter) || 1, Number(verse) || 1, '', taggedId);
+        const ready = Boolean(res && res.vObj && Array.isArray(res.vObj.tokens) && res.vObj.tokens.length);
         const entry = {
-          ready: Boolean(res && res.vObj && Array.isArray(res.vObj.tokens) && res.vObj.tokens.length),
+          ready,
           vObj: (res && res.vObj) ? res.vObj : null,
           hebrewGlosses: Array.isArray(res && res.hebrewGlosses) ? res.hebrewGlosses : [],
           isOT: Boolean(isOT || (res && res.vObj && res.vObj.isRtl)),
           taggedId
         };
-        verseCache.set(key, entry);
+        // IMPORTANTE: Solo cachear resultados exitosos (ready=true) para no congelar fallos transitorios
+        if (ready) {
+          verseCache.set(key, entry);
+        }
         return entry;
       } catch (e) {
-        const fail = { ready: false, vObj: null, hebrewGlosses: [], isOT: Boolean(isOT), taggedId };
-        verseCache.set(key, fail);
-        return fail;
+        return { ready: false, vObj: null, hebrewGlosses: [], isOT: Boolean(isOT), taggedId };
       } finally {
         inflightVerse.delete(key);
       }
@@ -197,7 +275,6 @@
     }
 
     const uniqueVerses = Array.from(new Set(verses.map(v => String(v && v.verse ? v.verse : '').trim()).filter(Boolean)));
-    const pKey = `${normBook(ctx.bookName)}|${ctx.chapter}|${uniqueVerses.join(',')}|${taggedId}`;
     let hadUncached = false;
     uniqueVerses.forEach(v => {
       if (!verseCache.has(verseCacheKey(ctx.bookName, ctx.chapter, v, taggedId))) hadUncached = true;
@@ -207,7 +284,6 @@
       uniqueVerses.map(v => ensureVerseLoaded(ctx.bookName, ctx.chapter, v, taggedId, ctx.isOT))
     );
     const readyCount = results.filter(r => r && r.ready).length;
-    preparedPassages.add(pKey);
 
     if (hadUncached && readyCount > 0 && typeof onReady === 'function') {
       try { onReady({ readyCount, totalCount: uniqueVerses.length, taggedId, isOT: ctx.isOT }); } catch (e) {}
@@ -219,15 +295,25 @@
     const ctx = resolveBookContext(bibleMeta, passageRef);
     const taggedId = pickTaggedId(ctx);
     if (!ctx.bookName || !taggedId || !Array.isArray(verses) || !verses.length) {
-      return { ready: false, readyCount: 0, totalCount: 0, taggedId: '', isOT: ctx.isOT };
+      return { ready: false, loading: false, readyCount: 0, totalCount: 0, taggedId: '', isOT: ctx.isOT };
     }
     const uniqueVerses = Array.from(new Set(verses.map(v => String(v && v.verse ? v.verse : '').trim()).filter(Boolean)));
     let readyCount = 0;
+    let inflightCount = 0;
     uniqueVerses.forEach(v => {
-      const ent = verseCache.get(verseCacheKey(ctx.bookName, ctx.chapter, v, taggedId));
+      const k = verseCacheKey(ctx.bookName, ctx.chapter, v, taggedId);
+      const ent = verseCache.get(k);
       if (ent && ent.ready) readyCount++;
+      else if (inflightVerse.has(k)) inflightCount++;
     });
-    return { ready: readyCount > 0, readyCount, totalCount: uniqueVerses.length, taggedId, isOT: ctx.isOT };
+    return {
+      ready: readyCount > 0,
+      loading: inflightCount > 0 && readyCount < uniqueVerses.length,
+      readyCount,
+      totalCount: uniqueVerses.length,
+      taggedId,
+      isOT: ctx.isOT
+    };
   }
 
   function resolveWordSync(verseNum, wIdx, rawWord, totalWords, bibleMeta, passageRef) {
@@ -237,13 +323,19 @@
     if (!ctx.bookName || !taggedId || !cw) {
       return { status: 'pending', strong: '', dStrong: '', lemma: '', orig: '', translit: '', morph: '', taggedId: '' };
     }
-    const key = verseCacheKey(ctx.bookName, ctx.chapter, verseNum, taggedId);
-    const cached = verseCache.get(key);
+    const vKey = verseCacheKey(ctx.bookName, ctx.chapter, verseNum, taggedId);
+    const cached = verseCache.get(vKey);
     if (!cached) {
       return { status: 'pending', strong: '', dStrong: '', lemma: '', orig: '', translit: '', morph: '', taggedId };
     }
+
+    const wKey = `${vKey}|${wIdx}|${totalWords}|${cw}`;
+    if (wordCache.has(wKey)) return wordCache.get(wKey);
+
     if (!cached.ready || !cached.vObj || !Array.isArray(cached.vObj.tokens)) {
-      return { status: 'unmatched', strong: '', dStrong: '', lemma: '', orig: '', translit: '', morph: '', taggedId };
+      const unm = { status: 'unmatched', strong: '', dStrong: '', lemma: '', orig: '', translit: '', morph: '', taggedId };
+      wordCache.set(wKey, unm);
+      return unm;
     }
 
     const conc = global.EBIConcordance;
@@ -260,25 +352,41 @@
       matchRes = conc.matchInterlinearTokens(cached.vObj, cw, relPos, cached.isOT, cached.hebrewGlosses);
     } catch (e) {}
 
+    // Proteger contra falsas coincidencias puramente posicionales si no hubo match léxico real
+    const hasMatchedList = Array.isArray(matchRes && matchRes.matchedTokenIndices);
+    const isPositionalOnly = Boolean(
+      matchRes && (
+        matchRes.isFallback ||
+        matchRes.fallback ||
+        matchRes.matchType === 'positional' ||
+        (hasMatchedList && matchRes.matchedTokenIndices.length === 0)
+      )
+    );
+
     const tokens = cached.vObj.tokens;
-    const pIdx = (matchRes && typeof matchRes.primaryTokenIndex === 'number' && matchRes.primaryTokenIndex >= 0)
-      ? matchRes.primaryTokenIndex
-      : (matchRes && Array.isArray(matchRes.matchedTokenIndices) && matchRes.matchedTokenIndices.length ? matchRes.matchedTokenIndices[0] : -1);
+    const pIdx = isPositionalOnly
+      ? -1
+      : ((matchRes && typeof matchRes.primaryTokenIndex === 'number' && matchRes.primaryTokenIndex >= 0)
+          ? matchRes.primaryTokenIndex
+          : (hasMatchedList && matchRes.matchedTokenIndices.length ? matchRes.matchedTokenIndices[0] : -1));
 
     if (pIdx < 0 || !tokens[pIdx]) {
-      return { status: 'unmatched', strong: '', dStrong: '', lemma: '', orig: '', translit: '', morph: '', taggedId };
+      const unm = { status: 'unmatched', strong: '', dStrong: '', lemma: '', orig: '', translit: '', morph: '', taggedId };
+      wordCache.set(wKey, unm);
+      return unm;
     }
 
     const tok = tokens[pIdx];
-    const rawS = (tok.strongs && tok.strongs[0]) || (tok.dStrongs && tok.dStrongs[0]) || (matchRes && matchRes.matchedCodes && matchRes.matchedCodes[0]) || '';
-    const strong = normalizeStrong(rawS);
+    const strong = selectPrimaryStrongForToken(tok, cw, matchRes);
     if (!strong) {
-      return { status: 'unmatched', strong: '', dStrong: '', lemma: '', orig: '', translit: '', morph: '', taggedId };
+      const unm = { status: 'unmatched', strong: '', dStrong: '', lemma: '', orig: '', translit: '', morph: '', taggedId };
+      wordCache.set(wKey, unm);
+      return unm;
     }
 
     const orig = String(tok.orig || (cached.isOT ? tok.text : '') || '').trim();
     const info = getStrongLemmaInfo(strong, orig);
-    return {
+    const out = {
       status: 'matched',
       strong,
       dStrong: (tok.dStrongs && tok.dStrongs[0]) || strong,
@@ -289,6 +397,8 @@
       morph: (tok.morphs && tok.morphs[0]) || (matchRes && matchRes.matchedMorphs && matchRes.matchedMorphs[0]) || '',
       taggedId
     };
+    wordCache.set(wKey, out);
+    return out;
   }
 
   function extractCoordsFromFinding(finding, verses) {
@@ -313,14 +423,15 @@
       const targetText = String(finding.text || '').replace(/\s*\(\d+×\)\s*$/, '').trim();
       const firstPart = targetText.split('/')[0].trim();
       const targetNorm = normSpanish(firstPart);
-      const firstWord = targetNorm.split(/\s+/)[0] || '';
+      const wordsToMatch = targetNorm.split(/\s+/).filter(Boolean);
       const vNums = String(finding.verse || '').match(/\d+/g) || [];
-      if (firstWord) {
+      if (wordsToMatch.length) {
+        const mainWord = wordsToMatch.find(w => !ES_FUNCTION_WORDS.has(w)) || wordsToMatch[0];
         verses.forEach((v, vi) => {
           if (vNums.length && !vNums.includes(String(v.verse))) return;
           const ws = String(v.text || '').trim().split(/\s+/).filter(Boolean);
           ws.forEach((rw, wi) => {
-            if (normSpanish(rw) === firstWord) coords.push({ vIdx: vi, wIdx: wi });
+            if (normSpanish(rw) === mainWord) coords.push({ vIdx: vi, wIdx: wi });
           });
         });
       }
@@ -336,10 +447,16 @@
     let matchedCount = 0;
     let unmatchedCount = 0;
 
+    // Pre-split de versículos usados para no re-dividir el mismo texto múltiples veces
+    const splitCache = new Map();
     coords.forEach(({ vIdx, wIdx }) => {
       const vObj = Array.isArray(verses) ? verses[vIdx] : null;
       if (!vObj) return;
-      const ws = String(vObj.text || '').trim().split(/\s+/).filter(Boolean);
+      let ws = splitCache.get(vIdx);
+      if (!ws) {
+        ws = String(vObj.text || '').trim().split(/\s+/).filter(Boolean);
+        splitCache.set(vIdx, ws);
+      }
       const rawW = ws[wIdx];
       if (!rawW) return;
       const res = resolveWordSync(vObj.verse, wIdx, rawW, ws.length, bibleMeta, passageRef);
@@ -354,9 +471,18 @@
       }
     });
 
-    const strongs = Array.from(strongCounts.entries())
-      .sort((a, b) => b[1] - a[1])
+    const allSorted = Array.from(strongCounts.entries())
+      .sort((a, b) => {
+        const aFunc = isFunctionStrong(a[0]) ? 1 : 0;
+        const bFunc = isFunctionStrong(b[0]) ? 1 : 0;
+        if (aFunc !== bFunc) return aFunc - bFunc; // Palabras de contenido primero
+        return b[1] - a[1];
+      })
       .map(([code]) => code);
+
+    // Si hay lemas de contenido en una frase multi-palabra, no dejar que artículos (G3588) dominen
+    const contentStrongs = allSorted.filter(c => !isFunctionStrong(c));
+    const strongs = contentStrongs.length > 0 ? contentStrongs : allSorted;
     const primaryStrong = strongs[0] || '';
     const primaryMeta = primaryStrong ? strongMetaMap.get(primaryStrong) : null;
 
@@ -367,6 +493,7 @@
     return {
       status,
       strongs,
+      allStrongsRaw: allSorted,
       primaryStrong,
       lemma: primaryMeta ? primaryMeta.lemma : '',
       orig: primaryMeta ? primaryMeta.orig : '',
@@ -387,8 +514,14 @@
   }
 
   function compareOriginals(origA, origB) {
-    const sA = Array.isArray(origA && origA.strongs) ? origA.strongs.filter(Boolean) : [];
-    const sB = Array.isArray(origB && origB.strongs) ? origB.strongs.filter(Boolean) : [];
+    const rawA = Array.isArray(origA && origA.strongs) ? origA.strongs.filter(Boolean) : [];
+    const rawB = Array.isArray(origB && origB.strongs) ? origB.strongs.filter(Boolean) : [];
+
+    // Priorizar siempre lemas de contenido (evita falsos positivos por artículo G3588 compartido)
+    const contentA = rawA.filter(c => !isFunctionStrong(c));
+    const contentB = rawB.filter(c => !isFunctionStrong(c));
+    const sA = contentA.length ? contentA : rawA;
+    const sB = contentB.length ? contentB : rawB;
 
     if (sA.length && sB.length) {
       const setB = new Set(sB);
@@ -451,6 +584,10 @@
   // MODAL DE ADVERTENCIA / VERIFICACIÓN EN IDIOMA ORIGINAL AL UNIR LÍNEAS
   // ============================================================================
   function closeMergeConfirmModal() {
+    if (activeModalKeyHandler) {
+      global.removeEventListener('keydown', activeModalKeyHandler);
+      activeModalKeyHandler = null;
+    }
     const el = document.getElementById(MODAL_ID);
     if (el && el.parentElement) el.parentElement.removeChild(el);
   }
@@ -468,7 +605,7 @@
           <div class="eom-compare-es">«${esc(item.text || '')}»</div>
           ${hasS ? `
             <div class="eom-compare-orig">
-              ${orig.allMeta.map(m => `
+              ${(orig.allMeta || []).map(m => `
                 <div class="eom-orig-line">
                   <span class="eom-strong-pill">${esc(m.strong)}</span>
                   <strong class="eom-lemma">${esc(m.lemma || m.orig || '')}</strong>
@@ -542,23 +679,54 @@
 
     document.body.appendChild(backdrop);
 
-    const onKey = (ev) => {
+    activeModalKeyHandler = (ev) => {
       if (ev.key === 'Escape' && document.getElementById(MODAL_ID)) {
         ev.preventDefault();
         closeMergeConfirmModal();
         if (typeof onCancel === 'function') onCancel();
-        global.removeEventListener('keydown', onKey);
       }
     };
-    global.addEventListener('keydown', onKey);
+    global.addEventListener('keydown', activeModalKeyHandler);
   }
 
   function openStrongInLexicon(code) {
     const clean = normalizeStrong(code);
     if (!clean) return;
+    // Preferir panel lateral 🔎 Léxico sin sacar al usuario de la Mesa de Trabajo
+    if (global.EBISideRailPro && typeof global.EBISideRailPro.openQuickLexCode === 'function') {
+      global.EBISideRailPro.openQuickLexCode(clean);
+      return;
+    }
     if (global.EBIConcordance && typeof global.EBIConcordance.openStrongCode === 'function') {
       global.EBIConcordance.openStrongCode(clean);
     }
+  }
+
+  function clearCaches() {
+    verseCache.clear();
+    wordCache.clear();
+    strongMetaCache.clear();
+  }
+
+  function onCatalogReady(fn) {
+    if (typeof fn === 'function') catalogListeners.add(fn);
+  }
+
+  if (typeof global.addEventListener === 'function') {
+    global.addEventListener('ebi:catalog-updated', () => {
+      const cat = (global.EBIConcordance && typeof global.EBIConcordance.getTaggedBibleCatalog === 'function')
+        ? (global.EBIConcordance.getTaggedBibleCatalog() || [])
+        : [];
+      const sig = cat.map(c => c.id).join(',');
+      if (sig && sig !== lastCatalogSig) {
+        lastCatalogSig = sig;
+        wordCache.clear();
+        strongMetaCache.clear();
+        catalogListeners.forEach(fn => {
+          try { fn(); } catch (e) {}
+        });
+      }
+    });
   }
 
   global.EBIOriginalMatcher = Object.freeze({
@@ -578,6 +746,8 @@
     formatVerseList,
     openMergeConfirmModal,
     closeMergeConfirmModal,
-    openStrongInLexicon
+    openStrongInLexicon,
+    clearCaches,
+    onCatalogReady
   });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,0 +1,117 @@
+{
+  "package": "EBI v23.12 — Auditoría Profunda de Exactitud, Estabilidad y Rendimiento (Idiomas Originales + 5 Módulos)",
+  "generatedAt": "2026-12-12T01:00:45.606203Z",
+  "status": "PASS_ZERO_ERRORS_ZERO_LEAKS",
+  "fixesIncluded": 11,
+  "codeAudit": {
+    "js/ebi-original-matcher.js": {
+      "file": "js/ebi-original-matcher.js",
+      "bytes": 30075,
+      "lines": 753,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0,
+        "localStorageWrites": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-verse-notes.js": {
+      "file": "js/ebi-verse-notes.js",
+      "bytes": 37054,
+      "lines": 939,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0,
+        "localStorageWrites": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-access-control.js": {
+      "file": "js/ebi-access-control.js",
+      "bytes": 54232,
+      "lines": 1060,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0,
+        "localStorageWrites": 0
+      },
+      "status": "PASS"
+    },
+    "js/sermon-studio.js": {
+      "file": "js/sermon-studio.js",
+      "bytes": 140649,
+      "lines": 3049,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0,
+        "localStorageWrites": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-side-rail-pro.js": {
+      "file": "js/ebi-side-rail-pro.js",
+      "bytes": 124435,
+      "lines": 2777,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-studies-store.js": {
+      "file": "js/ebi-studies-store.js",
+      "bytes": 72222,
+      "lines": 1410,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "js/morphology-studio.js": {
+      "file": "js/morphology-studio.js",
+      "bytes": 136143,
+      "lines": 2603,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "curso-markup/data/markup-studio.js": {
+      "file": "curso-markup/data/markup-studio.js",
+      "bytes": 222977,
+      "lines": 4380,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "verse-notes.css": {
+      "file": "verse-notes.css",
+      "bytes": 17306,
+      "lines": 843,
+      "bracesOpen": 107,
+      "bracesClose": 107,
+      "parseErrors": [],
+      "status": "PASS"
+    }
+  }
+}

@@ -422,6 +422,15 @@ window.EBISideRailPro = (function () {
     triggerWorkspaceRedraw();
   }
 
+  function openQuickLexCode(code) {
+    const clean = String(code || '').trim();
+    if (!clean) return;
+    quickLexOverride = true;
+    st.openTab = 'lexico';
+    applyPanelLayout();
+    runQuickLexSearch(clean);
+  }
+
   function openTab(tabId) {
     if (!['biblia', 'notas', 'lexico', 'inspector', 'tutor'].includes(tabId)) return;
     if (tabId === 'lexico') quickLexOverride = false;
@@ -2759,6 +2768,7 @@ window.EBISideRailPro = (function () {
     stepNotesFont,
     copyActiveNote,
     downloadActiveNote,
+    openQuickLexCode,
     runQuickLexSearch,
     setLexStrong,
     setLexSubDict,

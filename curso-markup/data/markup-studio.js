@@ -51,6 +51,17 @@ window.MarkupStudio = (function () {
   let reviewWarnKeys = {}; // 'vIdx:wIdx' -> string (aviso no bloqueante)
   let pairingSourceId = null; // id de hallazgo en espera de unirse como par A ↔ B / A ≈ B
   let mergingSourceId = null; // id de hallazgo en espera de unificarse en una sola línea (verificando idioma original)
+  let cachedOfflineScan = { sig: '', result: null };
+
+  function getCachedOfflineScan() {
+    const sig = String(state.rawText || '') + '|' + (state.verses ? state.verses.length : 0);
+    if (cachedOfflineScan.sig === sig && cachedOfflineScan.result) {
+      return cachedOfflineScan.result;
+    }
+    const res = Engine.scanPassageOffline(state.verses || []);
+    cachedOfflineScan = { sig, result: res };
+    return res;
+  }
 
   const MK_ARROW_RELATIONS = [
     { id: 'contraste',     label: 'Contraste (↔)',              color: '#dc2626' },
@@ -579,7 +590,7 @@ window.MarkupStudio = (function () {
 
   function syncFindingsFromMarks(scanCache) {
     if (!Array.isArray(state.findings)) state.findings = [];
-    const scan = scanCache || Engine.scanPassageOffline(state.verses || []);
+    const scan = scanCache || getCachedOfflineScan();
     const lensOrder = ['attention', 'topics', 'commands', 'context', 'transitions', 'theology'];
     const prevFindings = state.findings.slice();
     const manualList = prevFindings.filter(f => f.manual);
@@ -677,13 +688,23 @@ window.MarkupStudio = (function () {
       });
 
       // Aplicar unificaciones manuales confirmadas (state.mergeGroups) para este lente
+      const stripStrongSuffix = (k) => String(k || '').replace(/:S:[^:]+$/, '');
       const lensMerges = (state.mergeGroups || []).filter(mg => mg && mg.lensId === lid && Array.isArray(mg.memberKeys) && mg.memberKeys.length >= 2);
       lensMerges.forEach(mg => {
         const memberSet = new Set(mg.memberKeys);
+        const legacySet = new Set(
+          Array.isArray(mg.memberLegacyKeys) && mg.memberLegacyKeys.length
+            ? mg.memberLegacyKeys
+            : mg.memberKeys.map(stripStrongSuffix)
+        );
         const matchIndices = [];
         processedSpans.forEach((sp, i) => {
           if (!sp) return;
-          if (memberSet.has(sp.spanKey) || (sp.legacySpanKey && memberSet.has(sp.legacySpanKey))) {
+          const exactHit = memberSet.has(sp.spanKey) || (sp.legacySpanKey && memberSet.has(sp.legacySpanKey));
+          // Mientras el interlineal aún está cargando (pending), usar clave base para no romper ni perder notas al recargar
+          const pendingFallbackHit = (!sp.origInfo || sp.origInfo.status === 'pending') &&
+            (legacySet.has(stripStrongSuffix(sp.spanKey)) || (sp.legacySpanKey && legacySet.has(sp.legacySpanKey)));
+          if (exactHit || pendingFallbackHit) {
             matchIndices.push(i);
           }
         });
@@ -954,7 +975,17 @@ window.MarkupStudio = (function () {
     } else if (field === 'tagId') {
       const meta = MK.getTagMeta(value);
       if (meta) {
+        const oldTagId = f.tagId;
         f.tagId = meta.id;
+        if (f.mergeGroupId && Array.isArray(state.mergeGroups)) {
+          const mg = state.mergeGroups.find(x => x.id === f.mergeGroupId);
+          if (mg) {
+            mg.tagId = meta.id;
+            const swapTag = (k) => String(k || '').replace(`:${oldTagId}:`, `:${meta.id}:`);
+            if (Array.isArray(mg.memberKeys)) mg.memberKeys = mg.memberKeys.map(swapTag);
+            if (Array.isArray(mg.memberLegacyKeys)) mg.memberLegacyKeys = mg.memberLegacyKeys.map(swapTag);
+          }
+        }
         if (!f.userEditedCategory && f.lensId !== 'topics') {
           f.category = meta.label;
         }
@@ -1068,9 +1099,11 @@ window.MarkupStudio = (function () {
 
     if (!a.manual && !b.manual && a.spanKey && b.spanKey) {
       if (!Array.isArray(state.mergeGroups)) state.mergeGroups = [];
+      const stripS = (k) => String(k || '').replace(/:S:[^:]+$/, '');
       const keysA = Array.isArray(a.mergedMemberKeys) && a.mergedMemberKeys.length ? a.mergedMemberKeys : [a.spanKey];
       const keysB = Array.isArray(b.mergedMemberKeys) && b.mergedMemberKeys.length ? b.mergedMemberKeys : [b.spanKey];
       const combinedKeys = Array.from(new Set([...keysA, ...keysB]));
+      const combinedLegacyKeys = Array.from(new Set(combinedKeys.map(stripS)));
 
       // Remover grupos anteriores que se estén absorbiendo
       state.mergeGroups = state.mergeGroups.filter(mg => mg.id !== a.mergeGroupId && mg.id !== b.mergeGroupId);
@@ -1084,6 +1117,7 @@ window.MarkupStudio = (function () {
         lensId: a.lensId,
         tagId: a.tagId,
         memberKeys: combinedKeys,
+        memberLegacyKeys: combinedLegacyKeys,
         originalStatus: comparison ? comparison.verdict : 'unverified',
         originalStrongs: strongs,
         originalLemma: (comparison && comparison.lemma) || '',
@@ -1335,9 +1369,13 @@ window.MarkupStudio = (function () {
         else delete state.marks[k];
       }
     };
+    if (f.mergeGroupId && Array.isArray(state.mergeGroups)) {
+      state.mergeGroups = state.mergeGroups.filter(mg => mg.id !== f.mergeGroupId);
+    }
+    if (mergingSourceId === findingId) mergingSourceId = null;
     if (Array.isArray(f.repTokenKeys) && f.repTokenKeys.length) {
       f.repTokenKeys.forEach(k => {
-        const kept = (state.marks[k] || []).filter(m => !(m.lensId === f.lensId && m.tagId === f.tagId));
+        const kept = (state.marks[k] || []).filter(m => m.lensId !== f.lensId);
         if (kept.length) state.marks[k] = kept;
         else delete state.marks[k];
       });
@@ -1477,7 +1515,7 @@ window.MarkupStudio = (function () {
       }
       return 0;
     }
-    const scan = Engine.scanPassageOffline(state.verses);
+    const scan = getCachedOfflineScan();
     const targetLensIds = lensScope === 'all'
       ? MK.LENSES.map(l => l.id)
       : [lensScope];
@@ -1582,9 +1620,12 @@ window.MarkupStudio = (function () {
     pushUndo();
     lastScanNotice = null;
     pairingSourceId = null;
+    mergingSourceId = null;
+    mergingSourceId = null;
     if (lensId === 'all') {
       state.marks = {};
       state.wordNotes = {};
+      state.mergeGroups = [];
       state.findings = state.findings.filter(f => f.manual);
     } else {
       Object.keys(state.marks).forEach(k => {
@@ -1592,6 +1633,7 @@ window.MarkupStudio = (function () {
         if (kept.length) state.marks[k] = kept;
         else delete state.marks[k];
       });
+      state.mergeGroups = (state.mergeGroups || []).filter(mg => mg.lensId !== lensId);
       state.findings = state.findings.filter(f => f.lensId !== lensId || f.manual);
     }
     syncFindingsFromMarks();
@@ -2085,7 +2127,7 @@ ${cleanLine}` : cleanLine;
     const res = Engine.reviewCurrentLens(state.currentStep, state);
     const items = Array.isArray(res.items) ? res.items.slice() : [];
     const curLens = state.currentStep >= 1 && state.currentStep <= 7 ? MK.getLensByNum(state.currentStep) : null;
-    const scan = Engine.scanPassageOffline(state.verses || []);
+    const scan = getCachedOfflineScan();
     reviewWarnKeys = {};
 
     const objectiveTags = new Set([
@@ -2172,7 +2214,7 @@ ${cleanLine}` : cleanLine;
     }
     const curLens = state.currentStep >= 1 && state.currentStep <= 7 ? MK.getLensByNum(state.currentStep) : null;
     const targetTag = (curLens && activeTagId && activeTagId !== 'eraser') ? activeTagId : null;
-    const scan = Engine.scanPassageOffline(state.verses);
+    const scan = getCachedOfflineScan();
     const targetLensIds = curLens ? [curLens.id] : MK.LENSES.map(l => l.id);
 
     pushUndo();
@@ -2321,7 +2363,7 @@ ${cleanLine}` : cleanLine;
     if (inp) inp.value = '';
     const g = getGlobalAiSettings();
     if (!g.ready) {
-      const scan = Engine.scanPassageOffline(state.verses);
+      const scan = getCachedOfflineScan();
       state.tutorChat.push({
         role: 'bot',
         text: `Modo Offline: En ${state.passageRef} detecto ${scan.repeated.length} palabra(s) repetida(s) (${scan.repeated.slice(0, 3).map(r => r.word).join(', ') || 'ninguna'}), ${scan.hits.transitions.length} transiciones y ${scan.hits.commands.length} elementos de Mandatos+. Para conversación libre, añade tu API Key en Configuración Global.`
@@ -2481,11 +2523,17 @@ ${cleanLine}` : cleanLine;
   function loadSavedStudy(id) {
     const found = getSavedList().find(x => x.id === id);
     if (!found || !found.data) return;
-    state = Object.assign(state, found.data, { savedModalOpen: false });
+    state = Object.assign(state, { mergeGroups: [], arrows: [] }, found.data, { savedModalOpen: false });
     if (!Array.isArray(state.findings)) state.findings = [];
+    if (!Array.isArray(state.mergeGroups)) state.mergeGroups = [];
+    if (!Array.isArray(state.arrows)) state.arrows = [];
     if (typeof state.coreIssue !== 'string') state.coreIssue = '';
+    pairingSourceId = null;
+    mergingSourceId = null;
+    reviewWarnKeys = {};
     upgradeLegacyMarkColors();
     syncFindingsFromMarks();
+    warmOriginalMatcher();
     saveStorage();
     render();
   }
@@ -2581,12 +2629,17 @@ ${cleanLine}` : cleanLine;
       try {
         const d = JSON.parse(reader.result);
         if (d && Array.isArray(d.verses)) {
-          state = Object.assign(state, d);
+          state = Object.assign(state, { mergeGroups: [], arrows: [] }, d);
           if (!Array.isArray(state.findings)) state.findings = [];
+          if (!Array.isArray(state.mergeGroups)) state.mergeGroups = [];
           if (!Array.isArray(state.arrows)) state.arrows = [];
           if (typeof state.coreIssue !== 'string') state.coreIssue = '';
+          pairingSourceId = null;
+          mergingSourceId = null;
+          reviewWarnKeys = {};
           upgradeLegacyMarkColors();
           syncFindingsFromMarks();
+          warmOriginalMatcher();
           saveStorage();
           render();
         }
@@ -3019,7 +3072,9 @@ ${cleanLine}` : cleanLine;
       const isMergeSource = mergingSourceId === f.id;
       const isMergedRow = Boolean(f.mergeGroupId || (Array.isArray(f.manualMergedFrom) && f.manualMergedFrom.length));
 
-      const oInfo = f.origInfo || (window.EBIOriginalMatcher ? window.EBIOriginalMatcher.resolveFindingSync(f, state.verses, state.bibleMeta, state.passageRef) : null);
+      const oInfo = (f.origInfo && f.origInfo.status !== 'pending')
+        ? f.origInfo
+        : (window.EBIOriginalMatcher ? window.EBIOriginalMatcher.resolveFindingSync(f, state.verses, state.bibleMeta, state.passageRef) : (f.origInfo || null));
       let origBadgeHtml = '';
       if (oInfo && oInfo.strongs && oInfo.strongs.length) {
         const stCls = f.originalMergeStatus === 'mismatch'
@@ -3546,7 +3601,7 @@ ${cleanLine}` : cleanLine;
   }
 
   function renderRightPanel(stepInfo) {
-    const scan = Engine.scanPassageOffline(state.verses);
+    const scan = getCachedOfflineScan();
     const curLens = state.currentStep >= 1 && state.currentStep <= 7 ? MK.getLensByNum(state.currentStep) : null;
     const aiReady = getGlobalAiSettings().ready;
 
@@ -4132,9 +4187,25 @@ ${cleanLine}` : cleanLine;
     }
   }
 
+  function syncAfterRestore() {
+    if (!Array.isArray(state.findings)) state.findings = [];
+    if (!Array.isArray(state.mergeGroups)) state.mergeGroups = [];
+    if (!Array.isArray(state.arrows)) state.arrows = [];
+    pairingSourceId = null;
+    mergingSourceId = null;
+    reviewWarnKeys = {};
+    upgradeLegacyMarkColors();
+    syncFindingsFromMarks();
+    warmOriginalMatcher();
+    render();
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     render();
-    setTimeout(warmOriginalMatcher, 260);
+    if (window.EBIOriginalMatcher && typeof window.EBIOriginalMatcher.onCatalogReady === 'function') {
+      window.EBIOriginalMatcher.onCatalogReady(() => warmOriginalMatcher());
+    }
+    setTimeout(warmOriginalMatcher, 200);
   });
 
   function resetModule() {
@@ -4171,6 +4242,8 @@ ${cleanLine}` : cleanLine;
 
   return {
     render,
+    warmOriginalMatcher,
+    syncAfterRestore,
     resetModule,
     undo,
     hasReturnContext: () => returnToStudioFlag,

@@ -258,10 +258,18 @@ window.EBIStudiesStore = (function () {
       if (!payload) return;
       if (m === 'morphology') {
         try { localStorage.setItem('ebi_morphology_studio_v1', JSON.stringify(payload)); } catch (e) {}
-        if (window.MorphologyStudio?.getState) { Object.assign(window.MorphologyStudio.getState(), payload); window.MorphologyStudio.render(); }
+        if (window.MorphologyStudio?.getState) {
+          Object.assign(window.MorphologyStudio.getState(), { arrows: [] }, payload);
+          window.MorphologyStudio.render();
+          if (typeof window.MorphologyStudio.warmOriginalMatcher === 'function') window.MorphologyStudio.warmOriginalMatcher();
+        }
       } else if (m === 'markup') {
         try { localStorage.setItem('ebi_markup_studio_v1', JSON.stringify(payload)); } catch (e) {}
-        if (window.MarkupStudio?.getState) { Object.assign(window.MarkupStudio.getState(), payload); window.MarkupStudio.render(); }
+        if (window.MarkupStudio?.getState) {
+          Object.assign(window.MarkupStudio.getState(), { mergeGroups: [], arrows: [] }, payload);
+          if (typeof window.MarkupStudio.syncAfterRestore === 'function') window.MarkupStudio.syncAfterRestore();
+          else window.MarkupStudio.render();
+        }
       } else if (m === 'phrasing') {
         try { localStorage.setItem('biblearc_phrasing_studio_v3', JSON.stringify(payload)); } catch (e) {}
         if (window.PhrasingStudio?.getState) {
