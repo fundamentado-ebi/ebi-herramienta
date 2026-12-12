@@ -167,6 +167,44 @@ window.EBISideRailPro = (function () {
     return [];
   }
 
+  function findTaggedEdition(verId) {
+    if (!verId) return null;
+    const up = String(verId).trim().toUpperCase();
+    return getTaggedCatalog().find(c => String(c.id || '').toUpperCase() === up) || null;
+  }
+
+  function isTaggedReaderVersion(verId) {
+    return Boolean(findTaggedEdition(verId));
+  }
+
+  function isTaggedCompatibleWithBook(ed, bookName) {
+    if (!ed) return false;
+    const sc = String(ed.scope || 'FULL').toUpperCase();
+    const nt = isBookNT(bookName);
+    if (nt) return sc !== 'OT' && sc !== 'AT';
+    return sc !== 'NT';
+  }
+
+  function getEligibleTaggedForBook(bookName) {
+    const nt = isBookNT(bookName);
+    const list = getTaggedCatalog().filter(c => isTaggedCompatibleWithBook(c, bookName));
+    const order = nt
+      ? ['TAGNT_SM', 'INA27', 'IBY', 'TGNT_SM', 'RV1960_SM', 'RV1909']
+      : ['TAHOT_SM', 'WLC_SM', 'BHS_SM', 'RV1960_SM', 'RV1909'];
+    list.sort((a, b) => {
+      const ia = order.indexOf(String(a.id || '').toUpperCase());
+      const ib = order.indexOf(String(b.id || '').toUpperCase());
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    });
+    return list;
+  }
+
+  function getReaderVersionDisplay(verId) {
+    const ed = findTaggedEdition(verId);
+    if (!ed) return String(verId || 'LBLA');
+    return String(ed.shortTitle || ed.id || verId).split(' ')[0];
+  }
+
   function getBookList() {
     if (window.ExegesisBibleStore && Array.isArray(window.ExegesisBibleStore.BOOK_CATALOG) && window.ExegesisBibleStore.BOOK_CATALOG.length) {
       return window.ExegesisBibleStore.BOOK_CATALOG.map(b => ({
@@ -501,9 +539,11 @@ window.EBISideRailPro = (function () {
         ${st.bibleTabs.map(t => {
           const abbr = BOOK_ABBREV[t.bookName] || t.bookName.slice(0, 3);
           const isAct = bt && t.id === bt.id;
+          const verDisp = getReaderVersionDisplay(t.version);
+          const isTagT = isTaggedReaderVersion(t.version);
           return `
-            <div class="ebi-br-tab ${isAct ? 'active' : ''}" onclick="EBISideRailPro.selectBibleTab('${esc(t.id)}')" title="${esc(t.bookName)} ${t.chapter} (${esc(t.version)})">
-              <span>${esc(abbr)} ${t.chapter}</span>
+            <div class="ebi-br-tab ${isAct ? 'active' : ''} ${isTagT ? 'is-inter-tab' : ''}" onclick="EBISideRailPro.selectBibleTab('${esc(t.id)}')" title="${esc(t.bookName)} ${t.chapter} (${esc(verDisp)})">
+              <span>${esc(abbr)} ${t.chapter}${isTagT ? ` <small class="ebi-br-tab-ver">${esc(verDisp)}</small>` : ''}</span>
               ${st.bibleTabs.length > 1 ? `<button type="button" class="ebi-br-tab-x" onclick="event.stopPropagation(); EBISideRailPro.closeBibleTab('${esc(t.id)}')" title="Cerrar pestaña">×</button>` : ''}
             </div>
           `;
@@ -653,6 +693,27 @@ window.EBISideRailPro = (function () {
   async function ensureChapterLoaded(ver, bookName, chapter) {
     const key = `${ver}|${bookName}|${chapter}`;
     if (chapterCache.has(key)) return chapterCache.get(key);
+
+    const isTagged = isTaggedReaderVersion(ver);
+    if (isTagged) {
+      if (!window.EBIConcordance || typeof window.EBIConcordance.getChapterInterlinearData !== 'function') {
+        return [];
+      }
+      chapterLoading = true;
+      if (st.openTab === 'biblia') renderPanelContent();
+      try {
+        const res = await window.EBIConcordance.getChapterInterlinearData(bookName, Number(chapter) || 1, ver);
+        const list = (res && res.ok && Array.isArray(res.verses)) ? res.verses : [];
+        if (list.length) chapterCache.set(key, list);
+        return list;
+      } catch (e) {
+        return [];
+      } finally {
+        chapterLoading = false;
+        if (st.openTab === 'biblia') renderPanelContent();
+      }
+    }
+
     if (!window.ExegesisBibleStore || typeof window.ExegesisBibleStore.getVersesForPassage !== 'function') {
       return [];
     }
@@ -661,7 +722,7 @@ window.EBISideRailPro = (function () {
     try {
       const verses = await window.ExegesisBibleStore.getVersesForPassage(ver, bookName, Number(chapter) || 1, 1, 200);
       const list = Array.isArray(verses) ? verses : [];
-      chapterCache.set(key, list);
+      if (list.length) chapterCache.set(key, list);
       return list;
     } catch (e) {
       return [];
@@ -674,20 +735,43 @@ window.EBISideRailPro = (function () {
   function renderBibleTabHtml() {
     const bt = getActiveBibleTab();
     const versions = getPlainVersions();
+    const eligibleTagged = getEligibleTaggedForBook(bt.bookName);
+    const activeTaggedEd = findTaggedEdition(bt.version);
+    const isTaggedVer = Boolean(activeTaggedEd);
+    const isTaggedMismatch = isTaggedVer && !isTaggedCompatibleWithBook(activeTaggedEd, bt.bookName);
+    const verDisplay = getReaderVersionDisplay(bt.version);
     const books = getBookList();
     const key = `${bt.version}|${bt.bookName}|${bt.chapter}`;
     const verses = chapterCache.get(key) || null;
 
-    if (verses === null && !chapterLoading) {
+    if (verses === null && !chapterLoading && !isTaggedMismatch) {
       setTimeout(() => ensureChapterLoaded(bt.version, bt.bookName, bt.chapter), 10);
     }
 
+    const taggedOptionsHtml = eligibleTagged.map(ed => {
+      const shortTag = String(ed.shortTitle || ed.id).split(' ')[0];
+      const sc = String(ed.scope || 'FULL').toUpperCase();
+      const scLbl = sc === 'NT' ? 'NT' : ((sc === 'OT' || sc === 'AT') ? 'AT' : 'AT/NT');
+      const isSel = String(bt.version || '').toUpperCase() === String(ed.id || '').toUpperCase();
+      return `<option value="${esc(ed.id)}" ${isSel ? 'selected' : ''}>${esc(shortTag)} (${esc(scLbl)})</option>`;
+    }).join('');
 
+    const fallbackSelectedOpt = (isTaggedMismatch && activeTaggedEd)
+      ? `<option value="${esc(activeTaggedEd.id)}" selected>${esc(verDisplay)} (otro test.)</option>`
+      : '';
 
     const controlsHtml = `
       <div class="ebi-br-controls">
-        <select class="ebi-br-sel ver" onchange="EBISideRailPro.updateBibleTab('version', this.value)" title="Versión bíblica">
-          ${versions.map(v => `<option value="${esc(v)}" ${bt.version === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}
+        <select class="ebi-br-sel ver" onchange="EBISideRailPro.updateBibleTab('version', this.value)" title="Versión bíblica o Interlineal (1 clic exacto)">
+          <optgroup label="📖 Biblias en Español">
+            ${versions.map(v => `<option value="${esc(v)}" ${bt.version === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}
+          </optgroup>
+          ${(eligibleTagged.length || fallbackSelectedOpt) ? `
+            <optgroup label="🏛️ Interlineales / Originales (1 clic exacto)">
+              ${fallbackSelectedOpt}
+              ${taggedOptionsHtml}
+            </optgroup>
+          ` : ''}
         </select>
         <select class="ebi-br-sel book" onchange="EBISideRailPro.updateBibleTab('bookName', this.value)" title="Libro bíblico">
           ${books.map(b => `<option value="${esc(b.name)}" ${bt.bookName === b.name ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}
@@ -709,10 +793,103 @@ window.EBISideRailPro = (function () {
     `;
 
     let readerBody = '';
-    if (chapterLoading && !verses) {
-      readerBody = `<div class="ebi-ref-empty">⏳ Cargando ${esc(bt.bookName)} ${bt.chapter} (${esc(bt.version)})…</div>`;
+    if (isTaggedMismatch) {
+      const recId = pickDefaultTaggedForBook(bt.bookName, 'LBLA');
+      const recDisp = getReaderVersionDisplay(recId);
+      readerBody = `
+        <div class="ebi-ref-empty">
+          <strong>${esc(verDisplay)}</strong> no cubre <strong>${esc(bt.bookName)}</strong>.<br><br>
+          <button type="button" class="st-btn primary st-xs" onclick="EBISideRailPro.updateBibleTab('version', '${esc(recId)}')">🏛️ Cambiar a ${esc(recDisp)}</button>
+        </div>
+      `;
+    } else if (chapterLoading && !verses) {
+      readerBody = `<div class="ebi-ref-empty">⏳ Cargando ${esc(bt.bookName)} ${bt.chapter} (${esc(verDisplay)})…</div>`;
     } else if (!verses || !verses.length) {
-      readerBody = `<div class="ebi-ref-empty">No se encontraron versículos para <strong>${esc(bt.bookName)} ${bt.chapter}</strong> en ${esc(bt.version)}.</div>`;
+      readerBody = `<div class="ebi-ref-empty">No se encontraron versículos para <strong>${esc(bt.bookName)} ${bt.chapter}</strong> en ${esc(verDisplay)}.</div>`;
+    } else if (isTaggedVer) {
+      const isRtlEd = Boolean(activeTaggedEd.r2l || String(activeTaggedEd.dir || '').toLowerCase() === 'rtl' || (verses[0] && verses[0].isRtl));
+      const isSpanishTagged = !isRtlEd && !activeTaggedEd.isInterlinear && String(activeTaggedEd.lang || '').toLowerCase() !== 'el';
+
+      const versesMarkup = verses.map(v => {
+        const isHl = Number(st.highlightVerse) === Number(v.verse);
+        const tokens = (v.vObj && Array.isArray(v.vObj.tokens)) ? v.vObj.tokens : [];
+        const hebGlosses = Array.isArray(v.hebrewGlosses) ? v.hebrewGlosses : [];
+        const heRefHtml = v.heRef
+          ? `<span class="ebi-heref-badge" dir="ltr" title="Versificación hebrea (Texto Masorético)">Heb. ${esc(v.heRef)}</span>`
+          : '';
+
+        if (isSpanishTagged) {
+          const segsHtml = tokens.map((tok, tIdx) => {
+            const segTxt = String(tok.text || tok.orig || '').trim();
+            if (!segTxt) return '';
+            const isActTok = Boolean(
+              popState &&
+              String(popState.taggedId || '').toUpperCase() === String(bt.version || '').toUpperCase() &&
+              Number(popState.verse) === Number(v.verse) &&
+              popState.selectedTokenIdx === tIdx &&
+              popState.bookName === bt.bookName &&
+              Number(popState.chapter) === Number(bt.chapter)
+            );
+            const sCode = pickPrimaryStrongForToken(tok);
+            const tip = sCode ? `${sCode}${tok.morphs && tok.morphs[0] ? ' · ' + tok.morphs[0] : ''} · Clic para abrir Léxico exacto` : 'Clic para abrir Interlineal';
+            return `<span class="ebi-br-word is-tagged-es ${isActTok ? 'is-active-word' : ''}" data-br-v="${v.verse}" data-br-tokidx="${tIdx}" title="${esc(tip)}" onclick="EBISideRailPro.openTaggedTokenPopover(event, ${v.verse}, ${tIdx})">${esc(segTxt)}</span>`;
+          }).filter(Boolean).join(' ');
+          return `
+            <span class="ebi-br-verse ${isHl ? 'is-hl' : ''}" data-br-verse="${v.verse}">
+              <button type="button" class="ebi-br-vnum" onclick="EBISideRailPro.openWordPopover(event, ${v.verse}, '')" title="Clic: comparar versiones e interlineal de v.${v.verse}">${v.verse}</button>${segsHtml}
+            </span>
+          `;
+        }
+
+        // Edición original / interlineal (TAGNT+, iNA27+, iBY+, TGNT+, TAHOT+, WLC+, BHS+)
+        const toksHtml = tokens.map((tok, tIdx) => {
+          const isActTok = Boolean(
+            popState &&
+            String(popState.taggedId || '').toUpperCase() === String(bt.version || '').toUpperCase() &&
+            Number(popState.verse) === Number(v.verse) &&
+            popState.selectedTokenIdx === tIdx &&
+            popState.bookName === bt.bookName &&
+            Number(popState.chapter) === Number(bt.chapter)
+          );
+          const sCode = pickPrimaryStrongForToken(tok);
+          const mCode = (tok.morphs && tok.morphs[0]) ? tok.morphs[0] : '';
+          const origStr = isRtlEd ? String(tok.text || tok.orig || '').trim() : String(tok.orig || tok.text || '').trim();
+          const esStr = isRtlEd
+            ? String(hebGlosses[tIdx] || '').trim()
+            : (tok.orig && tok.text ? String(tok.text).trim() : '');
+          if (!origStr && !esStr) return '';
+          const tip = [origStr, esStr ? `«${esStr}»` : '', sCode, mCode].filter(Boolean).join(' · ') + ' · Clic: selección exacta';
+          return `
+            <span class="ebi-br-tok ${isRtlEd ? 'is-heb' : 'is-grk'} ${isActTok ? 'is-active-word' : ''}"
+                  data-br-v="${v.verse}" data-br-tokidx="${tIdx}"
+                  title="${esc(tip)}"
+                  onclick="EBISideRailPro.openTaggedTokenPopover(event, ${v.verse}, ${tIdx})">
+              <span class="ebi-br-tok-orig" ${isRtlEd ? 'dir="rtl" lang="he"' : 'lang="el"'}>${esc(origStr || '—')}</span>
+              ${esStr ? `<span class="ebi-br-tok-es" dir="ltr">${esc(esStr)}</span>` : ''}
+            </span>
+          `;
+        }).filter(Boolean).join('');
+
+        return `
+          <div class="ebi-br-inter-verse ${isRtlEd ? 'is-rtl' : ''} ${isHl ? 'is-hl' : ''}" data-br-verse="${v.verse}" ${isRtlEd ? 'dir="rtl"' : ''}>
+            <span class="ebi-br-inter-vhead" dir="ltr">
+              <button type="button" class="ebi-br-vnum" onclick="EBISideRailPro.openWordPopover(event, ${v.verse}, '')" title="Clic: comparar versiones de v.${v.verse}">${v.verse}</button>${heRefHtml}
+            </span>
+            <div class="ebi-br-inter-toks">${toksHtml}</div>
+          </div>
+        `;
+      }).join(isSpanishTagged ? ' ' : '');
+
+      readerBody = `
+        <div class="ebi-br-paper ${isSpanishTagged ? '' : 'is-inter-paper'}" style="font-size:${st.readerFontSize}px;">
+          <div class="ebi-br-heading">
+            <span class="ebi-br-book-h">${esc(bt.bookName)} ${bt.chapter}</span>
+            <span class="ebi-br-ver-tag is-inter-tag" title="Selección directa 1-clic sobre el texto original">🏛️ ${esc(verDisplay)} · 1 clic exacto</span>
+          </div>
+          <div class="ebi-br-hint">🎯 <strong>Modo Interlineal Directo:</strong> haz clic en cualquier palabra para abrir al instante su <strong>Strong</strong>, <strong>Multiléxico</strong> y <strong>Morfología</strong> exactos (0 % adivinación).</div>
+          <div class="${isSpanishTagged ? 'ebi-br-text' : 'ebi-br-inter-list'}">${versesMarkup}</div>
+        </div>
+      `;
     } else {
       const versesMarkup = verses.map(v => {
         const isHl = Number(st.highlightVerse) === Number(v.verse);
@@ -735,7 +912,7 @@ window.EBISideRailPro = (function () {
             <span class="ebi-br-book-h">${esc(bt.bookName)} ${bt.chapter}</span>
             <span class="ebi-br-ver-tag">${esc(bt.version)}</span>
           </div>
-          <div class="ebi-br-hint">Clic en cualquier <strong>versículo</strong> o <strong>palabra</strong> para abrir Versiones, Interlineal (iNA27+/iBY+/RV1960+), Multiléxico y Morfología.</div>
+          <div class="ebi-br-hint">Clic en cualquier <strong>versículo</strong> o <strong>palabra</strong> para abrir Versiones, Interlineal, Multiléxico y Morfología. Para <strong>selección directa en 1 clic</strong>, elige <strong>TAGNT+ / TAHOT+ / RV1960+</strong> en el selector de arriba.</div>
           <div class="ebi-br-text">${versesMarkup}</div>
         </div>
       `;
@@ -780,6 +957,20 @@ window.EBISideRailPro = (function () {
     renderPanelContent();
   }
 
+  function ensureCompatibleVersionForBook(bt, notify) {
+    if (!bt) return;
+    const ed = findTaggedEdition(bt.version);
+    if (ed && !isTaggedCompatibleWithBook(ed, bt.bookName)) {
+      const nextId = pickDefaultTaggedForBook(bt.bookName, 'LBLA');
+      if (nextId && nextId !== bt.version) {
+        bt.version = nextId;
+        if (notify) {
+          toast(`🏛️ Cambiado automáticamente a ${getReaderVersionDisplay(nextId)} para ${isBookNT(bt.bookName) ? 'Nuevo Testamento' : 'Antiguo Testamento'}`);
+        }
+      }
+    }
+  }
+
   function updateBibleTab(field, value) {
     const bt = getActiveBibleTab();
     if (!bt) return;
@@ -788,6 +979,7 @@ window.EBISideRailPro = (function () {
     } else if (field === 'bookName') {
       bt.bookName = String(value || 'Colosenses');
       bt.chapter = 1;
+      ensureCompatibleVersionForBook(bt, true);
     } else if (field === 'version') {
       bt.version = String(value || 'LBLA');
     }
@@ -823,7 +1015,11 @@ window.EBISideRailPro = (function () {
     const chInp = document.getElementById('bibleChapter');
     const vsInp = document.getElementById('bibleVerseStart');
     if (bookSel && bookSel.value) bt.bookName = bookSel.value.split('|')[0];
-    if (verSel && verSel.value) bt.version = verSel.value;
+    if (isTaggedReaderVersion(bt.version)) {
+      ensureCompatibleVersionForBook(bt, false);
+    } else if (verSel && verSel.value) {
+      bt.version = verSel.value;
+    }
     if (chInp && chInp.value) bt.chapter = Math.max(1, parseInt(chInp.value, 10) || 1);
     st.highlightVerse = vsInp ? (parseInt(vsInp.value, 10) || null) : null;
     saveState();
@@ -838,6 +1034,7 @@ window.EBISideRailPro = (function () {
     bt.bookName = bookName;
     bt.chapter = Number(chapter) || 1;
     if (versionOverride) bt.version = versionOverride;
+    ensureCompatibleVersionForBook(bt, false);
     st.highlightVerse = Number(verse) || null;
     st.openTab = 'biblia';
     ensureChapterLoaded(bt.version, bt.bookName, bt.chapter);
@@ -857,6 +1054,7 @@ window.EBISideRailPro = (function () {
     bt.bookName = bookName;
     bt.chapter = targetChap;
     if (versionOverride) bt.version = versionOverride;
+    ensureCompatibleVersionForBook(bt, false);
     st.highlightVerse = targetVerse;
     saveState();
 
@@ -885,8 +1083,12 @@ window.EBISideRailPro = (function () {
       const key = `${bt.version}|${bt.bookName}|${bt.chapter}`;
       const vs = chapterCache.get(key) || [];
       const maxV = vs.length ? Math.min(vs.length, 15) : 12;
-      window.EBIUIPro.executeQuickCommand(`${abbr} ${bt.chapter}:1-${maxV} ${bt.version}`);
-      toast(`📖 Enviado ${bt.bookName} ${bt.chapter}:1–${maxV} (${bt.version}) al panel activo`);
+      const verSel = document.getElementById('phrasingBibleVersion');
+      const targetPlainVer = isTaggedReaderVersion(bt.version)
+        ? ((verSel && verSel.value) || getPlainVersions()[0] || 'LBLA')
+        : bt.version;
+      window.EBIUIPro.executeQuickCommand(`${abbr} ${bt.chapter}:1-${maxV} ${targetPlainVer}`);
+      toast(`📖 Enviado ${bt.bookName} ${bt.chapter}:1–${maxV} (${targetPlainVer}) al panel activo`);
     }
   }
 
@@ -926,7 +1128,7 @@ window.EBISideRailPro = (function () {
 
     const anchorRect = ev && ev.currentTarget ? ev.currentTarget.getBoundingClientRect() : null;
     const nt = isBookNT(bt.bookName);
-    const defaultTagged = pickDefaultTaggedForBook(bt.bookName, bt.version);
+    const defaultTagged = isTaggedReaderVersion(bt.version) ? bt.version : pickDefaultTaggedForBook(bt.bookName, bt.version);
     const startTab = wordStr ? 'interlinear' : 'versions';
     const cw = cleanWord(wordStr);
     const relPos = (typeof wordIdx === 'number' && typeof totalWords === 'number' && totalWords > 1)
@@ -946,8 +1148,9 @@ window.EBISideRailPro = (function () {
       word: cw,
       originWord: cw,
       originWordIdx: typeof wordIdx === 'number' ? wordIdx : -1,
+      directTokenIdx: -1,
       verseWords,
-      matchKind: 'none',
+      matchKind: 'manual',
       selectedTokenWord: '',
       selectedTokenGloss: '',
       hebrewGlosses: [],
@@ -963,6 +1166,85 @@ window.EBISideRailPro = (function () {
       loading: true,
       versionsRows: [],
       interData: null,
+      anchorRect,
+      dragPos: null
+    };
+
+    syncActiveBibleWordHighlight();
+    renderPopover();
+    await loadPopoverData();
+  }
+
+  // Selección directa 1-clic 100 % exacta desde una Biblia Interlineal / Etiquetada en el Lector (v23.15)
+  async function openTaggedTokenPopover(ev, verseNum, tokIdx) {
+    if (ev) ev.stopPropagation();
+    const bt = getActiveBibleTab();
+    if (!bt) return;
+
+    const anchorRect = ev && ev.currentTarget ? ev.currentTarget.getBoundingClientRect() : null;
+    const nt = isBookNT(bt.bookName);
+    const chapKey = `${bt.version}|${bt.bookName}|${bt.chapter}`;
+    const chapVerses = chapterCache.get(chapKey) || [];
+    const curVerseObj = chapVerses.find(v => Number(v.verse) === Number(verseNum)) || null;
+    const vObj = curVerseObj && curVerseObj.vObj ? curVerseObj.vObj : null;
+    const tokens = (vObj && Array.isArray(vObj.tokens)) ? vObj.tokens : [];
+    const idx = Number(tokIdx);
+    const tok = (!Number.isNaN(idx) && idx >= 0 && tokens[idx]) ? tokens[idx] : null;
+    const hebrewGlosses = (curVerseObj && Array.isArray(curVerseObj.hebrewGlosses)) ? curVerseObj.hebrewGlosses.slice() : [];
+    const isRtl = Boolean((vObj && vObj.isRtl) || (curVerseObj && curVerseObj.isRtl));
+
+    const cleanTokText = tok ? cleanWord(tok.text || tok.orig || '') : '';
+    const heGloss = (idx >= 0 && hebrewGlosses[idx]) ? String(hebrewGlosses[idx]).trim() : '';
+    const primaryStrong = tok ? pickPrimaryStrongForToken(tok) : '';
+    const normBase = (c) => String(c || '').replace(/^([HAG])0*(\d+)[A-Za-z]?$/i, (_, pfx, num) => pfx.toUpperCase() + String(parseInt(num, 10)));
+    const matchedDs = (tok && primaryStrong && Array.isArray(tok.dStrongs) && tok.dStrongs.length)
+      ? (tok.dStrongs.find(d => normBase(d) === normBase(primaryStrong)) || tok.dStrongs[0])
+      : ((tok && tok.dStrongs && tok.dStrongs[0]) ? tok.dStrongs[0] : '');
+    const morphCode = (tok && tok.morphs && tok.morphs[0]) ? tok.morphs[0] : '';
+    const displayWord = isRtl ? (heGloss || cleanTokText) : (cleanTokText || (tok && tok.orig ? cleanWord(tok.orig) : ''));
+
+    const preloadedInter = vObj ? {
+      ok: true,
+      foundVerse: true,
+      vObj,
+      hebrewGlosses,
+      matchedCodes: primaryStrong ? [primaryStrong] : [],
+      matchedMorphs: morphCode ? [morphCode] : [],
+      matchedTokenIndices: idx >= 0 ? [idx] : [],
+      primaryTokenIndex: idx,
+      matchKind: 'direct_token',
+      suggestedCodes: primaryStrong ? [primaryStrong] : [],
+      bibleStore: curVerseObj.bibleStore || null,
+      lexStore: curVerseObj.lexStore || null
+    } : null;
+
+    popState = {
+      bookName: bt.bookName,
+      testament: nt ? 'NT' : 'AT',
+      readingVersion: getReaderVersionDisplay(bt.version),
+      chapter: bt.chapter,
+      verse: Number(verseNum) || 1,
+      word: displayWord,
+      originWord: isRtl ? heGloss : displayWord,
+      originWordIdx: -1,
+      directTokenIdx: tok ? idx : -1,
+      verseWords: null,
+      matchKind: tok ? 'direct_token' : 'manual',
+      selectedTokenWord: cleanTokText,
+      selectedTokenGloss: heGloss,
+      hebrewGlosses,
+      relPos: null,
+      tab: 'interlinear',
+      taggedId: bt.version,
+      selectedTokenIdx: tok ? idx : -1,
+      matchedTokenIndices: tok ? [idx] : [],
+      strongCode: primaryStrong || matchedDs || '',
+      dStrongCode: matchedDs || '',
+      morphCode,
+      subDict: 'ALL',
+      loading: !preloadedInter,
+      versionsRows: [],
+      interData: preloadedInter,
       anchorRect,
       dragPos: null
     };
@@ -1021,12 +1303,14 @@ window.EBISideRailPro = (function () {
 
   async function loadPopoverData() {
     if (!popState) return;
-    popState.loading = true;
-    renderPopover();
-
     const p = popState;
-    const cmpVers = getCompareVersions();
+    const isDirectPreloaded = typeof p.directTokenIdx === 'number' && p.directTokenIdx >= 0 && Boolean(p.interData && p.interData.vObj);
+    if (!isDirectPreloaded) {
+      p.loading = true;
+      renderPopover();
+    }
 
+    const cmpVers = getCompareVersions();
     const tasks = [];
     // 1. Cargar versiones paralelas
     tasks.push(Promise.all(cmpVers.map(async ver => {
@@ -1041,19 +1325,30 @@ window.EBISideRailPro = (function () {
       if (popState === p) p.versionsRows = rows.filter(r => r.text);
     }));
 
-    // 2. Cargar interlineal completo del versículo (Modo Manual Exacto v23.14: 0 % falsos positivos)
-    if (window.EBIConcordance && typeof window.EBIConcordance.getVerseInterlinearData === 'function') {
+    // 2. Interlineal del versículo:
+    //    - Si vino de 1 clic directo sobre una edición interlineal/etiquetada, preservar el token exacto (0 % adivinación).
+    //    - Si vino de una Biblia plana (LBLA, RVR1960, etc.), cargar limpio en Modo Manual Exacto (0 % falsos positivos).
+    if (isDirectPreloaded) {
+      if (window.EBIConcordance && typeof window.EBIConcordance.ensureResources === 'function') {
+        tasks.push(window.EBIConcordance.ensureResources(p.taggedId).catch(() => {}));
+      }
+    } else if (window.EBIConcordance && typeof window.EBIConcordance.getVerseInterlinearData === 'function') {
       tasks.push(
         window.EBIConcordance.getVerseInterlinearData(p.bookName, p.chapter, p.verse, '', p.taggedId, null, {})
           .then(res => {
             if (popState !== p) return;
             p.interData = res;
-            p.matchKind = 'manual';
-            p.matchedTokenIndices = [];
-            p.selectedTokenIdx = -1;
             p.hebrewGlosses = Array.isArray(res && res.hebrewGlosses) ? res.hebrewGlosses.slice() : [];
-            p.selectedTokenWord = '';
-            p.selectedTokenGloss = '';
+            if (typeof p.directTokenIdx === 'number' && p.directTokenIdx >= 0 && res && res.vObj && res.vObj.tokens && res.vObj.tokens[p.directTokenIdx]) {
+              p.matchKind = 'direct_token';
+              applyTokenSelectionToPopState(p.directTokenIdx);
+            } else {
+              p.matchKind = 'manual';
+              p.matchedTokenIndices = [];
+              p.selectedTokenIdx = -1;
+              p.selectedTokenWord = '';
+              p.selectedTokenGloss = '';
+            }
           })
           .catch(() => {})
       );
@@ -1069,9 +1364,14 @@ window.EBISideRailPro = (function () {
   function syncActiveBibleWordHighlight() {
     const panel = document.getElementById('ebiRefPanel');
     if (!panel) return;
-    panel.querySelectorAll('.ebi-br-word.is-active-word').forEach(el => el.classList.remove('is-active-word'));
-    if (!popState || popState.originWordIdx < 0) return;
-    const target = panel.querySelector(`.ebi-br-word[data-br-v="${popState.verse}"][data-br-widx="${popState.originWordIdx}"]`);
+    panel.querySelectorAll('.ebi-br-word.is-active-word, .ebi-br-tok.is-active-word').forEach(el => el.classList.remove('is-active-word'));
+    if (!popState) return;
+    let target = null;
+    if (typeof popState.directTokenIdx === 'number' && popState.directTokenIdx >= 0) {
+      target = panel.querySelector(`[data-br-v="${popState.verse}"][data-br-tokidx="${popState.directTokenIdx}"]`);
+    } else if (popState.originWordIdx >= 0) {
+      target = panel.querySelector(`.ebi-br-word[data-br-v="${popState.verse}"][data-br-widx="${popState.originWordIdx}"]`);
+    }
     if (target) target.classList.add('is-active-word');
   }
 
@@ -1091,6 +1391,8 @@ window.EBISideRailPro = (function () {
   function setPopoverTagged(newTaggedId) {
     if (!popState) return;
     popState.taggedId = newTaggedId;
+    popState.directTokenIdx = -1;
+    popState.interData = null;
     popState.selectedTokenIdx = -1;
     popState.matchedTokenIndices = [];
     popState.strongCode = '';
@@ -1620,7 +1922,20 @@ window.EBISideRailPro = (function () {
     pop.style.width = `${popW}px`;
     bindPopoverDrag(pop);
     clampPopoverToViewport(pop);
-    requestAnimationFrame(() => clampPopoverToViewport(pop));
+    requestAnimationFrame(() => {
+      clampPopoverToViewport(pop);
+      if (popState && popState.tab === 'interlinear' && popState.selectedTokenIdx >= 0) {
+        const bodyEl = pop.querySelector('.ebi-qs-body');
+        const selCard = bodyEl ? bodyEl.querySelector('.ebi-qs-word-card.is-selected') : null;
+        if (bodyEl && selCard) {
+          const bodyRect = bodyEl.getBoundingClientRect();
+          const cardRect = selCard.getBoundingClientRect();
+          const relTop = (cardRect.top - bodyRect.top) + bodyEl.scrollTop;
+          const targetScroll = Math.max(0, relTop - (bodyEl.clientHeight / 2) + (cardRect.height / 2));
+          bodyEl.scrollTop = targetScroll;
+        }
+      }
+    });
   }
 
   // ==========================================================================
@@ -2666,7 +2981,7 @@ window.EBISideRailPro = (function () {
 
     // Cerrar popover flotante al hacer clic fuera o presionar Escape
     document.addEventListener('click', (ev) => {
-      if (popState && !ev.target.closest('#ebiQuickStudyPopover') && !ev.target.closest('.ebi-br-word') && !ev.target.closest('.ebi-br-vnum') && !ev.target.closest('.evn-ctx-menu') && !ev.target.closest('.ebi-v-pill')) {
+      if (popState && !ev.target.closest('#ebiQuickStudyPopover') && !ev.target.closest('.ebi-br-word') && !ev.target.closest('.ebi-br-tok') && !ev.target.closest('.ebi-br-vnum') && !ev.target.closest('.evn-ctx-menu') && !ev.target.closest('.ebi-v-pill')) {
         closePopover();
       }
     });
@@ -2704,6 +3019,11 @@ window.EBISideRailPro = (function () {
     });
 
     window.addEventListener('ebi:catalog-updated', () => {
+      const bt = getActiveBibleTab();
+      if (bt && isTaggedReaderVersion(bt.version)) {
+        const key = `${bt.version}|${bt.bookName}|${bt.chapter}`;
+        if (!chapterCache.has(key)) ensureChapterLoaded(bt.version, bt.bookName, bt.chapter);
+      }
       if (st.openTab) renderPanelContent();
     });
   }
@@ -2736,6 +3056,7 @@ window.EBISideRailPro = (function () {
     isBibleOpen: () => st.openTab === 'biblia',
     sendReaderChapterToMesa,
     openWordPopover,
+    openTaggedTokenPopover,
     openVerseQuickStudy,
     closePopover,
     setPopoverTab,

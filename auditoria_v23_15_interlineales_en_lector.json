@@ -1,0 +1,134 @@
+{
+  "package": "EBI v23.15 — Interlineales y Originales en el Lector Bíblico (1 clic 100 % exacto) + Modo Manual Exacto + Auto-Scroll",
+  "generatedAt": "2026-12-12T03:08:09.649391Z",
+  "status": "PASS_ZERO_ERRORS_ZERO_LEAKS",
+  "includes": [
+    "v23.8–v23.14 (acumulativo)",
+    "v23.15 Interlineales en el Lector Bíblico y Auto-Scroll"
+  ],
+  "summaryChanges": [
+    "Selector del Lector Bíblico (js/ebi-side-rail-pro.js): ahora incluye dos grupos — Biblias en Español y Ediciones Interlineales / Originales (TAGNT+, iNA27+, iBY+, TGNT+, TAHOT+, WLC+, BHS+, RV1960+, RV1909) filtradas automáticamente por testamento.",
+    "Carga de capítulos interlineales completos (getChapterInterlinearData en js/ebi-concordance.js): carga capítulos de griego/hebreo con glosas alineadas (incluyendo la corrección de buildHebrewVerseSpanishGlosses al 94 % en AT).",
+    "Selección directa 1-clic 100 % exacta (openTaggedTokenPopover): al leer cualquier edición interlineal o etiquetada en el Lector y hacer clic en una palabra, abre el popover seleccionando ese token exacto (mismo tokenIdx, 0 % adivinación) con Strong raíz, TBESG/TBESH, Multiléxico y Morfología precargados al instante.",
+    "Auto-adaptación AT ↔ NT: si cambias de libro entre testamentos leyendo una interlineal (ej. TAGNT+ en Colosenses -> Génesis), cambia automáticamente a la edición correspondiente (TAHOT+) con aviso visual.",
+    "Auto-scroll en el Popover Interlineal: cuando hay una tarjeta seleccionada, desplaza suavemente el cuerpo interno del popover para centrarla a la vista sin mover la página principal.",
+    "Conserva íntegro el Modo Manual Exacto de v23.14 (0 % falsos positivos) para Biblias en español plano (LBLA, RVR1960, etc.) y en los talleres de Markup y Morfología."
+  ],
+  "codeAudit": {
+    "verse-notes.css": {
+      "file": "verse-notes.css",
+      "bytes": 20644,
+      "lines": 1003,
+      "syntaxErrors": [],
+      "status": "PASS"
+    },
+    "curso-markup/data/markup-studio.js": {
+      "file": "curso-markup/data/markup-studio.js",
+      "bytes": 218528,
+      "lines": 4303,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-access-control.js": {
+      "file": "js/ebi-access-control.js",
+      "bytes": 54232,
+      "lines": 1060,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-concordance.js": {
+      "file": "js/ebi-concordance.js",
+      "bytes": 258859,
+      "lines": 4733,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-original-matcher.js": {
+      "file": "js/ebi-original-matcher.js",
+      "bytes": 8001,
+      "lines": 222,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-side-rail-pro.js": {
+      "file": "js/ebi-side-rail-pro.js",
+      "bytes": 140462,
+      "lines": 3099,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-studies-store.js": {
+      "file": "js/ebi-studies-store.js",
+      "bytes": 72222,
+      "lines": 1410,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-verse-notes.js": {
+      "file": "js/ebi-verse-notes.js",
+      "bytes": 37054,
+      "lines": 939,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "js/morphology-studio.js": {
+      "file": "js/morphology-studio.js",
+      "bytes": 133806,
+      "lines": 2583,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "js/sermon-studio.js": {
+      "file": "js/sermon-studio.js",
+      "bytes": 140649,
+      "lines": 3049,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    }
+  }
+}

@@ -841,3 +841,163 @@ body.dark-mode .eom-btn {
 body.dark-mode .eom-btn.secondary {
   color: #fbbf24;
 }
+
+
+/* ============================================================================
+   EBI v23.15 — LECTOR BÍBLICO INTERLINEAL / ORIGINAL (1 CLIC EXACTO)
+   ============================================================================ */
+.ebi-br-sel.ver {
+  max-width: 126px !important;
+}
+
+.ebi-br-tab-ver {
+  display: inline-block;
+  margin-left: 3px;
+  padding: 0 4px;
+  border-radius: 4px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  background: rgba(37, 99, 235, 0.14);
+  color: #1d4ed8;
+  vertical-align: middle;
+}
+
+body.dark-mode .ebi-br-tab-ver {
+  background: rgba(96, 165, 250, 0.22);
+  color: #93c5fd;
+}
+
+.ebi-br-ver-tag.is-inter-tag {
+  background: rgba(37, 99, 235, 0.14);
+  color: #1d4ed8;
+  border: 1px solid rgba(37, 99, 235, 0.32);
+}
+
+body.dark-mode .ebi-br-ver-tag.is-inter-tag {
+  background: rgba(30, 64, 175, 0.45);
+  color: #bfdbfe;
+  border-color: rgba(96, 165, 250, 0.4);
+}
+
+.ebi-br-inter-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ebi-br-inter-verse {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(248, 250, 252, 0.72);
+}
+
+body.dark-mode .ebi-br-inter-verse {
+  background: rgba(15, 23, 42, 0.55);
+  border-color: rgba(51, 65, 85, 0.75);
+}
+
+.ebi-br-inter-verse.is-hl {
+  background: rgba(251, 191, 36, 0.18);
+  border-color: rgba(217, 119, 6, 0.55);
+}
+
+.ebi-br-inter-vhead {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+}
+
+.ebi-br-inter-verse.is-rtl .ebi-br-inter-vhead {
+  align-self: flex-end;
+}
+
+.ebi-br-inter-toks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 6px;
+  align-items: flex-start;
+}
+
+.ebi-br-inter-verse.is-rtl .ebi-br-inter-toks {
+  direction: rtl;
+  justify-content: flex-start;
+}
+
+.ebi-br-tok {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3px 6px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.8);
+  cursor: pointer;
+  line-height: 1.25;
+  transition: background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+body.dark-mode .ebi-br-tok {
+  background: rgba(30, 41, 59, 0.72);
+}
+
+.ebi-br-tok:hover {
+  background: rgba(37, 99, 235, 0.12);
+  border-color: rgba(59, 130, 246, 0.45);
+}
+
+body.dark-mode .ebi-br-tok:hover {
+  background: rgba(59, 130, 246, 0.24);
+  border-color: rgba(96, 165, 250, 0.6);
+}
+
+.ebi-br-tok.is-active-word {
+  background: rgba(37, 99, 235, 0.2);
+  border-color: #2563eb;
+  box-shadow: 0 0 0 1.5px rgba(37, 99, 235, 0.35);
+}
+
+body.dark-mode .ebi-br-tok.is-active-word {
+  background: rgba(37, 99, 235, 0.38);
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 1.5px rgba(147, 197, 253, 0.55);
+}
+
+.ebi-br-tok-orig {
+  font-size: 1.05em;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.ebi-br-tok.is-heb .ebi-br-tok-orig {
+  font-size: 1.22em;
+  line-height: 1.35;
+}
+
+body.dark-mode .ebi-br-tok-orig {
+  color: #f8fafc;
+}
+
+.ebi-br-tok-es {
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 0.71em;
+  color: #475569;
+  margin-top: 1px;
+  max-width: 118px;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.dark-mode .ebi-br-tok-es {
+  color: #94a3b8;
+}
+
+.ebi-br-word.is-tagged-es {
+  border-bottom: 1px dotted rgba(37, 99, 235, 0.35);
+}

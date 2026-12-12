@@ -4527,6 +4527,69 @@
         return await lookupVerseStrongForWord(bookName, chapter, verse, targetWord || '', taggedBibleId, lexId, extraOpts);
     }
 
+    // Carga un capítulo completo de cualquier Biblia etiquetada / interlineal (v23.15)
+    // para lectura directa en el Lector Bíblico con selección 1-clic 100 % exacta.
+    async function getChapterInterlinearData(bookName, chapter, taggedBibleId, lexId) {
+        const effectiveTaggedId = taggedBibleId || getDefaultTaggedBibleId(bookName);
+        const res = await ensureStrongResources(effectiveTaggedId, lexId);
+        if (!res.ok || !res.bibleStore) {
+            return { ok: false, error: res.error || 'No se pudo cargar la edición interlineal.', verses: [] };
+        }
+        const bStore = res.bibleStore;
+        const bookEntry = window.ExegesisBibleStore && window.ExegesisBibleStore.resolveBookEntry(bookName);
+        const bookId = bookEntry ? bookEntry.id : normSearch(bookName);
+        const chNum = Number(chapter) || 1;
+
+        const chapterVerses = bStore.versesList
+            .filter(v => v.bookId === bookId && Number(v.chapter) === chNum)
+            .sort((a, b) => Number(a.verse) - Number(b.verse));
+
+        let rvStore = null;
+        if ((bStore.r2l || (chapterVerses[0] && chapterVerses[0].isRtl)) && chapterVerses.length) {
+            try {
+                const rvRes = await ensureTaggedBibleLoaded('RV1960_SM');
+                if (rvRes && rvRes.ok && rvRes.store) rvStore = rvRes.store;
+            } catch (e) {}
+        }
+
+        const verses = chapterVerses.map(vObj => {
+            let hebrewGlosses = [];
+            if (bStore.r2l || vObj.isRtl) {
+                const rvVerseObj = rvStore ? (rvStore.verseByRef.get(`${bookId}|${chNum}|${Number(vObj.verse)}`) || null) : null;
+                hebrewGlosses = buildHebrewVerseSpanishGlosses(vObj, rvVerseObj, lexId);
+            }
+            return {
+                verse: Number(vObj.verse),
+                text: vObj.cleanText || '',
+                heRef: vObj.heRef || '',
+                isRtl: Boolean(vObj.isRtl || bStore.r2l),
+                isTagged: true,
+                taggedId: bStore.id,
+                lang: bStore.lang || '',
+                isInterlinear: Boolean(bStore.isInterlinear),
+                vObj,
+                hebrewGlosses,
+                bibleStore: bStore,
+                lexStore: res.lexStore
+            };
+        });
+
+        return {
+            ok: true,
+            taggedId: bStore.id,
+            shortTitle: bStore.shortTitle,
+            scope: bStore.scope,
+            lang: bStore.lang,
+            isRtl: Boolean(bStore.r2l),
+            isInterlinear: Boolean(bStore.isInterlinear),
+            hasStrong: Boolean(bStore.hasStrong),
+            hasMorph: Boolean(bStore.hasMorph),
+            bibleStore: bStore,
+            lexStore: res.lexStore,
+            verses
+        };
+    }
+
     function renderStrongCardHtml(code, opts) {
         return renderStrongDefinitionCard(code, opts || {});
     }
@@ -4605,6 +4668,7 @@
         renderTbesgDisambigBox,
         renderMorphemeAndKqCardHtml,
         getVerseInterlinearData,
+        getChapterInterlinearData,
         renderStrongCardHtml,
         renderMorphCardHtml,
         setLastWordNoteContext,
