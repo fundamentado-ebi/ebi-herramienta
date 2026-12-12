@@ -932,6 +932,10 @@ window.EBISideRailPro = (function () {
     const relPos = (typeof wordIdx === 'number' && typeof totalWords === 'number' && totalWords > 1)
       ? Math.max(0, Math.min(1, wordIdx / (totalWords - 1)))
       : null;
+    const chapKey = `${bt.version}|${bt.bookName}|${bt.chapter}`;
+    const chapVerses = chapterCache.get(chapKey) || [];
+    const curVerseObj = chapVerses.find(v => Number(v.verse) === Number(verseNum));
+    const verseWords = curVerseObj ? String(curVerseObj.text || '').trim().split(/\s+/).filter(Boolean) : null;
 
     popState = {
       bookName: bt.bookName,
@@ -942,6 +946,8 @@ window.EBISideRailPro = (function () {
       word: cw,
       originWord: cw,
       originWordIdx: typeof wordIdx === 'number' ? wordIdx : -1,
+      verseWords,
+      matchKind: 'none',
       selectedTokenWord: '',
       selectedTokenGloss: '',
       hebrewGlosses: [],
@@ -1038,13 +1044,15 @@ window.EBISideRailPro = (function () {
     // 2. Cargar interlineal / Strong + Morfología del versículo (con equivalencias entre versiones y posición relativa)
     if (window.EBIConcordance && typeof window.EBIConcordance.getVerseInterlinearData === 'function') {
       tasks.push(
-        window.EBIConcordance.getVerseInterlinearData(p.bookName, p.chapter, p.verse, p.word, p.taggedId, null, { relPos: p.relPos })
+        window.EBIConcordance.getVerseInterlinearData(p.bookName, p.chapter, p.verse, p.word, p.taggedId, null, { relPos: p.relPos, verseWords: p.verseWords, wordIdx: p.originWordIdx })
           .then(res => {
             if (popState !== p) return;
             p.interData = res;
+            p.matchKind = (res && res.matchKind) || 'none';
             const tokens = (res && res.vObj && Array.isArray(res.vObj.tokens)) ? res.vObj.tokens : [];
-            p.matchedTokenIndices = Array.isArray(res && res.matchedTokenIndices) ? res.matchedTokenIndices.slice() : [];
-            p.selectedTokenIdx = (typeof (res && res.primaryTokenIndex) === 'number' && res.primaryTokenIndex >= 0)
+            const isPosFallback = p.matchKind === 'positional' || p.matchKind === 'none';
+            p.matchedTokenIndices = (!isPosFallback && Array.isArray(res && res.matchedTokenIndices)) ? res.matchedTokenIndices.slice() : [];
+            p.selectedTokenIdx = (!isPosFallback && typeof (res && res.primaryTokenIndex) === 'number' && res.primaryTokenIndex >= 0)
               ? res.primaryTokenIndex
               : (p.matchedTokenIndices.length ? p.matchedTokenIndices[0] : -1);
 
@@ -1058,15 +1066,18 @@ window.EBISideRailPro = (function () {
               if (!p.strongCode && p.dStrongCode) p.strongCode = p.dStrongCode;
               if (!p.morphCode && selTok.morphs && selTok.morphs.length) p.morphCode = selTok.morphs[0];
             }
-            if (!p.strongCode && res && res.suggestedCodes && res.suggestedCodes.length) {
-              p.strongCode = res.suggestedCodes[0];
-            }
-            if (!p.morphCode && res && res.matchedMorphs && res.matchedMorphs.length) {
+            if (!p.morphCode && !isPosFallback && res && res.matchedMorphs && res.matchedMorphs.length) {
               p.morphCode = res.matchedMorphs[0];
             }
-            if (!p.morphCode && tokens.length) {
-              const firstM = tokens.find(t => t.morphs && t.morphs.length);
-              if (firstM) p.morphCode = firstM.morphs[0];
+            // Solo sugerir el primer token del versículo si el usuario abrió el versículo completo (sin palabra específica)
+            if (!p.word) {
+              if (!p.strongCode && res && res.suggestedCodes && res.suggestedCodes.length) {
+                p.strongCode = res.suggestedCodes[0];
+              }
+              if (!p.morphCode && tokens.length) {
+                const firstM = tokens.find(t => t.morphs && t.morphs.length);
+                if (firstM) p.morphCode = firstM.morphs[0];
+              }
             }
           })
           .catch(() => {})
@@ -1161,19 +1172,24 @@ window.EBISideRailPro = (function () {
     renderPopover();
   }
 
-  function pickWordFromPopoverVersion(wordStr, wordIdx, totalWords) {
+  function pickWordFromPopoverVersion(wordStr, wordIdx, totalWords, verCode) {
     if (!popState) return;
     const cw = cleanWord(wordStr);
     if (!cw) return;
     popState.word = cw;
     popState.originWord = cw;
+    popState.originWordIdx = typeof wordIdx === 'number' ? wordIdx : -1;
     popState.relPos = (typeof wordIdx === 'number' && typeof totalWords === 'number' && totalWords > 1)
       ? Math.max(0, Math.min(1, wordIdx / (totalWords - 1)))
       : null;
+    const verRow = verCode && Array.isArray(popState.versionsRows) ? popState.versionsRows.find(r => r.ver === verCode) : null;
+    popState.verseWords = verRow ? String(verRow.text || '').trim().split(/\s+/).filter(Boolean) : popState.verseWords;
 
     const vObj = popState.interData && popState.interData.vObj;
     if (vObj && window.EBIConcordance && typeof window.EBIConcordance.matchInterlinearTokens === 'function') {
-      const m = window.EBIConcordance.matchInterlinearTokens(vObj, cw, popState.relPos, popState.testament === 'AT', popState.hebrewGlosses);
+      const ctx = Array.isArray(popState.verseWords) ? { words: popState.verseWords, wordIdx: popState.originWordIdx } : null;
+      const m = window.EBIConcordance.matchInterlinearTokens(vObj, cw, popState.relPos, popState.testament === 'AT', popState.hebrewGlosses, ctx);
+      popState.matchKind = m.matchKind || 'none';
       popState.matchedTokenIndices = m.matchedTokenIndices || [];
       popState.selectedTokenIdx = m.primaryTokenIndex;
       const selTok = (m.primaryTokenIndex >= 0 && vObj.tokens[m.primaryTokenIndex]) ? vObj.tokens[m.primaryTokenIndex] : null;
@@ -1413,7 +1429,7 @@ window.EBISideRailPro = (function () {
             const ws = String(r.text || '').trim().split(/\s+/).filter(Boolean);
             const wsHtml = ws.map((rw, wi) => {
               const cw = cleanWord(rw);
-              return `<span class="ebi-qs-vword" onclick="EBISideRailPro.pickWordFromPopoverVersion('${esc(cw)}', ${wi}, ${ws.length})" title="Clic para investigar «${esc(cw)}» en Interlineal">${esc(rw)}</span>`;
+              return `<span class="ebi-qs-vword" onclick="EBISideRailPro.pickWordFromPopoverVersion('${esc(cw)}', ${wi}, ${ws.length}, '${esc(r.ver)}')" title="Clic para investigar «${esc(cw)}» en Interlineal">${esc(rw)}</span>`;
             }).join(' ');
             return `
               <div class="ebi-qs-vrow">
@@ -1442,6 +1458,11 @@ window.EBISideRailPro = (function () {
                 ? 'Griego politónico · Variantes NA28/TR/Byz · TBESG'
                 : (p.taggedId === 'TGNT_SM' ? 'Tischendorf 8.ª ed. (Sinaítico) · Strong + RMAC' : 'Clic en cualquier tarjeta para cambiar de palabra'))}</span>
         </div>
+        ${(p.word && p.selectedTokenIdx < 0 && vObj && vObj.tokens && vObj.tokens.length) ? `
+          <div class="ebi-qs-unmatched-bar" style="margin:6px 0 8px;padding:7px 10px;border-radius:8px;font-size:0.78rem;line-height:1.4;background:rgba(245,158,11,0.14);border:1px solid rgba(217,119,6,0.45);color:#fbbf24;">
+            ℹ️ <strong>«${esc(p.word)}»</strong> no tiene una coincidencia literal 1:1 en esta edición (traducción implícita o giro distinto). Haz clic directamente en la tarjeta original correspondiente para ver su Strong y Morfología.
+          </div>
+        ` : ''}
         ${vObj && vObj.tokens && vObj.tokens.length ? `
           <div class="ebi-qs-inter-grid ${isRtlEdition ? 'is-rtl' : ''}" ${isRtlEdition ? 'dir="rtl"' : ''}>
             ${vObj.tokens.map((tok, idx) => {

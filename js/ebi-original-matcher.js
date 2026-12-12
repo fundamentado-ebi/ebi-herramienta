@@ -26,7 +26,7 @@
 (function (global) {
   'use strict';
 
-  const VERSION = '23.12';
+  const VERSION = '23.13';
   const MODAL_ID = 'ebiOrigMergeModal';
 
   // Cachés 100 % en memoria
@@ -316,7 +316,7 @@
     };
   }
 
-  function resolveWordSync(verseNum, wIdx, rawWord, totalWords, bibleMeta, passageRef) {
+  function resolveWordSync(verseNum, wIdx, rawWord, totalWords, bibleMeta, passageRef, verseWords) {
     const ctx = resolveBookContext(bibleMeta, passageRef);
     const taggedId = pickTaggedId(ctx);
     const cw = cleanWord(rawWord);
@@ -329,7 +329,9 @@
       return { status: 'pending', strong: '', dStrong: '', lemma: '', orig: '', translit: '', morph: '', taggedId };
     }
 
-    const wKey = `${vKey}|${wIdx}|${totalWords}|${cw}`;
+    const prevCtxW = (Array.isArray(verseWords) && wIdx > 0) ? cleanWord(verseWords[wIdx - 1]).toLowerCase() : '';
+    const nextCtxW = (Array.isArray(verseWords) && wIdx >= 0 && wIdx + 1 < verseWords.length) ? cleanWord(verseWords[wIdx + 1]).toLowerCase() : '';
+    const wKey = `${vKey}|${wIdx}|${totalWords}|${cw.toLowerCase()}|${prevCtxW}|${nextCtxW}`;
     if (wordCache.has(wKey)) return wordCache.get(wKey);
 
     if (!cached.ready || !cached.vObj || !Array.isArray(cached.vObj.tokens)) {
@@ -349,18 +351,20 @@
 
     let matchRes = null;
     try {
-      matchRes = conc.matchInterlinearTokens(cached.vObj, cw, relPos, cached.isOT, cached.hebrewGlosses);
+      const matchCtx = Array.isArray(verseWords) ? { words: verseWords, wordIdx: wIdx } : null;
+      matchRes = conc.matchInterlinearTokens(cached.vObj, cw, relPos, cached.isOT, cached.hebrewGlosses, matchCtx);
     } catch (e) {}
 
-    // Proteger contra falsas coincidencias puramente posicionales si no hubo match léxico real
+    // Proteger contra cualquier coincidencia puramente posicional o vacía
     const hasMatchedList = Array.isArray(matchRes && matchRes.matchedTokenIndices);
     const isPositionalOnly = Boolean(
-      matchRes && (
-        matchRes.isFallback ||
-        matchRes.fallback ||
-        matchRes.matchType === 'positional' ||
-        (hasMatchedList && matchRes.matchedTokenIndices.length === 0)
-      )
+      !matchRes ||
+      matchRes.isFallback ||
+      matchRes.fallback ||
+      matchRes.matchKind === 'positional' ||
+      matchRes.matchKind === 'none' ||
+      matchRes.matchType === 'positional' ||
+      (hasMatchedList && matchRes.matchedTokenIndices.length === 0)
     );
 
     const tokens = cached.vObj.tokens;
@@ -459,7 +463,7 @@
       }
       const rawW = ws[wIdx];
       if (!rawW) return;
-      const res = resolveWordSync(vObj.verse, wIdx, rawW, ws.length, bibleMeta, passageRef);
+      const res = resolveWordSync(vObj.verse, wIdx, rawW, ws.length, bibleMeta, passageRef, ws);
       if (res.status === 'pending') {
         pendingCount++;
       } else if (res.status === 'matched' && res.strong) {

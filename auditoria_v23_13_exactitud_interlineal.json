@@ -1,0 +1,128 @@
+{
+  "package": "EBI v23.13 — Corrección Raíz de Alineación Interlineal Español ↔ Griego/Hebreo + 0 Falsos Positivos",
+  "generatedAt": "2026-12-12T01:14:49.477648Z",
+  "status": "PASS_ZERO_ERRORS_ZERO_LEAKS",
+  "rootCausesFixed": [
+    "Eliminado el respaldo posicional ciego (matchKind='positional') en js/ebi-concordance.js que asignaba palabras vecinas falsas (ej. 'todo' -> G846 αὐτός, 'es' -> G846/G3739, 'medio' -> G3588 ὁ).",
+    "Flexión regular de género/número/verbos en español (computeSpanishFlexRoot: todo/toda/todos/todas -> G3956 πᾶς).",
+    "Desambiguación diacrítica estricta: 'Él' (G846) nunca se cruza con 'el' (G3588); 'sí' ≠ 'si'; 'más' ≠ 'mas'; 'sé' ≠ 'se'; 'dé' ≠ 'de'.",
+    "Ventana contextual de locuciones multi-palabra (por medio de -> G1223 διά, a fin de que -> G2443 ἵνα, de entre -> G1537 ἐκ, ya sean -> G1535 εἴτε, en medio de -> G3319, sin embargo, para siempre).",
+    "Cópula verbal (es/son/era/fue/sea -> G1510 εἰμί / H1961) y respaldo léxico Strong/Multiléxico habilitado tanto para NT Griego como para AT Hebreo (protegido contra palabras funcionales y meta-palabras).",
+    "Prioridad a glosa principal frente a palabras implícitas entre paréntesis como 'todas (cosas)'.",
+    "Pop-over Interlineal (js/ebi-side-rail-pro.js) y panel Léxico (js/ebi-concordance.js): si una palabra clicada no tiene correspondencia 1:1 en el original (ej. 'repito'), ya no subraya ni carga el primer token del versículo; muestra un aviso claro."
+  ],
+  "codeAudit": {
+    "js/ebi-concordance.js": {
+      "file": "js/ebi-concordance.js",
+      "bytes": 277654,
+      "lines": 5025,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-original-matcher.js": {
+      "file": "js/ebi-original-matcher.js",
+      "bytes": 30544,
+      "lines": 757,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0,
+        "localStorageWrites": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-verse-notes.js": {
+      "file": "js/ebi-verse-notes.js",
+      "bytes": 37054,
+      "lines": 939,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0,
+        "localStorageWrites": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-access-control.js": {
+      "file": "js/ebi-access-control.js",
+      "bytes": 54232,
+      "lines": 1060,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0,
+        "localStorageWrites": 0
+      },
+      "status": "PASS"
+    },
+    "js/sermon-studio.js": {
+      "file": "js/sermon-studio.js",
+      "bytes": 140649,
+      "lines": 3049,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0,
+        "localStorageWrites": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-side-rail-pro.js": {
+      "file": "js/ebi-side-rail-pro.js",
+      "bytes": 126366,
+      "lines": 2798,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "js/ebi-studies-store.js": {
+      "file": "js/ebi-studies-store.js",
+      "bytes": 72222,
+      "lines": 1410,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "js/morphology-studio.js": {
+      "file": "js/morphology-studio.js",
+      "bytes": 136150,
+      "lines": 2603,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    },
+    "curso-markup/data/markup-studio.js": {
+      "file": "curso-markup/data/markup-studio.js",
+      "bytes": 222977,
+      "lines": 4380,
+      "syntaxErrors": [],
+      "leaks": {
+        "mergeConflicts": 0,
+        "debuggerStatements": 0,
+        "tmpPaths": 0
+      },
+      "status": "PASS"
+    }
+  }
+}

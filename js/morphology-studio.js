@@ -1078,7 +1078,7 @@ ${cleanLine}` : cleanLine;
         const mk = state.wordColors[key];
         if (mk && groups.has(mk.catId)) {
           const orig = matcher
-            ? matcher.resolveWordSync(v.verse, wIdx, rw, totalWords, state.bibleMeta, state.passageRef)
+            ? matcher.resolveWordSync(v.verse, wIdx, rw, totalWords, state.bibleMeta, state.passageRef, words)
             : { status: 'pending', strong: '', lemma: '', orig: '', translit: '', morph: '' };
           groups.get(mk.catId).push({
             key,
