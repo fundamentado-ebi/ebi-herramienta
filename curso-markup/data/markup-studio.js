@@ -50,6 +50,7 @@ window.MarkupStudio = (function () {
   let lastScanNotice = null; // { text, tone, ts }
   let reviewWarnKeys = {}; // 'vIdx:wIdx' -> string (aviso no bloqueante)
   let pairingSourceId = null; // id de hallazgo en espera de unirse como par A ↔ B / A ≈ B
+  let mergingSourceId = null; // id de hallazgo en espera de unificarse en una sola línea (verificando idioma original)
 
   const MK_ARROW_RELATIONS = [
     { id: 'contraste',     label: 'Contraste (↔)',              color: '#dc2626' },
@@ -139,6 +140,7 @@ window.MarkupStudio = (function () {
     wordNotes: {}, // "vIdx:wIdx" -> "nota de observación"
     questions: [], // [{ id, verse, word, qType, text, answer, spanKey }]
     findings: [],  // [{ id, spanKey, manual, userEdited, lensId, tagId, verse, spanCoords, text, pairText, category, note }]
+    mergeGroups: [], // [{ id, lensId, tagId, memberKeys, originalStatus, originalStrongs, originalLemma, originalTranslit }]
     arrows: [],    // [{ id, lensId, fromKey, toKey, fromWord, toWord, fromVerse, toVerse, relId, note }]
     arrowsPanelCollapsed: false,
     coreIssue: '', // Oración unificadora del Asunto Central (Lente 3)
@@ -191,6 +193,7 @@ window.MarkupStudio = (function () {
           if (!state.wordNotes) state.wordNotes = {};
           if (!Array.isArray(state.questions)) state.questions = [];
           if (!Array.isArray(state.findings)) state.findings = [];
+          if (!Array.isArray(state.mergeGroups)) state.mergeGroups = [];
           if (!Array.isArray(state.arrows)) state.arrows = [];
           if (typeof state.coreIssue !== 'string') state.coreIssue = '';
           if (typeof state.contextBefore !== 'string') state.contextBefore = '';
@@ -216,6 +219,7 @@ window.MarkupStudio = (function () {
       wordNotes: state.wordNotes,
       questions: state.questions,
       findings: state.findings,
+      mergeGroups: state.mergeGroups || [],
       arrows: state.arrows || [],
       coreIssue: state.coreIssue,
       contextBefore: state.contextBefore,
@@ -232,7 +236,9 @@ window.MarkupStudio = (function () {
     state.wordNotes = snap.wordNotes || {};
     state.questions = snap.questions || [];
     state.findings = snap.findings || [];
+    state.mergeGroups = Array.isArray(snap.mergeGroups) ? snap.mergeGroups : [];
     state.arrows = Array.isArray(snap.arrows) ? snap.arrows : [];
+    mergingSourceId = null;
     state.coreIssue = snap.coreIssue || '';
     state.contextBefore = snap.contextBefore || '';
     state.contextAfter = snap.contextAfter || '';
@@ -320,6 +326,8 @@ window.MarkupStudio = (function () {
     state.wordNotes = {};
     state.questions = [];
     state.findings = [];
+    state.mergeGroups = [];
+    mergingSourceId = null;
     state.arrows = [];
     arrowSource = null;
     selectedArrowId = null;
@@ -337,6 +345,7 @@ window.MarkupStudio = (function () {
     state.currentStep = autoPreMark ? 8 : 1;
     activeTagId = MK.LENSES[0].tags[0].id;
     if (autoPreMark) applyOfflineAutoScan('all', true);
+    warmOriginalMatcher();
     saveStorage();
     render();
   }
@@ -596,18 +605,28 @@ window.MarkupStudio = (function () {
         .replace(/\s+/g, ' ')
         .trim();
 
+      const matcher = window.EBIOriginalMatcher || null;
       const processedSpans = [];
       const phraseGroups = new Map();
       rawSpans.forEach(sp => {
         const isPairableTag = lid === 'attention' && (sp.tagId === 'att_contrast' || sp.tagId === 'att_simile');
         const norm = normGroupText(sp.text);
+        const origInfo = matcher
+          ? matcher.resolveFindingSync({ spanCoords: sp.spanCoords, text: sp.text, verse: sp.verse }, state.verses, state.bibleMeta, state.passageRef)
+          : { status: 'pending', strongs: [], primaryStrong: '', lemma: '', translit: '' };
+        const strongSig = (origInfo.strongs && origInfo.strongs.length) ? `S:${origInfo.strongs.join('+')}` : 'U';
+
         if (!isPairableTag && norm) {
-          const gKey = `${sp.tagId}::${norm}`;
+          // PRIORIDAD AL IDIOMA ORIGINAL: si dos apariciones en español tienen distinto Strong,
+          // NO se agrupan automáticamente (quedan en filas separadas con su respectivo código).
+          const gKey = `${sp.tagId}::${norm}::${strongSig}`;
           if (!phraseGroups.has(gKey)) {
             phraseGroups.set(gKey, {
               lensId: lid,
               tagId: sp.tagId,
               norm,
+              strongSig,
+              origInfo,
               wordSample: sp.text,
               verses: [],
               tokenKeys: [],
@@ -627,27 +646,112 @@ window.MarkupStudio = (function () {
           grp.rawSpanKeys.push(sp.spanKey);
           grp.groupSpans.push(sp.spanCoords);
         } else {
+          sp.origInfo = origInfo;
           processedSpans.push(sp);
         }
       });
 
       phraseGroups.forEach(grp => {
         const count = grp.groupSpans.length;
+        const baseSpanKey = grp.strongSig === 'U'
+          ? `auto:${grp.lensId}:${grp.tagId}:grp:${grp.norm}`
+          : `auto:${grp.lensId}:${grp.tagId}:grp:${grp.norm}:${grp.strongSig}`;
         processedSpans[grp.slotIdx] = {
           lensId: grp.lensId,
           tagId: grp.tagId,
-          verse: grp.verses.join(', '),
+          verse: matcher ? matcher.formatVerseList(grp.verses) : grp.verses.join(', '),
           vIdx: grp.firstCoords.vIdx,
           startW: grp.firstCoords.startW,
           endW: grp.firstCoords.endW,
           text: count > 1 ? `${grp.wordSample} (${count}×)` : grp.wordSample,
+          baseTerm: grp.wordSample,
           occurrenceCount: count,
-          spanKey: `auto:${grp.lensId}:${grp.tagId}:grp:${grp.norm}`,
+          spanKey: baseSpanKey,
+          legacySpanKey: `auto:${grp.lensId}:${grp.tagId}:grp:${grp.norm}`,
           spanCoords: grp.firstCoords,
           repTokenKeys: grp.tokenKeys,
           rawSpanKeys: grp.rawSpanKeys,
-          groupSpans: grp.groupSpans
+          groupSpans: grp.groupSpans,
+          origInfo: grp.origInfo
         };
+      });
+
+      // Aplicar unificaciones manuales confirmadas (state.mergeGroups) para este lente
+      const lensMerges = (state.mergeGroups || []).filter(mg => mg && mg.lensId === lid && Array.isArray(mg.memberKeys) && mg.memberKeys.length >= 2);
+      lensMerges.forEach(mg => {
+        const memberSet = new Set(mg.memberKeys);
+        const matchIndices = [];
+        processedSpans.forEach((sp, i) => {
+          if (!sp) return;
+          if (memberSet.has(sp.spanKey) || (sp.legacySpanKey && memberSet.has(sp.legacySpanKey))) {
+            matchIndices.push(i);
+          }
+        });
+        if (matchIndices.length < 2) return;
+        const members = matchIndices.map(i => processedSpans[i]);
+        const firstIdx = matchIndices[0];
+        const first = members[0];
+        const terms = [];
+        const termsNorm = new Set();
+        const allVerses = [];
+        const allTokenKeys = [];
+        const allRawKeys = [];
+        const allGroupSpans = [];
+        const allStrongs = [];
+        let totalCount = 0;
+
+        members.forEach(m => {
+          const cleanT = String(m.baseTerm || m.text || '').replace(/\s*\(\d+×\)\s*$/, '').trim();
+          const tNorm = normGroupText(cleanT);
+          if (cleanT && !termsNorm.has(tNorm)) {
+            termsNorm.add(tNorm);
+            terms.push(cleanT);
+          }
+          totalCount += (m.occurrenceCount || 1);
+          String(m.verse || '').split(',').forEach(v => {
+            const vc = v.trim();
+            if (vc && !allVerses.includes(vc)) allVerses.push(vc);
+          });
+          (m.repTokenKeys || []).forEach(tk => { if (!allTokenKeys.includes(tk)) allTokenKeys.push(tk); });
+          (m.rawSpanKeys || [m.spanKey]).forEach(rk => { if (rk && !allRawKeys.includes(rk)) allRawKeys.push(rk); });
+          (m.groupSpans || (m.spanCoords ? [m.spanCoords] : [])).forEach(gs => allGroupSpans.push(gs));
+          ((m.origInfo && m.origInfo.strongs) || []).forEach(s => { if (s && !allStrongs.includes(s)) allStrongs.push(s); });
+        });
+
+        const mergedSpanKey = `auto:${lid}:${first.tagId}:merged:${mg.id}`;
+        const finalStrongs = (mg.originalStrongs && mg.originalStrongs.length) ? mg.originalStrongs : allStrongs;
+        const primaryS = finalStrongs[0] || '';
+        const lemmaMeta = (matcher && primaryS) ? matcher.getStrongLemmaInfo(primaryS, '') : { lemma: mg.originalLemma || '', translit: mg.originalTranslit || '' };
+
+        processedSpans[firstIdx] = {
+          lensId: lid,
+          tagId: first.tagId,
+          verse: matcher ? matcher.formatVerseList(allVerses) : allVerses.join(', '),
+          vIdx: first.vIdx,
+          startW: first.startW,
+          endW: first.endW,
+          text: `${terms.join(' / ')} (${totalCount}×)`,
+          baseTerm: terms.join(' / '),
+          occurrenceCount: totalCount,
+          spanKey: mergedSpanKey,
+          mergeGroupId: mg.id,
+          mergedMemberKeys: members.map(m => m.spanKey),
+          originalMergeStatus: mg.originalStatus || (finalStrongs.length === 1 ? 'match' : 'unverified'),
+          spanCoords: first.spanCoords,
+          repTokenKeys: allTokenKeys,
+          rawSpanKeys: [...allRawKeys, ...members.map(m => m.spanKey)],
+          groupSpans: allGroupSpans,
+          origInfo: {
+            status: finalStrongs.length ? 'matched' : 'unmatched',
+            strongs: finalStrongs,
+            primaryStrong: primaryS,
+            lemma: mg.originalLemma || lemmaMeta.lemma || '',
+            translit: mg.originalTranslit || lemmaMeta.translit || ''
+          }
+        };
+        for (let k = 1; k < matchIndices.length; k++) {
+          processedSpans[matchIndices[k]] = null;
+        }
       });
 
       const activeSpanKeySet = new Set(processedSpans.filter(Boolean).map(s => s.spanKey));
@@ -659,7 +763,7 @@ window.MarkupStudio = (function () {
           if (host) return;
         }
 
-        let prev = autoPrev.find(f => f.spanKey === sp.spanKey);
+        let prev = autoPrev.find(f => f.spanKey === sp.spanKey || (sp.legacySpanKey && f.spanKey === sp.legacySpanKey) || (sp.mergeGroupId && f.mergeGroupId === sp.mergeGroupId));
         let mergedNote = null;
         let mergedInNotebook = false;
 
@@ -705,8 +809,14 @@ window.MarkupStudio = (function () {
           }
           nextAuto.push(Object.assign({}, prev, {
             spanKey: sp.spanKey,
+            legacySpanKey: sp.legacySpanKey || null,
+            mergeGroupId: sp.mergeGroupId || null,
+            mergedMemberKeys: sp.mergedMemberKeys || null,
+            originalMergeStatus: sp.originalMergeStatus || null,
+            origInfo: sp.origInfo || prev.origInfo || null,
             spanCoords: sp.spanCoords,
             repTokenKeys: sp.repTokenKeys || null,
+            groupSpans: sp.groupSpans || null,
             occurrenceCount: sp.occurrenceCount || 1,
             verse: sp.verse,
             tagId: sp.tagId,
@@ -719,8 +829,14 @@ window.MarkupStudio = (function () {
           nextAuto.push({
             id: uid('fd_'),
             spanKey: sp.spanKey,
+            legacySpanKey: sp.legacySpanKey || null,
+            mergeGroupId: sp.mergeGroupId || null,
+            mergedMemberKeys: sp.mergedMemberKeys || null,
+            originalMergeStatus: sp.originalMergeStatus || null,
+            origInfo: sp.origInfo || null,
             spanCoords: sp.spanCoords,
             repTokenKeys: sp.repTokenKeys || null,
+            groupSpans: sp.groupSpans || null,
             occurrenceCount: sp.occurrenceCount || 1,
             manual: false,
             userEditedText: false,
@@ -943,12 +1059,170 @@ window.MarkupStudio = (function () {
     render();
   }
 
+  function executeMergeFindings(a, b, comparison) {
+    if (!a || !b) return;
+    pushUndo();
+    const matcher = window.EBIOriginalMatcher || null;
+    const mergedNoteParts = [String(a.note || '').trim(), String(b.note || '').trim()].filter(Boolean);
+    const mergedNote = Array.from(new Set(mergedNoteParts)).join(' · ');
+
+    if (!a.manual && !b.manual && a.spanKey && b.spanKey) {
+      if (!Array.isArray(state.mergeGroups)) state.mergeGroups = [];
+      const keysA = Array.isArray(a.mergedMemberKeys) && a.mergedMemberKeys.length ? a.mergedMemberKeys : [a.spanKey];
+      const keysB = Array.isArray(b.mergedMemberKeys) && b.mergedMemberKeys.length ? b.mergedMemberKeys : [b.spanKey];
+      const combinedKeys = Array.from(new Set([...keysA, ...keysB]));
+
+      // Remover grupos anteriores que se estén absorbiendo
+      state.mergeGroups = state.mergeGroups.filter(mg => mg.id !== a.mergeGroupId && mg.id !== b.mergeGroupId);
+      const newMgId = uid('mgm_');
+      const strongs = (comparison && comparison.verdict === 'match' && comparison.sharedStrongs && comparison.sharedStrongs.length)
+        ? comparison.sharedStrongs
+        : (comparison && comparison.allStrongs ? comparison.allStrongs : []);
+
+      state.mergeGroups.push({
+        id: newMgId,
+        lensId: a.lensId,
+        tagId: a.tagId,
+        memberKeys: combinedKeys,
+        originalStatus: comparison ? comparison.verdict : 'unverified',
+        originalStrongs: strongs,
+        originalLemma: (comparison && comparison.lemma) || '',
+        originalTranslit: (comparison && comparison.translit) || ''
+      });
+
+      // Conservar nota combinada en el hallazgo resultante
+      a.mergeGroupId = newMgId;
+      a.note = mergedNote;
+      a.userEditedText = false;
+      syncFindingsFromMarks();
+      const targetRow = (state.findings || []).find(f => f.mergeGroupId === newMgId);
+      if (targetRow && mergedNote) targetRow.note = mergedNote;
+    } else {
+      // Fusión para filas manuales o mixtas (con snapshot para poder separar con ✂)
+      const snapA = JSON.parse(JSON.stringify(a));
+      const snapB = JSON.parse(JSON.stringify(b));
+      const cleanT = (t) => String(t || '').replace(/\s*\(\d+×\)\s*$/, '').trim();
+      const terms = Array.from(new Set([cleanT(a.text), cleanT(b.text)].filter(Boolean)));
+      const totalC = (a.occurrenceCount || 1) + (b.occurrenceCount || 1);
+      a.text = `${terms.join(' / ')} (${totalC}×)`;
+      a.userEditedText = true;
+      a.occurrenceCount = totalC;
+      a.verse = matcher ? matcher.formatVerseList([a.verse, b.verse]) : [a.verse, b.verse].filter(Boolean).join(', ');
+      a.note = mergedNote;
+      a.originalMergeStatus = comparison ? comparison.verdict : 'unverified';
+      a.origInfo = {
+        status: (comparison && comparison.allStrongs && comparison.allStrongs.length) ? 'matched' : 'unmatched',
+        strongs: (comparison && comparison.verdict === 'match') ? comparison.sharedStrongs : ((comparison && comparison.allStrongs) || []),
+        primaryStrong: (comparison && comparison.primaryStrong) || '',
+        lemma: (comparison && comparison.lemma) || '',
+        translit: (comparison && comparison.translit) || ''
+      };
+      a.manualMergedFrom = [...(a.manualMergedFrom || [snapA]), ...(b.manualMergedFrom || [snapB])];
+      state.findings = state.findings.filter(x => x.id !== b.id);
+    }
+
+    if (comparison && comparison.verdict === 'match') {
+      lastScanNotice = {
+        tone: 'ok',
+        text: `✅ Líneas unificadas (verificado en idioma original): comparten el lema ${comparison.primaryStrong}${comparison.lemma ? ' ' + comparison.lemma : ''}.`
+      };
+    } else if (comparison && comparison.verdict === 'mismatch') {
+      lastScanNotice = {
+        tone: 'warn',
+        text: `⚠️ Líneas unificadas como familia léxica con distinto lema original (${(comparison.allStrongs || []).join(' + ')}). Puedes separarlas con ✂ en cualquier momento.`
+      };
+    } else {
+      lastScanNotice = {
+        tone: 'info',
+        text: '⊕ Líneas unificadas (sin equivalencia 1:1 completa en el interlineal). Puedes separarlas con ✂.'
+      };
+    }
+    saveStorage();
+    render();
+  }
+
+  async function startOrCompleteMerge(findingId) {
+    if (!mergingSourceId) {
+      pairingSourceId = null;
+      mergingSourceId = findingId;
+      render();
+      return;
+    }
+    if (mergingSourceId === findingId) {
+      mergingSourceId = null;
+      render();
+      return;
+    }
+    const a = (state.findings || []).find(x => x.id === mergingSourceId);
+    const b = (state.findings || []).find(x => x.id === findingId);
+    mergingSourceId = null;
+    if (!a || !b || a.lensId !== b.lensId) {
+      render();
+      return;
+    }
+
+    const matcher = window.EBIOriginalMatcher || null;
+    if (!matcher) {
+      executeMergeFindings(a, b, { verdict: 'unverified', allStrongs: [] });
+      return;
+    }
+
+    const [origA, origB] = await Promise.all([
+      matcher.resolveFindingAsync(a, state.verses, state.bibleMeta, state.passageRef),
+      matcher.resolveFindingAsync(b, state.verses, state.bibleMeta, state.passageRef)
+    ]);
+    const comparison = matcher.compareOriginals(origA, origB);
+
+    if (comparison.verdict === 'match') {
+      executeMergeFindings(a, b, comparison);
+    } else {
+      render();
+      matcher.openMergeConfirmModal({
+        itemA: a,
+        itemB: b,
+        origA,
+        origB,
+        comparison,
+        onConfirmForce: () => executeMergeFindings(a, b, comparison),
+        onCancel: () => {
+          lastScanNotice = {
+            tone: 'info',
+            text: comparison.verdict === 'mismatch'
+              ? `🛡️ Mantenidas separadas: «${a.text}» (${(origA.strongs || []).join(', ')}) y «${b.text}» (${(origB.strongs || []).join(', ')}) son palabras distintas en el idioma original.`
+              : 'Unificación cancelada.'
+          };
+          render();
+        }
+      });
+    }
+  }
+
+  function splitMergedFinding(findingId) {
+    const f = (state.findings || []).find(x => x.id === findingId);
+    if (!f) return;
+    pushUndo();
+    if (f.mergeGroupId && Array.isArray(state.mergeGroups)) {
+      state.mergeGroups = state.mergeGroups.filter(mg => mg.id !== f.mergeGroupId);
+      syncFindingsFromMarks();
+    } else if (Array.isArray(f.manualMergedFrom) && f.manualMergedFrom.length) {
+      const idx = state.findings.findIndex(x => x.id === findingId);
+      const restored = f.manualMergedFrom.map(it => Object.assign({}, it, { id: uid('fd_') }));
+      state.findings.splice(idx, 1, ...restored);
+    }
+    lastScanNotice = { tone: 'info', text: '✂ Líneas separadas nuevamente.' };
+    saveStorage();
+    render();
+  }
+
   function formatFindingForNotebook(f) {
     const tm = MK.getTagMeta(f.tagId);
     const lbl = (f.category && f.category.trim()) || (tm ? tm.label : f.tagId);
     const pairPart = f.pairText ? ` ↔ «${f.pairText}»` : '';
     const notePart = String(f.note || '').trim();
-    return `• [v.${f.verse || '?'} · ${lbl}] «${f.text || ''}»${pairPart}${notePart ? ': ' + notePart : ''}`;
+    const origStr = (f.origInfo && f.origInfo.strongs && f.origInfo.strongs.length)
+      ? ` · ${f.origInfo.strongs.join('+')}${f.origInfo.lemma ? ' ' + f.origInfo.lemma : ''}`
+      : '';
+    return `• [v.${f.verse || '?'} · ${lbl}${origStr}] «${f.text || ''}»${pairPart}${notePart ? ': ' + notePart : ''}`;
   }
 
   function sendFindingToNotebook(findingId) {
@@ -2742,6 +3016,32 @@ ${cleanLine}` : cleanLine;
       const isPairable = curLens.id === 'attention' && (f.tagId === 'att_contrast' || f.tagId === 'att_simile');
       const pairSym = f.tagId === 'att_simile' ? '≈' : '↔';
       const isPairSource = pairingSourceId === f.id;
+      const isMergeSource = mergingSourceId === f.id;
+      const isMergedRow = Boolean(f.mergeGroupId || (Array.isArray(f.manualMergedFrom) && f.manualMergedFrom.length));
+
+      const oInfo = f.origInfo || (window.EBIOriginalMatcher ? window.EBIOriginalMatcher.resolveFindingSync(f, state.verses, state.bibleMeta, state.passageRef) : null);
+      let origBadgeHtml = '';
+      if (oInfo && oInfo.strongs && oInfo.strongs.length) {
+        const stCls = f.originalMergeStatus === 'mismatch'
+          ? 'is-mismatch'
+          : (f.originalMergeStatus === 'match' ? 'is-match' : '');
+        const pfx = f.originalMergeStatus === 'mismatch' ? '⚠️ ' : (f.originalMergeStatus === 'match' ? '✓ ' : '');
+        const codesTxt = oInfo.strongs.slice(0, 2).join('+');
+        const lemTxt = (oInfo.strongs.length === 1 && oInfo.lemma) ? ` <span class="mk-orig-lemma-txt">${esc(oInfo.lemma)}</span>` : '';
+        const tipTxt = f.originalMergeStatus === 'mismatch'
+          ? `Familia léxica (lemas originales distintos: ${oInfo.strongs.join(', ')}) · Clic para ver ${oInfo.primaryStrong}`
+          : `Idioma original: ${oInfo.strongs.join(', ')}${oInfo.lemma ? ' · ' + oInfo.lemma : ''}${oInfo.translit ? ' (' + oInfo.translit + ')' : ''} · Clic para abrir en Léxico`;
+        origBadgeHtml = `<button type="button" class="mk-orig-badge ${stCls}" onclick="window.EBIOriginalMatcher && EBIOriginalMatcher.openStrongInLexicon('${esc(oInfo.primaryStrong || oInfo.strongs[0])}')" title="${esc(tipTxt)}">${pfx}${esc(codesTxt)}${lemTxt}</button>`;
+      }
+
+      const mergeControlsHtml = !isPairable ? `
+        ${isMergedRow ? `<button type="button" class="st-btn secondary st-xs mk-merge-btn" onclick="MarkupStudio.splitMergedFinding('${esc(f.id)}')" title="Separar líneas unificadas">✂</button>` : ''}
+        <button type="button" class="st-btn ${isMergeSource ? 'primary' : 'secondary'} st-xs mk-merge-btn"
+          onclick="MarkupStudio.startOrCompleteMerge('${esc(f.id)}')"
+          title="${mergingSourceId && !isMergeSource ? 'Unificar con la línea origen (verificando idioma original)' : 'Unificar esta línea con otra similar (ej. toda + todas) verificando el idioma original'}">
+          ${mergingSourceId ? (isMergeSource ? '⏳ Origen' : '⊕ Unir aquí') : '⊕ Unir'}
+        </button>
+      ` : '';
 
       // Selector de tipo (sub-pincel del lente actual)
       const tagSelectHtml = `
@@ -2828,14 +3128,16 @@ ${cleanLine}` : cleanLine;
       }
 
       return `
-        <div class="mk-finding-row ${isPairSource ? 'pairing-origin' : ''}" style="border-left:4px solid ${tm.color};">
+        <div class="mk-finding-row ${isPairSource ? 'pairing-origin' : ''} ${isMergeSource ? 'merging-origin' : ''}" style="border-left:4px solid ${tm.color};">
           <div class="mk-fd-v-wrap" title="${(f.occurrenceCount || 1) > 1 ? `Versículos donde aparece esta marca (${f.occurrenceCount} ocurrencias agrupadas)` : 'Versículo'}">
             <span>v.</span>
             <input type="text" class="mk-fd-v-inp" style="width:${Math.min(120, Math.max(36, String(f.verse || '').length * 7 + 16))}px;" value="${esc(f.verse || '')}"
               onchange="MarkupStudio.updateFindingField('${esc(f.id)}', 'verse', this.value)" />
           </div>
           ${tagSelectHtml}
+          ${origBadgeHtml}
           ${middleInputsHtml}
+          ${mergeControlsHtml}
           <button type="button" class="st-btn ${f.inNotebook ? 'success' : 'secondary'} st-xs" onclick="MarkupStudio.sendFindingToNotebook('${esc(f.id)}')" title="${f.inNotebook ? 'Ya agregada al cuaderno' : 'Agregar este hallazgo al Cuaderno Libre de Síntesis'}">${f.inNotebook ? '✓' : '↳ Cuaderno'}</button>
           <button type="button" class="st-btn secondary st-xs mk-fd-del" onclick="MarkupStudio.deleteFinding('${esc(f.id)}')" title="Eliminar esta fila${f.spanCoords ? ' y su marca en el texto' : ''}">✕</button>
         </div>
@@ -2869,6 +3171,12 @@ ${cleanLine}` : cleanLine;
           </div>
         </div>
         ${topSummaryHtml}
+        ${mergingSourceId ? `
+          <div class="mk-merging-banner">
+            <span>⊕ Elige otra fila abajo y pulsa <strong>«⊕ Unir aquí»</strong> para unificarlas — se verificará primero si son la misma palabra en el idioma original (griego/hebreo).</span>
+            <button type="button" class="st-btn secondary st-xs" onclick="MarkupStudio.cancelMerging()">Cancelar</button>
+          </div>
+        ` : ''}
         <div class="mk-findings-list">${rowsHtml}</div>
       </div>
     `;
@@ -3815,7 +4123,19 @@ ${cleanLine}` : cleanLine;
   }
 
   loadStorage();
-  document.addEventListener('DOMContentLoaded', render);
+  function warmOriginalMatcher() {
+    if (window.EBIOriginalMatcher && typeof window.EBIOriginalMatcher.preparePassage === 'function' && state.verses && state.verses.length) {
+      window.EBIOriginalMatcher.preparePassage(state.verses, state.bibleMeta, state.passageRef, () => {
+        syncFindingsFromMarks();
+        render();
+      }).catch(() => {});
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    render();
+    setTimeout(warmOriginalMatcher, 260);
+  });
 
   function resetModule() {
     undoStack = [];
@@ -3833,6 +4153,8 @@ ${cleanLine}` : cleanLine;
     state.wordNotes = {};
     state.questions = [];
     state.findings = [];
+    state.mergeGroups = [];
+    mergingSourceId = null;
     state.arrows = [];
     arrowSource = null;
     selectedArrowId = null;
@@ -3909,6 +4231,9 @@ ${cleanLine}` : cleanLine;
     startOrCompletePairing,
     cancelPairing: () => { pairingSourceId = null; render(); },
     splitFindingPair,
+    startOrCompleteMerge,
+    cancelMerging: () => { mergingSourceId = null; render(); },
+    splitMergedFinding,
     sendFindingToNotebook,
     sendAllFindingsToNotebook,
     sendQuestionToNotebook,

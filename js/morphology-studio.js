@@ -60,6 +60,7 @@ window.MorphologyStudio = (function () {
   let pinShowAll = false;       // true = mantiene "Ver todos" fijo aunque cambies de pincel
   let hideAllColors = false;    // true = oculta SOLO los colores en el texto (sin borrar ni ocultar flechas/notas)
   let filterCatId = 'all';
+  let registryViewMode = 'original'; // 'original' (Strong) | 'exact' (Palabra+Strong) | 'linear' (Orden del texto)
 
   function getActiveFilterCat() {
     if (!pinShowAll && brushFilterMode === 'only' && activeBrushId && activeBrushId !== 'eraser') {
@@ -290,8 +291,11 @@ window.MorphologyStudio = (function () {
     bibleCompareCache = { key: '', rows: [], loading: false };
     state.currentStep = 1;
     if (autoColor) autoColorPassage(true, true);
-    else if (window.EBILinguisticsHybrid && typeof window.EBILinguisticsHybrid.preparePassage === 'function') {
-      window.EBILinguisticsHybrid.preparePassage(state.verses, state.bibleMeta, state.passageRef).catch(() => {});
+    else {
+      warmOriginalMatcher();
+      if (window.EBILinguisticsHybrid && typeof window.EBILinguisticsHybrid.preparePassage === 'function') {
+        window.EBILinguisticsHybrid.preparePassage(state.verses, state.bibleMeta, state.passageRef).catch(() => {});
+      }
     }
     saveStorage();
     render();
@@ -352,7 +356,16 @@ window.MorphologyStudio = (function () {
     resetAndLoad(ref, raw, state.bibleMeta, !!autoColor);
   }
 
+  function warmOriginalMatcher() {
+    if (window.EBIOriginalMatcher && typeof window.EBIOriginalMatcher.preparePassage === 'function' && state.verses && state.verses.length) {
+      window.EBIOriginalMatcher.preparePassage(state.verses, state.bibleMeta, state.passageRef, () => {
+        render();
+      }).catch(() => {});
+    }
+  }
+
   async function prepareHybridInterlinearIfReady() {
+    warmOriginalMatcher();
     if (window.EBILinguisticsHybrid && typeof window.EBILinguisticsHybrid.preparePassage === 'function') {
       try {
         return await window.EBILinguisticsHybrid.preparePassage(state.verses, state.bibleMeta, state.passageRef);
@@ -1055,13 +1068,18 @@ ${cleanLine}` : cleanLine;
     const pal = getPalette();
     const groups = new Map();
     pal.forEach(c => groups.set(c.id, []));
+    const matcher = window.EBIOriginalMatcher || null;
 
     (state.verses || []).forEach((v, vIdx) => {
       const words = String(v.text || '').trim().split(/\s+/).filter(Boolean);
+      const totalWords = words.length;
       words.forEach((rw, wIdx) => {
         const key = `${vIdx}:${wIdx}`;
         const mk = state.wordColors[key];
         if (mk && groups.has(mk.catId)) {
+          const orig = matcher
+            ? matcher.resolveWordSync(v.verse, wIdx, rw, totalWords, state.bibleMeta, state.passageRef)
+            : { status: 'pending', strong: '', lemma: '', orig: '', translit: '', morph: '' };
           groups.get(mk.catId).push({
             key,
             vIdx,
@@ -1069,12 +1087,84 @@ ${cleanLine}` : cleanLine;
             verse: v.verse,
             word: cleanWord(rw) || rw,
             detail: mk.detail || '',
-            note: state.wordNotes[key] || ''
+            note: state.wordNotes[key] || '',
+            orig
           });
         }
       });
     });
     return groups;
+  }
+
+  function aggregateCategoryTokens(arr, mode) {
+    if (mode === 'linear') {
+      return arr.map(x => ({
+        forms: [x.word],
+        count: 1,
+        verses: [String(x.verse)],
+        strong: (x.orig && x.orig.strong) || '',
+        lemma: (x.orig && x.orig.lemma) || '',
+        translit: (x.orig && x.orig.translit) || '',
+        origStatus: (x.orig && x.orig.status) || 'pending',
+        items: [x]
+      }));
+    }
+    const map = new Map();
+    const order = [];
+    const normEs = (w) => String(w || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+
+    arr.forEach(x => {
+      const strong = (x.orig && x.orig.status === 'matched' && x.orig.strong) ? x.orig.strong : '';
+      const esKey = normEs(x.word);
+      // PRIORIDAD AL IDIOMA ORIGINAL:
+      // - Modo 'original': agrupa por código Strong canónico (ej. toda/todas/todo -> G3956);
+      //   si dos palabras tienen Strong distinto, NUNCA se mezclan aunque en español sean idénticas.
+      // - Modo 'exact': agrupa solo cuando coincide palabra española Y el mismo Strong (separa si Strong difiere).
+      // - Sin equivalencia directa en interlineal: se agrupa solo consigo misma por español sin mezclarse con Strong.
+      const bucketKey = strong
+        ? (mode === 'exact' ? `ES:${esKey}|S:${strong}` : `S:${strong}`)
+        : `U:${esKey}`;
+
+      if (!map.has(bucketKey)) {
+        const entry = {
+          bucketKey,
+          forms: [],
+          formsNorm: new Set(),
+          count: 0,
+          verses: [],
+          strong,
+          lemma: (x.orig && x.orig.lemma) || '',
+          translit: (x.orig && x.orig.translit) || '',
+          origStatus: strong ? 'matched' : ((x.orig && x.orig.status) || 'unmatched'),
+          items: []
+        };
+        map.set(bucketKey, entry);
+        order.push(entry);
+      }
+      const ent = map.get(bucketKey);
+      ent.count++;
+      ent.items.push(x);
+      if (!ent.formsNorm.has(esKey)) {
+        ent.formsNorm.add(esKey);
+        ent.forms.push(x.word);
+      }
+      const vStr = String(x.verse || '').trim();
+      if (vStr && !ent.verses.includes(vStr)) ent.verses.push(vStr);
+    });
+
+    return order.map(e => ({
+      forms: e.forms,
+      count: e.count,
+      verses: e.verses,
+      versesFormatted: window.EBIOriginalMatcher
+        ? window.EBIOriginalMatcher.formatVerseList(e.verses)
+        : e.verses.join(', '),
+      strong: e.strong,
+      lemma: e.lemma,
+      translit: e.translit,
+      origStatus: e.origStatus,
+      items: e.items
+    }));
   }
 
   function computeMorphologyAudit(scopeCatId) {
@@ -1652,21 +1742,46 @@ ${cleanLine}` : cleanLine;
     const totalMarkedWords = Object.keys(state.wordColors).length;
     const visibleMarkedWords = effFilter !== 'all' ? (groups.get(effFilter) || []).length : totalMarkedWords;
 
+    const origStatusInfo = window.EBIOriginalMatcher
+      ? window.EBIOriginalMatcher.getPassageStatusSync(state.verses, state.bibleMeta, state.passageRef)
+      : { ready: false, taggedId: '' };
+
     const registryCardsHtml = activeGroups.length ? `
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px;margin-bottom:10px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:8px;margin-bottom:10px;">
         ${activeGroups.map(c => {
           const arr = groups.get(c.id) || [];
+          const aggregated = aggregateCategoryTokens(arr, registryViewMode);
           const isFilt = effFilter === c.id;
           return `
             <div class="mk-sum-item" style="border-left-color:${c.hex};${isFilt ? `box-shadow:0 0 0 2px ${c.hex}55;` : ''}"
               onclick="MorphologyStudio.setFilterCat('${isFilt ? 'all' : c.id}')" title="${isFilt ? 'Clic para ver los 9 colores juntos' : `Clic para ver solo ${esc(c.label)}`}">
-              <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
                 <strong style="color:${c.hex};">${c.icon} ${esc(c.label)}</strong>
-                <span class="st-meta-chip">${arr.length}</span>
+                <span class="st-meta-chip" title="${arr.length} apariciones en ${aggregated.length} grupo(s)">${registryViewMode === 'linear' ? arr.length : `${aggregated.length} · ${arr.length}×`}</span>
               </div>
-              <div style="font-size:0.79rem;margin-top:5px;line-height:1.5;">
-                ${arr.map(x => `<span style="display:inline-block;margin-right:5px;">«<strong>${esc(x.word)}</strong>» <small style="opacity:0.72;">v.${esc(x.verse)}</small></span>`).join('')}
-              </div>
+              ${registryViewMode === 'linear' ? `
+                <div style="font-size:0.79rem;margin-top:5px;line-height:1.5;">
+                  ${arr.map(x => `<span style="display:inline-block;margin-right:5px;">«<strong>${esc(x.word)}</strong>»${x.orig && x.orig.strong ? ` <button type="button" class="mp-str-badge" onclick="event.stopPropagation(); window.EBIOriginalMatcher && EBIOriginalMatcher.openStrongInLexicon('${esc(x.orig.strong)}')" title="${esc(x.orig.strong + (x.orig.lemma ? ' ' + x.orig.lemma : ''))}">${esc(x.orig.strong)}</button>` : ''} <small style="opacity:0.72;">v.${esc(x.verse)}</small></span>`).join('')}
+                </div>
+              ` : `
+                <div class="mp-grp-list">
+                  ${aggregated.map(g => {
+                    const formsTxt = g.forms.join(' / ');
+                    const tipParts = [
+                      `«${formsTxt}» (${g.count}×) · v.${g.versesFormatted}`,
+                      g.strong ? `Idioma original: ${g.strong}${g.lemma ? ' ' + g.lemma : ''}${g.translit ? ' (' + g.translit + ')' : ''}` : 'Sin equivalencia directa 1:1 en interlineal (traducción implícita en español)'
+                    ];
+                    return `
+                      <span class="mp-grp-chip ${g.strong ? 'has-orig' : ''}" title="${esc(tipParts.join(' · '))}">
+                        <strong>«${esc(formsTxt)}»</strong>
+                        ${g.count > 1 ? `<span class="mp-grp-cnt">${g.count}×</span>` : ''}
+                        ${g.strong ? `<button type="button" class="mp-str-badge" onclick="event.stopPropagation(); window.EBIOriginalMatcher && EBIOriginalMatcher.openStrongInLexicon('${esc(g.strong)}')" title="Abrir ${esc(g.strong)}${g.lemma ? ' (' + esc(g.lemma) + ')' : ''} en Léxico">${esc(g.strong)}${g.lemma ? ` <span class="mk-orig-lemma-txt">${esc(g.lemma)}</span>` : ''}</button>` : ''}
+                        <span class="mp-grp-verses">v.${esc(g.versesFormatted)}</span>
+                      </span>
+                    `;
+                  }).join('')}
+                </div>
+              `}
             </div>
           `;
         }).join('')}
@@ -1781,10 +1896,15 @@ ${cleanLine}` : cleanLine;
       <div class="st-card mk-registry-card">
         <div class="mk-registry-head">
           <div>
-            <h4 style="margin:0;">📌 Registro Vivo de las 9 Categorías Gramaticales <span class="st-meta-chip">${visibleMarkedWords}${effFilter !== 'all' && totalMarkedWords !== visibleMarkedWords ? ` / ${totalMarkedWords}` : ''} palabra(s)</span>${effFilterMeta ? ` <span class="st-meta-chip" style="border-color:${effFilterMeta.hex}88;color:${effFilterMeta.hex};">${effFilterMeta.icon} ${esc(effFilterMeta.label)}</span>` : ''}</h4>
-            <div style="font-size:0.76rem;opacity:0.78;margin-top:2px;">Al elegir un pincel arriba se muestra solo su categoría · Pulsa <strong>👁️ Ver todos</strong> para ver los 9 colores juntos.</div>
+            <h4 style="margin:0;">📌 Registro Vivo de las 9 Categorías Gramaticales <span class="st-meta-chip">${visibleMarkedWords}${effFilter !== 'all' && totalMarkedWords !== visibleMarkedWords ? ` / ${totalMarkedWords}` : ''} palabra(s)</span>${effFilterMeta ? ` <span class="st-meta-chip" style="border-color:${effFilterMeta.hex}88;color:${effFilterMeta.hex};">${effFilterMeta.icon} ${esc(effFilterMeta.label)}</span>` : ''}${origStatusInfo.ready ? ` <span class="st-meta-chip ok" title="Agrupación verificada con el texto original (${esc(origStatusInfo.taggedId)})">🏛️ Original (${esc(origStatusInfo.taggedId.replace(/_SM$/i, '+'))})</span>` : ''}</h4>
+            <div style="font-size:0.76rem;opacity:0.78;margin-top:2px;">Prioridad al idioma original: palabras con distinto Strong permanecen separadas aunque se parezcan en español.</div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <div class="mp-reg-mode-bar" role="group" aria-label="Modo de agrupación">
+              <button type="button" class="mp-reg-mode-btn ${registryViewMode === 'original' ? 'active' : ''}" onclick="MorphologyStudio.setRegistryViewMode('original')" title="Agrupa por lema original Strong (ej. toda/todas/todo → G3956; separa distintos lemas)">🏛️ Por Original</button>
+              <button type="button" class="mp-reg-mode-btn ${registryViewMode === 'exact' ? 'active' : ''}" onclick="MorphologyStudio.setRegistryViewMode('exact')" title="Agrupa solo misma palabra española + mismo Strong">🔤 Palabra + Strong</button>
+              <button type="button" class="mp-reg-mode-btn ${registryViewMode === 'linear' ? 'active' : ''}" onclick="MorphologyStudio.setRegistryViewMode('linear')" title="Muestra cada aparición en orden del texto">📋 Orden</button>
+            </div>
             ${effFilter !== 'all' ? `<button type="button" class="st-btn secondary st-xs" onclick="MorphologyStudio.showAllBrushes()">👁️ Ver todos (${totalMarkedWords})</button>` : ''}
             <button type="button" class="st-btn primary st-xs" onclick="MorphologyStudio.addManualEntry()">+ Añadir apunte manual</button>
           </div>
@@ -2358,6 +2478,13 @@ ${cleanLine}` : cleanLine;
     toggleHideAllColors: () => {
       hideAllColors = !hideAllColors;
       render();
+    },
+    setRegistryViewMode: m => {
+      if (['original', 'exact', 'linear'].includes(m)) {
+        registryViewMode = m;
+        warmOriginalMatcher();
+        render();
+      }
     },
     setFilterCat: id => {
       hideAllColors = false;
